@@ -689,8 +689,6 @@ function onMatch(c, face, gold, flow) {
   const charge = flow.charged ? 5 : flow.flow;
   G.st.mc = Math.max(G.st.mc, charge);
   const sunny = S.theme === 'sunflower', big = charge >= 3;
-  FX.burst(c.x, c.y - 10, sunny ? 12 : big ? 30 : 20, big);
-  if (sunny) { FX.emoji(c.x, c.y - 10, big ? ['🌻', '🌼', '🐝', '✨'] : ['🌻', '🌼', '✨'], big ? 8 : 5); if (big && charge % 2 === 1) bee(); }
   if (flow.charged) {
     Sound.supercombo(); flash();
     FX.burst(c.x, c.y - 10, 46, true);
@@ -707,6 +705,17 @@ function onMatch(c, face, gold, flow) {
   else if (left > 0 && mileOf() > G.mile) milestone(mileOf());
   else if (big && charge % 2 === 1) { const P = tx('praiseList'); praise(P[Math.min(P.length - 1, Math.floor(Math.random() * 3) + (charge - 3))]); }
   else if (left === 4) praise(tx('almostDone'));
+
+  // Let the matched tiles and purse update paint before adding the ordinary match particles.
+  const game = G, showBee = big && charge % 2 === 1;
+  afterPaint(() => {
+    if (G !== game || curScreen !== 'game') return;
+    FX.burst(c.x, c.y - 10, sunny ? 12 : big ? 30 : 20, big);
+    if (sunny) {
+      FX.emoji(c.x, c.y - 10, big ? ['🌻', '🌼', '🐝', '✨'] : ['🌻', '🌼', '✨'], big ? 8 : 5);
+      if (showBee) bee();
+    }
+  });
 }
 /* a quarter, half and three quarters of the pile cleared: a little party on the progress bar */
 function mileOf() { const n = G.tiles.length, gone = n - aliveCount() - G.tray.length; return Math.min(3, Math.floor(gone / n * 4)); }
