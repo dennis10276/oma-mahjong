@@ -279,6 +279,12 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   opens a popup (`helperOut` in `board.js`): used up, 1 free every week; "Gratis ophalen" claims this week's free one
   right there (usable now, or in the next try if this try already used one); otherwise "every Monday" and a button to
   the shop on Hulpen. Test: `tests/t_helpers.js`.
+- Shop and rewards (Dennis, 2026-11-30, release 1.86): stars come only from levels. Daily tasks (+2 🪙 each), the chest
+  (+15 🪙) and the daily gift (5 or 8 🪙) give only coins and show the amount; no points from tasks or the chest for now
+  (maybe later). Stars already earned that way stay. The task-done message shows at the top of the screen. Shop items on
+  Bord, Muziek and Familie cost 25% of the 1.85 prices ("An average player should be able to buy stuff"); the helpers stay
+  600/450. The home Winkel button shows "🎁 Gratis" while a free weekly helper can be taken, and then opens on Hulpen.
+  Open question: whether the dagpuzzel should stop giving stars too (unchanged). Tests: `t_shop.js`, `t_progress.js`, `t_joy.js`.
 - A name is required after level 1 (Dennis, 2026-11-27, release 1.84): without a name nothing reaches the dashboard
   (the play log waits on the phone, max 500 events). `needsName()` (`features/family/profile.js`: no name and
   level >= 2) makes startLevel/startDaily and every exit of the level 1 win screen open the name screen first; it
