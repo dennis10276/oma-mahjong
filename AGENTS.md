@@ -290,5 +290,10 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   level >= 2) makes startLevel/startDaily and every exit of the level 1 win screen open the name screen first; it
   cannot be closed. For a player without a name it has no frames and a link "Ik speel al op een andere telefoon" to
   the restore code. Test players have a name by default (`tests/lib.js`); `tests/t_onboarding.js`.
+- Offline on the iPhone home screen (Dennis, 2026-11-30, release 1.87): the web game did not open without internet
+  (the old `sw.js` only saved files that passed by, and iOS cut those saves off). `www/sw.js` now saves every file of
+  its version when it installs (`release.py` fills in `VERSION` and `FILES`), keeps only that version's `v/` files,
+  and serves the saved page when the internet is gone or the page takes over 4 s; it still updates as before once
+  online. Test: `tests/t_offline.js`.
 - DennisTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.
