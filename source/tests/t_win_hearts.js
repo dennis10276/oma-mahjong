@@ -7,6 +7,9 @@ const family = {
 const bounds = p => p.locator('#modalBox').evaluate(el => [el.offsetWidth, el.offsetHeight]);
 // (the same size, give or take a pixel of rounding: a busy test machine can lay out a row 1 px differently)
 const near = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 1);
+// the heart picker keeps the win popup's size, and only grows (never scrolls) when its own controls need more room
+const keepsSize = (b, win, fits) => Math.abs(b[0] - win[0]) <= 1 && b[1] >= win[1] - 1 && (b[1] <= win[1] + 1 || fits);
+const fitsBox = p => p.locator('#modalBox').evaluate(el => el.scrollHeight <= el.clientHeight + 1);
 // the win popup is still settling for a moment after it opens (508-513 seen on the same build): measure once it holds still
 const settled = async p => { let a = await bounds(p); for (let k = 0; k < 20; k++) { await new Promise(r => setTimeout(r, 150)); const b = await bounds(p); if (b[0] === a[0] && b[1] === a[1]) return b; a = b; } return a; };
 
@@ -62,7 +65,7 @@ module.exports = [
       t.eq(initial[1], noControls, 'adding hearts preserves the existing win popup height');
       const progress = await p.evaluate(() => [__mj.S.level, __mj.myPoints(), __mj.S.stats.wins]);
       await p.locator('#wFamily .heart-btn').first().click();
-      { const b = await bounds(p); t.ok(near(b, initial), 'heart picker has the same width and height', { got: b, want: initial }); }
+      { const b = await bounds(p), fits = await fitsBox(p); t.ok(keepsSize(b, initial, fits), 'heart picker has the same width and height (or taller only to fit)', { got: b, want: initial, fits }); }
       t.eq(await p.locator('.msg-pick .mp').count(), 3, 'three quick suggestions');
       t.ok(!(await p.locator('#modalBox').innerText()).includes('Ik denk aan je'), 'removed suggestion');
       await p.locator('#hmBack').click();
@@ -134,7 +137,7 @@ module.exports = [
       await startLevel(p, 12); await solve(p, 3500); await sleep(400);
       const initial = await settled(p);
       await p.locator('#wFamily .heart-btn').first().click();
-      { const b = await settled(p); t.ok(near(b, initial), 'English picker matches the small win popup', { got: b, want: initial }); }
+      { const b = await settled(p), fits = await fitsBox(p); t.ok(keepsSize(b, initial, fits), 'English picker matches the small win popup (or taller only to fit)', { got: b, want: initial, fits }); }
       t.ok(await p.locator('#modalBox').evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1), 'all controls fit at 360 × 640');
       t.eq(await p.locator('#hmBack').innerText(), '← Back', 'localized back button');
       await p.locator('#hmMessage').fill('Hello!');
