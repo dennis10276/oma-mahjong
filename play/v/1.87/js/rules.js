@@ -30,8 +30,6 @@ const RULES = {
   },
   winStreak: { first: 3, every: 5 },           // levels won in a row: a bonus star at 3, then every 5
   specials: { goldFrom: 20, jokerFrom: 30, jokerChance: 0.6 },
-  dailyGift: { twoStarChance: 0.25 },
-  chest: { pts: 300, ptsPer10Levels: 100, maxSteps: 4, stars: 2 },
   hearts: {
     showDays: 7,                               // "hartje onderweg / gezien" next to a name
     popupMs: 6500, popupWithMsgMs: 11000,      // a heart during a level (ready-made messages: quickMsgs in lang.js)
