@@ -17,7 +17,7 @@ module.exports = [
   {
     name: 'shop: swipe left moves Bord to Muziek; a tap on a tab jumps',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop2', level: 12 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop2', level: 12, econV: 2, undoStock: 3, peekStock: 3 } });
       await click(p, '#btnShop'); await sleep(300);
       const on = () => p.evaluate(() => [document.querySelector('#shop .shop-tabs button.on').textContent, document.querySelector('#shop .shop-tabs').style.getPropertyValue('--slide')]);
       t.eq(await on(), ['Bord', '0'], 'starts on Bord');
@@ -33,7 +33,7 @@ module.exports = [
   {
     name: 'shop: a real finger swipe (touch events) moves Bord to Muziek and back, and a vertical drag does not switch tabs',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop2t', level: 12 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop2t', level: 12, econV: 2, undoStock: 3, peekStock: 3 } });
       await click(p, '#btnShop'); await sleep(300);
       const on = () => p.evaluate(() => document.querySelector('#shop .shop-tabs button.on').textContent);
       const cdp = await p.ctx.newCDPSession(p);
@@ -122,9 +122,9 @@ module.exports = [
     },
   },
   {
-    name: 'shop: buying Hollands with 680 coins leaves 200 and equips it',
+    name: 'shop: buying Hollands with 320 coins leaves 200 and equips it',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop3', level: 12, sunSeen: true, econV: 2, coins: 680 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop3', level: 12, sunSeen: true, econV: 2, coins: 320 } });
       await click(p, '#btnShop'); await sleep(300);
       await click(p, '#shop .th[data-id="tiles_dutch"] .price'); await sleep(150);
       t.ok(await p.evaluate(() => /Hollands kopen?/.test(document.querySelector('#modalBox h2').textContent)), 'popup asks Hollands kopen?');
@@ -153,30 +153,30 @@ module.exports = [
   {
     name: 'shop: not enough coins spends nothing',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop5', level: 12, sunSeen: true, econV: 2, coins: 100 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop5', level: 12, sunSeen: true, econV: 2, coins: 20 } });
       await click(p, '#btnShop'); await sleep(300);
       t.ok(await p.evaluate(() => document.querySelector('#shop .th[data-id="tiles_dutch"] .price').classList.contains('off')), 'price button greyed');
       await click(p, '#shop .th[data-id="tiles_dutch"] .price'); await sleep(150);
-      t.eq(await p.evaluate(() => [document.querySelector('#buyOk').disabled, /Nog 380/.test(document.querySelector('#modalBox').textContent)]), [true, true], 'Kopen disabled, Nog 380 nodig');
+      t.eq(await p.evaluate(() => [document.querySelector('#buyOk').disabled, /Nog 100/.test(document.querySelector('#modalBox').textContent)]), [true, true], 'Kopen disabled, Nog 100 nodig');
       await click(p, '#buyOk'); await sleep(150);
-      t.eq(await p.evaluate(() => [__mj.S.coins, __mj.S.owned.tiles.includes('tiles_dutch')]), [100, false], 'nothing spent');
+      t.eq(await p.evaluate(() => [__mj.S.coins, __mj.S.owned.tiles.includes('tiles_dutch')]), [20, false], 'nothing spent');
     },
   },
   {
     name: 'shop: double tap on Kopen buys once',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop6', level: 12, sunSeen: true, econV: 2, coins: 680 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop6', level: 12, sunSeen: true, econV: 2, coins: 320 } });
       await click(p, '#btnShop'); await sleep(300);
       await click(p, '#shop .th[data-id="tiles_dutch"] .price'); await sleep(150);
       await p.evaluate(() => { const b = document.querySelector('#buyOk'); b.click(); b.click(); }); await sleep(200);
-      t.eq(await p.evaluate(() => [__mj.S.owned.tiles.filter(x => x === 'tiles_dutch').length, __mj.S.coins]), [1, 200], 'owned once, 480 spent once');
+      t.eq(await p.evaluate(() => [__mj.S.owned.tiles.filter(x => x === 'tiles_dutch').length, __mj.S.coins]), [1, 200], 'owned once, 120 spent once');
     },
   },
   {
     name: 'shop: gift sends once and takes the coins only after the database says OK',
     async run(t, { FakeDB, click, sleep }) {
       const db = new FakeDB({ scores: { pkees1: { name: 'Kees', avatar: '🐱', frame: 'none', level: 20, points: 500 } } });
-      const p = await t.phone({ db, size: [392, 785], state: { name: 'Dennis', pid: 'test-shop7', level: 12, sunSeen: true, econV: 2, coins: 680 } });
+      const p = await t.phone({ db, size: [392, 785], state: { name: 'Dennis', pid: 'test-shop7', level: 12, sunSeen: true, econV: 2, coins: 320 } });
       await click(p, '#btnShop'); await sleep(300);
       await click(p, '#shop .th[data-id="tiles_dutch"] .gift'); await sleep(150);
       t.eq(await p.evaluate(() => [document.querySelector('#modalBox h2').textContent, document.querySelectorAll('#modalBox .gbtn').length]), ['Cadeau: Hollands', 1], 'picker shows the family');

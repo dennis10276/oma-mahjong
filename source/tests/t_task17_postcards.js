@@ -27,7 +27,7 @@ module.exports = [
       t.eq(await wallet(p), 68, 'the free heart costs nothing');
 
       await openPostcard(p);
-      t.ok((await p.locator('#modalBox').innerText()).includes('43'), 'confirmation states the remaining balance');
+      t.ok((await p.locator('#modalBox').innerText()).includes('62'), 'confirmation states the remaining balance');
       await p.locator('#pcSend').click();
       await p.waitForFunction(() => !$('#pcSend').disabled);
       t.eq(db.get(outbox), null, 'server refused the card');
@@ -36,7 +36,7 @@ module.exports = [
       reject = false;
       await p.locator('#pcSend').evaluate(b => { b.click(); b.click(); });
       await p.locator('#pcDone').click();
-      t.eq(await wallet(p), 43, 'the textless card costs exactly 25');
+      t.eq(await wallet(p), 62, 'the textless card costs exactly 6');
       t.eq(db.get(outbox).pc, 'pc_sun', 'the card is delivered without a note');
       t.eq(db.log.filter(x => x.p === '/' + outbox && x.m === 'PUT').length, 1, 'successful double-click creates one record');
       t.eq(db.get('hearts/pCardReceiver/pCardSender').name, 'Sanne', 'the free inbox slot still exists');
@@ -69,9 +69,9 @@ module.exports = [
       await p.reload();
       await p.waitForFunction(() => window.__mjReady === true);
       await p.evaluate(() => window.__mjBoot);
-      t.eq(await wallet(p), 43, 'readback charges one time after reload');
+      t.eq(await wallet(p), 62, 'readback charges one time after reload');
       await p.evaluate(() => resumeShopGift());
-      t.eq(await wallet(p), 43, 'a second reconciliation does not charge again');
+      t.eq(await wallet(p), 62, 'a second reconciliation does not charge again');
       t.ok(await p.evaluate(() => doSendHeart('pCardReceiver', 'Els', null, 'Een los hartje', false)), 'a free heart may still be sent after a paid card');
       t.eq(db.get(outbox).pc, 'pc_sun', 'free delivery cannot erase the unread card');
 
