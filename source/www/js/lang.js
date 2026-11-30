@@ -37,6 +37,7 @@ const TEXT = {
   levels: ['Levels', 'Levels'],
   themes: ["Thema's", 'Themes'],
   shop: ['Winkel', 'Shop'],
+  shopFreeBadge: ['🎁 Gratis', '🎁 Free'],
   shopBord: ['Bord', 'Board'],
   shopMuziek: ['Muziek', 'Music'],
   shopFamilie: ['Familie', 'Family'],

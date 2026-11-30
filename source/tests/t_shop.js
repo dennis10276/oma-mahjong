@@ -298,6 +298,29 @@ module.exports = [
     },
   },
   {
+    name: 'home: the Winkel button shows "🎁 Gratis" while a free helper waits, opens on Hulpen, and loses it once both are taken',
+    async run(t, { click, sleep }) {
+      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shopfree', level: 12, sunSeen: true, econV: 2, coins: 0, peekStock: 0, undoStock: 0 } });
+      const badge = () => p.evaluate(() => { const b = document.querySelector('#shopFree'), r = b.getBoundingClientRect(), btn = document.querySelector('#btnShop').getBoundingClientRect(); return { shown: !b.hidden && r.width > 0, text: b.textContent, above: r.top < btn.top, inside: r.right <= innerWidth }; });
+      let b = await badge();
+      t.eq([b.shown, b.text, b.above, b.inside], [true, '🎁 Gratis', true, true], 'free helpers waiting: green Gratis badge on top of the Winkel button', b);
+      await click(p, '#btnShop'); await sleep(300);
+      t.eq(await p.evaluate(() => document.querySelector('#shop .shop-tabs button.on').textContent), 'Hulpen', 'the button opens the shop on Hulpen');
+      await click(p, '#shop .help-card[data-help="peek"] .big-btn'); await sleep(150);
+      await p.evaluate(() => __mj.show('home')); await sleep(150);
+      t.ok((await badge()).shown, 'one free helper still waiting: the badge stays');
+      await click(p, '#btnShop'); await sleep(300);
+      await click(p, '#shop .help-card[data-help="undo"] .big-btn'); await sleep(150);
+      await p.evaluate(() => __mj.show('home')); await sleep(150);
+      t.eq((await badge()).shown, false, 'both taken: no badge');
+      await click(p, '#btnShop'); await sleep(300);
+      t.eq(await p.evaluate(() => document.querySelector('#shop .shop-tabs button.on').textContent), 'Hulpen', 'nothing free: the shop opens where it was left');
+      await p.evaluate(() => { setLang('en'); __mj.S.wk.freePeek = false; __mj.show('home'); }); await sleep(150);
+      t.eq((await badge()).text, '🎁 Free', 'English: Free');
+      t.eq(p.errors, [], 'no page error');
+    },
+  },
+  {
     name: 'shop: claim free Spieken fills one dot and the button turns to Koop',
     async run(t, { click, sleep }) {
       const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop11', level: 12, sunSeen: true, econV: 2, coins: 680, peekStock: 0, undoStock: 3 } });
