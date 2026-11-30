@@ -126,7 +126,14 @@ def main():
     s = re.sub(r'href="style\.css"', f'href="v/{v}/style.css"', s)
     s = re.sub(r"FILES = \[[^\]]*\]", "FILES = [" + ", ".join(f"'v/{v}/{f}'" for f in FILES) + "]", s, count=1)
     open(idx, 'w', encoding='utf-8').write(s)
-    print(f'web version in play/v/{v}/ (kept: {", ".join(keep) or "none"})')
+    # offline: the service worker saves every file of this version when it installs (see www/sw.js)
+    offline = [f'v/{v}/{f}' for f in FILES + ['style.css']]
+    offline += [f'v/{v}/fonts/{f}' for f in sorted(os.listdir(os.path.join(WWW, 'fonts')))]
+    offline += [f'icons/{f}' for f in sorted(os.listdir(os.path.join(WWW, 'icons')))] + ['manifest.webmanifest']
+    sw = os.path.join(play, 'sw.js')
+    sub(sw, r"const VERSION = '[^']*';", f"const VERSION = '{v}';")
+    sub(sw, r"const FILES = \[[^\]]*\];", 'const FILES = ' + json.dumps(offline) + ';')
+    print(f'web version in play/v/{v}/ (kept: {", ".join(keep) or "none"}; {len(offline)} files saved for offline)')
 
     # what installed apps download
     html = open(os.path.join(WWW, 'index.html'), encoding='utf-8').read()
