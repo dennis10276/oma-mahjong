@@ -74,10 +74,10 @@ function buzz(ms) {
   } catch (e) { }
 }
 let toastT;
-function toast(msg, ms = 2400) {
+function toast(msg, ms = 2400, { top = false } = {}) {   // top: always at the top of the screen (task done)
   if (inPlay() || (G && G.film)) return gameMsg(msg, ms);   // while playing (or in the intro film): in the top bar, never over the tiles
   const t = $('#toast'); t.textContent = msg;
-  t.classList.toggle('top', !modalFree());   // above a pop-up, so it never hides its buttons
+  t.classList.toggle('top', top || !modalFree());   // above a pop-up, so it never hides its buttons
   t.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms);
 }
