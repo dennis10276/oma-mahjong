@@ -151,13 +151,64 @@ module.exports = [
         if (d.down > fam.down + 1e-9 || d.target < fam.target - 1e-9) bad.push(`L${lv}: harder than the family`);
         prev = d;
       }
-      for (const lv of [143, 150, 200]) {
+      for (const lv of [143, 150, 156]) {
         const d = at(lv), fam = Layouts.difficultyFor(Layouts.effLevel(lv));
         if (Math.abs(d.down - fam.down) > 1e-9 || Math.abs(d.target - fam.target) > 1e-9) bad.push(`L${lv}: not the family's values`);
       }
       const spec = Layouts.forLevel(143, 1.6, 1, 'care'), deal = Layouts.makeDeal(spec, 24, true), nb = Layouts.neighbors(spec.tiles);
       if (!deal.down.some(i => nb.above[i].length)) bad.push('L143: no face-down tile under another one (family rule: anywhere)');
-      t.eq(bad, [], 'levels 119-200');
+      t.eq(bad, [], 'levels 119-156');
+    },
+  },
+  {
+    name: 'grandma starts afresh at 157: back to 8% face-down / 75%, family values only 100 levels later',
+    async run(t) {
+      const R = Layouts.CARE_RESET, at = (lv, cp) => Layouts.forLevel(lv, 1.6, 1, 'care', cp).diff, bad = [];
+      const d0 = at(157);
+      t.ok(Math.abs(d0.down - 0.08) < 1e-9 && Math.abs(d0.target - 0.75) < 1e-9, 'level 157: where she was at 118', [d0.down, d0.target]);
+      let prev = d0;
+      for (let lv = 158; lv <= 257; lv++) {
+        const d = at(lv), fam = Layouts.difficultyFor(Layouts.effLevel(lv));
+        if (d.down < prev.down - 1e-9 || d.target > prev.target + 1e-9) bad.push(`L${lv}: not steadily harder`);
+        if (d.down > fam.down + 1e-9 || d.target < fam.target - 1e-9) bad.push(`L${lv}: harder than the family`);
+        if (d.down - prev.down > 0.005) bad.push(`L${lv}: too big a step`);
+        prev = d;
+      }
+      for (const lv of [257, 300]) {
+        const d = at(lv), fam = Layouts.difficultyFor(Layouts.effLevel(lv));
+        if (Math.abs(d.down - fam.down) > 1e-9 || Math.abs(d.target - fam.target) > 1e-9) bad.push(`L${lv}: not the family's values`);
+      }
+      t.eq(bad, [], 'levels 157-300');
+      t.ok(at(200, 0).down < at(200).down, 'a lower place on the climb gives fewer face-down tiles');
+      t.eq(Layouts.forLevel(200, 1.6, 1, 'care', 5).tiles.length, Layouts.forLevel(200, 1.6, 1, 'care').tiles.length, 'same pile, only the deal changes');
+    },
+  },
+  {
+    name: 'grandma\'s climb follows how she does: 4+ tries back, 3 first tries in a row up',
+    async run(t) {
+      const R = Layouts.CARE_RESET, fit = Layouts.careFit, run = (from, list) => Object.fromEntries(list.map((v, i) => ['L' + (from + i), v]));
+      t.eq(fit(156, {}), null, 'not before 157');
+      t.eq(fit(157, { L157: 50 }), 0, 'her current level: the gentle start (its own tries do not count)');
+      t.eq(fit(170, run(157, Array(13).fill(2))), 13, 'two tries a level: on plan');
+      t.eq(fit(170, run(157, [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 6])), 13 - R.back, 'a level with 4+ tries: the next levels step back');
+      t.eq(fit(161, run(157, [9, 9, 9, 9])), 0, 'never below the gentle start');
+      t.eq(fit(163, run(157, [1, 1, 1, 2, 1, 1])), 6 + R.up, '3 first tries in a row: a small step up');
+      t.eq(fit(200, run(157, Array(43).fill(1))), 43 + R.ahead, 'at most ' + R.ahead + ' levels ahead of plan');
+      t.eq(fit(400, run(157, Array(243).fill(1))), R.span, 'never past the family level');
+      t.eq(fit(160, { 157: 1, 158: 5, 159: 1 }), 1, 'also takes plain level numbers');
+    },
+  },
+  {
+    name: 'grandma\'s own levels never have the alarm clock',
+    async run(t) {
+      const Hard = require(path.join(__dirname, '..', 'www', 'hard.js'));
+      const bad = [];
+      for (let lv = 70; lv <= 400; lv++) {
+        if (Hard.applies(lv, 'care')) bad.push(`L${lv}: designed level (with clock) on her track`);
+        const sp = Layouts.forLevel(lv, 1.6, 1, 'care');
+        if (sp.made || sp.clock) bad.push(`L${lv}: clock`);
+      }
+      t.eq(bad, [], 'levels 70-400');
     },
   },
 ];

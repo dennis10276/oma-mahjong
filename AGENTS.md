@@ -115,6 +115,14 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   the pile, both twins possible) and her deal target follows the family's; both climb evenly from
   8% / 75% at 118 to the family's 40% / 42% at 143 (`CARE_CATCHUP` in `www/layouts.js`). Her pile
   sizes stay her own. Long term Dennis wants her fully at family level, maybe ~100 levels on.
+- Grandma starts afresh at 157 (Dennis, 2026-11-30, release 1.88: "She's struggling too much"; she needed 36 tries
+  on 156 and 50+ on 157). From 157 her face-down share and deal target go back to her 118 values (8% / 75%, family
+  face-down rule) and climb evenly to the family's 40% / 42% over 100 levels (`CARE_RESET` in `www/layouts.js`).
+  The climb follows her: a level that took 4+ tries puts the next levels 10 levels lower on the climb, 3 first-try
+  wins in a row 3 higher (at most 20 ahead of plan, never past the family; `Layouts.careFit` from `S.att`). Worked
+  out once when a level first opens and kept in `S.careAt`, so every try is the same board; logged as `cp` in the
+  start event. Her track never has the alarm clock (designed levels are not on it; `t_layouts.js` checks). Ice and
+  locks stay. 119-156 are unchanged. DennisTEST follows its own tries on this climb, not grandma's.
 
 ## Predictions on the dashboard
 

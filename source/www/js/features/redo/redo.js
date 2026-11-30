@@ -10,7 +10,7 @@ function applyRedo(c) {
   S.redoDone = c.redoId;
   if (S.level > n) S.level = n;
   const lvOf = k => +String(k).replace(/^L/, '');
-  for (const o of [S.stars, S.lvlPts, S.att, S.fails]) for (const k of Object.keys(o || {})) if (/^L?\d+$/.test(k) && lvOf(k) >= n) delete o[k];
+  for (const o of [S.stars, S.lvlPts, S.att, S.fails, S.careAt]) for (const k of Object.keys(o || {})) if (/^L?\d+$/.test(k) && lvOf(k) >= n) delete o[k];
   try { const cur = JSON.parse(localStorage.getItem(CUR) || 'null'); if (cur && /^L\d+$/.test(cur.key) && lvOf(cur.key) >= n) localStorage.removeItem(CUR); } catch (e) { }
   save();
   try { logEvt('redo', { from: n }); pushScore(); } catch (e) { }

@@ -64,4 +64,22 @@ module.exports = [
       t.ok(await solve(q), 'and it can be cleared');
     },
   },
+  {
+    name: 'grandma levels from 157: the climb follows her tries and stays the same for every try of a level',
+    async run(t, { startLevel, sleep }) {
+      const att = { L157: 40, L158: 2, L159: 2, L160: 2 };
+      const p = await t.phone({ state: { ...OMA, level: 161, att } });
+      await startLevel(p, 161);
+      const want = await p.evaluate(() => Layouts.careFit(161, { L157: 40, L158: 2, L159: 2, L160: 2 }));
+      t.eq(await p.evaluate(() => [__mj.G.o.track, __mj.G.o.careAt, __mj.S.careAt[161]]), ['care', want, want], 'her place on the climb is worked out and kept');
+      t.ok(p.db.plays('test-oma').some(e => e.k === 'start' && e.lv === 161 && e.cp === want), 'logged for the dashboard (cp)');
+      const faces0 = await p.evaluate(() => __mj.G.tiles.map(t => t.face).join());
+      await p.evaluate(() => { __mj.S.att.L158 = 9; });   // even if an earlier level is played again
+      await p.evaluate(() => restart()); await sleep(900);
+      t.eq(await p.evaluate(() => [__mj.G.o.careAt, __mj.G.tiles.map(t => t.face).join()]), [want, faces0], 'the next try: the same board');
+      await startLevel(p, 161, false);
+      t.eq(await p.evaluate(() => [__mj.G.o.careAt, __mj.G.tiles.map(t => t.face).join()]), [want, faces0], 'opened again later: still the same board');
+      t.eq(p.errors, [], 'no page errors');
+    },
+  },
 ];
