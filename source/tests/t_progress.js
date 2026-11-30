@@ -18,16 +18,19 @@ async function clickThrough(p, modal, click, sleep, n = 10) {
 
 module.exports = [
   {
-    name: 'tasks: three done give a star each, then the chest gives points and stars',
+    name: 'tasks: three done give coins each (no stars), then the chest gives only coins and says so',
     async run(t, { modal, click, sleep }) {
       const p = await t.phone({ state: { ...DENNIS, level: 20 } });
-      const r = await p.evaluate(() => { const T = __mj.ensureTasks(); T.list.forEach(x => __mj.taskProgress(x.id, x.goal, x.id === 'combo')); renderTaskChip(); return { done: T.list.filter(x => x.done).length, stars: __mj.S.bonusStars, chip: document.querySelector('#taskDots').textContent }; });
-      t.eq(r, { done: 3, stars: 3, chip: '🎁' }, 'tasks done: +3 stars, the chest is ready');
+      const [c0, SHOP_RULES_TASK] = await p.evaluate(() => [__mj.S.coins, SHOP_RULES.coins.task]);
+      const r = await p.evaluate(() => { const T = __mj.ensureTasks(); T.list.forEach(x => __mj.taskProgress(x.id, x.goal, x.id === 'combo')); renderTaskChip(); return { done: T.list.filter(x => x.done).length, stars: __mj.S.bonusStars, coins: __mj.S.coins, chip: document.querySelector('#taskDots').textContent }; });
+      t.eq(r, { done: 3, stars: 0, coins: c0 + 3 * SHOP_RULES_TASK, chip: '🎁' }, 'tasks done: +2 coins each, no stars, the chest is ready');
+      await sleep(800);
+      t.ok(await p.evaluate(() => { const e = document.querySelector('#toast'); return e.classList.contains('on') && e.classList.contains('top') && e.getBoundingClientRect().top < 60; }), 'the task-done message shows at the top of the screen');
       const wk0 = await p.evaluate(() => __mj.S.wk.pts);
       await click(p, '#btnTasks'); await sleep(500);
       t.eq((await modal(p) || {}).title, 'Schatkist!', 'the chest opens');
-      const s = await p.evaluate(() => ({ stars: __mj.S.bonusStars, pts: __mj.S.bonusPts, wk: __mj.S.wk.pts, chests: __mj.S.stats.chests }));
-      t.eq(s, { stars: 5, pts: 400, wk: wk0, chests: 1 }, 'level 20: +400 points (not for the week: that comes from wins) and +2 stars');
+      const s = await p.evaluate(() => ({ stars: __mj.S.bonusStars, pts: __mj.S.bonusPts, wk: __mj.S.wk.pts, chests: __mj.S.stats.chests, coins: __mj.S.coins, loot: document.querySelector('.chest-loot').innerText.replace(/\s+/g, ' ').trim() }));
+      t.eq(s, { stars: 0, pts: 0, wk: wk0, chests: 1, coins: c0 + 3 * SHOP_RULES_TASK + 15, loot: '🪙 +15 munten' }, 'the chest: +15 coins and the popup says so; no points, no stars');
       await click(p, '#chOk'); await sleep(300);
       await click(p, '#btnTasks'); await sleep(300);
       t.ok(/Schatkist van vandaag is open/.test((await modal(p) || {}).text), 'only once a day');

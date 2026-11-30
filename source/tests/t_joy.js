@@ -64,13 +64,16 @@ module.exports = [
     name: 'rewards: a daily gift on the first visit of the day',
     async run(t, { modal, click, sleep }) {
       const p = await t.phone({ state: { ...OMA, giftDay: '2026-10-06', bonusStars: 0 } });
+      const c0 = await p.evaluate(() => __mj.S.coins);
       await sleep(1200);
       const m = await modal(p);
       t.ok(m && /dagcadeau/i.test(m.title), 'gift shown', m);
       await click(p, '#gOpen'); await sleep(400);
-      const st = await p.evaluate(() => __mj.S.bonusStars);
-      t.ok(st === 1 || st === 2, 'got 1 or 2 stars', st);
-      t.ok(/\+\d ster/.test((await modal(p)).title), 'says how many');
+      const [st, coins] = await p.evaluate(() => [__mj.S.bonusStars, __mj.S.coins]);
+      t.eq(st, 0, 'no stars from the gift (stars only from levels)');
+      const title = (await modal(p)).title, n = +(title.match(/\+(\d+)/) || [])[1];
+      t.ok((n === 5 || n === 8) && /munten/.test(title), 'says how many coins', title);
+      t.eq(coins, c0 + n, 'got exactly those coins');
       await click(p, '#gOpen'); await sleep(300);
       t.eq(await modal(p), null, 'closed');
       await p.evaluate(() => { __mj.show('levels'); __mj.show('home'); }); await sleep(1300);
