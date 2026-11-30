@@ -141,6 +141,8 @@ module.exports = {
     });
     await lib.startLevel(page, before.level);
     t.ok(await lib.solve(page, 1800), 'the browser wins a fresh main level');
+    // a busy machine can need longer than the fixed wait: reload only once the win is saved
+    await page.waitForFunction(lv => __mj.S.level > lv, before.level, { timeout: 10000 }).catch(() => {});
     await page.reload();
     await page.waitForFunction(() => window.__mjReady === true, null, { timeout: 8000 });
     const after = await page.evaluate(() => ({ coins: __mj.S.coins, level: __mj.S.level, week: __mj.S.coinWeek }));
