@@ -51,4 +51,20 @@ module.exports = [
       t.eq(p.errors, [], 'no page errors');
     },
   },
+  {
+    name: 'music: every shop track starts and plays notes, without errors (1.89 composed tracks)',
+    async run(t, { sleep }) {
+      const p = await t.phone({ state: { music: true, sfx: false } });
+      await counting(p); await tap(p, sleep);
+      for (const id of await p.evaluate(() => Sound.listMusicTracks())) {
+        const before = (await state(p)).osc;
+        await p.evaluate(id => Sound.setMusicTrack(id), id);
+        await sleep(900);
+        const s = await state(p);
+        t.eq(s.activeLoopId, id, id + ' plays');
+        t.ok(s.osc > before, id + ' plays notes', s.osc - before);
+      }
+      t.eq(p.errors, [], 'no page errors');
+    },
+  },
 ];
