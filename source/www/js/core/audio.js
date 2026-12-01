@@ -554,34 +554,45 @@ const Sound = (() => {
     }, 330);
   }
 
-  // approved soft pattering rain on leaves + occasional warm felt-piano note (mus_rain)
+  // soft rain on the window (mus_rain, 1.89): a thin high hiss, many tiny drops on the glass, a slow drip from
+  // the gutter and a warm felt-piano tune. Until 1.88 it was a dull 220-1150 Hz wash with taps, too close to
+  // the waterfall (170-1550 Hz wash with puffs); the waterfall stays the deep, rushing one without a tune.
+  const RAIN_LEVEL = 0.53;   // the whole track at the loudness of the 1.88 rain (about -41 LUFS)
+  const RAIN_SONG = {
+    gain: RAIN_LEVEL, grid: 0.55, parts: [
+      { v: 'softpiano', vol: 0.05, seq: 'A4:2 C5 A4 | G4:3 E4 | F4:2 D4 F4 | E4:3 . | A4:2 C5 D5 | C5:2 A4:2 | Bb4 A4 G4 F4 | G4:2 F4:2 | .:32' },
+      { v: 'softpiano', vol: 0.018, seq: 'F2+C3+A3:4 A2+E3+C4:4 Bb2+F3+D4:4 C3+G3+E4:4 F2+C3+A3:4 D3+A3+F4:4 Bb2+F3+D4:4 C3+G3+E4:2 F2+C3+A3:2' },
+    ],
+  };
   function startZachteRegen(gen, session) {
     ensureAmbientBuffers();
     const src = ctx.createBufferSource(); src.buffer = pinkBuf; src.loop = true;
-    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 220;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1150;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2600;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7500;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.001, ctx.currentTime);
-    g.gain.linearRampToValueAtTime(0.24, ctx.currentTime + 0.5);
+    g.gain.linearRampToValueAtTime(0.32 * RAIN_LEVEL, ctx.currentTime + 0.8);
     src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(session.dest);
     src.start();
     session.nodes.push(src, g);
-
-    let step = 0;
-    const softNotes = [329.63, 392.0, 440.0, 523.25, 392.0, 329.63];
-    musicTimer = setInterval(() => {
-      if (gen !== loopGen || session !== activeSession || !ctx || ctx.state !== 'running') return;
-      const t = ctx.currentTime + 0.03;
-      if (Math.random() < 0.78) {
-        const f = 1100 + Math.random() * 850;
-        noise(t + Math.random() * 0.14, 0.035, 0.022, f, f * 0.75, 4.5, session.dest, session.voices);
+    let nextDrip = ctx.currentTime + 1.2;
+    const drops = (nowT, sess) => {
+      // tiny drops on the glass: 2-5 short, bright ticks per tenth of a second at random moments
+      const n = 2 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < n; i++) {
+        const f = 2800 + Math.random() * 3200;
+        noise(nowT + 0.1 + Math.random() * 0.1, 0.012 + Math.random() * 0.01, (0.012 + Math.random() * 0.02) * RAIN_LEVEL, f, f * 0.9, 9, sess.dest, sess.voices);
       }
-      if (step % 7 === 1) {
-        const nf = softNotes[Math.floor(step / 7) % softNotes.length];
-        tone(nf, t + 0.05, 1.8, 0.024, 'sine', session.dest, 0.06, session.voices);
+      // now and then a fat drop on a leaf
+      if (Math.random() < 0.12) VOICES.drop(1300 + Math.random() * 900, nowT + 0.1 + Math.random() * 0.1, 0, 0.014 * RAIN_LEVEL, sess);
+      // the slow drip from the gutter into a puddle, about every 2.6 s
+      if (nextDrip < nowT) nextDrip = nowT + 0.2;   // back from a pause: no burst of missed drips
+      if (nowT + 0.3 > nextDrip) {
+        VOICES.drop(820 + Math.random() * 60, nextDrip, 0, 0.03 * RAIN_LEVEL, sess);
+        nextDrip += 2.4 + Math.random() * 0.5;
       }
-      step++;
-    }, 240);
+    };
+    startSong(Object.assign({ tick: drops }, RAIN_SONG), gen, session);
   }
 
   // approved 4-layer waterfall (170-1550 Hz) calibrated for phone speakers & tap headroom (mus_waterfall)
@@ -905,6 +916,7 @@ const Sound = (() => {
       // after a pause (app in the background) the clock moved on: shift every part by the same amount
       const behind = nowT + 0.05 - Math.min(...parts.map(s => s.at));
       if (behind > 0.3) for (const s of parts) s.at += behind;
+      if (song.tick) song.tick(nowT, session);
       for (const s of parts) {
         let guard = 0;
         while (s.at < nowT + LOOK && guard++ < 64) {
