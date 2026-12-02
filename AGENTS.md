@@ -303,5 +303,11 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   its version when it installs (`release.py` fills in `VERSION` and `FILES`), keeps only that version's `v/` files,
   and serves the saved page when the internet is gone or the page takes over 4 s; it still updates as before once
   online. Test: `tests/t_offline.js`.
+- Shop music (Dennis, 2026-12-01, release 1.89: "Release"): the 10 shop tracks that shared one 8-note loop
+  ("They are very much alike") are now composed songs in `core/audio.js` (`SONGS`, `VOICES`, `startSong`): each its
+  own instrument, key, rhythm and accompaniment; Moonlight and the Blue Danube use the public-domain melodies.
+  Zachte regen ("Zachte regen and waterfall seem alike") is now rain on a window (high hiss, drops on glass, gutter
+  drip, felt-piano tune); Waterval, Zonnebloem Piano and Zomerwals are unchanged. Loudness is matched to 1.88 (about
+  -38 LUFS, rain -41) so tile sounds stay on top. Test: `tests/t_music.js` plays every shop track.
 - DennisTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.
