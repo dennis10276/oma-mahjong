@@ -9,6 +9,8 @@
     const start = starts.find(e => Math.abs(e.t - replay.born) < 5000);
     let base = (start ? start.t : replay.born) - first.ms, paused = false, pauseWall = 0, lastWall = -Infinity, lastMs = -Infinity;
     const frames = []; let timingMissing = false, hint = null, nudge = null, tap = null, hintUsed = false, shuffleUsed = false;
+    // The helpers players see from 1.81: Spieken (peek, turns the face-down tiles over for a few seconds) and Terug (undo).
+    let peekWall = null, peekUsed = false, undoUsed = false, undoBack = null;
     const nextAttempt = summaries.find(e => e.k === 'start' && e.aid !== aid && e.t > (start ? start.t : replay.born));
     const controls = summaries.filter(e => (e.k === 'start' && e.aid === aid || e.k === 'show' && e.scr === 'game') && e.t >= replay.born && (!nextAttempt || e.t < nextAttempt.t));
     for (const frame of replay.frames) {
@@ -30,13 +32,23 @@
       if (frame.kind === 'hint') { hint = { wall, tiles: frame.data }; hintUsed = true; }
       if (frame.kind === 'nudge') nudge = { wall, tiles: frame.data };
       if (frame.kind === 'shuffle') { shuffleUsed = true; hint = null; nudge = null; }
-      frames.push({ ...frame, wall, hint, nudge, tapEvent: tap, hintUsed, shuffleUsed });
+      if (frame.kind === 'peek') { peekWall = wall; peekUsed = true; hint = null; }
+      if (frame.kind === 'undo') { undoUsed = true; hint = null; undoBack = { wall, tile: Array.isArray(frame.data) ? frame.data[0] : null }; }
+      frames.push({ ...frame, wall, hint, nudge, tapEvent: tap, hintUsed, shuffleUsed, peekWall, peekUsed, undoUsed, undoBack });
       lastWall = wall; lastMs = frame.ms;
     }
     const ended = !timingMissing && frames.length && frames[frames.length - 1].result;
     // A chunk can be one part of a larger drain. Its upload timestamp does not
     // prove that all earlier moves have arrived; only the last ordered event does.
-    return { frames, timingMissing, coverage: ended ? Infinity : frames.length ? lastWall : 0 };
+    // Which helper buttons the player had: 💡 Hint / 🔀 Schudden up to 1.79, 👁️ Spieken / ↩️ Terug from 1.81.
+    const version = (start || summaries.find(e => e.aid === aid && e.v) || {}).v;
+    const legacyTools = frames.some(f => f.kind === 'hint' || f.kind === 'shuffle') || (typeof version === 'string' && olderThan(version, '1.81'));
+    return { frames, timingMissing, legacyTools, coverage: ended ? Infinity : frames.length ? lastWall : 0 };
+  }
+  function olderThan(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
+    return false;
   }
   function frameAt(frames, wall) {
     let lo = 0, hi = frames.length;
@@ -55,7 +67,7 @@
     }
     suspend(now) { this.lastReal = now; }
   }
-  const api = { DELAY, timeline, frameAt, Clock };
+  const api = { DELAY, timeline, frameAt, Clock, olderThan };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DashPlayback = api;
 })(typeof window === 'object' ? window : globalThis);

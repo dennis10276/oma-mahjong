@@ -4,6 +4,7 @@
   const el = id => document.getElementById(id);
   const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const sessions = new Map(), clock = new DashPlayback.Clock();
+  const PEEK_MS = 4000;   // Spieken shows the face-down tiles this long (SHOP_RULES.peek.durationMs in the game)
   let context = { pid: null, name: '', events: [] }, replay = null, current = null, error = '', buffered = false, paintKey = '', generation = 0, lastUi = 0;
   let recordedAid = null, playbackPaused = false, playbackFinished = false;
   let playbackSpeed = 1, scrubbing = false, scene = null;
@@ -97,19 +98,21 @@
     const slotW = Math.min(vw * .125, 60, vh * .07), slotH = slotW * 1.24, trayW = slotW * 4 + 30, trayX = (vw - trayW) / 2;
     const compact = origin[1] < slotH + 76, topY = compact ? 2 : 8, trayPad = compact ? 6 : 12, trayY = Math.max(topY + 46, origin[1] - slotH - trayPad - (compact ? 0 : 4));
     const tileW = 1 - 1.5 / tw, tileH = 1.24 - 1.5 / tw;
+    const peekLeft = replay.peekWall == null ? 0 : PEEK_MS - (clock.cursor - replay.peekWall), peeking = peekLeft > 0;
     const level = initial.key.startsWith('L') ? `Level ${initial.key.slice(1)}` : `Dagpuzzel ${initial.key.slice(1)}`;
     const progress = (initial.tiles.length - state.a.reduce((n, a) => n + a, 0) - state.tr.length) / initial.tiles.length;
     let board = `<defs><linearGradient id="watchTileBack" x2=".5" y2="1"><stop stop-color="#3dbb90"/><stop offset="1" stop-color="#1b8063"/></linearGradient><pattern id="watchCross" width=".18" height=".18" patternUnits="userSpaceOnUse"><path d="M0 0L.18 .18M.18 0L0 .18" stroke="#ffffff" opacity=".13" stroke-width=".025"/></pattern></defs><rect width="${vw}" height="${vh}" fill="#0b4d3c"/><g aria-label="Spelkop"><rect x="10" y="${topY}" width="44" height="44" rx="14" fill="#fff8e8"/><text x="32" y="${topY + 30}" text-anchor="middle" font-size="24">🏠</text><text x="${vw / 2}" y="${topY + 20}" text-anchor="middle" font-size="19" font-weight="800" fill="white">${escape(level)}</text><rect x="64" y="${topY + 28}" width="${Math.max(1, vw - 128)}" height="10" rx="5" fill="#073b2e"/><rect x="64" y="${topY + 28}" width="${Math.max(0, (vw - 128) * progress)}" height="10" rx="5" fill="#ffc531"/><rect x="${vw - 54}" y="${topY}" width="44" height="44" rx="14" fill="#fff8e8"/><text x="${vw - 32}" y="${topY + 30}" text-anchor="middle" font-size="26">↻</text></g>`;
     for (const tile of [...points].sort((a, b) => a.order - b.order)) {
       const i = tile.i; if (!state.a[i]) continue;
-      const back = state.d[i] && state.p !== i, gold = initial.gold.includes(i), ob = state.ob;
+      const peeked = peeking && state.d[i] && state.p !== i, back = state.d[i] && state.p !== i && !peeked, gold = initial.gold.includes(i), ob = state.ob;
       const ice = ob && ob.left[i] > 0, locked = ob && !ob.unlocked && ob.locks.includes(i), isKey = ob && !ob.unlocked && ob.keys.includes(i);
       const [tx, ty, tz] = initial.tiles[i];
       const live = initial.tiles.filter((t, j) => j !== i && state.a[j] && Math.abs(t[1] - ty) < 2);
       const blocked = live.some(t => t[2] > tz && Math.abs(t[0] - tx) < 2) || live.some(t => t[2] === tz && t[0] === tx - 2) && live.some(t => t[2] === tz && t[0] === tx + 2);
       const hint = replay.hint && clock.cursor - replay.hint.wall < 2500 && Array.isArray(replay.hint.tiles) && replay.hint.tiles.includes(i);
       const nudge = replay.nudge && Array.isArray(replay.nudge.tiles) && replay.nudge.tiles.includes(i);
-      const tap = replay.tapEvent && clock.cursor - replay.tapEvent.wall < 600 && replay.tapEvent.data[0] === i;
+      const tap = replay.tapEvent && clock.cursor - replay.tapEvent.wall < 600 && replay.tapEvent.data[0] === i
+        || replay.undoBack && replay.undoBack.tile === i && clock.cursor - replay.undoBack.wall < 1500;
       board += `<g class="watch-tile${back ? ' back' : ''}" data-tile="${i}" transform="translate(${ox + tile.x * tw},${oy + tile.y * tw}) scale(${tw})"><title>${back ? 'Omgedraaide steen' : 'Steen'}</title><g class="watch-face">` +
         `<rect x="${depth / tw}" y="${depth / tw}" width="${tileW}" height="${tileH}" rx=".09" fill="#c6af73"/><rect width="${tileW}" height="${tileH}" rx=".09" fill="${back ? 'url(#watchTileBack)' : gold ? '#ffe89a' : view[7] ? '#fff' : '#fff8e8'}"/>` +
         (back ? theme === 'sunflower' ? `<image href="tile-back-sunflower.png" width="${tileW}" height="${tileH}" preserveAspectRatio="xMidYMid slice"/>` : `<rect width="${tileW}" height="${tileH}" rx=".09" fill="url(#watchCross)"/><circle cx=".49" cy=".61" r=".15" fill="#e8b13a"/><circle cx=".49" cy=".61" r=".1" fill="#ffe08a"/>` : faceMarkup(state.f[i], theme, .06, .07, .86, 1.08)) +
@@ -117,6 +120,7 @@
         (view[7] ? `<rect width="${tileW}" height="${tileH}" rx=".09" fill="none" stroke="#222" stroke-width="${2 / tw}"/>` : '') +
         (ice ? `<rect width="${tileW}" height="${tileH}" rx=".09" fill="#a9dfff" opacity=".5"/><text x=".49" y=".7" text-anchor="middle" font-size=".48">❄️</text>` : '') +
         (locked || isKey ? `<text x=".72" y="1.07" text-anchor="middle" font-size=".4">${locked ? '🔒' : '🔑'}</text>` : '') +
+        (peeked ? `<rect width="${tileW}" height="${tileH}" rx=".09" fill="none" stroke="#ffc531" stroke-width=".07"/>` : '') +
         (tap || hint || nudge ? `<rect width="${tileW}" height="${tileH}" rx=".09" fill="none" stroke="${hint || nudge ? '#ffc531' : '#f68a32'}" stroke-width=".065"/>` : '') + '</g></g>';
     }
     if (state.ck && state.a[state.ck.i]) {
@@ -129,12 +133,29 @@
       board += `<g class="watch-slot${i === undefined ? ' vacant' : ''}" ${i === undefined ? '' : `data-tile="${i}"`} transform="translate(${x},${y})"><rect width="${slotW}" height="${slotH}" rx="10" fill="${i === undefined ? '#57341f' : '#fff8e8'}"/>${i === undefined ? '' : faceMarkup(state.f[i], theme, 3, 3, slotW - 6, slotH - 6)}</g>`;
     }
     board += '</g>';
-    // Older recordings only stored whether the tools were earned, not the Level 15 unlock.
-    const regularLevel = initial.key.startsWith('L') ? Number(initial.key.slice(1)) : null;
-    if (view[10] !== false && (regularLevel === null || regularLevel >= RULES.tools.fromLevel)) {
-      const cy = trayY + slotH + trayPad - 22;
-      for (const [cx, icon, label, used] of [[32, '💡', 'Hint', replay.hintUsed], [vw - 32, '🔀', 'Schudden', replay.shuffleUsed]]) {
-        board += `<g opacity="${used ? '.45' : '1'}"><title>${label}</title><circle cx="${cx}" cy="${cy + 3}" r="22" fill="${used ? '#8c867a' : '#a86f00'}"/><circle cx="${cx}" cy="${cy}" r="22" fill="${used ? '#c9c4b8' : '#f2b01e'}" stroke="${used ? '#f2f0ea' : '#fff4b8'}" stroke-width="2"/><text x="${cx}" y="${cy + 8}" text-anchor="middle" font-size="22">${icon}</text></g>`;
+    const trayBottom = trayY + slotH + trayPad;
+    if (current && current.timeline.legacyTools) {
+      // Up to 1.79: 💡 Hint and 🔀 Schudden as gold coins. Older recordings only stored whether they were earned, not the Level 15 unlock.
+      const regularLevel = initial.key.startsWith('L') ? Number(initial.key.slice(1)) : null;
+      if (view[10] !== false && (regularLevel === null || regularLevel >= RULES.tools.fromLevel)) {
+        const cy = trayBottom - 22;
+        for (const [cx, icon, label, used] of [[32, '💡', 'Hint', replay.hintUsed], [vw - 32, '🔀', 'Schudden', replay.shuffleUsed]]) {
+          board += `<g opacity="${used ? '.45' : '1'}"><title>${label}</title><circle cx="${cx}" cy="${cy + 3}" r="22" fill="${used ? '#8c867a' : '#a86f00'}"/><circle cx="${cx}" cy="${cy}" r="22" fill="${used ? '#c9c4b8' : '#f2b01e'}" stroke="${used ? '#f2f0ea' : '#fff4b8'}" stroke-width="2"/><text x="${cx}" y="${cy + 8}" text-anchor="middle" font-size="22">${icon}</text></g>`;
+        }
+      }
+    } else {
+      // From 1.81, as in the game: cream cards 👁️ Spieken (under home) and ↩️ Terug (under restart) beside the tray, their 5 px edge
+      // on the tray's bottom line. Used in this try: the icon greys out. Spieken counts down 4…1 with a gold glow while the tiles show.
+      // (The stock number on the corner is not in the recording, so it is left out.)
+      const cardW = 58, cardH = 56, y = trayBottom - 5 - cardH;
+      for (const [cx, icon, label, used, active] of [[32, '👁️', 'Spieken', replay.peekUsed, peeking], [vw - 32, '↩️', 'Terug', replay.undoUsed, false]]) {
+        const x = cx - cardW / 2;
+        board += `<g class="watch-tool"><title>${label}${used ? ' (gebruikt in deze poging)' : ''}</title>` +
+          (active ? `<rect x="${x - 3}" y="${y - 3}" width="${cardW + 6}" height="${cardH + 6}" rx="19" fill="none" stroke="#ffe27a" stroke-width="3" style="filter:drop-shadow(0 0 8px rgba(255,200,40,.9))"/>` : '') +
+          `<rect x="${x}" y="${y + 5}" width="${cardW}" height="${cardH}" rx="17" fill="#f6e9c8"/><rect x="${x}" y="${y}" width="${cardW}" height="${cardH}" rx="17" fill="#fff8e8"/>` +
+          (active ? `<text x="${cx}" y="${y + 32}" text-anchor="middle" font-size="26" font-weight="900" fill="#6a4300">${Math.max(1, Math.ceil(peekLeft / 1000))}</text>`
+            : `<text x="${cx}" y="${y + 30}" text-anchor="middle" font-size="25" opacity="${used ? '.35' : '1'}">${icon}</text>`) +
+          `<text x="${cx}" y="${y + 48}" text-anchor="middle" font-size="12" font-weight="900" fill="#3b2a14">${label}</text></g>`;
       }
     }
     const touch = replay.tapEvent && replay.tapEvent.data && replay.tapEvent.data[3];
