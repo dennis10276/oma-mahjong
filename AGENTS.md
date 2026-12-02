@@ -309,5 +309,13 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   Zachte regen ("Zachte regen and waterfall seem alike") is now rain on a window (high hiss, drops on glass, gutter
   drip, felt-piano tune); Waterval, Zonnebloem Piano and Zomerwals are unchanged. Loudness is matched to 1.88 (about
   -38 LUFS, rain -41) so tile sounds stay on top. Test: `tests/t_music.js` plays every shop track.
+- Help on the dashboard (Dennis, 2026-12-03: "see ... on which levels what help was used"; Blind used Terug twice and still
+  had Perfect): the "Hulp gebruikt" card lists per helper the levels (newest first, each a link to its row in Alle levels):
+  ✓ = won with help but later won again with 3 stars without help, ★ = the helped win still stands, ✗ = help only in lost tries.
+  The Hulp column in Alle levels shows per helped try the helper, the try number and the result. Helpers are tied to the try
+  they were used in (`helpTries` in `analyse`). Meekijken draws what the player sees: from 1.81 the cream cards 👁️ Spieken
+  (counts down 4…1 and shows the face-down tiles while it runs) and ↩️ Terug; the old 💡/🔀 coins only for recordings of
+  apps before 1.81 (`legacyTools` in `playback.js`). Only spieken/terugleggen counts show unless old hint/shuffle data exists.
+  Published with `release.py --dashboard-only`. Tests: `t_dash.js`, `t_dash_watch.js`.
 - DennisTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.

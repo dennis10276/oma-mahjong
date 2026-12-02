@@ -354,7 +354,7 @@ module.exports.push({
   },
 });
 module.exports.push({
-  name: 'dashboard: recorded viewport caps the replay and coins follow tool availability',
+  name: 'dashboard: recorded viewport caps the replay; old apps show the coins, from 1.81 the Spieken and Terug cards',
   async run(t, { serve, FakeDB, browser, WWW }) {
     const site = await serve(SITE, { '/play/': WWW }), born = Date.now() - 3600000;
     const recordings = [
@@ -362,9 +362,10 @@ module.exports.push({
       { aid: 'unlocked', key: 'L15', lv: 15, coins: 2 },
       { aid: 'unearned', key: 'L60', lv: 60, recorded: false, coins: 0 },
       { aid: 'daily-replay', key: 'D2026-10-07', lv: 15, daily: true, coins: 2 },
+      { aid: 'helpers', key: 'L16', lv: 16, coins: 0, v: '1.89', cards: ['Spieken', 'Terug'] },   // what players see from 1.81
     ];
     const plays = {}, replays = {};
-    for (const [i, { aid, key, lv, recorded, daily }] of recordings.entries()) {
+    for (const [i, { aid, key, lv, recorded, daily, v = '1.79' }] of recordings.entries()) {
       const s = sample(aid, born + 3000 * i);
       const first = JSON.parse(s.first.data);
       first.init.key = key;
@@ -372,7 +373,7 @@ module.exports.push({
       s.first.data = JSON.stringify(first);
       replays[aid] = { ...s, finish: { ...s.next, seq: 2, data: JSON.stringify({ events: [[1500, 'end', { r: 'stuck' }]] }) } };
       const day = daily ? { m: 'd', d: '2026-10-07' } : {};
-      plays[aid + '-start'] = { ...day, k: 'start', aid, lv, t: s.createdAt };
+      plays[aid + '-start'] = { ...day, k: 'start', aid, lv, v, t: s.createdAt };
       plays[aid + '-end'] = { ...day, k: 'end', aid, lv, r: 'stuck', t: s.createdAt + 1500 };
     }
     const db = new FakeDB({ scores: { pA: { name: 'Anna', level: 60 } }, plays: { pA: plays }, replays: { pA: replays } });
@@ -381,11 +382,12 @@ module.exports.push({
     const p = await ctx.newPage();
     try {
       await p.goto(site.url + 'dash/#pA');
-      for (const { aid, key, coins } of recordings) {
+      for (const { aid, key, coins, cards = [] } of recordings) {
         await p.locator(`#tbl button[data-aid="${aid}"]`).click();
         await p.locator('#watchBoard[aria-label$="' + key.slice(1) + '"]').waitFor();
         t.eq(await p.locator('#watchScreen').evaluate(el => el.style.maxWidth), '390px', aid + ' uses the recorded viewport width');
         t.eq(await p.locator('#watchBoard > g:has(> circle[r="22"]) > title').allTextContents(), coins ? ['Hint', 'Schudden'] : [], aid + ' shows coins only if available');
+        t.eq(await p.locator('#watchBoard > g.watch-tool > title').allTextContents(), cards, aid + ' shows the helper cards of its app version');
       }
     } finally { await ctx.close(); site.close(); }
   },

@@ -330,5 +330,45 @@ module.exports = [
       } finally { await ctx.close(); site.close(); }
     },
   },
+  {
+    name: 'dashboard: Hulp gebruikt lists per helper the levels, and whether a helped win was later redone with 3 stars',
+    async run(t, { serve, FakeDB, browser, sleep, WWW }) {
+      const site = await serve(path.join(__dirname, '..', 'site'), { '/play/': WWW });
+      const now = Date.now(), min = 60e3; let n = 0;
+      const ev = (mAgo, e) => ['-h' + String(++n).padStart(4, '0'), { t: now - mAgo * min, v: '1.89', dev: 'android', ses: 's1', ...e }];
+      const rows = [
+        ev(100, { k: 'start', lv: 4, at: 1, n: 62 }), ev(99, { k: 'end', r: 'stuck', lv: 4, at: 1, n: 62, left: 10, dur: 60 }),
+        ev(98, { k: 'start', lv: 4, at: 2, n: 62 }), ev(97, { k: 'undo_use', lv: 4, stock: 0 }),
+        ev(96, { k: 'end', r: 'win', lv: 4, at: 2, n: 62, left: 0, dur: 80, st: 2, rb: 1 }),           // won with Terug: 2 stars
+        ev(90, { k: 'start', lv: 19, at: 1, n: 78 }), ev(89, { k: 'undo_use', lv: 19, stock: 0 }),
+        ev(88, { k: 'end', r: 'win', lv: 19, at: 1, n: 78, left: 0, dur: 200, st: 2, rb: 1 }),
+        ev(80, { k: 'start', lv: 4, at: 3, n: 62 }), ev(79, { k: 'end', r: 'win', lv: 4, at: 3, n: 62, left: 0, dur: 50, st: 3 }),   // redone without help
+        ev(70, { k: 'start', lv: 20, at: 1, n: 78 }), ev(69, { k: 'peek_use', lv: 20, stock: 0 }),
+        ev(68, { k: 'end', r: 'stuck', lv: 20, at: 1, n: 78, left: 9, dur: 90, rb: 1 }),
+        ev(60, { k: 'start', lv: 20, at: 2, n: 78 }), ev(59, { k: 'end', r: 'win', lv: 20, at: 2, n: 78, left: 0, dur: 90, st: 3 }),
+      ];
+      const db = new FakeDB({ plays: { pB: Object.fromEntries(rows) }, scores: { pB: { name: 'Blind', level: 21, t: now } } });
+      const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
+      await ctx.route(u => u.hostname.endsWith('firebasedatabase.app'), r => db.handle(r));
+      const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+      try {
+        await p.goto(site.url + 'dash/#pB'); await sleep(1500);
+        const kpi = await p.evaluate(() => [...document.querySelectorAll('#kpis .kpi')].find(k => /Hulp gebruikt/.test(k.innerText)).innerText);
+        t.ok(/1× spieken · 2× terugleggen/.test(kpi) && !/hint|schudden/.test(kpi), 'only the helpers that were used, no old hint/shuffle', kpi);
+        const chips = await p.evaluate(() => [...document.querySelectorAll('#kpis a.help-lv')].map(a => [a.textContent, a.className]));
+        t.eq(chips, [['L20✗', 'help-lv help-lost'], ['L4✓', 'help-lv help-redo'], ['L19★', 'help-lv help-kept']], 'per helper the levels, newest first: lost, redone, kept');
+        t.ok(/1× later ⭐⭐⭐ zonder hulp/.test(kpi) && /1× hulp-winst blijft staan/.test(kpi), 'summary of redone and kept', kpi);
+        const cell = lv => p.evaluate(lv => { const r = document.getElementById('lvl-L' + lv); return r ? r.cells[6].innerText : null; }, lv);
+        const c4 = await cell(4);
+        t.ok(/poging 2/.test(c4) && /✓ 2⭐/.test(c4) && /later opnieuw ⭐⭐⭐ zonder hulp/.test(c4), 'level 4: Terug in try 2, later 3 stars without help', c4);
+        t.ok(/gehaald met hulp, niet opnieuw/.test(await cell(19)), 'level 19 kept its helped win');
+        t.ok(/👁️/.test(await cell(20)) && /met hulp niet gehaald/.test(await cell(20)), 'level 20: Spieken in a lost try');
+        t.ok(/^–/.test(await cell(19 + 2) || '–'), 'a level without help shows a dash');
+        await p.click('#kpis a[data-lvl="L4"]'); await sleep(300);
+        t.ok(await p.evaluate(() => document.getElementById('lvl-L4').classList.contains('flash')), 'a level in the card jumps to its row');
+        t.eq(errs, [], 'no dashboard errors');
+      } finally { await ctx.close(); site.close(); }
+    },
+  },
 ];
 module.exports.fixture = fixture;   // also used to make screenshots of the dashboard
