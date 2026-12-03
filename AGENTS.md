@@ -317,5 +317,15 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   (counts down 4…1 and shows the face-down tiles while it runs) and ↩️ Terug; the old 💡/🔀 coins only for recordings of
   apps before 1.81 (`legacyTools` in `playback.js`). Only spieken/terugleggen counts show unless old hint/shuffle data exists.
   Published with `release.py --dashboard-only`. Tests: `t_dash.js`, `t_dash_watch.js`.
+- Coins and the shop on the dashboard (Dennis, 2026-12-03, release 1.90: "Do 1-5 and what you think would be valuable"; no
+  Firebase rule change, so the balance is NOT in `scores/`): every play event carries `co` (the coin balance). Every coin in or
+  out is one `coin` event `{ d, src, lv }` from `ShopEconomy.onCoins` (set in `core/telemetry.js`); every `addCoins` /
+  `spendCoins` call passes `{ src }`: win, task, chest, gift (daily gift), cup, bloom, refund / buy, helper, gift_out, postcard.
+  A new coin source must pass its own `src`. Shop visits (`shop/screen.js`): `shop_open { tab, from }` and
+  `shop_close { s, tabs, buy, sp, short, play, why }`; putting the app away ends the visit, coming back starts a new one.
+  `shop_short { cat, id, p, need }` = a buy popup opened without enough coins. Dashboard: the "Munten" card and the panel
+  "Munten en winkel" (`site/dash/shop-stats.js`); `coin` and `shop_open` stay out of Live verloop. The dashboard shows 🪙 as the
+  game's gold star coin (`site/dash/coin.js`, a copy of the block in `core/util.js`; Windows draws the emoji as a coin with a
+  building). Tests: `t_shop_stats.js`, `t_dash_shop.js`.
 - DennisTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.
