@@ -174,6 +174,22 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .feed li.day { display: block; font-weight: 800; color: var(--ink-2); padding-top: 12px; border: 0; }
 #tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--surface); padding: 6px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600; opacity: 0; transition: opacity .1s; z-index: 10; white-space: nowrap; }
 .empty { color: var(--ink-3); padding: 18px 0; text-align: center; }
+/* Munten en winkel (shop-stats.js) */
+#shopStats h3 { font-size: 14px; margin: 16px 0 6px; }
+#shopStats h3 small, .shop-head small { font-weight: 400; color: var(--ink-3); }
+#shopStats .empty { padding: 6px 0; text-align: left; }
+.shop-head { font-size: 15px; }
+.coin-chart svg { width: 100%; height: auto; display: block; margin-top: 6px; }
+.coin-chart svg text.coin-end { fill: var(--ink); font-weight: 700; }
+.shop-money { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: start; }
+.shop-money td, .shop-money th { padding: 4px 6px; }
+.shop-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+.shop-nums div { background: var(--surface-2); border-radius: 8px; padding: 8px; }
+.shop-nums b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.shop-nums small, .shop-tabs-seen { color: var(--ink-3); font-size: 12px; }
+.shop-tabs-seen { margin: 6px 0; }
+.shop-tbl { overflow-x: auto; }
+.shop-tbl td, .shop-tbl th { padding: 5px 6px; }
 .bar.bad { fill: var(--bad); }
 .bar.warn { fill: var(--warn); }
 .legend i.c-acc { background: var(--accent); } .legend i.c-bad { background: var(--bad); }
@@ -313,6 +329,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     <div class="analysis-details">
       <section class="card"><h2>Wanneer speelt ze? (minuten per uur, laatste 4 weken)</h2><div id="chHeat"></div></section>
       <section class="card"><h2>Hoe ver kwam ze als het misging? (% van het level af)</h2><div id="chClose"></div></section>
+      <section class="card"><h2>Munten en winkel</h2><div id="shopStats"></div></section>
       <section class="card"><h2>Live verloop</h2><ul class="feed" id="feed"></ul></section>
     </div>
   </div>
@@ -333,6 +350,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 <!-- the game's rules: grandma's id, the database, message format, difficulty steps (shared with the app) -->
 <script src="../play/js/rules.js"></script>
 <script src="../play/tiles.js"></script>
+<script src="../play/js/features/shop/catalog.js"></script>
+<script src="coin.js?v=c3c6f06c103c"></script>
+<script src="shop-stats.js?v=535e8e3db978"></script>
 <script src="replay-state.js?v=537f6d4c1bc1"></script>
 <script src="playback.js?v=be7a4b9233a7"></script>
 <script src="watch.js?v=bc770aefcd64"></script>
@@ -607,6 +627,7 @@ function render() {
       if (!firsts.length) return '';
       return k('In één keer goed', Math.round(firstWins / firsts.length * 100) + '%', `${firstWins} van ${firsts.length} levels deze week · doel: 85%`);
     })() +
+    (() => { const c = DashShop.kpi(ev); return k('Munten', c.val, c.note); })() +
     k('App geopend', ev.filter(e => e.k === 'open').length + '×', last ? `sinds ${new Date(ev[0].t).toLocaleDateString('nl-NL')}` : '');
 
   // Recent failed attempts and hourly activity.
@@ -614,6 +635,7 @@ function render() {
   const stuckList = ev.filter(e => e.k === 'end' && e.r === 'stuck' && e.n).slice(-30);
   barChart($('#chClose'), stuckList.map(e => { const pct = Math.round((e.n - e.left) / e.n * 100); return { v: pct, cls: pct >= 85 ? 'warn' : '', short: e.m === 'd' ? 'dag' : 'L' + e.lv, tip: `${lvlName(e)} · poging ${e.at || 1} · ${DAYN[new Date(e.t).getDay()]} ${hm(e.t)}: ${e.left} van ${e.n} stenen over (${pct}% af)${e.rb ? ' · na terugleggen' : ''}${e.ez >= 2 ? ' · 🌱 makkelijker' : ''}` }; }), '%', { max: 100, legend: stuckList.length ? '<div class="legend"><i class="c-acc"></i> vastgelopen <i style="background:var(--warn)"></i> bijna gehaald (85% of meer)</div>' : '' });
   heatmap($('#chHeat'), ev);
+  DashShop.render($('#shopStats'), ev);
 
   // table
   const rows = levels.sort((a, b) => b.last - a.last);
@@ -686,6 +708,7 @@ function render() {
     return typeof e.sc === 'number' ? ` · ${e.sc} punten` : '';
   };
   const txt = e => {
+    const shopLine = DashShop.feed(e); if (shopLine) return shopLine;
     switch (e.k) {
       case 'open': return ['📱', `App geopend (versie ${esc(e.v)})`];
       case 'show': return ['👀', 'Terug in de app'];
@@ -749,7 +772,7 @@ function render() {
   // It was not a lesson: those messages are left out (the end of the try already says the alarm went off).
   const plainLoss = new Set(ev.filter(e => e.k === 'help_msg' && e.action === 'shown' && e.topic === 'clock' && e.why === 'timeout'
     && !Object.keys(e).filter(k => /^m\d+$/.test(k)).sort((a, b) => a.slice(1) - b.slice(1)).map(k => String(e[k])).join('').includes('\n\n')).map(e => String(e.mid || '')));
-  const feedEv = ev.filter(e => !(e.k === 'help_msg' && e.mid && plainLoss.has(String(e.mid)))).concat(events(msgKey(sel))).sort((a, b) => a.t - b.t);
+  const feedEv = ev.filter(e => !DashShop.quiet(e) && !(e.k === 'help_msg' && e.mid && plainLoss.has(String(e.mid)))).concat(events(msgKey(sel))).sort((a, b) => a.t - b.t);
   for (const e of [...feedEv].reverse().slice(0, 150)) {
     const dk = new Date(e.t).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
     if (dk !== lastDay) { html += `<li class="day">${dk}</li>`; lastDay = dk; }
@@ -1042,6 +1065,6 @@ setInterval(render, 30000);   // "x min geleden" stays fresh
 setInterval(checkHeartsSeen, 15000);
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 200); });
 </script>
-<script src="layout.js?v=ebcd9971c05a"></script>
+<script src="layout.js?v=ca3aae3116db"></script>
 </body>
 </html>

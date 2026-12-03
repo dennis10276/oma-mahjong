@@ -11,6 +11,7 @@
     ['closeness', 'Bijna gehaald', '#chClose', 4],
     ['levels', 'Alle levels', '#tbl', 4],
     ['feed', 'Live verloop', '#feed', 4],
+    ['shop', 'Munten en winkel', '#shopStats', 4],
     ['prediction', 'Voorspelling', '#pred', 4],
   ];
   const panels = new Map(); let editing = false, saved = null, draft = null, dragging = null, pending = 0, mode = 'original', savedMode = 'original';
