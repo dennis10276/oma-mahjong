@@ -35,7 +35,7 @@
       S.grit.petals = 0;
       bloomed = true;
       coins = RULES.grit.coins;
-      ECON.addCoins(S, coins, { renderCoins: hooks.renderCoins });
+      ECON.addCoins(S, coins, { renderCoins: hooks.renderCoins, src: 'bloom' });
       S.stats.gritBlooms = (Number(S.stats.gritBlooms) || 0) + 1;
       if (typeof hooks.log === 'function') hooks.log('grit_bloom', { coins, via: reason });
     }

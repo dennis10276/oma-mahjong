@@ -38,7 +38,7 @@ function taskProgress(id, amount = 1, max = false) {
     if (t.prog < t.goal) return;
     t.prog = t.goal; t.done = true;
     bumpStat('tasks');
-    ShopEconomy.addCoins(S, SHOP_RULES.coins.task);
+    ShopEconomy.addCoins(S, SHOP_RULES.coins.task, { src: 'task' });
     setTimeout(() => { toast(tx('taskDone', tx('task_' + t.id, taskArg(t.id, t.goal)), SHOP_RULES.coins.task), 2800, { top: true }); Sound.star(2); }, 600);
     if (T.list.every(x => x.done)) setTimeout(() => { if (!ensureTasks().chest) toast(tx('allTasksDone'), 3200, { top: true }); }, 3600);
   });

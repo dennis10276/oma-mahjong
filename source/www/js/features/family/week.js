@@ -149,7 +149,7 @@ const WeekEconomy = (() => {
     }
 
     const cupCoins = unlockedCups.reduce((total, cup) => total + cup.coins, 0);
-    if (cupCoins) ShopEconomy.addCoins(state, cupCoins);
+    if (cupCoins) ShopEconomy.addCoins(state, cupCoins, { src: 'cup' });
     return { ptAdded, weekPts: wk.pts, cupCoins, unlockedCups };
   }
 
