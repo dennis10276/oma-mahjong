@@ -6,6 +6,20 @@
 <title>Oma's Mahjong</title>
 <meta name="description" content="Rustig Mahjong puzzelen zonder reclame. Gratis Android-app met levels, dagpuzzels en vrolijke thema's.">
 <meta name="theme-color" content="#0b4d3c">
+<script>
+  // opened from a home-screen icon (iPhone): go straight to the game. sw-home.js makes the next
+  // starts from this icon jump there at once, also without internet.
+  (function () {
+    var app = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    if (!app) return;
+    document.write('<style>body{visibility:hidden;background:#0b4d3c}</style>');
+    var done = false, go = function () { if (!done) { done = true; location.replace('play/'); } };
+    setTimeout(go, 1500);
+    if ('serviceWorker' in navigator && /^http/.test(location.protocol)) {
+      navigator.serviceWorker.register('sw-home.js').then(function () { return navigator.serviceWorker.ready; }).then(go, go);
+    } else go();
+  })();
+</script>
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="img/icon180.png">
 <style>

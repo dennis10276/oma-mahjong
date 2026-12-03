@@ -63,12 +63,48 @@ module.exports = [
         catch (e) { t.ok(false, 'opens offline after an update', e.message.split('\n')[0]); }
         await ctx.setOffline(false);
 
-        // weak internet: the page request never answers -> the saved page after a few seconds
+        // weak internet: the page request never answers. A normal start opens the saved page at once
+        // (Dennis 2026-12-03: right away on the iPhone); an update reload (?v=) waits a few seconds first.
         await ctx.route(u => /\/play\/(\?.*)?$/.test(u.pathname + u.search), () => { });
-        try { r = await open(url, 12000); t.ok(r.ms < 9000, 'hanging connection opens the saved page within seconds', r.ms); }
+        try { r = await open(url, 12000); t.ok(r.ms < 2500, 'a normal start opens the saved page at once, even with a hanging connection', r.ms); await r.p.close(); }
         catch (e) { t.ok(false, 'opens with a hanging connection', e.message.split('\n')[0]); }
+        try { r = await open(url + '?v=9.3', 12000); t.ok(r.ms > 3000 && r.ms < 9000, 'an update reload tries the internet first, then the saved page', r.ms);
+          t.eq(await r.p.evaluate(() => location.search), '', 'the address drops ?v= after starting'); }
+        catch (e) { t.ok(false, 'update reload with a hanging connection', e.message.split('\n')[0]); }
       } finally {
         await ctx.close(); srv.close(); fs.rmSync(root, { recursive: true, force: true });
+      }
+    },
+  },
+  {
+    name: 'offline: a home-screen icon made from the download page opens the game at once, also without internet',
+    async run(t, lib) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'omamj-home-')), site = path.join(__dirname, '..', 'site');
+      for (const f of ['index.html', 'favicon.png', 'sw-home.js']) fs.copyFileSync(path.join(site, f), path.join(root, f));
+      publish(path.join(root, 'play'), '9.1');
+      const srv = await lib.serve(root);
+      const opts = { viewport: { width: 392, height: 730 } };
+      const app = await lib.browser.newContext(opts), safari = await lib.browser.newContext(opts);
+      await app.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));   // started from the home screen
+      for (const c of [app, safari]) await c.route(/^https:\/\//, r => r.abort());
+      const open = async (ctx, timeout = 8000) => {
+        const p = await ctx.newPage(); const s = Date.now();
+        await p.goto(srv.url, { timeout }); await p.waitForURL(/\/play\//, { timeout }); await p.waitForFunction(() => window.__mjReady === true, null, { timeout });
+        return { p, ms: Date.now() - s };
+      };
+      try {
+        const sp = await safari.newPage(); await sp.goto(srv.url); await lib.sleep(1700);
+        t.ok(!/\/play\//.test(sp.url()) && await sp.isVisible('#dlIos'), 'in Safari the download page stays', sp.url());
+        let r = await open(app);
+        t.ok(true, 'home-screen start goes to the game');
+        await r.p.evaluate(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready));   // the game does this itself on https
+        await r.p.close();
+        r = await open(app); t.ok(r.ms < 2500, 'next start reaches the game at once', r.ms); await r.p.close();
+        await app.setOffline(true);
+        try { r = await open(app); t.ok(r.ms < 2500, 'without internet the icon still opens the game at once', r.ms); await r.p.close(); }
+        catch (e) { t.ok(false, 'opens the game offline from the download-page icon', e.message.split('\n')[0]); }
+      } finally {
+        await app.close(); await safari.close(); srv.close(); fs.rmSync(root, { recursive: true, force: true });
       }
     },
   },
