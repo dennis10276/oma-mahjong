@@ -7,9 +7,8 @@ function maybeDailyGift() {
   const day = todayKey();
   if (S.giftDay === day || !S.seenIntro || curScreen !== 'home' || !modalFree()) return;
   if ($('#heartPop') && $('#heartPop').classList.contains('on')) return;
-  const roll = Math.random();
-  const stars = roll < RULES.dailyGift.twoStarChance ? 2 : 1;
-  const coins = roll < SHOP_RULES.dailyGift.bigChance ? SHOP_RULES.dailyGift.big : SHOP_RULES.dailyGift.base;
+  // only coins (Dennis 2026-11-30: no stars outside levels)
+  const coins = Math.random() < SHOP_RULES.dailyGift.bigChance ? SHOP_RULES.dailyGift.big : SHOP_RULES.dailyGift.base;
   openModal(`<div class="gift-box" id="gBox">🎁</div>
     <h2 id="gTitle">${tx('giftTitle')}</h2>
     <p id="gText">${tx('giftText', S.name ? esc(S.name) : '')}</p>
@@ -19,14 +18,14 @@ function maybeDailyGift() {
     if (opened || S.giftDay === day) { closeModal(); renderHome(); return; }
     opened = true;
     S.giftDay = day;
-    giveBonus(stars); bumpStat('gifts');
-    ShopEconomy.addCoins(S, coins);
+    bumpStat('gifts');
+    ShopEconomy.addCoins(S, coins, { src: 'gift' });
     renderHomeCoins();
     save();
-    logEvt('gift', { stars });
+    logEvt('gift', { coins });
     Sound.trophy(); FX.confetti(); buzz([20, 40, 20, 40, 60]);
-    const b = $('#gBox'); b.textContent = '⭐'.repeat(stars); b.classList.add('open');
-    $('#gTitle').textContent = tx('giftStars', stars);
+    const b = $('#gBox'); b.textContent = '🪙'; b.classList.add('open');
+    $('#gTitle').textContent = tx('giftCoins', coins);
     $('#gText').textContent = tx('giftEnjoy');
     $('#gOpen').innerHTML = `<span class="bb-text"><b>${tx('nice')}</b></span>`;
   };

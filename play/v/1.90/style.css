@@ -84,6 +84,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .mid-btn b { font-weight: inherit; }   /* translated labels (data-t) */
 .mid-btn:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--cream2); }
 .mid-badge { position: absolute; top: -8px; right: -6px; background: var(--pink); color: #fff; font-style: normal; font-size: 14px; padding: 2px 8px; border-radius: 999px; box-shadow: 0 2px 0 var(--pink-d); }
+.mid-badge.free { background: var(--green); box-shadow: 0 2px 0 var(--green-d); white-space: nowrap; }
+.mid-badge[hidden] { display: none; }
 .link-btn { display: block; margin: 16px auto 0; font-size: 20px; color: var(--muted); padding: 8px 16px; }
 .reset-btn { display: block; margin: 14px auto 0; padding: 10px 16px; border-radius: 14px; font-size: 17px; color: #b3261e; background: #fbe3df; }
 
@@ -674,7 +676,7 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .presence-dot { position: absolute; right: -2px; bottom: 0; width: 10px; height: 10px; border-radius: 50%; background: #299d3b; box-shadow: 0 0 0 2px #ffdeeb; }
 .presence-text { color: #237a2b; font-weight: 900; }
 /* The heart picker uses the win popup's measured height; smaller viewports can scroll. */
-.modal-box.heart-compose { height: var(--heart-dialog-height, auto); max-height: calc(100dvh - 40px); padding: 16px 16px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+.modal-box.heart-compose { min-height: min(var(--heart-dialog-height, 0px), calc(100dvh - 40px)); max-height: calc(100dvh - 40px); padding: 16px 16px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
 .heart-compose > * { flex-shrink: 0; }
 .heart-compose .heart-big.sm { height: 32px; font-size: 32px; line-height: 1; margin: 0; }
 .heart-compose h2 { font-size: 27px; line-height: 1.15; margin: 0; }

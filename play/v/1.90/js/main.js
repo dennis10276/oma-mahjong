@@ -46,7 +46,7 @@ $('#btnPlay').onclick = () => startLevel(S.level);
 $('#btnDaily').onclick = () => startDaily(todayKey());
 $('#btnCalendar').onclick = () => { selDate = todayKey(); const n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); show('daily'); };
 $('#btnLevels').onclick = () => show('levels');
-$('#btnShop').onclick = () => show('shop');
+$('#btnShop').onclick = () => { if (freeHelperWaiting()) shopTab = 'hulpen'; show('shop'); };
 $('#btnTrophies').onclick = () => show('trophies');
 $('#btnRanking').onclick = () => { if (!S.name) askName(() => show('ranking')); else show('ranking'); };
 $('#rankName').onclick = () => askName(() => renderRanking());
@@ -111,8 +111,8 @@ window.__mjReady = true;   // the boot script and the load-error banner look at 
 let fgStart = Date.now();
 logEvt('open', { lv: S.level, name: S.name || '', vw: innerWidth, vh: innerHeight });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { logEvt('hide', { fg: Math.round((Date.now() - fgStart) / 1000), scr: curScreen, ...(curScreen === 'game' && G && !G.done ? lvInfo() : {}) }); }
-  else { fgStart = Date.now(); logEvt('show', { scr: curScreen }); }
+  if (document.hidden) { logEvt('hide', { fg: Math.round((Date.now() - fgStart) / 1000), scr: curScreen, ...(curScreen === 'game' && G && !G.done ? lvInfo() : {}) }); if (curScreen === 'shop') shopVisitEnd('hide'); }
+  else { fgStart = Date.now(); logEvt('show', { scr: curScreen }); if (curScreen === 'shop') shopVisitStart('back'); }
 });
 setInterval(flushLog, 60 * 1000);
 // web / iPhone version: works offline once loaded, and can be put on the home screen

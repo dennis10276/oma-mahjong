@@ -48,6 +48,8 @@ const HELPERS = {
   undo: { icon: '↩️', status: () => ShopEconomy.undoStatus(S), claim: h => ShopEconomy.claimFreeUndo(S, h), buy: h => ShopEconomy.buyUndoToken(S, h) },
   peek: { icon: '👁️', status: () => ShopEconomy.peekStatus(S), claim: h => ShopEconomy.claimFreePeek(S, h), buy: h => ShopEconomy.buyPeekToken(S, h) },
 };
+// a free weekly helper still to take: the home Winkel button shows "🎁 Gratis" and opens on Hulpen
+const freeHelperWaiting = () => Object.values(HELPERS).some(h => h.status().canClaimFree);
 function helpButton(id, st) {
   const mk = (cls, b, sm, act = '') => `<button class="big-btn ${cls}"${act ? ` data-act="${act}"` : ' disabled'}><span class="bb-text"><b>${b}</b>${sm ? `<small>${sm}</small>` : ''}</span></button>`;
   if (st.canClaimFree) return mk('play', tx('shopHelpFree'), tx('shopHelpFreeSub'), 'claim');
@@ -61,6 +63,28 @@ function helpCard(id) {
   const st = HELPERS[id].status();
   return `<div class="card help-card" data-help="${id}"><span class="hico">${HELPERS[id].icon}</span><h3>${tx('shopHelp_' + id)}</h3><p>${tx('shopHelpAbout_' + id)}</p><span class="once">${tx('shopHelpOnce')}</span>
     <div class="stock">${[0, 1, 2].map(i => `<i class="${i < st.stock ? 'f' : ''}"></i>`).join('')}<span>${tx('shopHelpStock', st.stock, st.maxStock)}</span></div>${helpButton(id, st)}</div>`;
+}
+// ---------- one shop visit, for the dashboard (Dennis 2026-12-03: time in the shop and what they buy) ----------
+/* shop_open when the shop comes on screen, shop_close when it goes (another screen, or the app put away:
+   a return to the shop is a new visit). s = seconds on screen, tabs = the tabs looked at, buy/sp = items bought and
+   coins spent, short = items tapped that cost more than they had, play = music previews. */
+let shopVisit = null;
+function shopVisitStart(from) {
+  if (shopVisit) return;
+  shopVisit = { t0: Date.now(), tabs: [shopTab], buy: 0, sp: 0, short: 0, play: 0 };
+  logEvt('shop_open', { tab: shopTab, from });
+}
+function shopVisitEnd(why) {
+  const v = shopVisit; if (!v) return;
+  shopVisit = null;
+  logEvt('shop_close', { s: Math.round((Date.now() - v.t0) / 1000), tabs: v.tabs.join(','), buy: v.buy, sp: v.sp, short: v.short || undefined, play: v.play || undefined, why });
+}
+function shopVisitTab(tab) { if (shopVisit && !shopVisit.tabs.includes(tab)) shopVisit.tabs.push(tab); }
+// called for every coin spent (core/telemetry.js): only spending while the shop is open counts as a buy here
+function shopVisitCoins(d, src) { if (shopVisit && d < 0) { shopVisit.buy++; shopVisit.sp -= d; } }
+function shopShort(cat, id, price) {
+  if (shopVisit) shopVisit.short++;
+  logEvt('shop_short', { cat, id, p: price, need: price - S.coins });
 }
 const helperHooks = () => ({ save, log: logEvt, ensureWeek, pushScore });
 // a refused buy or claim always says why
@@ -115,8 +139,9 @@ function equipLook(cat, id) {
   if (ShopEconomy.equipItem(S, cat, id, lookHooks()).ok) { Sound.select(); refreshShop(); }
 }
 // The one confirm popup (looks now, helpers in Task 4). onBuy returns true when it bought; onGift (optional) shows 🎁 Cadeau.
-function confirmBuy({ title, previewHTML, price, onBuy, onGift }) {
+function confirmBuy({ title, previewHTML, price, onBuy, onGift, cat, id }) {
   const need = price - S.coins, can = need <= 0;
+  if (!can && cat) shopShort(cat, id, price);
   openModal(`<h2>${title}</h2>${previewHTML}<p>${can ? tx('shopLeft', S.coins - price) : tx('shopNeed', need)}</p>
     <button class="big-btn ${can ? 'play' : 'off'}" id="buyOk"${can ? '' : ' disabled'}><span class="bb-text"><b>${tx('shopBuyBtn', price)}</b></span></button>
     <div class="btn-row">${onGift ? `<button class="btn2" id="buyGift">${tx('shopGift')}</button>` : ''}<button class="btn2" id="buyNo">${tx('shopCancel')}</button></div>`);
@@ -144,7 +169,7 @@ function buyPopup(cat, id) {
   const it = findCatalogItem(cat, id);
   if (!it) return;
   confirmBuy({
-    title: tx('shopBuyQ', shopName(it)), previewHTML: buyPreview(cat, it), price: it.price,
+    title: tx('shopBuyQ', shopName(it)), previewHTML: buyPreview(cat, it), price: it.price, cat, id,
     onGift: ShopEconomy.canGiftShopItem(cat, id) ? () => giftPicker(cat, id) : null,
     onBuy: () => {
       const r = ShopEconomy.buyItem(S, cat, id, lookHooks());
@@ -204,7 +229,7 @@ function bindShopTaps() {
     const act = e.target.closest('[data-act]');
     if (act) { helpAct(act.closest('[data-help]').dataset.help, act.dataset.act); return; }
     const play = e.target.closest('[data-play]');
-    if (play) { togglePreview(play.dataset.play); return; }
+    if (play) { if (shopVisit && shopPlaying !== play.dataset.play) shopVisit.play++; togglePreview(play.dataset.play); return; }
     const postcard = e.target.closest('[data-postcard-shop]');
     if (postcard) { postcardPicker(postcard.dataset.postcardShop); return; }
     const card = e.target.closest('[data-cat]');
@@ -218,6 +243,7 @@ function bindShopTaps() {
 
 function renderShop(tab = shopTab) {
   shopTab = tab;
+  shopVisitTab(tab);
   if (tab !== 'muziek') stopShopPreview();
   $('#shopCoins').textContent = '🪙 ' + S.coins;
   const tabs = $('#shopTabs'), view = $('#shopView');

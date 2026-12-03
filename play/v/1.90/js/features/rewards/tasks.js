@@ -1,8 +1,8 @@
 // uses: core/*, layouts, rules, lang, family/week
-/* Oma's Mahjong — rewards/tasks: the daily tasks: three a day, each +1 star; all three open the chest. */
+/* Oma's Mahjong — rewards/tasks: the daily tasks: three a day, each a few coins; all three open the chest. */
 'use strict';
 
-// ---------- daily tasks: 3 a day, each +1 star; all 3 open the chest ----------
+// ---------- daily tasks: 3 a day, each +coins (no stars: those come only from levels, Dennis 2026-11-30); all 3 open the chest ----------
 // (texts in lang.js: task_<id>)
 const taskType = id => PrepBoard.TASK_TYPES_V2.find(t => t.id === id);
 const taskArg = (id, goal) => id === 'points' ? fmtN(goal) : goal;
@@ -37,10 +37,10 @@ function taskProgress(id, amount = 1, max = false) {
     t.prog = max ? Math.max(t.prog, amount) : t.prog + amount;
     if (t.prog < t.goal) return;
     t.prog = t.goal; t.done = true;
-    giveBonus(1); bumpStat('tasks');
-    ShopEconomy.addCoins(S, SHOP_RULES.coins.task);
-    setTimeout(() => { toast(tx('taskDone', tx('task_' + t.id, taskArg(t.id, t.goal))), 2800); Sound.star(2); }, 600);
-    if (T.list.every(x => x.done)) setTimeout(() => { if (!ensureTasks().chest) toast(tx('allTasksDone'), 3200); }, 3600);
+    bumpStat('tasks');
+    ShopEconomy.addCoins(S, SHOP_RULES.coins.task, { src: 'task' });
+    setTimeout(() => { toast(tx('taskDone', tx('task_' + t.id, taskArg(t.id, t.goal)), SHOP_RULES.coins.task), 2800, { top: true }); Sound.star(2); }, 600);
+    if (T.list.every(x => x.done)) setTimeout(() => { if (!ensureTasks().chest) toast(tx('allTasksDone'), 3200, { top: true }); }, 3600);
   });
   save();
 }
@@ -52,7 +52,7 @@ function renderTaskChip() {
 function openTasks() {
   const T = ensureTasks(), n = tasksDone(), ready = chestReady();
   openModal(`<h2>${fx('tasksTitle')}</h2>
-    <div class="task-list">${T.list.map(t => `<div class="task${t.done ? ' done' : ''}"><span class="t-ico">${t.done ? '✅' : taskType(t.id).ico}</span><div><b>${fx('task_' + t.id, taskArg(t.id, t.goal))}</b><span class="bar"><i style="width:${Math.round(t.prog / t.goal * 100)}%"></i></span><small>${t.done ? tx('taskDoneShort') : `${fmtN(t.prog)} / ${fmtN(t.goal)}`}</small></div></div>`).join('')}</div>
+    <div class="task-list">${T.list.map(t => `<div class="task${t.done ? ' done' : ''}"><span class="t-ico">${t.done ? '✅' : taskType(t.id).ico}</span><div><b>${fx('task_' + t.id, taskArg(t.id, t.goal))}</b><span class="bar"><i style="width:${Math.round(t.prog / t.goal * 100)}%"></i></span><small>${t.done ? tx('taskDoneShort', SHOP_RULES.coins.task) : `${fmtN(t.prog)} / ${fmtN(t.goal)}`}</small></div></div>`).join('')}</div>
     <button class="chest-btn${ready ? ' ready' : ''}${T.chest ? ' opened' : ''}" id="chestBtn"><span class="chest-ico">${T.chest ? '📭' : '🎁'}</span><span>${T.chest ? fx('chestOpened') : ready ? fx('chestReady') : fx('chestNeed', n)}</span></button>
     <button class="link-btn" id="tkClose">${tx('close')}</button>`);
   $('#tkClose').onclick = closeModal;
