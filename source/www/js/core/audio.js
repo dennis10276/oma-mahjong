@@ -142,40 +142,238 @@ const Sound = (() => {
       tone(2637 + i * 220, ti, 0.08, 0.055, 'triangle', sfx, 0.002);
     }
   }
-  // ---- tile sound packs (SHOP_CATALOG.sfx): only tap, land and match change; sfx_ivory is the original sound ----
+  // ---- tile sound packs (SHOP_CATALOG.sfx), redesigned in 1.90 ----
+  // sfx_ivory (the free starter) keeps its own sounds below, unchanged (Dennis: only the buyable ones).
+  // Until 1.89 the nineteen buyable packs shared one recipe (a short beep for a tap, the same 2-3 note chime for a match;
+  // only pitch and wave differed), so they sounded alike. Now every pack has its own tap (hit) and its own match
+  // moment. hit(f, t, v, d): f the pack's pitch, stepping up 6% per tray slot; v 1 for a tap, 0.7 for a landing.
+  // match(f, t, d): f climbs two semitones per combo step (up to 6 steps). d is where the sound goes.
   const packOf = id => {
     const list = typeof SHOP_CATALOG !== 'undefined' && SHOP_CATALOG.sfx;
     return list && typeof id === 'string' ? list.find(p => p.id === id) || null : null;
   };
-  const isStarterPack = id => id === 'sfx_ivory' || !packOf(id);
-  // one tile hit of a pack at tray slot 0..3 (the pitch steps up 6% per slot); vol scales the whole hit
-  function packHit(p, t, slot, vol, dest) {
-    const f = p.freq * (1 + slot * 0.06), soft = p.softAttack ? 0.025 : 0.004;
-    if (p.clickFreq || p.synth === 'mallet') {
-      const c = p.clickFreq || p.freq * 3.4;
-      noise(t, 0.045, 0.28 * vol, c, c * 0.65, 3.2, dest);
-    }
-    if (p.sweep) {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(f * 0.75, t);
-      o.frequency.exponentialRampToValueAtTime(f * p.sweep, t + 0.08);
-      g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.14 * vol, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
-      o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.13);
-    } else {
-      tone(f, t, 0.13, 0.14 * vol, p.type, dest, soft);
-      if (p.overtone) tone(f * p.overtone, t, 0.08, 0.05 * vol, 'sine', dest, 0.004);
-    }
+  const sn = (f, t, vol, o, d) => synthNote(f, t, o.hold || 0, vol, o, { dest: d, voices: null });
+  function sweep(f0, f1, t, dur, vol, d, type = 'sine') {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.7);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(d); o.start(t); o.stop(t + dur + 0.03);
   }
-  // the match chord of a pack: its ratios, climbing two semitones per combo step
-  function packMatch(p, t, combo, dest) {
+  const PENT = [1, 1.125, 1.25, 1.5, 1.6875, 2, 2.25, 2.5, 3, 3.375, 4];
+  const PACK_SOUNDS = {
+    // heavy mahjong tiles: a click with a wooden body; a match slams two tiles and rings a small gong
+    sfx_mahjong_clack: {
+      hit(f, t, v, d) { noise(t, 0.035, 0.34 * v, 2700, 1900, 4, d); tone(f * 0.42, t, 0.07, 0.11 * v, 'sine', d, 0.002); },
+      match(f, t, d) {
+        noise(t, 0.04, 0.42, 2900, 2000, 4, d); tone(f * 0.42, t, 0.08, 0.12, 'sine', d, 0.002);
+        noise(t + 0.08, 0.04, 0.36, 2600, 1800, 4, d); tone(f * 0.45, t + 0.08, 0.08, 0.1, 'sine', d, 0.002);
+        sn(f * 0.75, t + 0.17, 0.14, { attack: 0.004, decay: 1.1, bend: 1.05, bendTime: 0.7 }, d);
+        sn(f * 0.75 * 2.32, t + 0.17, 0.05, { attack: 0.004, decay: 0.55, bend: 1.05, bendTime: 0.5 }, d);
+        sn(f * 0.75 * 3.41, t + 0.17, 0.025, { attack: 0.003, decay: 0.25 }, d);
+      },
+    },
+    // jade: a cool stone ping; a match is a handful of pebbles clinking, then one clear ring
+    sfx_jade: {
+      hit(f, t, v, d) { tone(f, t, 0.12, 0.12 * v, 'sine', d, 0.002); tone(f * 2.58, t, 0.07, 0.05 * v, 'sine', d, 0.002); tone(f * 4.1, t, 0.03, 0.03 * v, 'sine', d, 0.001); },
+      match(f, t, d) {
+        [1.33, 1.12, 1.5, 1.25, 1.78].forEach((k, i) => {
+          const tm = t + i * 0.045 + Math.random() * 0.012;
+          tone(f * k * 1.2, tm, 0.14, 0.09, 'sine', d, 0.002); tone(f * k * 1.2 * 2.58, tm, 0.07, 0.04, 'sine', d, 0.002);
+        });
+        tone(f * 2, t + 0.27, 0.7, 0.1, 'sine', d, 0.003); tone(f * 2 * 2.58, t + 0.27, 0.35, 0.035, 'sine', d, 0.003);
+      },
+    },
+    // marimba: a round wooden note; a match is three notes up and a rolled top note
+    sfx_marimba: {
+      hit(f, t, v, d) { marimba(f, t, 0.15 * v, d); },
+      match(f, t, d) {
+        [1, 1.25, 1.5].forEach((k, i) => marimba(f * k, t + i * 0.07, 0.14, d));
+        for (let i = 0; i < 4; i++) marimba(f * 2, t + 0.24 + i * 0.055, i === 3 ? 0.15 : 0.08, d);
+      },
+    },
+    // felt: a soft muffled tap; a match is a muted "pom ... pom" and a warm low chord
+    sfx_felt: {
+      hit(f, t, v, d) { noise(t, 0.05, 0.22 * v, 700, 400, 1.5, d); tone(f * 0.55, t, 0.1, 0.12 * v, 'sine', d, 0.004); },
+      match(f, t, d) {
+        sn(f * 0.75, t, 0.15, { wave: 'triangle', lp: 900, attack: 0.008, decay: 0.45 }, d);
+        sn(f, t + 0.16, 0.15, { wave: 'triangle', lp: 900, attack: 0.008, decay: 0.45 }, d);
+        [1, 1.25, 1.5].forEach(k => sn(f * k, t + 0.34, 0.08, { wave: 'triangle', lp: 1000, attack: 0.012, decay: 0.9 }, d));
+      },
+    },
+    // woodblock: a dry "tok"; a match is a little temple-block rhythm, tok-tok-tok ... TOK
+    sfx_wood: {
+      hit(f, t, v, d) { tone(f, t, 0.07, 0.14 * v, 'sine', d, 0.001); noise(t, 0.02, 0.25 * v, f * 3.3, f * 3, 8, d); },
+      match(f, t, d) {
+        [[1, 0], [1.5, 0.09], [1.25, 0.18], [2, 0.33]].forEach(([k, o], i) => {
+          tone(f * k, t + o, i === 3 ? 0.14 : 0.08, i === 3 ? 0.17 : 0.13, 'sine', d, 0.001);
+          noise(t + o, 0.02, 0.25, f * k * 3.3, f * k * 3, 8, d);
+        });
+      },
+    },
+    // bamboo: a hollow knock; a match is a bamboo wind chime, hollow tubes clattering together
+    sfx_bamboo: {
+      hit(f, t, v, d) { noise(t, 0.06, 0.5 * v, f * 2.2, f * 2, 14, d); tone(f, t, 0.05, 0.07 * v, 'triangle', d, 0.002); },
+      match(f, t, d) {
+        [2, 0, 4, 1, 3, 5].forEach((k, i) => {
+          const tm = t + i * 0.055 + Math.random() * 0.03, g = f * 1.6 * PENT[k];
+          noise(tm, 0.14, 0.42, g * 1.4, g * 1.38, 18, d); tone(g, tm, 0.1, 0.06, 'triangle', d, 0.002);
+        });
+      },
+    },
+    // kalimba: a thumb-piano pluck; a match is a little run of four tines, the last one ringing
+    sfx_kalimba: {
+      hit(f, t, v, d) { tone(f, t, 0.45, 0.12 * v, 'sine', d, 0.002); tone(f * 5.9, t, 0.05, 0.03 * v, 'sine', d, 0.001); noise(t, 0.012, 0.12 * v, 1500, 1200, 4, d); },
+      match(f, t, d) {
+        [1, 1.125, 1.5, 2].forEach((k, i) => {
+          const tm = t + i * 0.075;
+          tone(f * k, tm, i === 3 ? 1.0 : 0.4, 0.12, 'sine', d, 0.002); tone(f * k * 5.9, tm, 0.05, 0.03, 'sine', d, 0.001);
+        });
+      },
+    },
+    // piano: one key; a match is a full chord struck together with its top note added after
+    sfx_piano: {
+      hit(f, t, v, d) { tone(f, t, 0.3, 0.12 * v, 'triangle', d, 0.004); tone(f * 2, t, 0.12, 0.03 * v, 'sine', d, 0.004); },
+      match(f, t, d) {
+        [0.5, 1, 1.25, 1.5].forEach(k => VOICES.piano(f * k, t, 0, 0.065, { dest: d, voices: null }));
+        VOICES.piano(f * 2, t + 0.16, 0, 0.08, { dest: d, voices: null });
+      },
+    },
+    // pizzicato: one plucked string; a match is a cheeky "plink-plink-PLONK"
+    sfx_pizzicato: {
+      hit(f, t, v, d) { VOICES.pizz(f, t, 0, 0.14 * v, { dest: d, voices: null }); },
+      match(f, t, d) {
+        const s = { dest: d, voices: null };
+        VOICES.pizz(f * 1.5, t, 0, 0.13, s); VOICES.pizz(f * 2, t + 0.1, 0, 0.13, s);
+        VOICES.pizz(f * 0.5, t + 0.24, 0, 0.16, s); VOICES.pizz(f, t + 0.24, 0, 0.14, s);
+      },
+    },
+    // celesta: a tiny fairy bell; a match is a sprinkle of bells falling down
+    sfx_celesta: {
+      hit(f, t, v, d) { tone(f, t, 0.25, 0.1 * v, 'sine', d, 0.002); tone(f * 4, t, 0.06, 0.03 * v, 'sine', d, 0.001); },
+      match(f, t, d) {
+        [10, 8, 7, 5, 4, 3, 2].forEach((k, i) => { tone(f * PENT[k] * 0.75, t + i * 0.04, 0.35, 0.075, 'sine', d, 0.002); tone(f * PENT[k] * 3, t + i * 0.04, 0.05, 0.02, 'sine', d, 0.001); });
+        bell(f, t + 0.3, 0.12, 0.8, d);
+      },
+    },
+    // harpsichord: a bright baroque pluck; a match is a quick trill that settles on a chord
+    sfx_harpsichord: {
+      hit(f, t, v, d) { sn(f, t, 0.11 * v, { wave: 'sawtooth', lp: 4200, lpEnd: 1500, lpTime: 0.2, attack: 0.002, decay: 0.35 }, d); },
+      match(f, t, d) {
+        [2, 2.245, 2, 2.245, 2].forEach((k, i) => sn(f * k * 0.5, t + i * 0.05, 0.08, { wave: 'sawtooth', lp: 4200, lpEnd: 1800, lpTime: 0.1, attack: 0.002, decay: 0.2 }, d));
+        [0.5, 0.75, 1].forEach(k => sn(f * k, t + 0.27, 0.07, { wave: 'sawtooth', lp: 3800, lpEnd: 1200, lpTime: 0.3, attack: 0.002, decay: 0.7 }, d));
+      },
+    },
+    // flute: a short breathy note; a match is a whistled slide up, "wheee"
+    sfx_flute: {
+      hit(f, t, v, d) { sn(f, t, 0.1 * v, { attack: 0.025, sustain: true, hold: 0.06, release: 0.08 }, d); noise(t, 0.06, 0.1 * v, 2400, 1800, 1.4, d); },
+      match(f, t, d) {
+        sn(f * 2, t, 0.13, { attack: 0.04, sustain: true, hold: 0.42, release: 0.2, bend: 0.5, bendTime: 0.28, vib: 0.008, vibRate: 6 }, d);
+        sn(f * 1.5, t + 0.22, 0.06, { attack: 0.06, sustain: true, hold: 0.22, release: 0.2 }, d);
+        noise(t, 0.2, 0.12, 2600, 2000, 1.4, d);
+      },
+    },
+    // cello: a deep pluck; a match is a warm bowed swell, low fifth first, the octave joining in
+    sfx_cello: {
+      hit(f, t, v, d) { tone(f, t, 0.4, 0.13 * v, 'triangle', d, 0.004); tone(f * 2, t, 0.12, 0.04 * v, 'sine', d, 0.003); },
+      match(f, t, d) {
+        const bow = { wave: 'sawtooth', detune: [-6, 6], lp: 1100, q: 0.6, attack: 0.12, sustain: true, release: 0.3, vib: 0.005, vibRate: 5.5 };
+        sn(f * 0.5, t, 0.05, Object.assign({ hold: 0.6 }, bow), d); sn(f * 0.75, t, 0.04, Object.assign({ hold: 0.6 }, bow), d);
+        sn(f, t + 0.22, 0.05, Object.assign({ hold: 0.38 }, bow), d);
+      },
+    },
+    // harp: one string; a match is a fast glissando up the strings
+    sfx_harp: {
+      hit(f, t, v, d) { VOICES.harp(f, t, 0, 0.11 * v, { dest: d, voices: null }); },
+      match(f, t, d) {
+        const s = { dest: d, voices: null };
+        [1, 1.125, 1.25, 1.333, 1.5, 1.6875, 1.875, 2].forEach((k, i) => VOICES.harp(f * k * 0.75, t + i * 0.028, 0, i === 7 ? 0.1 : 0.06, s));
+      },
+    },
+    // porcelain: a cup tap; a match is a teaspoon stirring, tink-tink-tink, and the cup set on its saucer
+    sfx_porcelain: {
+      hit(f, t, v, d) { tone(f, t, 0.09, 0.1 * v, 'sine', d, 0.001); tone(f * 2.76, t, 0.05, 0.04 * v, 'sine', d, 0.001); noise(t, 0.012, 0.15 * v, 5000, 4500, 3, d); },
+      match(f, t, d) {
+        [0, 0.08, 0.16].forEach((o, i) => { tone(f * 1.6, t + o, 0.08, 0.09 - i * 0.02, 'sine', d, 0.001); tone(f * 1.6 * 2.76, t + o, 0.04, 0.03, 'sine', d, 0.001); });
+        noise(t + 0.3, 0.02, 0.2, 4200, 3500, 3, d);
+        tone(f * 1.25, t + 0.3, 0.55, 0.12, 'sine', d, 0.002); tone(f * 1.25 * 2.76, t + 0.3, 0.3, 0.045, 'sine', d, 0.002);
+      },
+    },
+    // glass: a light tap; a match is a toast, two glasses ringing "ting!" for a long time
+    sfx_glass: {
+      hit(f, t, v, d) { tone(f, t, 0.15, 0.09 * v, 'sine', d, 0.001); tone(f * 2.42, t, 0.08, 0.035 * v, 'sine', d, 0.001); },
+      match(f, t, d) {
+        const g = f * 1.5;
+        noise(t, 0.015, 0.18, 6000, 5000, 3, d);
+        tone(g, t, 1.6, 0.11, 'sine', d, 0.002); tone(g * 1.006, t, 1.6, 0.07, 'sine', d, 0.002);
+        tone(g * 1.06, t + 0.03, 1.3, 0.06, 'sine', d, 0.002);
+        tone(g * 2.42, t, 0.8, 0.03, 'sine', d, 0.002); tone(g * 4.5, t, 0.3, 0.012, 'sine', d, 0.001);
+      },
+    },
+    // water: a little blip; a match is three drops falling and then one big "bloop"
+    sfx_drops: {
+      hit(f, t, v, d) { sweep(f * 0.75, f * 1.48, t, 0.11, 0.14 * v, d); },
+      match(f, t, d) {
+        [[1.3, 0], [1.6, 0.1], [1.45, 0.17]].forEach(([k, o]) => sweep(f * k * 0.8, f * k * 1.3, t + o, 0.08, 0.09, d));
+        sweep(f * 0.45, f * 1.1, t + 0.3, 0.22, 0.17, d);
+        noise(t + 0.3, 0.06, 0.08, 1800, 900, 1.5, d);
+      },
+    },
+    // soap bubble: a soft pop; a match is a burst of bubbles rising and popping
+    sfx_bubble: {
+      hit(f, t, v, d) { noise(t, 0.015, 0.2 * v, 2200, 1500, 2, d); sweep(f * 1.6, f * 0.9, t, 0.06, 0.08 * v, d); sweep(f * 0.9, f * 1.4, t + 0.03, 0.06, 0.1 * v, d); },
+      match(f, t, d) {
+        for (let i = 0; i < 7; i++) {
+          const tm = t + i * 0.045 + Math.random() * 0.02, g = f * (1 + i * 0.18);
+          sweep(g * 0.7, g * 1.5, tm, 0.07, 0.085, d); noise(tm + 0.05, 0.012, 0.12, 2600, 2000, 2, d);
+        }
+      },
+    },
+    // morning dew: a sparkly drip; a match is a soft shimmer, a rising chime and a bird
+    sfx_dew: {
+      hit(f, t, v, d) { sweep(f * 0.85, f, t, 0.1, 0.09 * v, d); tone(f * 2.15, t, 0.05, 0.03 * v, 'sine', d, 0.001); },
+      match(f, t, d) {
+        noise(t, 0.4, 0.06, 7000, 9000, 0.7, d);
+        tone(f, t + 0.02, 0.5, 0.09, 'sine', d, 0.003); tone(f * 2.15, t + 0.02, 0.2, 0.03, 'sine', d, 0.002);
+        tone(f * 1.5, t + 0.14, 0.6, 0.1, 'sine', d, 0.003); tone(f * 1.5 * 2.15, t + 0.14, 0.25, 0.03, 'sine', d, 0.002);
+        chirp(t + 0.3, 0.05, d);
+      },
+    },
+  };
+  // loudness per pack [tap, match], measured so every pack is about as loud as the 1.89 sounds
+  const PACK_LEVEL = {
+    sfx_bamboo: [2.23, 2.74],
+    sfx_bubble: [0.93, 3.12],
+    sfx_celesta: [0.89, 1.04],
+    sfx_cello: [0.69, 1.55],
+    sfx_dew: [1.44, 1.64],
+    sfx_drops: [1.25, 3.29],
+    sfx_felt: [2.0, 1.19],
+    sfx_flute: [0.57, 0.74],
+    sfx_glass: [0.85, 0.8],
+    sfx_harp: [0.22, 0.82],
+    sfx_harpsichord: [0.49, 1.99],
+    sfx_jade: [0.81, 1.89],
+    sfx_kalimba: [0.53, 1.19],
+    sfx_mahjong_clack: [3.05, 1.58],
+    sfx_marimba: [0.3, 1.08],
+    sfx_piano: [0.71, 1.16],
+    sfx_pizzicato: [0.62, 1.43],
+    sfx_porcelain: [2.51, 1.33],
+    sfx_wood: [1.0, 1.4],
+  };
+  function packHit(id, t, slot, vol, dest) {
+    const p = packOf(id), lv = PACK_LEVEL[id] || [1, 1];
+    PACK_SOUNDS[id].hit(p.freq * (1 + slot * 0.06), t, vol * lv[0], dest);
+  }
+  function packMatch(id, t, combo, dest) {
+    const p = packOf(id), lv = PACK_LEVEL[id] || [1, 1];
     const up = Math.pow(2, Math.min(Math.max(combo, 1) - 1, 6) * 2 / 12);
-    (p.matchRatios || [1, 1.25, 1.5]).forEach((r, i) => {
-      const tm = t + i * 0.075, f = p.freq * r * up;
-      tone(f, tm, 0.42, 0.15, p.type, dest, 0.005);
-      tone(f * 2, tm, 0.22, 0.045, 'sine', dest, 0.005);
-    });
+    let d = dest;
+    if (lv[1] !== 1) { d = ctx.createGain(); d.gain.value = lv[1]; d.connect(dest); }
+    PACK_SOUNDS[id].match(p.freq * up, t, d);
   }
+  const isStarterPack = id => id === 'sfx_ivory' || !packOf(id) || !PACK_SOUNDS[id];
   // sfx_ivory: today's sounds, unchanged
   const ivoryTap = (t, dest) => { noise(t, 0.06, 0.5, 2400, 1400, 3, dest); tone(880, t, 0.09, 0.08, 'triangle', dest); };
   const ivoryLand = (t, s, dest) => {
@@ -251,7 +449,7 @@ const Sound = (() => {
       const bus = ctx.createGain(); bus.connect(sfx);
       const t = now(), ivory = isStarterPack(id);
       if (ivory) { ivoryTap(t, bus); ivoryLand(t + 0.4, 0, bus); ivoryLand(t + 0.6, 1, bus); ivoryMatch(t + 1.0, 2, bus); }
-      else { packHit(p, t, 0, 1, bus); packHit(p, t + 0.4, 0, 0.7, bus); packHit(p, t + 0.6, 1, 0.7, bus); packMatch(p, t + 1.0, 2, bus); }
+      else { packHit(id, t, 0, 1, bus); packHit(id, t + 0.4, 0, 0.7, bus); packHit(id, t + 0.6, 1, 0.7, bus); packMatch(id, t + 1.0, 2, bus); }
       const timer = setTimeout(() => { if (sfxPrev && sfxPrev.bus === bus) { stopSfxPreview(); if (onEnd) onEnd(); } }, 2300);
       sfxPrev = { bus, timer };
       return true;
@@ -322,7 +520,7 @@ const Sound = (() => {
     // wooden "clack" when picking up a tile
     select() {
       if (!ok()) return; const t = now();
-      if (isStarterPack(sfxPack)) ivoryTap(t, sfx); else packHit(packOf(sfxPack), t, 0, 1, sfx);
+      if (isStarterPack(sfxPack)) ivoryTap(t, sfx); else packHit(sfxPack, t, 0, 1, sfx);
     },
     flip() { if (!ok()) return; const t = now(); noise(t, 0.08, 0.35, 900, 2600, 2); tone(660, t + 0.04, 0.1, 0.05, 'triangle'); },
     blocked() {
@@ -332,14 +530,14 @@ const Sound = (() => {
     // the reward: a bright bell chord that climbs with every combo step
     match(combo = 1) {
       if (!ok()) return; const t = now();
-      if (isStarterPack(sfxPack)) ivoryMatch(t, combo, sfx); else packMatch(packOf(sfxPack), t, combo, sfx);
+      if (isStarterPack(sfxPack)) ivoryMatch(t, combo, sfx); else packMatch(sfxPack, t, combo, sfx);
     },
     // a tile settling into its tray slot (slot 0..3 steps pitch gently upward)
     land(slot = 0) {
       if (!ok()) return;
       const t = now();
       const s = slotOf(slot);
-      if (isStarterPack(sfxPack)) ivoryLand(t, s, sfx); else packHit(packOf(sfxPack), t, s, 0.7, sfx);
+      if (isStarterPack(sfxPack)) ivoryLand(t, s, sfx); else packHit(sfxPack, t, s, 0.7, sfx);
     },
     // tray has only one slot left: two gentle warning notes
     warn() { if (!ok()) return; const t = now(); tone(587, t, 0.18, 0.07, 'triangle'); tone(740, t + 0.14, 0.22, 0.07, 'triangle'); },
