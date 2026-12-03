@@ -170,7 +170,7 @@ def main():
                   '(workflow "APK"); it is on the download page a few minutes later')
 
     if deploy:
-        for f in ['index.html', 'favicon.png'] + (['OmasMahjong.apk'] if built else []):
+        for f in ['index.html', 'favicon.png', 'sw-home.js'] + (['OmasMahjong.apk'] if built else []):
             shutil.copy(os.path.join(SITE, f), os.path.join(REPO, f))
         shutil.rmtree(os.path.join(REPO, 'play'), ignore_errors=True)
         shutil.copytree(play, os.path.join(REPO, 'play'))

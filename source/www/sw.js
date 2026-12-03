@@ -5,8 +5,9 @@
    internet even if it was opened online only once. Before 1.86 only files that happened to pass
    by were saved, and on an iPhone those saves were often cut off, so the game did not open offline.
 
-   - The page: the internet first (so updates arrive right away), but after a few seconds without
-     an answer, or with no connection at all, the saved page.
+   - The page: the saved copy at once (1.90, so the game opens right away on the iPhone). Only the
+     reload the game does for a new version (?v=<new>) goes to the internet first, and falls back to
+     the saved page after a few seconds without an answer or with no connection at all.
    - Files in v/<version>/ never change: the saved copy first.
    - version.json / bundle.json (update checks) and the database are never saved.
 
@@ -58,6 +59,13 @@ self.addEventListener('fetch', e => {
   if (/\/(version|bundle)\.json$/.test(url.pathname)) return;           // update checks are never saved
 
   if (req.mode === 'navigate') {
+    // the saved page opens at once (Dennis 2026-12-03: on the iPhone it should open right away). It is
+    // always complete: installing a new version saves its page last. Updates still arrive: the game
+    // checks version.json and then reloads with ?v=<new>, and that reload goes to the internet first.
+    if (!url.searchParams.has('v')) {
+      e.respondWith(caches.match(PAGE).then(saved => saved || fetch(req)));
+      return;
+    }
     const net = fetch(req.url, { cache: 'no-cache' }).then(async res => {
       if (res && res.ok) { const copy = await plain(res.clone()); await (await caches.open(CACHE)).put(PAGE, copy); }
       return res;
