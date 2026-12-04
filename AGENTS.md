@@ -333,5 +333,10 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   "Munten en winkel" (`site/dash/shop-stats.js`); `coin` and `shop_open` stay out of Live verloop. The dashboard shows 🪙 as the
   game's gold star coin (`site/dash/coin.js`, a copy of the block in `core/util.js`; Windows draws the emoji as a coin with a
   building). Tests: `t_shop_stats.js`, `t_dash_shop.js`.
+- Tile sounds (Dennis, 2026-12-03/04, release 1.92: "Release as 1.92"): the 19 buyable packs ("too alike",
+  "Only the buyable ones") each have their own tap and match in `core/audio.js` (`PACK_SOUNDS`), e.g. a gong after
+  the mahjong clack, a bamboo wind chime, a glass toast, rising bubbles. The combo still raises the pitch. Loudness
+  per pack (`PACK_LEVEL`, [tap, match]) is measured against 1.89 (within about 2 dB). Klassiek Ivoor (the free
+  starter, `sfx_ivory`) is unchanged.
 - DennisTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.
