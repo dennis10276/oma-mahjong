@@ -227,8 +227,8 @@ const Layouts = (() => {
   /* Gentler curve: after level 6 the difficulty climbs at half speed
      (level 26 now plays like the old level 16). */
   const effLevel = level => level <= 6 ? level : 6 + (level - 6) / 2;
-  function forLevel(level, aspect, scale = 1, track = '') {
-    if (track === 'care') return forCare(level, aspect, scale);
+  function forLevel(level, aspect, scale = 1, track = '', careAt) {
+    if (track === 'care') return forCare(level, aspect, scale, careAt);
     const e = effLevel(level);
     let target = targetFor(Math.round(e));
     if (e > 26) target = targetFor(level);           // keep variety in the endless levels
@@ -257,23 +257,50 @@ const Layouts = (() => {
   const CARE_CATCHUP = { from: 119, full: 143, down0: 0.08, rate0: 0.75 };
   const careCatchup = level => level < CARE_CATCHUP.from ? null
     : Math.min(1, (level - CARE_CATCHUP.from + 1) / (CARE_CATCHUP.full - CARE_CATCHUP.from + 1));
+  /* A fresh start (owner decision 2026-11-30, release 1.88): the catch-up went too fast (level 156 took her
+     36 tries, 157 over 50). From level 157 her face-down share and first-try target go back to where she
+     was at 118 (8%, 75%) and climb evenly to the family's values over 100 levels (257). On top of that
+     the climb follows how she does (careFit): a level that took her 4+ tries puts the next levels
+     `back` levels lower on this climb; 3 first-try wins in a row move it `up` levels higher (at most
+     `ahead` levels ahead of plan). Levels 119-156 are not changed (her stars and recordings). */
+  const CARE_RESET = { from: 157, span: 100, down0: 0.08, rate0: 0.75, hard: 4, back: 10, run: 3, up: 3, ahead: 20 };
+  // where level `level` sits on the new climb (0 = the gentle start, span = family level), from her
+  // tries on levels CARE_RESET.from .. level-1 (att: tries per level, { 157: 3, ... } or S.att's 'L157')
+  function careFit(level, att = {}) {
+    const R = CARE_RESET;
+    if (level < R.from) return null;
+    const tries = n => Number(att[n] ?? att['L' + n]) || 0;
+    let adj = 0, run = 0;
+    for (let n = R.from; n < level; n++) {
+      const t = tries(n);
+      if (t >= R.hard) { adj -= R.back; run = 0; }
+      else if (t === 1) { if (++run >= R.run) { adj += R.up; run = 0; } }
+      else run = 0;
+      const plan = n + 1 - R.from;
+      adj = Math.max(-plan, Math.min(R.ahead, R.span - plan, adj));
+    }
+    return Math.max(0, Math.min(R.span, level - R.from + adj));
+  }
   const familyDiff = level => difficultyFor(effLevel(level));
   function normalTarget(level, scale) {
     const e = effLevel(level);
     let t = targetFor(Math.round(e)); if (e > 26) t = targetFor(level);
     t = Math.max(8, Math.round(t * scale)); return t - t % 2;
   }
-  function forCare(level, aspect, scale) {
+  function forCare(level, aspect, scale, careAt) {
     const e = careEff(level);
     let target = level >= 10 && level % 10 === 0 ? 96 : Math.min(targetFor(Math.round(e)), 64 + Math.floor(rng(level * 53 + 11)() * 9) * 2);
     target = Math.max(8, Math.round(target * scale)); target -= target % 2;
     const res = buildPiles(level * 7919 + 999331, target, layersFor(e), aspect, level);
     const d = difficultyFor(e);
-    const c = careCatchup(level), fam = familyDiff(level), mix = (a, b) => a + (b - a) * c;
+    const fam = familyDiff(level), fresh = level >= CARE_RESET.from;
+    const at = fresh ? (careAt ?? careFit(level)) : null;
+    const c = fresh ? Math.max(0, Math.min(1, at / CARE_RESET.span)) : careCatchup(level), mix = (a, b) => a + (b - a) * c;
+    const base = fresh ? CARE_RESET : CARE_CATCHUP;
     const diff = c == null ? { ...d, down: 0, downN: careDownN(level), target: Math.max(d.target, careRate(level)) }
-      : { ...d, down: mix(CARE_CATCHUP.down0, fam.down), target: mix(CARE_CATCHUP.rate0, fam.target) };
+      : { ...d, down: mix(base.down0, fam.down), target: mix(base.rate0, fam.target) };
     return { ...res, kinds: kindsFor(res.tiles.length / 2, e, diff), seed: level * 104729 + 333, diff, track: 'care',
-      ptsScale: normalTarget(level, scale) / res.tiles.length };
+      ptsScale: normalTarget(level, scale) / res.tiles.length, ...(fresh ? { careAt: at } : {}) };
   }
   function forDate(ymd, aspect, scale = 1, track = '') {
     const r0 = rng(ymd);
@@ -626,6 +653,6 @@ const Layouts = (() => {
     return ok ? path : null;
   }
 
-  return { SLOTS, MECH, effLevel, careEff, careDownN, careCatchup, rng, shuffleArr, targetFor, forLevel, forDate, ease, makeDeal, deal, botWinRate, neighbors, isFree, iceNeighbors, takeable, obstacles, solve, buildPiles, difficultyFor, kindsFor, pairFacesFor, layersFor };
+  return { SLOTS, MECH, effLevel, careEff, careDownN, careCatchup, CARE_RESET, careFit, rng, shuffleArr, targetFor, forLevel, forDate, ease, makeDeal, deal, botWinRate, neighbors, isFree, iceNeighbors, takeable, obstacles, solve, buildPiles, difficultyFor, kindsFor, pairFacesFor, layersFor };
 })();
 if (typeof module !== 'undefined') module.exports = Layouts;

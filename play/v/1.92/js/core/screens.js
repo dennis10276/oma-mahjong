@@ -8,13 +8,14 @@ let onlyMissingStars = false;
 function show(id, { missingStars = false } = {}) {
   if (id === 'themes') id = 'shop';   // the old themes screen lives in the shop now
   if (curScreen === 'game' && id !== 'game') pauseClock();
-  if (curScreen === 'shop' && id !== 'shop') stopShopPreview();
+  if (curScreen === 'shop' && id !== 'shop') { stopShopPreview(); shopVisitEnd(id); }
+  const from = curScreen;
   curScreen = id;
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   if (id === 'home') renderHome();
   if (id === 'levels') { onlyMissingStars = missingStars; renderLevels(); }
   if (id === 'daily') renderDaily();
-  if (id === 'shop') { renderShop(); if (navigator.onLine && ShopEconomy.hasPendingGiftSpend(S)) resumeShopGift(); }   // a gift left unsent is finished now, not only on boot
+  if (id === 'shop') { renderShop(); shopVisitStart(from); if (navigator.onLine && ShopEconomy.hasPendingGiftSpend(S)) resumeShopGift(); }   // a gift left unsent is finished now, not only on boot
   if (id === 'trophies') renderTrophies();
   if (id === 'ranking') renderRanking();
   fitTexts(document.getElementById(id));
