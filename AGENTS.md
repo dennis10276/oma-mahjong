@@ -303,6 +303,12 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   its version when it installs (`release.py` fills in `VERSION` and `FILES`), keeps only that version's `v/` files,
   and serves the saved page when the internet is gone or the page takes over 4 s; it still updates as before once
   online. Test: `tests/t_offline.js`.
+- Open right away on the iPhone (Dennis, 2026-12-03, release 1.91: "I want it to open on there right away"; Rashmi's icon
+  opened on the download page's "Speel op iPhone" and only later reached the game). A normal start opens the saved page at
+  once; only the game's update reload (`?v=<new>`) asks the internet first (4 s fallback), and the game then drops `?v=`
+  from the address. The download page, when it runs as a home-screen app, jumps to `play/` and registers `sw-home.js`
+  (published at the site root by `release.py`), which sends later starts of that icon to `play/` at once, also offline.
+  Safari visitors still see the download page. Test: `tests/t_offline.js`.
 - Shop music (Dennis, 2026-12-01, release 1.89: "Release"): the 10 shop tracks that shared one 8-note loop
   ("They are very much alike") are now composed songs in `core/audio.js` (`SONGS`, `VOICES`, `startSong`): each its
   own instrument, key, rhythm and accompaniment; Moonlight and the Blue Danube use the public-domain melodies.
