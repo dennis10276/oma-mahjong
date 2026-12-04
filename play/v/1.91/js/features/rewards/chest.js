@@ -8,7 +8,7 @@ function openChest() {
   if (T.chest) return;
   T.chest = true;
   const coins = SHOP_RULES.chest.coins;
-  ShopEconomy.addCoins(S, coins);
+  ShopEconomy.addCoins(S, coins, { src: 'chest' });
   bumpStat('chests'); save(); pushScore();
   logEvt('chest', { coins });
   Sound.trophy(); FX.confetti(); buzz([30, 60, 30, 60, 80]);

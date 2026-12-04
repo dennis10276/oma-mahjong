@@ -12,18 +12,18 @@ const Sound = (() => {
   const MUSIC_TRACKS = Object.assign(Object.create(null), {
     mus_piano: { synth: 'piano' },
     mus_sunflower: { synth: 'sunflower' },
-    mus_moonlight: { notes: [277.2, 329.6, 415.3, 277.2, 329.6, 415.3, 392.0, 329.6], wave: 'sine', tempo: 420, overtone: 2.0, decay: 0.56 },
-    mus_clair: { notes: [349.2, 440.0, 523.3, 698.5, 659.3, 523.3, 440.0, 392.0], wave: 'sine', tempo: 430, overtone: 2.0, softAttack: 0.04, decay: 0.60 },
-    mus_waltz: { notes: [261.6, 392.0, 392.0, 329.6, 392.0, 392.0, 349.2, 440.0], wave: 'triangle', tempo: 350, overtone: 2.0, softAttack: 0.035, decay: 0.44 },
-    mus_guzheng: { notes: [293.7, 329.6, 440.0, 587.3, 493.9, 440.0, 329.6, 293.7], wave: 'triangle', tempo: 340, overtone: 2.0, decay: 0.50 },
-    mus_lotus: { notes: [261.6, 293.7, 392.0, 440.0, 523.3, 440.0, 392.0, 293.7], wave: 'sine', tempo: 420, overtone: 2.0, decay: 0.58 },
-    mus_teahouse: { notes: [329.6, 392.0, 440.0, 523.3, 659.3, 523.3, 440.0, 392.0], wave: 'sine', tempo: 370, overtone: 1.5, decay: 0.48 },
+    mus_moonlight: { song: 'moonlight' },
+    mus_clair: { song: 'clair' },
+    mus_waltz: { song: 'waltz' },
+    mus_guzheng: { song: 'guzheng' },
+    mus_lotus: { song: 'lotus' },
+    mus_teahouse: { song: 'teahouse' },
     mus_waterfall: { synth: 'waterfall' },
-    mus_guitar: { notes: [293.7, 370.0, 440.0, 587.3, 493.9, 440.0, 370.0, 329.6], wave: 'triangle', tempo: 320, overtone: 2.0, decay: 0.42 },
+    mus_guitar: { song: 'guitar' },
     mus_rain: { synth: 'rain' },
-    mus_box: { notes: [523.3, 659.3, 784.0, 1046.5, 987.8, 784.0, 659.3, 587.3], wave: 'sine', tempo: 290, overtone: 3.0, decay: 0.36 },
-    mus_cafe: { notes: [329.6, 392.0, 493.9, 659.3, 587.3, 493.9, 392.0, 349.2], wave: 'triangle', tempo: 340, overtone: 1.5, decay: 0.42 },
-    mus_harp: { notes: [392.0, 493.9, 587.3, 784.0, 987.8, 784.0, 587.3, 493.9], wave: 'sine', tempo: 300, overtone: 2.0, decay: 0.52 },
+    mus_box: { song: 'box' },
+    mus_cafe: { song: 'cafe' },
+    mus_harp: { song: 'harp' },
   });
 
   const isValidTrackId = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(MUSIC_TRACKS, id);
@@ -512,7 +512,7 @@ const Sound = (() => {
     if (tr.synth === 'rain') return startZachteRegen(gen, session);
     if (tr.synth === 'waterfall') return startWaterval(gen, session);
     if (tr.synth === 'piano') return startPiano(gen, session);
-    return startCatalogTrack(tr, gen, session);
+    return startSong(SONGS[tr.song], gen, session);
   }
 
   // gentle generative music-box background (mus_piano)
@@ -554,34 +554,45 @@ const Sound = (() => {
     }, 330);
   }
 
-  // approved soft pattering rain on leaves + occasional warm felt-piano note (mus_rain)
+  // soft rain on the window (mus_rain, 1.89): a thin high hiss, many tiny drops on the glass, a slow drip from
+  // the gutter and a warm felt-piano tune. Until 1.88 it was a dull 220-1150 Hz wash with taps, too close to
+  // the waterfall (170-1550 Hz wash with puffs); the waterfall stays the deep, rushing one without a tune.
+  const RAIN_LEVEL = 0.53;   // the whole track at the loudness of the 1.88 rain (about -41 LUFS)
+  const RAIN_SONG = {
+    gain: RAIN_LEVEL, grid: 0.55, parts: [
+      { v: 'softpiano', vol: 0.05, seq: 'A4:2 C5 A4 | G4:3 E4 | F4:2 D4 F4 | E4:3 . | A4:2 C5 D5 | C5:2 A4:2 | Bb4 A4 G4 F4 | G4:2 F4:2 | .:32' },
+      { v: 'softpiano', vol: 0.018, seq: 'F2+C3+A3:4 A2+E3+C4:4 Bb2+F3+D4:4 C3+G3+E4:4 F2+C3+A3:4 D3+A3+F4:4 Bb2+F3+D4:4 C3+G3+E4:2 F2+C3+A3:2' },
+    ],
+  };
   function startZachteRegen(gen, session) {
     ensureAmbientBuffers();
     const src = ctx.createBufferSource(); src.buffer = pinkBuf; src.loop = true;
-    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 220;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1150;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2600;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7500;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.001, ctx.currentTime);
-    g.gain.linearRampToValueAtTime(0.24, ctx.currentTime + 0.5);
+    g.gain.linearRampToValueAtTime(0.32 * RAIN_LEVEL, ctx.currentTime + 0.8);
     src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(session.dest);
     src.start();
     session.nodes.push(src, g);
-
-    let step = 0;
-    const softNotes = [329.63, 392.0, 440.0, 523.25, 392.0, 329.63];
-    musicTimer = setInterval(() => {
-      if (gen !== loopGen || session !== activeSession || !ctx || ctx.state !== 'running') return;
-      const t = ctx.currentTime + 0.03;
-      if (Math.random() < 0.78) {
-        const f = 1100 + Math.random() * 850;
-        noise(t + Math.random() * 0.14, 0.035, 0.022, f, f * 0.75, 4.5, session.dest, session.voices);
+    let nextDrip = ctx.currentTime + 1.2;
+    const drops = (nowT, sess) => {
+      // tiny drops on the glass: 2-5 short, bright ticks per tenth of a second at random moments
+      const n = 2 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < n; i++) {
+        const f = 2800 + Math.random() * 3200;
+        noise(nowT + 0.1 + Math.random() * 0.1, 0.012 + Math.random() * 0.01, (0.012 + Math.random() * 0.02) * RAIN_LEVEL, f, f * 0.9, 9, sess.dest, sess.voices);
       }
-      if (step % 7 === 1) {
-        const nf = softNotes[Math.floor(step / 7) % softNotes.length];
-        tone(nf, t + 0.05, 1.8, 0.024, 'sine', session.dest, 0.06, session.voices);
+      // now and then a fat drop on a leaf
+      if (Math.random() < 0.12) VOICES.drop(1300 + Math.random() * 900, nowT + 0.1 + Math.random() * 0.1, 0, 0.014 * RAIN_LEVEL, sess);
+      // the slow drip from the gutter into a puddle, about every 2.6 s
+      if (nextDrip < nowT) nextDrip = nowT + 0.2;   // back from a pause: no burst of missed drips
+      if (nowT + 0.3 > nextDrip) {
+        VOICES.drop(820 + Math.random() * 60, nextDrip, 0, 0.03 * RAIN_LEVEL, sess);
+        nextDrip += 2.4 + Math.random() * 0.5;
       }
-      step++;
-    }, 240);
+    };
+    startSong(Object.assign({ tick: drops }, RAIN_SONG), gen, session);
   }
 
   // approved 4-layer waterfall (170-1550 Hz) calibrated for phone speakers & tap headroom (mus_waterfall)
@@ -675,20 +686,256 @@ const Sound = (() => {
     }, 185);
   }
 
-  function startCatalogTrack(tr, gen, session) {
-    let step = 0;
+  // ---- composed shop tracks (1.89): every track has its own instrument, rhythm, key and accompaniment ----
+  // Until 1.88 these ten shared one loop (8 equal notes up and down, one every ~0.35 s), so they sounded alike.
+  // gain brings each song to the loudness of the 1.88 tracks (about -38 LUFS), so tile sounds stay on top.
+  // A song is parts that loop on one shared clock. A part's seq is tokens 'NOTE:len' in grid steps (len 1 when
+  // left out): 'G#3', 'C4+E4+G4' (a chord), '.' (a rest), 'X' (a hit for the brush/wood voices); '|' is ignored.
+  const rep = (s, n) => Array(n).fill(s).join(' ');
+  const SONGS = {
+    // slow minor triplets over deep octaves, the melody joins the second time round (Beethoven, public domain)
+    moonlight: {
+      gain: 0.45, grid: 0.36, parts: [
+        { v: 'piano', vol: 0.026, seq: [rep('G#3 C#4 E4', 8), rep('A3 C#4 E4', 2), rep('A3 D4 F#4', 2), rep('G#3 C4 F#4', 2), 'G#3 C#4 E4 F#3 C4 D#4', rep('G#3 C#4 E4', 4), rep('A3 C#4 E4', 2), rep('A3 D4 F#4', 2), rep('G#3 C4 F#4', 2), 'G#3 C#4 E4 G#3 C4 D#4', rep('G#3 C#4 E4', 4)].join(' ') },
+        { v: 'bass', vol: 0.042, seq: 'C#2+C#3:12 B1+B2:12 A1+A2:6 F#1+F#2:6 G#1+G#2:12 C#2+C#3:12 A1+A2:6 F#1+F#2:6 G#1+G#2:12 C#2+C#3:12' },
+        { v: 'piano', vol: 0.05, seq: '.:48 G#4:2.25 G#4:0.75 G#4:9 A4:6 F#4:6 G#4:2.25 G#4:0.75 G#4:3 F#4:3 D#4:3 C#4:12' },
+      ],
+    },
+    // dreamy: soft parallel thirds in 9/8 over a slow string pad and rolled chords (Debussy style)
+    clair: {
+      gain: 0.6, grid: 0.42, parts: [
+        { v: 'softpiano', vol: 0.04, seq: '.:2 F5+Ab5:3 Eb5+F5 Db5+F5 Eb5+F5:2 | Db5+F5:3 C5+Eb5 Bb4+Db5 C5+Eb5:4 | .:2 Bb4+Db5:3 Ab4+C5 Gb4+Bb4 Ab4+C5:2 | Ab4+C5:3 Gb4+Bb4 F4+Ab4 F4+Ab4:4 | .:3 Ab5:2 F5 Eb5:3 | Db5:6 F5:3 | Eb5:3 Db5:2 C5 Bb4:3 | Db5:9' },
+        { v: 'pad', vol: 0.016, seq: 'Db3+Ab3+F4:9 Gb2+Db3+Bb3:9 Eb3+Bb3+Gb4:9 Ab2+Eb3+C4:9' },
+        { v: 'bass', vol: 0.03, seq: 'Db2:9 Gb1:9 Eb2:9 Ab1:9' },
+        { v: 'harp', vol: 0.016, seq: 'Db4:0.33 F4:0.33 Ab4:0.34 .:8 Gb3:0.33 Bb3:0.33 Db4:0.34 .:8 Eb4:0.33 Gb4:0.33 Bb4:0.34 .:8 Ab3:0.33 C4:0.33 Eb4:0.34 .:8' },
+      ],
+    },
+    // a real Viennese waltz: oom-pah-pah under a string melody (The Blue Danube, Strauss, public domain)
+    waltz: {
+      gain: 0.9, grid: 0.34, parts: [
+        { v: 'strings', vol: 0.034, gate: 0.85, seq: 'D4 D4 F#4 | A4:3 | . A5 A5 | . F#5 F#5 | D4 D4 F#4 | A4:3 | . A5 A5 | . G5 G5 | C#4 C#4 E4 | B4:3 | . B5 B5 | . G5 G5 | C#4 C#4 E4 | B4:3 | . B5 B5 | . F#5 F#5' },
+        { v: 'pizz', vol: 0.03, seq: [rep('D3 F#3+A3+D4 F#3+A3+D4', 8), rep('A2 G3+C#4+E4 G3+C#4+E4', 7), 'D3 F#3+A3+D4 F#3+A3+D4'].join(' ') },
+      ],
+    },
+    // Chinese zither: bending plucks in D pentatonic, a quick run into each phrase, open fifths below
+    guzheng: {
+      gain: 0.93, grid: 0.21, parts: [
+        { v: 'zheng', vol: 0.05, seq: 'A4:2 B4 A4 F#4:2 E4:2 D4:4 .:2 E4 F#4 A4:4 B4:2 A4:2 F#4:4 .:4 | D5:2 B4 A4 B4:2 D5:2 E5:4 D5:2 B4:2 A4:2 F#4:2 E4:2 F#4:2 D4:6 .:2' },
+        { v: 'zheng', vol: 0.022, seq: '.:30.5 D4:0.25 E4:0.25 F#4:0.25 A4:0.25 B4:0.25 D5:0.25 .:30.5 A3:0.25 B3:0.25 D4:0.25 E4:0.25 F#4:0.25 .:0.25' },
+        { v: 'zheng', vol: 0.034, seq: 'D2+A2:8 .:8 A1+E2:8 .:8 D2+A2:8 .:8 G1+D2:8 A1+E2:8' },
+      ],
+    },
+    // very slow: a breathy bamboo flute, a singing bowl, a low drone and a drop of water now and then
+    lotus: {
+      gain: 0.7, grid: 0.5, parts: [
+        { v: 'flute', vol: 0.036, gate: 0.95, seq: '.:4 G4:6 F4:2 Eb4:4 .:4 C4:8 .:4 Bb3:2 C4:2 Eb4:6 F4:2 G4:8 .:12 | Bb4:6 G4:2 F4:4 .:2 Eb4:2 F4:8 .:4 G4:4 F4:2 Eb4:2 C4:12 .:16' },
+        { v: 'bowl', vol: 0.05, seq: 'C4:16 .:16 G3:16 .:16' },
+        { v: 'pad', vol: 0.012, seq: 'C3+G3:32 Ab2+Eb3:32' },
+        { v: 'drop', vol: 0.02, seq: '.:13 G6 .:22 C7 .:27' },
+      ],
+    },
+    // Japanese koto in the in-scale, a steady plucked bass and a soft wood clap
+    teahouse: {
+      gain: 1.2, grid: 0.24, parts: [
+        { v: 'koto', vol: 0.045, seq: 'A4:2 B4 C5 E5:2 C5 B4 A4:4 F4:2 E4:2 | F4 A4 B4:2 C5:2 B4 A4 F4:2 E4:2 .:4 | E5:2 F5 E5 C5:2 B4:2 A4:2 B4 C5 B4:4 | A4 B4 C5:2 B4 A4 F4:2 E4:2 A3:2 A4:4' },
+        { v: 'koto', vol: 0.024, seq: 'A2+E3:4 E3:2 A3:2 A2+E3:4 E3:2 A3:2 F2+C3:4 C3:2 F3:2 E2+B2:4 B2:2 E3:2 A2+E3:4 E3:2 A3:2 A2+E3:4 E3:2 A3:2 F2+C3:4 C3:2 F3:2 A2+E3:4 E3:2 A3:2' },
+        { v: 'wood', vol: 0.03, seq: 'X:8 X:4 X:4' },
+      ],
+    },
+    // fingerpicked guitar in G with a swing: thumb bass, rolling fingers, the tune every other time round
+    guitar: {
+      gain: 0.8, grid: 0.19, swing: 0.12, parts: [
+        { v: 'guitar', vol: 0.04, seq: 'G2:2 D3:2 G2:2 D3:2 E2:2 B2:2 E2:2 B2:2 C3:2 G2:2 C3:2 G2:2 D3:2 A2:2 D3:2 F#3:2' },
+        { v: 'guitar', vol: 0.02, seq: '. B3 D4 B3 G4 B3 D4 B3 . G3 B3 G3 E4 G3 B3 G3 . G3 C4 G3 E4 G3 C4 G3 . A3 D4 A3 F#4 A3 D4 A3' },
+        { v: 'guitar', vol: 0.048, seq: 'D5:3 B4 G4:2 B4:2 | B4:3 G4 E4:4 | E4:2 G4:2 C5:2 E5:2 | D5:6 .:2 | D5:3 E5 D5:2 B4:2 | G4:3 A4 B4:4 | C5:2 B4:2 A4:2 G4:2 | A4:6 .:2 | .:64' },
+      ],
+    },
+    // a wind-up music box: high little tines, a lullaby and a twinkling broken chord
+    box: {
+      gain: 0.9, grid: 0.21, parts: [
+        { v: 'musicbox', vol: 0.042, seq: 'C6:2 A5:2 F5:2 A5:2 | Bb5:2 G5:2 E5:2 G5:2 | A5:2 C6:2 F6:2 E6 D6 | C6:6 .:2 | D6:2 Bb5:2 G5:2 Bb5:2 | C6:2 A5:2 F5:2 A5:2 | G5:2 Bb5 A5 G5:2 E5:2 | F5:6 .:2' },
+        { v: 'musicbox', vol: 0.017, seq: [rep('F4 C5 A4 C5', 2), rep('C4 G4 Bb4 G4', 2), rep('F4 C5 A4 C5', 2), rep('C4 G4 E4 G4', 2), rep('G4 D5 Bb4 D5', 2), rep('F4 C5 A4 C5', 2), rep('C4 G4 Bb4 G4', 2), rep('F4 C5 A4 C5', 2)].join(' ') },
+        { v: 'musicbox', vol: 0.02, seq: 'F3:8 C3:8 F3:8 C3:8 G3:8 F3:8 C3:8 F3:8' },
+      ],
+    },
+    // Paris musette: an accordion waltz in A minor with a soft brush on the off-beats
+    cafe: {
+      gain: 0.43, grid: 0.3, parts: [
+        { v: 'accordion', vol: 0.03, gate: 0.9, seq: 'E5 D#5:0.5 E5:0.5 F5 | E5:2 C5 | B4 A#4:0.5 B4:0.5 C5 | B4:2 G#4 | A4 B4:0.5 C5:0.5 D5 | E5 A5 G5 | F5 E5 D5 | E5:3 | E5 D#5:0.5 E5:0.5 F5 | E5:2 C5 | D5 C#5:0.5 D5:0.5 E5 | D5:2 B4 | C5 B4:0.5 A4:0.5 G#4 | A4 C5 E5 | D5 B4 G#4 | A4:3' },
+        { v: 'accordion', vol: 0.015, gate: 0.45, seq: ['Am', 'Am', 'E', 'E', 'Am', 'Am', 'Dm', 'E', 'Am', 'Am', 'Dm', 'G', 'E', 'Am', 'E', 'Am'].map(c => { const n = { Am: 'A3+C4+E4', E: 'G#3+B3+D4', Dm: 'A3+D4+F4', G: 'G3+B3+D4' }[c]; return `. ${n} ${n}`; }).join(' ') },
+        { v: 'bass', vol: 0.045, gate: 0.3, seq: 'A2:3 E2:3 E2:3 B1:3 A2:3 E2:3 D2:3 E2:3 A2:3 E2:3 D2:3 G2:3 E2:3 A2:3 E2:3 A2:3' },
+        { v: 'brush', vol: 0.02, seq: '. X X' },
+      ],
+    },
+    // a concert harp: wide rolling arpeggios in E flat with a slow singing tune on top
+    harp: {
+      gain: 1.04, grid: 0.16, parts: [
+        { v: 'harp', vol: 0.02, seq: ['Eb3 G3 Bb3 Eb4 G4 Bb4 Eb5 G5 Bb5 G5 Eb5 Bb4 G4 Eb4 Bb3 G3', 'C3 Eb3 G3 C4 Eb4 G4 C5 Eb5 G5 Eb5 C5 G4 Eb4 C4 G3 Eb3', 'Ab2 C3 Eb3 Ab3 C4 Eb4 Ab4 C5 Eb5 C5 Ab4 Eb4 C4 Ab3 Eb3 C3', 'Bb2 D3 F3 Bb3 D4 F4 Bb4 D5 F5 D5 Bb4 F4 D4 Bb3 F3 D3', 'Eb3 G3 Bb3 Eb4 G4 Bb4 Eb5 G5 Bb5 G5 Eb5 Bb4 G4 Eb4 Bb3 G3', 'C3 Eb3 G3 C4 Eb4 G4 C5 Eb5 G5 Eb5 C5 G4 Eb4 C4 G3 Eb3', 'Ab2 C3 Eb3 Ab3 C4 Eb4 Ab4 C5 Bb2 D3 F3 Bb3 D4 F4 Bb4 D5', 'Eb3 G3 Bb3 Eb4 G4 Bb4 Eb5 G5 Bb5 G5 Eb5 Bb4 G4 Eb4 Bb3 G3'].join(' ') },
+        { v: 'harp', vol: 0.046, seq: 'G5:12 Bb5:4 | G5:8 Eb5:8 | C5:12 Eb5:4 | D5:16 | G5:8 Bb5:8 | C6:8 G5:8 | Ab5:8 F5:4 D5:4 | Eb5:16' },
+      ],
+    },
+  };
+  const NOTE_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function noteFreq(name) {
+    const m = /^([A-G])(#|b)?(-?\d)$/.exec(name);
+    if (!m) throw new Error('bad note ' + name);
+    const midi = 12 * (Number(m[3]) + 1) + NOTE_PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+  // 'C4+E4:2' -> { len: 2, notes: [261.6, 329.6] }; '.' -> no notes; 'X' -> a hit (frequency 0)
+  function parseSeq(seq) {
+    return seq.split(/\s+/).filter(tok => tok && tok !== '|').map(tok => {
+      const [n, l] = tok.split(':');
+      const len = l === undefined ? 1 : Number(l);
+      if (!(len > 0)) throw new Error('bad length ' + tok);
+      const notes = n === '.' ? [] : n.split('+').map(x => (x === 'X' ? 0 : noteFreq(x)));
+      return { len, notes };
+    });
+  }
+  const seqLength = seq => parseSeq(seq).reduce((a, e) => a + e.len, 0);
+
+  // one synthesized note: oscillators (optionally detuned, bent, with vibrato) -> optional lowpass -> envelope
+  function synthNote(f, t, d, vol, o, session) {
+    const g = ctx.createGain();
+    let input = g;
+    if (o.lp) {
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = o.q || 0.7;
+      lp.frequency.setValueAtTime(o.lp, t);
+      if (o.lpEnd) lp.frequency.exponentialRampToValueAtTime(o.lpEnd, t + (o.lpTime || 0.3));
+      lp.connect(g); input = lp;
+    }
+    const atk = o.attack || 0.005;
+    const end = o.sustain ? t + Math.max(atk, d) + (o.release || 0.2) : t + (o.decay || 1);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + atk);
+    if (o.sustain) g.gain.setValueAtTime(Math.max(0.0002, vol), t + Math.max(atk, d));
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    g.connect(session.dest);
+    const extras = [];
+    let vibGain = null;
+    if (o.vib) {
+      const lfo = ctx.createOscillator(); lfo.frequency.value = o.vibRate || 5;
+      vibGain = ctx.createGain();
+      vibGain.gain.setValueAtTime(0, t); vibGain.gain.linearRampToValueAtTime(f * o.vib, t + 0.4);
+      lfo.connect(vibGain); extras.push(lfo);
+    }
+    if (o.trem) {
+      const lfo = ctx.createOscillator(); lfo.frequency.value = o.tremRate || 5.5;
+      const tg = ctx.createGain(); tg.gain.value = vol * o.trem;
+      lfo.connect(tg); tg.connect(g.gain); extras.push(lfo);
+    }
+    for (const c of o.detune || [0]) {
+      const osc = ctx.createOscillator();
+      osc.type = o.wave || 'sine';
+      osc.detune.value = c;
+      if (o.bend) {
+        osc.frequency.setValueAtTime(f * o.bend, t);
+        osc.frequency.exponentialRampToValueAtTime(f, t + (o.bendTime || 0.07));
+      } else osc.frequency.setValueAtTime(f, t);
+      if (vibGain) vibGain.connect(osc.frequency);
+      osc.connect(input);
+      trackVoice(osc, session.voices);
+      osc.start(t); osc.stop(end + 0.05);
+    }
+    for (const x of extras) { trackVoice(x, session.voices); x.start(t); x.stop(end + 0.05); }
+  }
+
+  // the instruments of the composed tracks (f in Hz, t start, d held length in seconds, v volume)
+  const VOICES = {
+    piano(f, t, d, v, s) {
+      synthNote(f, t, d, v, { wave: 'triangle', attack: 0.006, decay: f < 200 ? 3.2 : 1.8 }, s);
+      synthNote(f * 2, t, d, v * 0.22, { attack: 0.004, decay: 0.5 }, s);
+      synthNote(f * 3, t, d, v * 0.07, { attack: 0.003, decay: 0.15 }, s);
+    },
+    softpiano(f, t, d, v, s) {
+      synthNote(f, t, d, v, { wave: 'triangle', attack: 0.03, decay: 2.6, lp: 1800 }, s);
+      synthNote(f * 2, t, d, v * 0.15, { attack: 0.03, decay: 0.8 }, s);
+    },
+    bass(f, t, d, v, s) {
+      synthNote(f, t, d, v, { attack: 0.02, sustain: true, release: Math.min(0.8, 0.2 + d * 0.2) }, s);
+      synthNote(f * 2, t, d, v * 0.25, { wave: 'triangle', attack: 0.01, decay: 0.6 }, s);
+    },
+    strings(f, t, d, v, s) { synthNote(f, t, d, v, { wave: 'sawtooth', detune: [-7, 7], lp: 1400, q: 0.5, attack: 0.09, sustain: true, release: 0.35, vib: 0.004, vibRate: 5.2 }, s); },
+    pad(f, t, d, v, s) { synthNote(f, t, d, v, { wave: 'sawtooth', detune: [-6, 5], lp: 700, q: 0.4, attack: 0.9, sustain: true, release: 1.4 }, s); },
+    pizz(f, t, d, v, s) {
+      synthNote(f, t, d, v, { wave: 'triangle', attack: 0.003, decay: 0.3 }, s);
+      synthNote(f * 2, t, d, v * 0.3, { attack: 0.002, decay: 0.1 }, s);
+    },
+    zheng(f, t, d, v, s) {
+      synthNote(f, t, d, v, { wave: 'triangle', attack: 0.003, decay: f < 150 ? 2.6 : 1.7, bend: 0.982, bendTime: 0.08 }, s);
+      synthNote(f * 2, t, d, v * 0.3, { attack: 0.002, decay: 0.4, bend: 0.982, bendTime: 0.08 }, s);
+      noise(t, 0.02, v * 0.5, 3200, 2200, 2, s.dest, s.voices);
+    },
+    koto(f, t, d, v, s) {
+      synthNote(f, t, d, v * 0.7, { wave: 'sawtooth', lp: 2600, lpEnd: 650, lpTime: 0.25, attack: 0.003, decay: 1.0 }, s);
+      synthNote(f, t, d, v * 0.5, { wave: 'triangle', attack: 0.003, decay: 1.2 }, s);
+    },
+    flute(f, t, d, v, s) {
+      synthNote(f, t, d, v, { attack: 0.14, sustain: true, release: 0.35, vib: 0.006, vibRate: 4.8 }, s);
+      synthNote(f * 2, t, d, v * 0.08, { wave: 'triangle', attack: 0.14, sustain: true, release: 0.3 }, s);
+      noise(t, 0.16, v * 0.45, 2400, 1700, 1.4, s.dest, s.voices);
+    },
+    bowl(f, t, d, v, s) {
+      synthNote(f, t, d, v, { attack: 0.02, decay: 7 }, s);
+      synthNote(f * 1.004, t, d, v * 0.6, { attack: 0.02, decay: 7 }, s);
+      synthNote(f * 2.76, t, d, v * 0.35, { attack: 0.01, decay: 3.5 }, s);
+      synthNote(f * 5.4, t, d, v * 0.1, { attack: 0.005, decay: 1.2 }, s);
+    },
+    drop(f, t, d, v, s) { synthNote(f, t, d, v, { attack: 0.004, decay: 0.14, bend: 0.5, bendTime: 0.05 }, s); },
+    guitar(f, t, d, v, s) {
+      synthNote(f, t, d, v * 0.7, { wave: 'sawtooth', lp: 3200, lpEnd: 900, lpTime: 0.35, attack: 0.003, decay: 1.5 }, s);
+      synthNote(f, t, d, v * 0.6, { wave: 'triangle', attack: 0.003, decay: 1.8 }, s);
+    },
+    musicbox(f, t, d, v, s) {
+      const w = f * (1 + (Math.random() - 0.5) * 0.006);
+      synthNote(w, t, d, v, { attack: 0.002, decay: 1.4 }, s);
+      synthNote(w * 2, t, d, v * 0.25, { attack: 0.002, decay: 0.5 }, s);
+      synthNote(w * 4.2, t, d, v * 0.18, { attack: 0.001, decay: 0.22 }, s);
+    },
+    accordion(f, t, d, v, s) { synthNote(f, t, d, v, { wave: 'square', detune: [-9, 9], lp: 1700, q: 0.5, attack: 0.025, sustain: true, release: 0.08, trem: 0.12 }, s); },
+    harp(f, t, d, v, s) {
+      synthNote(f, t, d, v, { wave: 'triangle', attack: 0.002, decay: 2.2 }, s);
+      synthNote(f * 2, t, d, v * 0.25, { attack: 0.002, decay: 0.6 }, s);
+      synthNote(f * 3, t, d, v * 0.07, { attack: 0.001, decay: 0.2 }, s);
+    },
+    wood(f, t, d, v, s) {
+      noise(t, 0.03, v, 1800, 1500, 6, s.dest, s.voices);
+      synthNote(900, t, d, v * 0.5, { attack: 0.002, decay: 0.05 }, s);
+    },
+    brush(f, t, d, v, s) { noise(t, 0.09, v, 5000, 3500, 0.8, s.dest, s.voices); },
+  };
+
+  // plays a song: every part keeps its own place in the loop, all on one clock, scheduled a little ahead
+  function startSong(song, gen, session) {
+    const LOOK = 0.4;
+    const t0 = ctx.currentTime + 0.08;
+    const parts = song.parts.map(p => ({ p, ev: parseSeq(p.seq), i: 0, at: t0, pos: 0 }));
     const tick = () => {
       if (gen !== loopGen || session !== activeSession || !ctx || ctx.state !== 'running') return;
-      const t = ctx.currentTime + 0.03;
-      const idx = step % tr.notes.length;
-      const f = tr.notes[idx];
-      if (idx % 4 === 0) tone(f * 0.5, t, (tr.tempo * 3.4) / 1000, 0.038, 'sine', session.dest, 0.04, session.voices);
-      tone(f, t, tr.decay + 0.25, 0.052, tr.wave, session.dest, tr.softAttack || 0.014, session.voices);
-      if (tr.overtone) tone(f * tr.overtone, t, tr.decay * 0.55, 0.016, 'sine', session.dest, 0.01, session.voices);
-      step++;
+      const nowT = ctx.currentTime;
+      // after a pause (app in the background) the clock moved on: shift every part by the same amount
+      const behind = nowT + 0.05 - Math.min(...parts.map(s => s.at));
+      if (behind > 0.3) for (const s of parts) s.at += behind;
+      if (song.tick) song.tick(nowT, session);
+      for (const s of parts) {
+        let guard = 0;
+        while (s.at < nowT + LOOK && guard++ < 64) {
+          const e = s.ev[s.i];
+          if (e.notes.length) {
+            const odd = song.swing && Math.abs(s.pos % 2 - 1) < 1e-6;
+            const t = Math.max(nowT, s.at + (odd ? song.swing * song.grid : 0) + (Math.random() - 0.5) * 0.012);
+            const d = e.len * song.grid * (s.p.gate || 1);
+            const v = s.p.vol * (song.gain || 1) * (0.9 + Math.random() * 0.15);
+            e.notes.forEach((f, k) => VOICES[s.p.v](f, t + k * (s.p.v === 'guitar' ? 0.012 : 0), d, v, session));
+          }
+          s.at += e.len * song.grid;
+          s.pos += e.len;
+          s.i = (s.i + 1) % s.ev.length;
+        }
+      }
     };
     tick();
-    musicTimer = setInterval(tick, tr.tempo);
+    musicTimer = setInterval(tick, 100);
   }
 
   // music shuffle (Instellingen): every few minutes another owned track takes over; the equipped one stays saved

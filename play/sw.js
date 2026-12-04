@@ -5,15 +5,16 @@
    internet even if it was opened online only once. Before 1.86 only files that happened to pass
    by were saved, and on an iPhone those saves were often cut off, so the game did not open offline.
 
-   - The page: the internet first (so updates arrive right away), but after a few seconds without
-     an answer, or with no connection at all, the saved page.
+   - The page: the saved copy at once (1.90, so the game opens right away on the iPhone). Only the
+     reload the game does for a new version (?v=<new>) goes to the internet first, and falls back to
+     the saved page after a few seconds without an answer or with no connection at all.
    - Files in v/<version>/ never change: the saved copy first.
    - version.json / bundle.json (update checks) and the database are never saved.
 
    release.py fills in VERSION and FILES (in source/www they are empty, so tests ignore this). */
 'use strict';
-const VERSION = '1.90';
-const FILES = ["v/1.90/tiles.js", "v/1.90/js/core/audio.js", "v/1.90/layouts.js", "v/1.90/hard.js", "v/1.90/levels-hard.js", "v/1.90/levels-early.js", "v/1.90/js/rules.js", "v/1.90/js/lang.js", "v/1.90/js/core/util.js", "v/1.90/js/features/shop/catalog.js", "v/1.90/js/features/shop/shop.js", "v/1.90/js/core/save.js", "v/1.90/js/features/rewards/streak.js", "v/1.90/js/features/grandma/grandma.js", "v/1.90/js/features/redo/redo.js", "v/1.90/js/features/trophies/trophies.js", "v/1.90/js/features/looks/looks.js", "v/1.90/js/core/fx.js", "v/1.90/js/core/update.js", "v/1.90/js/core/screens.js", "v/1.90/js/features/looks/screen.js", "v/1.90/js/features/shop/screen.js", "v/1.90/js/features/trophies/screen.js", "v/1.90/js/features/settings/settings.js", "v/1.90/js/board.js", "v/1.90/js/specials.js", "v/1.90/js/features/tips/tips.js", "v/1.90/js/features/intro.js", "v/1.90/js/features/rewards/tasks.js", "v/1.90/js/features/rewards/chest.js", "v/1.90/js/features/rewards/lucky.js", "v/1.90/js/features/rewards/gift.js", "v/1.90/js/features/rewards/grit.js", "v/1.90/js/core/telemetry.js", "v/1.90/js/features/family/week.js", "v/1.90/js/features/family/ranking.js", "v/1.90/js/features/family/presence.js", "v/1.90/js/features/family/passed.js", "v/1.90/js/features/family/profile.js", "v/1.90/js/features/restore/restore.js", "v/1.90/js/features/family/hearts.js", "v/1.90/js/features/win.js", "v/1.90/js/main.js", "v/1.90/style.css", "v/1.90/fonts/nunito-latin-700-normal.woff2", "v/1.90/fonts/nunito-latin-800-normal.woff2", "v/1.90/fonts/nunito-latin-900-normal.woff2", "icons/icon180.png", "icons/icon192.png", "icons/icon512.png", "manifest.webmanifest"];
+const VERSION = '1.91';
+const FILES = ["v/1.91/tiles.js", "v/1.91/js/core/audio.js", "v/1.91/layouts.js", "v/1.91/hard.js", "v/1.91/levels-hard.js", "v/1.91/levels-early.js", "v/1.91/js/rules.js", "v/1.91/js/lang.js", "v/1.91/js/core/util.js", "v/1.91/js/features/shop/catalog.js", "v/1.91/js/features/shop/shop.js", "v/1.91/js/core/save.js", "v/1.91/js/features/rewards/streak.js", "v/1.91/js/features/grandma/grandma.js", "v/1.91/js/features/redo/redo.js", "v/1.91/js/features/trophies/trophies.js", "v/1.91/js/features/looks/looks.js", "v/1.91/js/core/fx.js", "v/1.91/js/core/update.js", "v/1.91/js/core/screens.js", "v/1.91/js/features/looks/screen.js", "v/1.91/js/features/shop/screen.js", "v/1.91/js/features/trophies/screen.js", "v/1.91/js/features/settings/settings.js", "v/1.91/js/board.js", "v/1.91/js/specials.js", "v/1.91/js/features/tips/tips.js", "v/1.91/js/features/intro.js", "v/1.91/js/features/rewards/tasks.js", "v/1.91/js/features/rewards/chest.js", "v/1.91/js/features/rewards/lucky.js", "v/1.91/js/features/rewards/gift.js", "v/1.91/js/features/rewards/grit.js", "v/1.91/js/core/telemetry.js", "v/1.91/js/features/family/week.js", "v/1.91/js/features/family/ranking.js", "v/1.91/js/features/family/presence.js", "v/1.91/js/features/family/passed.js", "v/1.91/js/features/family/profile.js", "v/1.91/js/features/restore/restore.js", "v/1.91/js/features/family/hearts.js", "v/1.91/js/features/win.js", "v/1.91/js/main.js", "v/1.91/style.css", "v/1.91/fonts/nunito-latin-700-normal.woff2", "v/1.91/fonts/nunito-latin-800-normal.woff2", "v/1.91/fonts/nunito-latin-900-normal.woff2", "icons/icon180.png", "icons/icon192.png", "icons/icon512.png", "manifest.webmanifest"];
 const CACHE = 'omamj-web';
 const PAGE = new URL('./', self.registration.scope).href;   // the page is saved under one address
 const WAIT = 4000;                                          // ms before a slow internet loses to the saved page
@@ -58,6 +59,13 @@ self.addEventListener('fetch', e => {
   if (/\/(version|bundle)\.json$/.test(url.pathname)) return;           // update checks are never saved
 
   if (req.mode === 'navigate') {
+    // the saved page opens at once (Dennis 2026-12-03: on the iPhone it should open right away). It is
+    // always complete: installing a new version saves its page last. Updates still arrive: the game
+    // checks version.json and then reloads with ?v=<new>, and that reload goes to the internet first.
+    if (!url.searchParams.has('v')) {
+      e.respondWith(caches.match(PAGE).then(saved => saved || fetch(req)));
+      return;
+    }
     const net = fetch(req.url, { cache: 'no-cache' }).then(async res => {
       if (res && res.ok) { const copy = await plain(res.clone()); await (await caches.open(CACHE)).put(PAGE, copy); }
       return res;

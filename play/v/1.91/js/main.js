@@ -111,12 +111,15 @@ window.__mjReady = true;   // the boot script and the load-error banner look at 
 let fgStart = Date.now();
 logEvt('open', { lv: S.level, name: S.name || '', vw: innerWidth, vh: innerHeight });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { logEvt('hide', { fg: Math.round((Date.now() - fgStart) / 1000), scr: curScreen, ...(curScreen === 'game' && G && !G.done ? lvInfo() : {}) }); }
-  else { fgStart = Date.now(); logEvt('show', { scr: curScreen }); }
+  if (document.hidden) { logEvt('hide', { fg: Math.round((Date.now() - fgStart) / 1000), scr: curScreen, ...(curScreen === 'game' && G && !G.done ? lvInfo() : {}) }); if (curScreen === 'shop') shopVisitEnd('hide'); }
+  else { fgStart = Date.now(); logEvt('show', { scr: curScreen }); if (curScreen === 'shop') shopVisitStart('back'); }
 });
 setInterval(flushLog, 60 * 1000);
 // web / iPhone version: works offline once loaded, and can be put on the home screen
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+// after an update reload (?v=<new>) the address goes back to plain play/, so a later start from the
+// home screen opens the saved copy at once instead of asking the internet first (see sw.js)
+if (/[?&]v=/.test(location.search) && history.replaceState) try { history.replaceState(null, '', location.pathname); } catch (e) { }
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 if (IS_IOS && !standalone && location.protocol === 'https:' && !S.iosTip) setTimeout(() => {
   if (curScreen !== 'home' || !modalFree()) return;

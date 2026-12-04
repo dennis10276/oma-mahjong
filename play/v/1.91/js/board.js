@@ -41,9 +41,18 @@ const sameShape = tr => tr ? null : RULES.levels.aspect;
 function startLevel(level) {
   if (needsName()) return askName(() => startLevel(level));   // no level 2 without a name (Dennis 2026-11-27)
   const tr = levelTrack(), hard = Hard.applies(level, tr), early = !hard && Hard.appliesEarly(level, tr);
-  begin({ mode: 'level', level, key: 'L' + level, track: tr, title: tx('levelN', level), fixedAspect: early ? sameShape(tr) : null,
+  const careAt = tr === 'care' ? careAtFor(level) : undefined;
+  begin({ mode: 'level', level, key: 'L' + level, track: tr, title: tx('levelN', level), fixedAspect: early ? sameShape(tr) : null, careAt,
     // (ready-made levels, the same for everyone on any screen: 51 and 53-69 in levels-early.js, from 70 the designed ones)
-    makeSpec: a => hard ? Hard.spec(level) : early ? Hard.earlySpec(level) : Layouts.forLevel(level, a, 1, tr), makeEasy: a => Layouts.forLevel(level, a, 1, tr) });
+    makeSpec: a => hard ? Hard.spec(level) : early ? Hard.earlySpec(level) : Layouts.forLevel(level, a, 1, tr, careAt), makeEasy: a => Layouts.forLevel(level, a, 1, tr, careAt) });
+}
+/* grandma's own levels from Layouts.CARE_RESET.from follow how she did on the levels before (Layouts.careFit);
+   worked out the first time a level opens and kept (S.careAt), so every try of a level is the same board */
+function careAtFor(level) {
+  if (level < Layouts.CARE_RESET.from) return undefined;
+  S.careAt = S.careAt || {};
+  if (S.careAt[level] == null) { S.careAt[level] = Layouts.careFit(level, S.att); save(); }
+  return S.careAt[level];
 }
 function startDaily(k) {
   if (needsName()) return askName(() => startDaily(k));
@@ -149,7 +158,7 @@ function begin(o, restart = false) {
   G.attempt = S.att[o.key];
   replayBegin(cur, resumed);
   const focused = !!spec.made && o.mode === 'level' && o.level >= RULES.hard.rebuildFrom;
-  logEvt('start', { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, n, res: resumed || undefined, rs: restart || undefined, ez: ez || undefined, tk: o.track || undefined, pr: spec.made && spec.made.info ? (focused ? spec.made.info.strong : spec.made.info.rate) : undefined, pm: focused ? Hard.ratingModel(o.level) : undefined, ck: G.clock ? G.clock.n : undefined, tl: toolsEarnLevel(toolLevel(o)) ? (toolsGoneFor(o) ? 0 : 1) : undefined });
+  logEvt('start', { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, n, res: resumed || undefined, rs: restart || undefined, ez: ez || undefined, tk: o.track || undefined, cp: o.careAt ?? undefined, pr: spec.made && spec.made.info ? (focused ? spec.made.info.strong : spec.made.info.rate) : undefined, pm: focused ? Hard.ratingModel(o.level) : undefined, ck: G.clock ? G.clock.n : undefined, tl: toolsEarnLevel(toolLevel(o)) ? (toolsGoneFor(o) ? 0 : 1) : undefined });
   $('#gameTitle').textContent = o.title;
   try {
     show('game');
