@@ -406,6 +406,8 @@ const TEXT = {
   fr_heart: ['Hartjes', 'Hearts'], fr_rainbow: ['Regenboog', 'Rainbow'], fr_crown: ['Kroon', 'Crown'],
   how_prizes: [n => `${n} prijzen`, n => `${n} trophies`], how_level: [n => `level ${n}`, n => `level ${n}`],
   how_shopFrame: ['koop hem in de Winkel', 'buy it in the Shop'],
+  shopEarnOnly: [h => `Alleen via ${h}`, h => `Only by ${h}`],
+  how_weekWin: [`weekwinst`, `winning a week`],
   how_orShop: [h => `${h} (of koop hem in de Winkel)`, h => `${h} (or buy it in the Shop)`],
   how_hearts: ['3 hartjes krijgen', 'get 3 hearts'], how_combo: ['In de flow', 'In the flow'], how_week: ['win een week', 'win a week'],
   lastWeekTitle: [r => `Vorige week werd je #${r}!`, r => `Last week you came #${r}!`],

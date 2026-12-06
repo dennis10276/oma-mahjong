@@ -11,7 +11,7 @@ const shopOwns = (cat, id) => ShopEconomy.ownsItem(S, cat, id);
 const shopOn = (cat, it) => ShopEconomy.resolveEquippedItem(S, cat) === it.id ? ' on' : '';
 // the items of a category: the ids in `lead` first (the stills' order), then the rest of the catalogue
 const shopItems = (cat, lead = []) => { const all = SHOP_CATALOG[cat]; return lead.map(id => all.find(x => x.id === id)).concat(all.filter(x => !lead.includes(x.id))).filter(Boolean); };
-const buyBits = (cat, it) => shopOwns(cat, it.id) ? '' : `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span>${ShopEconomy.canGiftShopItem(cat, it.id) ? '<span class="gift">🎁</span>' : ''}</span>`;
+const buyBits = (cat, it) => shopOwns(cat, it.id) ? '' : it.earnOnly ? `<span class="buy"><span class="earn-only">🏆 ${tx('shopEarnOnly', tx(it.earnOnly))}</span></span>` : `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span>${ShopEconomy.canGiftShopItem(cat, it.id) ? '<span class="gift">🎁</span>' : ''}</span>`;
 const finStyle = it => `background:${it.tileBg};border:2px solid ${it.tileBorder};--lip:${it.tileLip}`;
 const minis = (theme, ks, style = '') => ks.map(k => `<div class="mini${style ? ' fin' : ''}"${style ? ` style="${style}"` : ''}>${Tiles.faceHTML(theme, k)}</div>`).join('');
 const trayBox = it => `<div class="trayprev" style="background:${it.trayBg}"><i></i><i></i><i></i><i></i></div>`;
@@ -237,6 +237,7 @@ function bindShopTaps() {
     const { cat, id } = card.dataset;
     if (e.target.closest('.gift')) giftPicker(cat, id);
     else if (shopOwns(cat, id)) equipLook(cat, id);
+    else if ((findCatalogItem(cat, id) || {}).earnOnly) { toast(tx('frameHow', tx(findCatalogItem(cat, id).earnOnly))); Sound.blocked(); }
     else buyPopup(cat, id);
   });
 }

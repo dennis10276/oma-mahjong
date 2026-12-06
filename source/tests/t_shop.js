@@ -124,17 +124,31 @@ module.exports = [
   {
     name: 'shop: the old frames (Regenboog) can be bought; one won with prizes shows as owned',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop17', level: 12, econV: 2, coins: 150, weekWins: 1, owned: { frame: ['none'] } } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop17', level: 12, econV: 2, coins: 550, weekWins: 1, owned: { frame: ['none'] } } });
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[2].click()); await sleep(500);
       const card = id => p.evaluate(id => { const b = document.querySelector(`#shop .th[data-cat="frame"][data-id="${id}"]`); return b && [b.querySelector('.nm').textContent, !!b.querySelector('.price'), b.querySelector('.avf').className]; }, id);
       t.eq(await card('rainbow'), ['Regenboog', true, 'avf fr-rainbow'], 'Regenboog is in the shop with a price, drawn in its own look');
-      t.eq(await card('crown'), ['Kroon', false, 'avf fr-crown'], 'the crown (a week won) is already owned: no price');
+      t.eq(await card('crown'), ['Kroon', false, 'avf fr-crown'], 'the crown (a week won) is already owned: no label');
       await click(p, '#shop .th[data-id="rainbow"] .price'); await sleep(150);
       t.ok(await p.evaluate(() => /Regenboog kopen?/.test(document.querySelector('#modalBox h2').textContent)), 'popup asks Regenboog kopen?');
       await click(p, '#buyOk'); await sleep(250);
-      t.eq(await p.evaluate(() => [__mj.S.coins, ShopEconomy.ownsItem(__mj.S, 'frame', 'rainbow'), ShopEconomy.resolveEquippedItem(__mj.S, 'frame'), frameOk('rainbow')]), [50, true, 'rainbow', true], 'bought for 100, owned, in use, and free to pick in the profile');
+      t.eq(await p.evaluate(() => [__mj.S.coins, ShopEconomy.ownsItem(__mj.S, 'frame', 'rainbow'), ShopEconomy.resolveEquippedItem(__mj.S, 'frame'), frameOk('rainbow')]), [50, true, 'rainbow', true], 'bought for 500, owned, in use, and free to pick in the profile');
       t.eq(await p.evaluate(() => [frameOk('bronze'), FRAMES.find(f => f.id === 'bronze').how()]), [false, '4 prijzen (of koop hem in de Winkel)'], 'a locked old frame says it can be bought too');
+    },
+  },
+  {
+    name: 'shop: the crown is only won by winning a week: shown without a price, never bought or given',
+    async run(t, { click, sleep }) {
+      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop18', level: 12, econV: 2, coins: 5000, weekWins: 0, owned: { frame: ['none'] } } });
+      await click(p, '#btnShop'); await sleep(300);
+      await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[2].click()); await sleep(500);
+      t.eq(await p.evaluate(() => { const b = document.querySelector('#shop .th[data-id="crown"]'); return [!!b.querySelector('.price'), !!b.querySelector('.gift'), b.querySelector('.earn-only').textContent]; }), [false, false, '🏆 Alleen via weekwinst'], 'no price, no gift, says it is only won by winning a week');
+      await click(p, '#shop .th[data-id="crown"]'); await sleep(200);
+      t.eq(await p.evaluate(() => [document.querySelector('#modal').classList.contains('hidden'), document.querySelector('#toast').textContent.includes('weekwinst'), __mj.S.coins]), [true, true, 5000], 'a tap shows how to win it, no buy popup, no coins spent');
+      t.eq(await p.evaluate(() => [ShopEconomy.buyItem(__mj.S, 'frame', 'crown', {}).reason, ShopEconomy.canGiftShopItem('frame', 'crown'), frameOk('crown'), FRAMES.find(f => f.id === 'crown').how()]), ['earn_only', false, false, 'win een week'], 'the economy refuses it too; the profile says only win een week');
+      await p.evaluate(() => { __mj.S.weekWins = 1; refreshShop(); }); await sleep(200);
+      t.eq(await p.evaluate(() => [!!document.querySelector('#shop .th[data-id="crown"] .earn-only'), ShopEconomy.ownsItem(__mj.S, 'frame', 'crown'), frameOk('crown')]), [false, true, true], 'after a week won it is hers');
     },
   },
   {

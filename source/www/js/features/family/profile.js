@@ -19,7 +19,8 @@ const owns = id => ShopEconomy.ownsItem(S, 'frame', id);
 for (const f of FRAMES) {
   const how = f.how;
   f.ok = () => f.earned() || owns(f.id);
-  if (f.id !== 'none') f.how = () => tx('how_orShop', how());
+  const it = SHOP_CATALOG.frame.find(x => x.id === f.id);
+  if (it && !it.earnOnly) f.how = () => tx('how_orShop', how());
 }
 // the shop's photo frames (frm_*): yours once you bought them; the look is `.ra.fr-<id>` in style.css
 for (const it of SHOP_CATALOG.frame) if (!it.starter && !FRAMES.some(f => f.id === it.id)) FRAMES.push({ id: it.id, shop: it, ok: () => owns(it.id), how: () => tx('how_shopFrame') });
