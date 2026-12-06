@@ -118,7 +118,7 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'sunflower', price: 600, legacy: true, icon: '🌻', nl: 'Zonnebloem', en: 'Sunflower', subNl: 'Geliefd zonnethema', subEn: 'Beloved sunny theme', swatchBg: '#FFF5BE' },
     { id: 'tiles_kitchen', price: 110, icon: '☕', nl: 'Gezellige Keuken', en: 'Cozy Kitchen', subNl: 'Koffie en gebak', subEn: 'Coffee and pastries', swatchBg: '#FFEEDA' },
     { id: 'tiles_dutch', price: 120, icon: '🌷', nl: 'Hollands', en: 'Dutch Icons', subNl: 'Tulp, fiets en molen', subEn: 'Tulip, bike & windmill', swatchBg: '#FFE7E0' },
-    // 3D picture sets (tilesets-emoji.js, tilesets.js; Dennis 2026-12-06): the same on every phone, so they cost more than an emoji set
+    // 3D picture sets (tilesets.js, sets/; Dennis 2026-12-06): the same on every phone, so they cost more than an emoji set
     { id: 'tiles_winter', added: '2026-12-06', price: 250, drawn: true, icon: '⛄', nl: 'Winterpret', en: 'Winter Fun', subNl: 'Sneeuwpop, schaats en slee', subEn: 'Snowman, skates and sled', swatchBg: '#E6F3FB' },
     { id: 'tiles_veluwe', added: '2026-12-06', price: 250, drawn: true, icon: '🦌', nl: 'Veluwe', en: 'Forest Walk', subNl: 'Hert, egel en uil', subEn: 'Deer, hedgehog and owl', swatchBg: '#E7F4E4' },
     { id: 'tiles_treats', added: '2026-12-06', price: 250, drawn: true, icon: '🧁', nl: 'Smullen', en: 'Dutch Treats', subNl: 'Stroopwafel, tompouce en drop', subEn: 'Stroopwafel, pastry and liquorice', swatchBg: '#FFEBF3' },

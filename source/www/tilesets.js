@@ -1,5 +1,5 @@
 /* Smullen, our own drawn tile set of Dutch treats (Dennis 2026-12-06: "make your own SVG tiles"; Winterpret and Veluwe
-   are Microsoft's Fluent Emoji now, tilesets-emoji.js, because these drawings looked flat next to emoji). Drawn pictures look the same on every
+   are Microsoft's Fluent Emoji now, loaded on demand by SetLoader below, because these drawings looked flat next to emoji). Drawn pictures look the same on every
    phone; emoji themes do not (each phone draws emoji its own way). 36 faces per set, 60 x 80 like the classic tiles,
    no background of their own: the tile finish shows through. Every face is a different shape AND colour, so a pair
    is easy to find at a glance, also for someone who does not see colour well.
