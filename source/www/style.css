@@ -617,10 +617,6 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .fam-row .fr-name { font-size: 18px; font-weight: 900; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; }
 .modal-box .fam-row .fr-name { font-size: 16px; }
 .fam-row .fr-name i { font-style: normal; font-size: 13px; color: var(--muted); }
-/* name and "(you)" on one line: only the name shortens, the tag always shows */
-.fam-row .fr-line { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
-.fam-row .fr-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.fam-row .fr-line i { flex: none; }
 .fam-row .fr-sub { display: block; font-size: 13.5px; font-weight: 800; color: #8a5a6e; }
 .fam-row .fr-val { font-size: 17px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fam-row .hs { display: block; font-size: 12.5px; font-weight: 800; color: #b8336a; }
@@ -674,7 +670,6 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .compact .win-family .fr-rank { font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .compact .win-family .ra { justify-self: center; }
 .compact .win-family .fr-name { white-space: nowrap; min-width: 0; }
-.compact .win-family .fr-nm { white-space: nowrap; }
 .compact .win-family .fr-val { display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
 .compact .win-family .points { min-width: 43px; text-align: right; }
 .compact .win-family .heart-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 28px; padding: 0; margin: 0; font-size: 19px; }
