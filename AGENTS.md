@@ -341,5 +341,12 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   the mahjong clack, a bamboo wind chime, a glass toast, rising bubbles. The combo still raises the pitch. Loudness
   per pack (`PACK_LEVEL`, [tap, match]) is measured against 1.89 (within about 2 dB). Klassiek Ivoor (the free
   starter, `sfx_ivory`) is unchanged.
+- Old frames in the shop (Dennis, 2026-12-06, release 1.93: "those frames should also be buyable", "Make earnable items X5 as
+  expensive", "The crown should only be winnable by winning a week. Show it in the shop"): the 7 prize frames from before the
+  shop are in the Familie tab (`SHOP_CATALOG.frame`, `ownLook`: drawn with `.avf.fr-<id>`). Still earned for free
+  (`FRAMES[].earned` in `family/profile.js`); `syncEarnedFrames()` (run by `renderShop`) puts earned ones in `S.owned.frame`.
+  Earnable items cost 5x: Brons 300, Zilver 350, Hartjes 400, Zonnebloem 425, Goud 450, Regenboog 500, and the level-20 prizes
+  Zonnebloem tiles 600 and Zonnebloemveld 475. Kroon is `earnOnly`: shown with "Alleen via weekwinst", never bought or given
+  (`buyItem` reason `earn_only`, `canGiftShopItem` false). Test: `t_shop.js`.
 - DennisTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.
