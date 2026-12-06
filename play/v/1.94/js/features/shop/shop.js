@@ -349,10 +349,17 @@
     return pendingGiftSpends.has(S) || Boolean(getPendingGiftOut(S));
   }
 
+  // Every coin that comes in or goes out is reported here once (Dennis 2026-12-03: coins on the dashboard).
+  // The game sets the listener (core/telemetry.js); `src` says where the coins came from or went to.
+  let coinListener = null;
+  function onCoins(fn) { coinListener = typeof fn === 'function' ? fn : null; }
+  function tellCoins(S, d, src) { if (coinListener) try { coinListener(S, d, src || 'other'); } catch (e) { } }
+
   function addCoins(S, amount, hooks = {}) {
     const n = Math.floor(Number(amount) || 0);
     if (!Number.isSafeInteger(n) || n <= 0) return S.coins;
     S.coins = Math.max(0, Math.floor(Number(S.coins) || 0)) + n;
+    tellCoins(S, n, hooks.src);
     if (!S.stats) S.stats = {};
     S.stats.coinsEarned = (Number(S.stats.coinsEarned) || 0) + n;
     if (typeof hooks.save === 'function') hooks.save();
@@ -365,6 +372,7 @@
     const bal = Math.max(0, Math.floor(Number(S.coins) || 0));
     if (!Number.isSafeInteger(n) || n <= 0 || bal < n || hasPendingGiftSpend(S)) return false;
     S.coins = bal - n;
+    tellCoins(S, -n, hooks.src);
     if (!S.stats) S.stats = {};
     S.stats.coinsSpent = (Number(S.stats.coinsSpent) || 0) + n;
     if (typeof hooks.save === 'function') hooks.save();
@@ -418,10 +426,11 @@
     if (hasPendingGiftSpend(S)) return { ok: false, reason: 'gift_pending' };
     const item = CAT.findCatalogItem(cat, id);
     if (!item || !SLOT_BY_CAT[cat]) return { ok: false, reason: 'unknown_item' };
+    if (item.earnOnly) return { ok: false, reason: 'earn_only' };
     if (ownsItem(S, cat, id)) return { ok: false, reason: 'already_owned' };
     const coins = Math.max(0, Math.floor(Number(S.coins) || 0));
     if (coins < item.price) return { ok: false, reason: 'not_enough_coins', need: item.price - coins };
-    if (!spendCoins(S, item.price)) return { ok: false, reason: 'not_enough_coins', need: item.price };
+    if (!spendCoins(S, item.price, { src: 'buy' })) return { ok: false, reason: 'not_enough_coins', need: item.price };
 
     if (!S.owned) S.owned = cloneStarterOwned();
     if (!Array.isArray(S.owned[cat])) S.owned[cat] = [];
@@ -474,7 +483,7 @@
   }
 
   function finalizeGiftSpend(S, cat, id, toPid, price, hooks = {}) {
-    if (!spendCoins(S, price, hooks)) return { ok: false, reason: 'not_enough_coins' };
+    if (!spendCoins(S, price, { ...hooks, src: 'gift_out' })) return { ok: false, reason: 'not_enough_coins' };
     if (typeof hooks.log === 'function') hooks.log('shop_gift_out', { to: toPid, cat, id, p: price });
     return { ok: true, spent: price, coinsLeft: S.coins };
   }
@@ -540,7 +549,7 @@
     const charge = Math.min(bal, pending.price);
     if (pending.cat === 'postcard') {
       rememberPostcard(S, pending.toPid, pending.payload.day);
-      if (charge) spendCoins(S, charge, hooks);
+      if (charge) spendCoins(S, charge, { ...hooks, src: 'postcard' });
       else callSave(hooks);
       if (typeof hooks.log === 'function') hooks.log('shop_postcard_out', { to: pending.toPid, id: pending.item, p: charge });
       return { ok: true, spent: charge, coinsLeft: S.coins, gid: pending.gid, recovered };
@@ -735,7 +744,7 @@
     let refundCoins = 0;
     if (alreadyOwned) {
       refundCoins = item.price;
-      addCoins(S, refundCoins);
+      addCoins(S, refundCoins, { src: 'refund' });
     } else {
       if (!S.owned) S.owned = cloneStarterOwned();
       if (!Array.isArray(S.owned[msg.cat])) S.owned[msg.cat] = [];
@@ -826,7 +835,7 @@
       S.coinWeek = { id, wins: fullMainWin ? previous + 1 : previous };
     }
     const receipt = computeWinCoins({ ...win, fullMainWin });
-    addCoins(S, receipt.total);
+    addCoins(S, receipt.total, { src: 'win' });
     return receipt;
   }
 
@@ -1002,7 +1011,7 @@
       };
     }
 
-    if (!spendCoins(S, r.price)) {
+    if (!spendCoins(S, r.price, { src: 'helper' })) {
       return { ok: false, reason: 'not_enough_coins', need: st.needCoins, status: st };
     }
     S[spec.stockKey] += 1;
@@ -1130,6 +1139,8 @@
 
   /** Helpers are strictly non-giftable across family accounts. */
   function canGiftShopItem(cat, id) {
+    const item = CAT.findCatalogItem(cat, id);
+    if (item && item.earnOnly) return false;   // the crown: only won, never given
     return cat !== 'helper' && id !== 'undo' && id !== 'peek';
   }
 
@@ -1155,6 +1166,7 @@
     resetProgressState,
     addCoins,
     spendCoins,
+    onCoins,
     ownsItem,
     resolveEquippedItem,
     equipItem,

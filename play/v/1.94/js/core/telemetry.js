@@ -14,6 +14,8 @@ function logEvt(k, data = {}) {
   try {
     const q = readQ();
     const e = { k, t: Date.now(), v: String(window.__mjCode || APP_VERSION), dev: DEV, ses: SES };
+    // the coin balance on every event: the dashboard draws it over time (Dennis 2026-12-03; scores/ has no coins field)
+    if (typeof S !== 'undefined' && S && Number.isFinite(S.coins)) e.co = Math.max(0, Math.floor(S.coins));
     for (const [key, val] of Object.entries(data)) if (val !== undefined && val !== null && val !== '') e[key] = typeof val === 'string' ? val.slice(0, 40) : val;
     q.push(e);
     while (q.length > 500) q.shift();
@@ -21,6 +23,12 @@ function logEvt(k, data = {}) {
   } catch (e) { }
   flushLog();
 }
+// every coin in or out, with where it came from: win, task, chest, gift, cup, bloom, refund / buy, helper, gift_out, postcard
+if (typeof ShopEconomy !== 'undefined' && ShopEconomy.onCoins) ShopEconomy.onCoins((st, d, src) => {
+  if (typeof S !== 'undefined' && st !== S) return;   // only the player's own wallet
+  logEvt('coin', { d, src, lv: S.level, co: Math.max(0, Math.floor(Number(st.coins) || 0)) });
+  if (typeof shopVisitCoins === 'function') shopVisitCoins(d, src);
+});
 let flushing = false;
 async function flushLog() {
   if (flushing || !DB_URL || !S.name) return;   // only players with a name: no anonymous visitors in the dashboard

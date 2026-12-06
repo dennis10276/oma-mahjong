@@ -11,11 +11,11 @@ const shopOwns = (cat, id) => ShopEconomy.ownsItem(S, cat, id);
 const shopOn = (cat, it) => ShopEconomy.resolveEquippedItem(S, cat) === it.id ? ' on' : '';
 // the items of a category: the ids in `lead` first (the stills' order), then the rest of the catalogue
 const shopItems = (cat, lead = []) => { const all = SHOP_CATALOG[cat]; return lead.map(id => all.find(x => x.id === id)).concat(all.filter(x => !lead.includes(x.id))).filter(Boolean); };
-const buyBits = (cat, it) => shopOwns(cat, it.id) ? '' : `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span>${ShopEconomy.canGiftShopItem(cat, it.id) ? '<span class="gift">🎁</span>' : ''}</span>`;
+const buyBits = (cat, it) => shopOwns(cat, it.id) ? '' : it.earnOnly ? `<span class="buy"><span class="earn-only">🏆 ${tx('shopEarnOnly', tx(it.earnOnly))}</span></span>` : `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span>${ShopEconomy.canGiftShopItem(cat, it.id) ? '<span class="gift">🎁</span>' : ''}</span>`;
 const finStyle = it => `background:${it.tileBg};border:2px solid ${it.tileBorder};--lip:${it.tileLip}`;
 const minis = (theme, ks, style = '') => ks.map(k => `<div class="mini${style ? ' fin' : ''}"${style ? ` style="${style}"` : ''}>${Tiles.faceHTML(theme, k)}</div>`).join('');
 const trayBox = it => `<div class="trayprev" style="background:${it.trayBg}"><i></i><i></i><i></i><i></i></div>`;
-const frameBox = it => `<span class="avf" style="border:${it.borderCss};box-shadow:${it.ringShadow}">😊</span>`;
+const frameBox = it => it.ownLook ? `<span class="avf fr-${it.id}">😊</span>` : `<span class="avf" style="border:${it.borderCss};box-shadow:${it.ringShadow}">😊</span>`;
 const card = (cat, it, top) => `<button class="th${shopOn(cat, it)}" data-cat="${cat}" data-id="${it.id}">${top}<span class="nm">${shopName(it)}</span>${buyBits(cat, it)}</button>`;
 const tileCard = it => card('tiles', it, `<div class="pv">${minis(it.id, it.id === 'classic' ? [0, 31, 22] : [0, 5, 13])}</div>`);
 const finCard = it => card('finish', it, `<div class="pv">${minis('sunflower', [0, 5, 13], finStyle(it))}</div>`);
@@ -63,6 +63,28 @@ function helpCard(id) {
   const st = HELPERS[id].status();
   return `<div class="card help-card" data-help="${id}"><span class="hico">${HELPERS[id].icon}</span><h3>${tx('shopHelp_' + id)}</h3><p>${tx('shopHelpAbout_' + id)}</p><span class="once">${tx('shopHelpOnce')}</span>
     <div class="stock">${[0, 1, 2].map(i => `<i class="${i < st.stock ? 'f' : ''}"></i>`).join('')}<span>${tx('shopHelpStock', st.stock, st.maxStock)}</span></div>${helpButton(id, st)}</div>`;
+}
+// ---------- one shop visit, for the dashboard (Dennis 2026-12-03: time in the shop and what they buy) ----------
+/* shop_open when the shop comes on screen, shop_close when it goes (another screen, or the app put away:
+   a return to the shop is a new visit). s = seconds on screen, tabs = the tabs looked at, buy/sp = items bought and
+   coins spent, short = items tapped that cost more than they had, play = music previews. */
+let shopVisit = null;
+function shopVisitStart(from) {
+  if (shopVisit) return;
+  shopVisit = { t0: Date.now(), tabs: [shopTab], buy: 0, sp: 0, short: 0, play: 0 };
+  logEvt('shop_open', { tab: shopTab, from });
+}
+function shopVisitEnd(why) {
+  const v = shopVisit; if (!v) return;
+  shopVisit = null;
+  logEvt('shop_close', { s: Math.round((Date.now() - v.t0) / 1000), tabs: v.tabs.join(','), buy: v.buy, sp: v.sp, short: v.short || undefined, play: v.play || undefined, why });
+}
+function shopVisitTab(tab) { if (shopVisit && !shopVisit.tabs.includes(tab)) shopVisit.tabs.push(tab); }
+// called for every coin spent (core/telemetry.js): only spending while the shop is open counts as a buy here
+function shopVisitCoins(d, src) { if (shopVisit && d < 0) { shopVisit.buy++; shopVisit.sp -= d; } }
+function shopShort(cat, id, price) {
+  if (shopVisit) shopVisit.short++;
+  logEvt('shop_short', { cat, id, p: price, need: price - S.coins });
 }
 const helperHooks = () => ({ save, log: logEvt, ensureWeek, pushScore });
 // a refused buy or claim always says why
@@ -117,8 +139,9 @@ function equipLook(cat, id) {
   if (ShopEconomy.equipItem(S, cat, id, lookHooks()).ok) { Sound.select(); refreshShop(); }
 }
 // The one confirm popup (looks now, helpers in Task 4). onBuy returns true when it bought; onGift (optional) shows 🎁 Cadeau.
-function confirmBuy({ title, previewHTML, price, onBuy, onGift }) {
+function confirmBuy({ title, previewHTML, price, onBuy, onGift, cat, id }) {
   const need = price - S.coins, can = need <= 0;
+  if (!can && cat) shopShort(cat, id, price);
   openModal(`<h2>${title}</h2>${previewHTML}<p>${can ? tx('shopLeft', S.coins - price) : tx('shopNeed', need)}</p>
     <button class="big-btn ${can ? 'play' : 'off'}" id="buyOk"${can ? '' : ' disabled'}><span class="bb-text"><b>${tx('shopBuyBtn', price)}</b></span></button>
     <div class="btn-row">${onGift ? `<button class="btn2" id="buyGift">${tx('shopGift')}</button>` : ''}<button class="btn2" id="buyNo">${tx('shopCancel')}</button></div>`);
@@ -146,7 +169,7 @@ function buyPopup(cat, id) {
   const it = findCatalogItem(cat, id);
   if (!it) return;
   confirmBuy({
-    title: tx('shopBuyQ', shopName(it)), previewHTML: buyPreview(cat, it), price: it.price,
+    title: tx('shopBuyQ', shopName(it)), previewHTML: buyPreview(cat, it), price: it.price, cat, id,
     onGift: ShopEconomy.canGiftShopItem(cat, id) ? () => giftPicker(cat, id) : null,
     onBuy: () => {
       const r = ShopEconomy.buyItem(S, cat, id, lookHooks());
@@ -206,7 +229,7 @@ function bindShopTaps() {
     const act = e.target.closest('[data-act]');
     if (act) { helpAct(act.closest('[data-help]').dataset.help, act.dataset.act); return; }
     const play = e.target.closest('[data-play]');
-    if (play) { togglePreview(play.dataset.play); return; }
+    if (play) { if (shopVisit && shopPlaying !== play.dataset.play) shopVisit.play++; togglePreview(play.dataset.play); return; }
     const postcard = e.target.closest('[data-postcard-shop]');
     if (postcard) { postcardPicker(postcard.dataset.postcardShop); return; }
     const card = e.target.closest('[data-cat]');
@@ -214,12 +237,15 @@ function bindShopTaps() {
     const { cat, id } = card.dataset;
     if (e.target.closest('.gift')) giftPicker(cat, id);
     else if (shopOwns(cat, id)) equipLook(cat, id);
+    else if ((findCatalogItem(cat, id) || {}).earnOnly) { toast(tx('frameHow', tx(findCatalogItem(cat, id).earnOnly))); Sound.blocked(); }
     else buyPopup(cat, id);
   });
 }
 
 function renderShop(tab = shopTab) {
   shopTab = tab;
+  syncEarnedFrames();   // family/profile.js: old frames won with prizes show as owned
+  shopVisitTab(tab);
   if (tab !== 'muziek') stopShopPreview();
   $('#shopCoins').textContent = '🪙 ' + S.coins;
   const tabs = $('#shopTabs'), view = $('#shopView');

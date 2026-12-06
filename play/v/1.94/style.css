@@ -589,19 +589,19 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .ra { display: inline-grid; place-items: center; border-radius: 50%; }
 .rrow .ra { position: relative; width: 38px; height: 38px; font-size: 24px; text-align: center; justify-self: center; }
 .ra.small { width: 28px; height: 28px; font-size: 18px; vertical-align: middle; }
-.ra.fr-bronze { box-shadow: 0 0 0 3px #c47a3a, inset 0 0 0 2px #f0b27a; background: #fbe7d3; }
-.ra.fr-silver { box-shadow: 0 0 0 3px #a9b4c0, inset 0 0 0 2px #eef2f6; background: #f1f4f8; }
-.ra.fr-gold { box-shadow: 0 0 0 3px #e0a800, 0 0 8px 2px rgba(255,200,0,.6), inset 0 0 0 2px #ffe680; background: #fff6cc; }
-.ra.fr-sun { box-shadow: 0 0 0 3px #ffb300, 0 0 0 6px #6aa83a; background: #fff2a8; }
-.ra.fr-heart { box-shadow: 0 0 0 3px #ff6f91, 0 0 8px 2px rgba(255,110,150,.5); background: #ffe3ea; }
-.ra.fr-rainbow { background: #fff; box-shadow: 0 0 0 1.5px #ff5252, 0 0 0 3px #ffb300, 0 0 0 4.5px #4caf50, 0 0 0 6px #2196f3; }
-.ra.fr-crown { background: #fff6cc; box-shadow: 0 0 0 3px #e0a800, 0 0 12px 3px rgba(255,200,0,.7); position: relative; }
+.ra.fr-bronze, .avf.fr-bronze { box-shadow: 0 0 0 3px #c47a3a, inset 0 0 0 2px #f0b27a; background: #fbe7d3; }
+.ra.fr-silver, .avf.fr-silver { box-shadow: 0 0 0 3px #a9b4c0, inset 0 0 0 2px #eef2f6; background: #f1f4f8; }
+.ra.fr-gold, .avf.fr-gold { box-shadow: 0 0 0 3px #e0a800, 0 0 8px 2px rgba(255,200,0,.6), inset 0 0 0 2px #ffe680; background: #fff6cc; }
+.ra.fr-sun, .avf.fr-sun { box-shadow: 0 0 0 3px #ffb300, 0 0 0 6px #6aa83a; background: #fff2a8; }
+.ra.fr-heart, .avf.fr-heart { box-shadow: 0 0 0 3px #ff6f91, 0 0 8px 2px rgba(255,110,150,.5); background: #ffe3ea; }
+.ra.fr-rainbow, .avf.fr-rainbow { background: #fff; box-shadow: 0 0 0 1.5px #ff5252, 0 0 0 3px #ffb300, 0 0 0 4.5px #4caf50, 0 0 0 6px #2196f3; }
+.ra.fr-crown, .avf.fr-crown { background: #fff6cc; box-shadow: 0 0 0 3px #e0a800, 0 0 12px 3px rgba(255,200,0,.7); position: relative; }
 /* the shop's photo frames (SHOP_CATALOG.frame borderCss / ringShadow) */
 .ra.fr-frm_sky { background: #fff; border: 3.5px solid #3C9AD4; box-shadow: 0 0 0 4px #C2E7FF; }
 .ra.fr-frm_tulip { background: #fff; border: 3.5px solid #E25B84; box-shadow: 0 0 0 4px #FFD1E1; }
 .ra.fr-frm_delft { background: #fff; border: 3.5px solid #2763B5; box-shadow: 0 0 0 4px #CBE1FF; }
 .ra.fr-frm_velvet { background: #fff; border: 3.5px solid #7D2846; box-shadow: 0 0 0 3px #F6D273, 0 0 0 5px #7D2846; }
-.ra.fr-crown::before { content: '👑'; position: absolute; top: -.62em; font-size: .55em; }
+.ra.fr-crown::before, .avf.fr-crown::before { content: '👑'; position: absolute; top: -.62em; font-size: .55em; }
 /* the family box (leaderboard, win screen, climb) */
 .fam-box { background: linear-gradient(135deg, #ffe9f1, #ffd6e6); border: 3px solid #ff7aa8; border-radius: 18px; padding: 8px 10px 6px; margin: 8px 0 12px; box-shadow: 0 4px 0 #e85d8f; color: var(--ink); text-align: left; }
 .fam-fixed { padding: 0 16px; }
@@ -664,8 +664,12 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .compact .big-btn b { font-size: 24px; }
 .compact .link-btn { margin-top: 2px; padding: 6px 16px; font-size: 18px; }
 #wFamily { display: contents; }
-.compact .win-family .fam-row { grid-template-columns: 27px 28px minmax(0, 1fr) minmax(78px, auto); gap: 4px; padding: 2px 1px; }
-.compact .win-family .fr-name { white-space: nowrap; }
+/* rank wide enough for #10-#99; avatar column = 28px avatar + 6px frame ring each side, so a framed avatar
+   never covers the rank or touches the name, and every name starts at the same place */
+.compact .win-family .fam-row { grid-template-columns: 30px 40px minmax(0, 1fr) minmax(78px, auto); gap: 4px; padding: 2px 1px; }
+.compact .win-family .fr-rank { font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.compact .win-family .ra { justify-self: center; }
+.compact .win-family .fr-name { white-space: nowrap; min-width: 0; }
 .compact .win-family .fr-val { display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
 .compact .win-family .points { min-width: 43px; text-align: right; }
 .compact .win-family .heart-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 28px; padding: 0; margin: 0; font-size: 19px; }
@@ -1081,6 +1085,7 @@ span.fx { font-size: inherit; }
 .th .nm { line-height: 1.1; }
 .buy { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: auto; padding-top: 8px; }
 .buy .price { margin: 0; }
+.earn-only { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #fff1c2; color: #8a5a00; font-size: 14px; font-weight: 900; line-height: 1.15; text-align: center; box-shadow: inset 0 0 0 2px #e0a800; }
 .gift { display: inline-grid; place-items: center; width: 38px; height: 34px; border-radius: 12px; background: #ffe3a0; box-shadow: 0 3px 0 #dfb85c; font-size: 19px; }
 .bgc.pay { align-items: flex-start; }   /* name on top, the price at the bottom: they never cover each other */
 .bgc .buy { position: absolute; right: 10px; bottom: 10px; padding: 0; text-shadow: 0 1px 0 rgba(0,0,0,.18); }

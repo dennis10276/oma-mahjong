@@ -664,8 +664,12 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .compact .big-btn b { font-size: 24px; }
 .compact .link-btn { margin-top: 2px; padding: 6px 16px; font-size: 18px; }
 #wFamily { display: contents; }
-.compact .win-family .fam-row { grid-template-columns: 27px 28px minmax(0, 1fr) minmax(78px, auto); gap: 4px; padding: 2px 1px; }
-.compact .win-family .fr-name { white-space: nowrap; }
+/* rank wide enough for #10-#99; avatar column = 28px avatar + 6px frame ring each side, so a framed avatar
+   never covers the rank or touches the name, and every name starts at the same place */
+.compact .win-family .fam-row { grid-template-columns: 30px 40px minmax(0, 1fr) minmax(78px, auto); gap: 4px; padding: 2px 1px; }
+.compact .win-family .fr-rank { font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.compact .win-family .ra { justify-self: center; }
+.compact .win-family .fr-name { white-space: nowrap; min-width: 0; }
 .compact .win-family .fr-val { display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
 .compact .win-family .points { min-width: 43px; text-align: right; }
 .compact .win-family .heart-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 28px; padding: 0; margin: 0; font-size: 19px; }
