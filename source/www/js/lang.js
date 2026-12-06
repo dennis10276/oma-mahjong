@@ -410,7 +410,7 @@ const TEXT = {
   how_shopFrame: ['koop hem in de Winkel', 'buy it in the Shop'],
   shopEarnOnly: [h => `Alleen via ${h}`, h => `Only by ${h}`],
   how_weekWin: [`weekwinst`, `winning a week`],
-  how_night: [`een late win`, `a late win`], how_sundays: [`3 zondagen`, `3 Sundays`],
+  how_night: [`een win na 23:00 uur`, `a win after 11 pm`], how_sundays: [`winnen op 3 zondagen`, `winning on 3 Sundays`], shopEarnShort: [`Verdien`, `Earn`],
   titleHow: [h => `Deze bijnaam krijg je met: ${h}`, h => `You get this nickname with: ${h}`],
   how_orShop: [h => `${h} (of koop hem in de Winkel)`, h => `${h} (or buy it in the Shop)`],
   how_hearts: ['3 hartjes krijgen', 'get 3 hearts'], how_combo: ['In de flow', 'In the flow'], how_week: ['win een week', 'win a week'],

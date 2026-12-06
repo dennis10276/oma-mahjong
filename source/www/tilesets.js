@@ -181,13 +181,58 @@ const TileSets = (() => {
 
   return { treats };
 })();
-if (typeof Tiles !== 'undefined' && Tiles.addSet) {
-  // Winterpret and Veluwe: Microsoft's Fluent Emoji (tilesets-emoji.js); Smullen: drawn here, there is no emoji for these
-  if (typeof EmojiSets !== 'undefined') {
-    Tiles.addSet('tiles_winter', EmojiSets.winter); Tiles.addSet('tiles_veluwe', EmojiSets.veluwe);
-    // five more (Dennis 2026-12-06: "Make 5 more tile sets in these style")
-    for (const [id, key] of [['tiles_sea', 'sea'], ['tiles_travel', 'travel'], ['tiles_sport', 'sport'], ['tiles_music', 'music'], ['tiles_home', 'home']]) Tiles.addSet(id, EmojiSets[key]);
+if (typeof Tiles !== 'undefined' && Tiles.addSet) Tiles.addSet('tiles_treats', TileSets.treats);
+
+/* The 3D emoji sets (Winterpret, Veluwe, Zee & Strand, Op Reis, Sport & Spel, Muziek & Feest, Hobby & Thuis) are 4 MB of
+   pictures: too much for the update, which installed apps keep in localStorage (about 5 MB). Each set is its own file
+   (tilesets-files.js says which), fetched the first time it is needed and kept in IndexedDB, so it also works offline
+   after that. Until a set is here its tiles show as classic; when it arrives the board and the shop are drawn again.
+   Wanted: the equipped set (at start and when equipped), and the shop's 3 preview faces per set (when the shop opens). */
+const SetLoader = (() => {
+  const SITE = 'https://dennis10276.github.io/oma-mahjong/play/';
+  const F = typeof EMOJI_SET_FILES !== 'undefined' ? EMOJI_SET_FILES : { previews: '', sets: {} };
+  const busy = {};
+  let previews = null;
+  const isLazy = id => !!F.sets[id];
+  const ready = id => !isLazy(id) || !!(typeof Tiles !== 'undefined' && Tiles.THEMES[id]);
+  // IndexedDB: one store, the file name is the key (a new build has a new name, so an old copy is never used)
+  let dbp = null;
+  const db = () => dbp || (dbp = new Promise((res, rej) => {
+    try { const r = indexedDB.open('omamj-sets', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); }
+  }));
+  const dbGet = async name => { const d = await db(); return new Promise(res => { const q = d.transaction('files').objectStore('files').get(name); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); };
+  const dbPut = async (name, v) => { const d = await db(); return new Promise(res => { const t = d.transaction('files', 'readwrite'); t.objectStore('files').put(v, name); t.oncomplete = t.onerror = () => res(); }); };
+  // the web game asks its own site; the app (file://) asks the website
+  const urls = name => /^https?:/.test(location.protocol) ? [name, SITE + name] : [SITE + name];
+  async function get(name) {
+    let v = null;
+    try { v = await dbGet(name); } catch (e) { }
+    if (v) return v;
+    for (const u of urls(name)) {
+      try { const r = await fetch(u, { cache: 'force-cache' }); if (r.ok) { v = await r.json(); break; } } catch (e) { }
+    }
+    if (v) try { await dbPut(name, v); } catch (e) { }
+    return v;
   }
-  Tiles.addSet('tiles_treats', TileSets.treats);
-}
+  const changed = what => { try { document.dispatchEvent(new CustomEvent('tilesets', { detail: what })); } catch (e) { } };
+  function load(id) {
+    if (ready(id)) return Promise.resolve(true);
+    if (!busy[id]) busy[id] = get(F.sets[id].file).then(v => {
+      const faces = v && v.faces;
+      if (!Array.isArray(faces) || faces.length !== 36) { delete busy[id]; return false; }
+      Tiles.addSet(id, faces); changed(id); return true;
+    });
+    return busy[id];
+  }
+  function loadPreviews() {
+    if (previews || !F.previews) return Promise.resolve(!!previews);
+    if (!busy.pv) busy.pv = get(F.previews).then(v => { if (v && typeof v === 'object') { previews = v; changed('previews'); return true; } delete busy.pv; return false; });
+    return busy.pv;
+  }
+  // a shop card face: the real set when here, else its preview face, else nothing yet (null)
+  const preview = (id, k) => ready(id) ? Tiles.faceHTML(id, k) : previews && previews[id] && previews[id][k] || null;
+  const pvKinds = id => isLazy(id) ? F.sets[id].pv : null;
+  return { load, loadPreviews, ready, isLazy, preview, pvKinds };
+})();
+
 if (typeof module !== 'undefined') module.exports = TileSets;

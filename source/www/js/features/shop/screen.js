@@ -19,14 +19,22 @@ const isNewItem = it => !!it.added && Date.now() - Date.parse(it.added) < 21 * 8
 const newTag = it => isNewItem(it) ? `<span class="newtag">${tx('shopNewTag')}</span>` : '';
 function markShopSeen() { const tag = newestShopTag(); if (tag && tag !== S.shopSeenTag) { S.shopSeenTag = tag; save(); } }
 const shopItems = (cat, lead = []) => { const all = SHOP_CATALOG[cat]; return lead.map(id => all.find(x => x.id === id)).concat(all.filter(x => !lead.includes(x.id))).filter(Boolean); };
-const buyBits = (cat, it) => shopOwns(cat, it.id) ? '' : it.earnOnly ? `<span class="buy"><span class="earn-only">🏆 ${tx('shopEarnOnly', tx(it.earnOnly))}</span></span>` : `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span>${ShopEconomy.canGiftShopItem(cat, it.id) ? '<span class="gift">🎁</span>' : ''}</span>`;
+const buyBits = (cat, it) => shopOwns(cat, it.id) ? '' : it.earnOnly ? `<span class="buy"><span class="earn-only">🏆 ${cat === 'title' ? tx('shopEarnShort') : tx('shopEarnOnly', tx(it.earnOnly))}</span></span>` : `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span>${ShopEconomy.canGiftShopItem(cat, it.id) ? '<span class="gift">🎁</span>' : ''}</span>`;
 const finStyle = it => `background:${it.tileBg};border:2px solid ${it.tileBorder};--lip:${it.tileLip}`;
-const minis = (theme, ks, style = '') => ks.map(k => `<div class="mini${style ? ' fin' : ''}"${style ? ` style="${style}"` : ''}>${Tiles.faceHTML(theme, k)}</div>`).join('');
+// a 3D emoji set that is not on the phone yet shows its preview faces (SetLoader, tilesets.js); empty tiles until those arrive
+const shopFace = (theme, k) => SetLoader.isLazy(theme) ? (SetLoader.preview(theme, k) || '') : Tiles.faceHTML(theme, k);
+const minis = (theme, ks, style = '') => ks.map(k => `<div class="mini${style ? ' fin' : ''}"${style ? ` style="${style}"` : ''}>${shopFace(theme, k)}</div>`).join('');
 const trayBox = it => `<div class="trayprev" style="background:${it.trayBg}"><i></i><i></i><i></i><i></i></div>`;
 const frameBox = it => it.ownLook ? `<span class="avf fr-${it.id}">😊</span>` : `<span class="avf" style="border:${it.borderCss};box-shadow:${it.ringShadow}">😊</span>`;
 const card = (cat, it, top) => `<button class="th${shopOn(cat, it)}" data-cat="${cat}" data-id="${it.id}">${newTag(it)}${top}<span class="nm">${shopName(it)}</span>${buyBits(cat, it)}</button>`;
-const TILE_PV = { classic: [0, 31, 22], tiles_winter: [0, 11, 12], tiles_veluwe: [0, 6, 8], tiles_treats: [0, 1, 35], tiles_sea: [3, 9, 1], tiles_travel: [0, 3, 10], tiles_sport: [0, 13, 10], tiles_music: [0, 2, 20], tiles_home: [0, 5, 9] };
-const tileCard = it => card('tiles', it, `<div class="pv">${minis(it.id, TILE_PV[it.id] || [0, 5, 13])}</div>`);
+const TILE_PV = { classic: [0, 31, 22], tiles_treats: [0, 1, 35] };
+const tilePv = id => SetLoader.pvKinds(id) || TILE_PV[id] || [0, 5, 13];
+const tileCard = it => card('tiles', it, `<div class="pv">${minis(it.id, tilePv(it.id))}</div>`);
+// a set's pictures arrived: fill in its shop cards in place (no full redraw, the list keeps its scroll)
+document.addEventListener('tilesets', () => {
+  if (curScreen !== 'shop') return;
+  for (const b of document.querySelectorAll('#shop .th[data-cat="tiles"]')) if (SetLoader.isLazy(b.dataset.id)) { const pv = b.querySelector('.pv'); if (pv) pv.innerHTML = minis(b.dataset.id, tilePv(b.dataset.id)); }
+});
 const finCard = it => card('finish', it, `<div class="pv">${minis('sunflower', [0, 5, 13], finStyle(it))}</div>`);
 const trayCard = it => card('tray', it, trayBox(it));
 const frameCard = it => card('frame', it, frameBox(it));
@@ -173,7 +181,7 @@ function confirmBuy({ title, previewHTML, price, onBuy, onGift, cat, id }) {
 }
 function buyPreview(cat, it) {
   const big = h => `<div class="pvbig">${h}</div>`;
-  if (cat === 'tiles') return big(minis(it.id, it.id === 'classic' ? [0, 31, 22, 10] : [0, 5, 13, 20]));
+  if (cat === 'tiles') return big(minis(it.id, it.id === 'classic' ? [0, 31, 22, 10] : SetLoader.isLazy(it.id) && !SetLoader.ready(it.id) ? tilePv(it.id) : [0, 5, 13, 20]));
   if (cat === 'finish') return big(minis('sunflower', [0, 5, 13, 20], finStyle(it)));
   if (cat === 'tray') return big(trayBox(it));
   if (cat === 'frame') return big(frameBox(it));
@@ -262,6 +270,7 @@ function bindShopTaps() {
 
 function renderShop(tab = shopTab) {
   shopTab = tab;
+  SetLoader.loadPreviews();
   syncEarnedFrames();   // family/profile.js: old frames won with prizes show as owned
   shopVisitTab(tab);
   if (tab !== 'muziek') stopShopPreview();

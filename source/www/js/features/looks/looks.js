@@ -36,6 +36,7 @@ function applyBg() {
 }
 function applyTheme() {
   S.theme = ShopEconomy.resolveEquippedItem(S, 'tiles');
+  if (typeof SetLoader !== 'undefined') SetLoader.load(S.theme);   // a 3D emoji set comes from its own file (tilesets.js)
   const sunny = S.theme === 'sunflower';
   document.body.classList.toggle('sunny', sunny);
   Sound.setMood(sunny ? 'sunny' : 'calm');

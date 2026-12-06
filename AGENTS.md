@@ -355,14 +355,18 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   `rowHTML` still has the tag). A new frame wider than 6px needs a wider avatar column.
 - More shop items (Dennis, 2026-12-06: "I'd like way more items in the shop ... make your own SVG tiles"; on `wip/shop-more`,
   not released until he approves): three 3D picture tile sets, 250 🪙 each, the same on every phone (unlike emoji).
-  Winterpret and Veluwe are Microsoft's Fluent Emoji "Color" SVGs (MIT, license text in the file), chosen by Dennis on
-  2026-12-06 after the hand-drawn ones "still look amateuristic and not 3d": `www/tilesets-emoji.js`, built by
-  `tools/tilesets/build_emoji_sets.mjs` from `emoji-sets.json` (36 subjects each; nothing that looks like the game's ice
-  or another tile of the same set). Smullen (Dutch treats; nothing from the Hollands emoji set) is drawn in
-  `www/tilesets.js` in the same style. Five more Fluent sets (Dennis 2026-12-06: "Make 5 more tile sets in these style"):
-  Zee & Strand, Op Reis, Sport & Spel, Muziek & Feest, Hobby & Thuis (`tiles_sea/travel/sport/music/home`), chosen to
-  repeat nothing from the emoji themes and with look-alikes swapped out within each set. `tilesets-emoji.js` is 4.2 MB
-  (about 500 KB gzipped); loading it costs about 0.1 s once on a 6x slowed processor. In Smullen `emojify` gives each shape a radial shading (warm highlight, shadow leaning purple,
+  Winterpret and Veluwe are Microsoft's Fluent Emoji "Color" SVGs (MIT, license in `www/sets/LICENSE-fluent-emoji.txt`),
+  chosen by Dennis on 2026-12-06 after the hand-drawn ones "still look amateuristic and not 3d"; five more Fluent sets
+  ("Make 5 more tile sets in these style"): Zee & Strand, Op Reis, Sport & Spel, Muziek & Feest, Hobby & Thuis
+  (`tiles_sea/travel/sport/music/home`), chosen to repeat nothing from the emoji themes, with look-alikes swapped out within
+  each set and nothing that looks like the game's ice, keys, locks, clock or cards. Built by
+  `tools/tilesets/build_emoji_sets.mjs` from `emoji-sets.json`. The 7 sets are 4 MB, so they are NOT in the update:
+  installed apps keep the update in localStorage (about 5 MB; with the sets inside, updates failed). Each set is its own
+  file `www/sets/<key>-<hash>.json` (published with the site), plus `sets/previews-<hash>.json` (3 faces per set for the
+  shop cards); `www/tilesets-files.js` (in the update) names them. `SetLoader` (`tilesets.js`) fetches a set when it is
+  equipped (`applyTheme`) and the previews when the shop opens, keeps them in IndexedDB (`omamj-sets`, works offline after
+  that) and fires a `tilesets` event: the board, tray, home tiles and shop cards are drawn again. Until a set is here its
+  tiles show as classic. Smullen is drawn in `www/tilesets.js` (in the update). In Smullen `emojify` gives each shape a radial shading (warm highlight, shadow leaning purple,
   pale shapes shade to blue-grey), no outlines. The big pictures reach the face sheet as in-memory blob links
   (`blobUrl` in `tiles.js`), so the sheet stays small. `Tiles.addSet` registers a drawn set; drawn sets are board pictures like
   classic (`fid` = `<theme>_<kind>` in the face sheet). A drawn face must be valid XML or the phone shows a blank tile

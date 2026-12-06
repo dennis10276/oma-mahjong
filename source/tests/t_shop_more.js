@@ -32,7 +32,7 @@ module.exports = [
       for (const id of ['tiles/tiles_winter', 'tiles/tiles_veluwe', 'tiles/tiles_treats', 'tiles/tiles_sea', 'tiles/tiles_travel', 'tiles/tiles_sport', 'tiles/tiles_music', 'tiles/tiles_home', 'bg/surf_snow', 'bg/surf_heath', 'bg/surf_beach', 'bg/surf_cocoa', 'tray/tray_delft', 'tray/tray_mint', 'tray/tray_ice', 'fx/fx_fireworks', 'frame/frm_snow', 'frame/frm_heather', 'title/ttl_king', 'title/ttl_owl', 'fx/fx_bubbles'])
         t.ok(ids.includes(id), id + ' is in the shop');
       t.ok(await p.evaluate(() => ['pc_luck', 'pc_hug', 'pc_xmas', 'pc_birthday'].every(id => paidPostcards().some(x => x.id === id))), 'the four new postcards can be sent');
-      const missing = await p.evaluate(() => SHOP_CATALOG.frame.filter(f => f.id !== 'none').filter(f => { const el = document.createElement('span'); el.className = 'ra fr-' + f.id; document.body.appendChild(el); const ok = getComputedStyle(el).borderTopStyle === 'solid'; el.remove(); return !ok; }).map(f => f.id));
+      const missing = await p.evaluate(() => SHOP_CATALOG.frame.filter(f => f.id !== 'none' && !f.ownLook).filter(f => { const el = document.createElement('span'); el.className = 'ra fr-' + f.id; document.body.appendChild(el); const ok = getComputedStyle(el).borderTopStyle === 'solid'; el.remove(); return !ok; }).map(f => f.id));
       t.eq(missing, [], 'every shop frame has a ranking style');
     },
   },

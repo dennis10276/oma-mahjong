@@ -443,6 +443,12 @@ function updateTools() {
   }
   $('.toolbar').classList.toggle('gone', !SHOP_RULES.peek.enabled && !SHOP_RULES.undo.enabled);
 }
+// the equipped 3D emoji set arrived (SetLoader, tilesets.js): draw the pile, the tray and the home tiles with it
+document.addEventListener('tilesets', e => {
+  if (e.detail !== S.theme) return;
+  if (curScreen === 'game' && G && G.tiles) { G.tiles.forEach((t, i) => { if (t.el) setFace(i); }); renderTray(); }
+  if (curScreen === 'home' && typeof renderHome === 'function') renderHome();
+});
 function renderTray() {
   const slots = $('#tray').children;
   for (let k = 0; k < SLOTS; k++) {
