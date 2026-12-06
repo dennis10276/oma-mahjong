@@ -1,5 +1,3 @@
-/* Oma's Mahjong — the coin shop catalog, economy rules and legacy unlock IDs. */
-'use strict';
 
 const SHOP_RULES = Object.freeze({
   startCap: 250,
@@ -120,6 +118,15 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'sunflower', price: 600, legacy: true, icon: '🌻', nl: 'Zonnebloem', en: 'Sunflower', subNl: 'Geliefd zonnethema', subEn: 'Beloved sunny theme', swatchBg: '#FFF5BE' },
     { id: 'tiles_kitchen', price: 110, icon: '☕', nl: 'Gezellige Keuken', en: 'Cozy Kitchen', subNl: 'Koffie en gebak', subEn: 'Coffee and pastries', swatchBg: '#FFEEDA' },
     { id: 'tiles_dutch', price: 120, icon: '🌷', nl: 'Hollands', en: 'Dutch Icons', subNl: 'Tulp, fiets en molen', subEn: 'Tulip, bike & windmill', swatchBg: '#FFE7E0' },
+    // 3D picture sets (tilesets-emoji.js, tilesets.js; Dennis 2026-12-06): the same on every phone, so they cost more than an emoji set
+    { id: 'tiles_winter', added: '2026-12-06', price: 250, drawn: true, icon: '⛄', nl: 'Winterpret', en: 'Winter Fun', subNl: 'Sneeuwpop, schaats en slee', subEn: 'Snowman, skates and sled', swatchBg: '#E6F3FB' },
+    { id: 'tiles_veluwe', added: '2026-12-06', price: 250, drawn: true, icon: '🦌', nl: 'Veluwe', en: 'Forest Walk', subNl: 'Hert, egel en uil', subEn: 'Deer, hedgehog and owl', swatchBg: '#E7F4E4' },
+    { id: 'tiles_treats', added: '2026-12-06', price: 250, drawn: true, icon: '🧁', nl: 'Smullen', en: 'Dutch Treats', subNl: 'Stroopwafel, tompouce en drop', subEn: 'Stroopwafel, pastry and liquorice', swatchBg: '#FFEBF3' },
+    { id: 'tiles_sea', added: '2026-12-06', price: 250, drawn: true, icon: '🏖️', nl: 'Zee & Strand', en: 'Seaside', subNl: 'Krab, haai en parasol', subEn: 'Crab, shark and parasol', swatchBg: '#E1F4FD' },
+    { id: 'tiles_travel', added: '2026-12-06', price: 250, drawn: true, icon: '✈️', nl: 'Op Reis', en: 'Travel', subNl: 'Vliegtuig, trein en koffer', subEn: 'Plane, train and suitcase', swatchBg: '#EAF0FF' },
+    { id: 'tiles_sport', added: '2026-12-06', price: 250, drawn: true, icon: '⚽', nl: 'Sport & Spel', en: 'Sports & Games', subNl: 'Bal, dobbelsteen en beker', subEn: 'Ball, dice and trophy', swatchBg: '#E8F6E4' },
+    { id: 'tiles_music', added: '2026-12-06', price: 250, drawn: true, icon: '🎺', nl: 'Muziek & Feest', en: 'Music & Party', subNl: 'Gitaar, trompet en taart', subEn: 'Guitar, trumpet and cake', swatchBg: '#FFF0E0' },
+    { id: 'tiles_home', added: '2026-12-06', price: 250, drawn: true, icon: '🧶', nl: 'Hobby & Thuis', en: 'Hobby & Home', subNl: 'Breiwol, kwast en boeken', subEn: 'Yarn, brush and books', swatchBg: '#F4EAFB' },
   ]),
 
   finish: Object.freeze([
@@ -136,6 +143,10 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'tray_sage', price: 90, icon: '🌿', nl: 'Saliegroen', en: 'Sage Wood', subNl: 'Zacht tuingroen', subEn: 'Soft garden sage', trayBg: '#5E8C6A', trayWell: '#456E50', trayLip: '#2E4F37', swatchBg: '#5E8C6A' },
     { id: 'tray_velvet', price: 100, icon: '🟣', nl: 'Fluweel', en: 'Velvet', subNl: 'Diep bordeaux', subEn: 'Deep burgundy', trayBg: '#7D2846', trayWell: '#5C1A31', trayLip: '#3B0D1D', swatchBg: '#7D2846' },
     { id: 'tray_gold', price: 125, icon: '✨', nl: 'Goudrand', en: 'Gold Trim', subNl: 'Luxe gouden rand', subEn: 'Golden rim', trayBg: '#F0C044', trayWell: '#BE8A17', trayLip: '#8A6006', swatchBg: '#F0C044' },
+    // more (Dennis 2026-12-06: "way more items in the shop")
+    { id: 'tray_delft', added: '2026-12-06', price: 90, icon: '🏺', nl: 'Delfts Bakje', en: 'Delft Tray', subNl: 'Blauw en wit porselein', subEn: 'Blue and white porcelain', trayBg: '#2763B5', trayWell: '#EAF2FF', trayLip: '#173F7A', swatchBg: '#DCE9FF' },
+    { id: 'tray_mint', added: '2026-12-06', price: 80, icon: '🍃', nl: 'Pepermunt', en: 'Mint', subNl: 'Fris lichtgroen', subEn: 'Fresh light green', trayBg: '#62C3A0', trayWell: '#43A383', trayLip: '#2A7A5F', swatchBg: '#D6F3E8' },
+    { id: 'tray_ice', added: '2026-12-06', price: 95, icon: '🧊', nl: 'IJsblauw', en: 'Ice Blue', subNl: 'Koel als een winterochtend', subEn: 'Cool as a winter morning', trayBg: '#8ECDF0', trayWell: '#5FAFDB', trayLip: '#3A86B5', swatchBg: '#E3F4FD' },
   ]),
 
   bg: Object.freeze([
@@ -152,11 +163,25 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'surf_linen', price: 85, icon: '🧵', nl: 'Linnen Tafel', en: 'Linen Table', subNl: 'Zacht warm linnen', subEn: 'Warm soft cloth', css: 'linear-gradient(180deg, #EFE4CF 0%, #DFCCB0 100%)' },
     { id: 'surf_terrace', price: 95, icon: '🌿', nl: 'Zonnig Terras', en: 'Sunny Terrace', subNl: 'Fris tuingroen', subEn: 'Fresh garden green', css: 'linear-gradient(180deg, #A7E4BE 0%, #60B884 100%)' },
     { id: 'surf_dusk', price: 105, icon: '🌙', nl: 'Zomeravond', en: 'Summer Dusk', subNl: 'Rustig donkerblauw', subEn: 'Calm dusk blue', css: 'linear-gradient(180deg, #273E66 0%, #17243D 100%)' },
+    { id: 'surf_snow', added: '2026-12-06', price: 100, icon: '❄️', nl: 'Sneeuwlandschap', en: 'Snowy Day', subNl: 'Vlokjes op winterblauw', subEn: 'Flakes on winter blue', css: 'radial-gradient(2px 2px at 12% 18%, #fff, transparent), radial-gradient(2.5px 2.5px at 72% 12%, #fff, transparent), radial-gradient(2px 2px at 40% 40%, #fff, transparent), radial-gradient(3px 3px at 86% 52%, #fff, transparent), radial-gradient(2px 2px at 22% 70%, #fff, transparent), radial-gradient(2.5px 2.5px at 58% 84%, #fff, transparent), linear-gradient(180deg, #8EC5EE 0%, #5C9BD6 60%, #E9F3FB 100%)' },
+    { id: 'surf_heath', added: '2026-12-06', price: 95, icon: '💜', nl: 'Heideveld', en: 'Heather Field', subNl: 'Paarse Veluwe', subEn: 'Purple heathland', css: 'linear-gradient(180deg, #BFE2F5 0%, #E8D9F2 38%, #B57BC6 62%, #7E4B95 100%)' },
+    { id: 'surf_beach', added: '2026-12-06', price: 90, icon: '🏖️', nl: 'Strand', en: 'Beach', subNl: 'Zee, zand en zon', subEn: 'Sea, sand and sun', css: 'linear-gradient(180deg, #8FD3F5 0%, #4BB0DE 45%, #F3DDA6 62%, #E8C982 100%)' },
+    { id: 'surf_cocoa', added: '2026-12-06', price: 85, icon: '☕', nl: 'Warme Chocomel', en: 'Hot Cocoa', subNl: 'Knus bruin', subEn: 'Cozy brown', css: 'radial-gradient(circle at 50% 20%, #A77452 0%, #6E4630 60%, #4A2E1F 100%)' },
   ]),
 
   fx: Object.freeze([
     // Keep the existing save entitlement for the free win.
-    { id: 'fx_sun', style: 'rain', price: 0, starter: true, icon: '🌻', nl: 'Zonnebloemregen', en: 'Sunflower Rain', subNl: 'Zonnige regen', subEn: 'Gentle sunny rain', particles: ['🌻', '✨', '💛'] },
+    // the free starter is the confetti every win always had (core/fx.js); the others replace it after a win (features/win.js)
+    { id: 'fx_sun', style: 'confetti', price: 0, starter: true, icon: '🎉', nl: 'Confetti', en: 'Confetti', subNl: 'Altijd gratis', subEn: 'Always free' },
+    { id: 'fx_snow', added: '2026-12-06', style: 'rain', price: 70, icon: '❄️', nl: 'Sneeuwbui', en: 'Snow Shower', subNl: 'Zachte vlokjes', subEn: 'Soft falling flakes', particles: ['❄️', '❄️', '✨'], slow: true },
+    { id: 'fx_hearts', added: '2026-12-06', style: 'rain', price: 70, icon: '💖', nl: 'Hartjesregen', en: 'Heart Rain', subNl: 'Van harte!', subEn: 'With love', particles: ['💖', '💕', '❤️'] },
+    { id: 'fx_leaves', added: '2026-12-06', style: 'rain', price: 70, icon: '🍂', nl: 'Herfstbladeren', en: 'Autumn Leaves', subNl: 'Dwarrelend blad', subEn: 'Twirling leaves', particles: ['🍂', '🍁', '🍃'], slow: true },
+    { id: 'fx_tulips', added: '2026-12-06', style: 'rain', price: 75, icon: '🌷', nl: 'Tulpenregen', en: 'Tulip Rain', subNl: 'Een bos bloemen', subEn: 'A bunch of flowers', particles: ['🌷', '🌸', '🌼'] },
+    { id: 'fx_stars', added: '2026-12-06', style: 'rain', price: 75, icon: '⭐', nl: 'Sterrenregen', en: 'Star Shower', subNl: 'Je bent een ster', subEn: 'You are a star', particles: ['⭐', '🌟', '✨'] },
+    { id: 'fx_stroop', added: '2026-12-06', style: 'rain', price: 80, icon: '🧇', nl: 'Stroopwafelregen', en: 'Stroopwafel Rain', subNl: 'Echt Hollands feest', subEn: 'A Dutch treat', particles: ['🧇', '🍪', '☕'] },
+    { id: 'fx_bubbles', added: '2026-12-06', style: 'up', price: 80, icon: '🫧', nl: 'Zeepbellen', en: 'Bubbles', subNl: 'Bellen stijgen op', subEn: 'Bubbles float up', particles: ['🫧', '🫧', '✨'] },
+    { id: 'fx_balloons', added: '2026-12-06', style: 'up', price: 85, icon: '🎈', nl: 'Ballonnen', en: 'Balloons', subNl: 'Een feestje!', subEn: 'Party time!', particles: ['🎈', '🎈', '🎉'] },
+    { id: 'fx_fireworks', added: '2026-12-06', style: 'fireworks', price: 90, icon: '🎆', nl: 'Vuurwerk', en: 'Fireworks', subNl: 'Knallend gewonnen', subEn: 'Win with a bang', particles: ['🎆', '🎇', '✨'] },
   ]),
 
   music: Object.freeze([
@@ -212,6 +237,8 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'frm_tulip', price: 85, icon: '🌷', nl: 'Tulpenkrans', en: 'Tulip Wreath', subNl: 'Vrolijke voorjaarsrand', subEn: 'Cheerful spring wreath', borderCss: '3.5px solid #E25B84', ringShadow: '0 0 0 4px #FFD1E1' },
     { id: 'frm_delft', price: 95, icon: '🏺', nl: 'Delfts Blauw', en: 'Delft Blue', subNl: 'Porseleinen sierlijst', subEn: 'Porcelain border', borderCss: '3.5px solid #2763B5', ringShadow: '0 0 0 4px #CBE1FF' },
     { id: 'frm_velvet', price: 110, icon: '🟣', nl: 'Koninklijk Fluweel', en: 'Royal Velvet', subNl: 'Diep bordeaux & goud', subEn: 'Deep velvet & gold', borderCss: '3.5px solid #7D2846', ringShadow: '0 0 0 3px #F6D273, 0 0 0 5px #7D2846' },
+    { id: 'frm_snow', added: '2026-12-06', price: 80, icon: '❄️', nl: 'IJskristal', en: 'Ice Crystal', subNl: 'Koel winterblauw', subEn: 'Cool winter blue', borderCss: '3.5px solid #5FAFDB', ringShadow: '0 0 0 3px #FFFFFF, 0 0 0 5px #9FD3F2' },
+    { id: 'frm_heather', added: '2026-12-06', price: 85, icon: '💜', nl: 'Heidepaars', en: 'Heather', subNl: 'Zacht paarse rand', subEn: 'Soft purple ring', borderCss: '3.5px solid #9C5DB5', ringShadow: '0 0 0 4px #E8D2F2' },
     // the frames from before the shop (earned with prizes, family/profile.js): still earned for free, and buyable too.
     // The crown is only won by winning a week (Dennis, 2026-12-06): shown in the shop, never sold or given (`earnOnly`).
     // Earnable items cost 5x (Dennis, 2026-12-06: "Make earnable items X5 as expensive"), like Zonnebloem and Zonnebloemveld.
@@ -232,6 +259,13 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'ttl_cookie', price: 70, icon: '🍪', nl: 'Koekjesmonster', en: 'Cookie Monster', subNl: 'Voor de gezelligheid', subEn: 'Here for snacks and tiles' },
     { id: 'ttl_tea', price: 75, icon: '🫖', nl: 'Theeleut', en: 'Tea Cozy', subNl: 'Met een koekje erbij', subEn: 'With a biscuit on the side' },
     { id: 'ttl_couch', price: 85, icon: '🛋️', nl: 'Bankkoning', en: 'Couch Royalty', subNl: 'Lekker vanaf de bank', subEn: 'Playing from the sofa' },
+    // earned, not bought (Dennis 2026-12-06): ShopEconomy.earnTitles after a win; the sub says how
+    { id: 'ttl_sunday', added: '2026-12-06', price: 0, earnOnly: 'how_sundays', icon: '☀️', nl: 'Zondagsspeler', en: 'Sunday Player', subNl: 'Win op 3 zondagen', subEn: 'Win on 3 Sundays' },
+    { id: 'ttl_hiker', added: '2026-12-06', price: 65, icon: '🥾', nl: 'Boswandelaar', en: 'Forest Walker', subNl: 'Eerst even het bos in', subEn: 'A walk in the woods first' },
+    { id: 'ttl_owl', added: '2026-12-06', price: 0, earnOnly: 'how_night', icon: '🦉', nl: 'Nachtuil', en: 'Night Owl', subNl: 'Win na 23:00 uur', subEn: 'Win after 11 pm' },
+    { id: 'ttl_skater', added: '2026-12-06', price: 75, icon: '⛸️', nl: 'Schaatskampioen', en: 'Skating Champ', subNl: 'Elfstedentocht-klaar', subEn: 'Ready for the big race' },
+    { id: 'ttl_whisper', added: '2026-12-06', price: 90, icon: '🀄', nl: 'Stenenfluisteraar', en: 'Tile Whisperer', subNl: 'Ziet elk paar meteen', subEn: 'Spots every pair' },
+    { id: 'ttl_king', added: '2026-12-06', price: 110, icon: '👑', nl: 'Mahjongmeester', en: 'Mahjong Master', subNl: 'De allerbeste speler', subEn: 'The very best player' },
   ]),
 
   postcard: Object.freeze([
@@ -241,6 +275,10 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'pc_sun', price: 6, icon: '🌻', nl: 'Zonnebloem', en: 'Sunflower', subNl: 'Een straaltje zon', subEn: 'Little ray of sun' },
     { id: 'pc_bouquet', price: 6, icon: '💐', nl: 'Bloemetje', en: 'Flower Bouquet', subNl: 'Zomaar voor jou', subEn: 'Just for you' },
     { id: 'pc_proud', price: 8, icon: '💖', nl: 'Trots op jou', en: 'Proud of you', subNl: 'Speciale familiekaart', subEn: 'Special family card' },
+    { id: 'pc_luck', added: '2026-12-06', price: 5, icon: '🍀', nl: 'Succes!', en: 'Good luck!', subNl: 'Voor een moeilijk level', subEn: 'For a hard level' },
+    { id: 'pc_hug', added: '2026-12-06', price: 6, icon: '🤗', nl: 'Ik denk aan je', en: 'Thinking of you', subNl: 'Een dikke knuffel', subEn: 'A big hug' },
+    { id: 'pc_xmas', added: '2026-12-06', price: 6, icon: '🎄', nl: 'Fijne feestdagen', en: 'Happy holidays', subNl: 'Warme wensen', subEn: 'Warm wishes' },
+    { id: 'pc_birthday', added: '2026-12-06', price: 8, icon: '🎂', nl: 'Gefeliciteerd!', en: 'Happy birthday!', subNl: 'Voor een jarige', subEn: 'For a birthday' },
   ]),
 });
 

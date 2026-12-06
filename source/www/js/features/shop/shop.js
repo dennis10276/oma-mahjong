@@ -1144,7 +1144,33 @@
     return cat !== 'helper' && id !== 'undo' && id !== 'peek';
   }
 
+  /* Titles you earn instead of buy (Dennis 2026-12-06: "The night owl and Sunday player should be earnable not buyable").
+     Checked after every win: Nachtuil = a win between 23:00 and 05:00; Zondagsspeler = wins on 3 different Sundays
+     (S.sundays keeps the last 3 Sunday dates with a win). Returns the ids earned just now. */
+  function earnTitles(S, now = new Date(), hooks = {}) {
+    const got = [];
+    const give = id => {
+      if (ownsItem(S, 'title', id) || !CAT.findCatalogItem('title', id)) return;
+      if (!S.owned) S.owned = cloneStarterOwned();
+      if (!Array.isArray(S.owned.title)) S.owned.title = [];
+      S.owned.title.push(id); got.push(id);
+    };
+    const h = now.getHours();
+    if (h >= 23 || h < 5) give('ttl_owl');
+    if (now.getDay() === 0) {
+      const day = localDateKey(now), list = Array.isArray(S.sundays) ? S.sundays : [];
+      S.sundays = list.includes(day) ? list : [...list, day].slice(-3);
+      if (S.sundays.length >= 3) give('ttl_sunday');
+    }
+    if (got.length) {
+      if (typeof hooks.save === 'function') hooks.save();
+      if (typeof hooks.log === 'function') got.forEach(id => hooks.log('title_earned', { id }));
+    }
+    return got;
+  }
+
   const exportsObj = {
+    earnTitles,
     undoStatus,
     peekStatus,
     claimFreeUndo,

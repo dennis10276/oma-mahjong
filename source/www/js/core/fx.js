@@ -85,6 +85,29 @@ const FX = (() => {
     for (let i = 0; i < 34; i++) parts.push({ x: Math.random() * innerWidth, y: -40 - Math.random() * innerHeight * 0.8, vx: (Math.random() - .5) * 1.5, vy: 2 + Math.random() * 2.5, g: 0.02, life: 0, max: 260, size: 26 + Math.random() * 22, kind: 'emo', ch: ['🌻', '🌼', '🐝', '🌻'][i % 4], rot: Math.random(), vr: (Math.random() - .5) * .06, sway: Math.random() * 6 });
     go();
   }
+  // the shop's win effects (catalog fx, Dennis 2026-12-06): emoji falling like the sunflower rain, rising (bubbles,
+  // balloons) or fireworks bursting across the screen
+  function rain(list, { up = false, slow = false, n = 36 } = {}) {
+    for (let i = 0; i < n; i++) {
+      const y = up ? innerHeight + 30 + Math.random() * innerHeight * 0.35 : -40 - Math.random() * innerHeight * 0.8;
+      const vy = up ? -(2 + Math.random() * 2.2) : (slow ? 1.2 + Math.random() * 1.4 : 2 + Math.random() * 2.5);
+      parts.push({ x: Math.random() * innerWidth, y, vx: (Math.random() - .5) * 1.5, vy, g: up ? -0.01 : slow ? 0.008 : 0.02, life: 0, max: 280, size: 24 + Math.random() * 20, kind: 'emo', ch: list[i % list.length], rot: Math.random() - .5, vr: (Math.random() - .5) * (slow ? .1 : .06), sway: Math.random() * 6 });
+    }
+    go();
+  }
+  function fireworks(list = ['🎆', '🎇', '✨'], shots = 8) {
+    for (let k = 0; k < shots; k++) setTimeout(() => {
+      const x = innerWidth * (0.15 + Math.random() * 0.7), y = innerHeight * (0.12 + Math.random() * 0.4);
+      // on the canvas, like the rain: the small flights are capped and the win screen's own sparkles fill that cap
+      const col = COLS[Math.floor(Math.random() * 6)];
+      for (let i = 0; i < 46; i++) {
+        const a = i / 46 * Math.PI * 2, sp = 3.5 + Math.random() * 3.5;
+        parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 0.06, life: 0, max: Math.round(60 + Math.random() * 30), size: 4 + Math.random() * 4, col: i % 4 ? col : '#ffffff', kind: i % 3 ? 'dot' : 'spark', rot: 0, vr: 0 });
+      }
+      for (let i = 0; i < 3; i++) parts.push({ x, y, vx: (Math.random() - .5) * 5, vy: (Math.random() - .5) * 5 - 1, g: 0.05, life: 0, max: 70, size: 22 + Math.random() * 10, kind: 'emo', ch: list[i % list.length], rot: 0, vr: (Math.random() - .5) * .1 });
+      go();
+    }, k * 450 + Math.random() * 120);
+  }
   function go() { if (!running) { running = true; requestAnimationFrame(loop); } }
   function spark(x, y, r) {
     g.beginPath();
@@ -98,6 +121,7 @@ const FX = (() => {
     for (const p of parts) {
       p.life++; p.vy += p.g; p.x += p.vx + (p.sway !== undefined ? Math.sin((p.life + p.sway * 10) / 12) * 1.2 : 0); p.y += p.vy; p.rot += p.vr;
       if (p.kind !== 'paper' && p.sway === undefined) { p.vx *= 0.97; p.vy *= 0.97; }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);   // an emoji particle turns the canvas: every particle starts from the plain view
       const a = 1 - Math.max(0, (p.life - p.max * 0.6) / (p.max * 0.4));
       g.globalAlpha = Math.max(0, a); g.fillStyle = p.col;
       if (p.kind === 'spark') spark(p.x, p.y, p.size);
@@ -109,5 +133,12 @@ const FX = (() => {
     if (parts.length) requestAnimationFrame(loop); else { running = false; g.clearRect(0, 0, innerWidth, innerHeight); }
   }
   function clear() { parts = []; if (layer) layer.replaceChildren(); }
-  return { burst, confetti, clear, emoji, sunRain };
+  // the win moment with the player's chosen effect; the free starter (and anything unknown) is the classic confetti
+  function celebrate(fxId) {
+    const it = typeof findCatalogItem === 'function' && fxId ? findCatalogItem('fx', fxId) : null;
+    if (!it || !it.particles) return confetti();
+    if (it.style === 'fireworks') return fireworks(it.particles);
+    rain(it.particles, { up: it.style === 'up', slow: !!it.slow });
+  }
+  return { burst, confetti, clear, emoji, sunRain, rain, fireworks, celebrate };
 })();

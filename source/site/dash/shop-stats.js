@@ -86,11 +86,15 @@
     const secs = v.map(e => e.s).sort((a, b) => a - b), total = secs.reduce((a, b) => a + b, 0), mid = secs.length >> 1, median = secs.length % 2 ? secs[mid] : (secs[mid - 1] + secs[mid]) / 2;
     const empty = v.filter(e => !e.buy).length, short = v.reduce((a, e) => a + (e.short || 0), 0);
     const tabN = new Map(); for (const e of v) for (const t of String(e.tabs || '').split(',').filter(Boolean)) tabN.set(t, (tabN.get(t) || 0) + 1);
+    // which home label brought them in (app 1.93+: shop_open badge 'new' = ✨ Nieuw, 'free' = 🎁 Gratis)
+    const opens = ev.filter(e => e.k === 'shop_open' && e.t >= Date.now() - 30 * DAY), via = { new: 0, free: 0 };
+    for (const e of opens) if (via[e.badge] !== undefined) via[e.badge]++;
+    const viaTxt = via.new || via.free ? `<div class="shop-tabs-seen">Via het label op Winkel: ${[[via.new, '✨ Nieuw'], [via.free, '🎁 Gratis']].filter(([n]) => n).map(([n, l]) => `${l} ${n}×`).join(' · ')} (van ${opens.length} keer open)</div>` : '';
     const stat = (val, lbl) => `<div><b>${val}</b><small>${lbl}</small></div>`;
     const rows = v.slice(-6).reverse().map(e => `<tr><td>${e$(when(e.t))}</td><td class="num">${dur(e.s)}</td><td>${e$(String(e.tabs || '').split(',').map(t => TABS[t] || t).join(', '))}</td><td>${e.buy ? `${e.buy} gekocht · ${fmt(e.sp || 0)} 🪙` : 'niets gekocht'}${e.short ? ` · ${e.short}× te duur` : ''}</td></tr>`).join('');
     return `<h3>Winkelbezoeken <small>laatste 30 dagen</small></h3>
       <div class="shop-nums">${stat(v.length + '×', 'bezoeken')}${stat(dur(total), 'totaal')}${stat(dur(median), 'meestal per bezoek')}${stat(`${empty}×`, 'niets gekocht')}${stat(`${short}×`, 'te duur getikt')}</div>
-      <div class="shop-tabs-seen">Bekeken: ${[...tabN].sort((a, b) => b[1] - a[1]).map(([t, n]) => `${e$(TABS[t] || t)} ${n}×`).join(' · ')}</div>
+      <div class="shop-tabs-seen">Bekeken: ${[...tabN].sort((a, b) => b[1] - a[1]).map(([t, n]) => `${e$(TABS[t] || t)} ${n}×`).join(' · ')}</div>${viaTxt}
       <div class="shop-tbl"><table class="shop-visits"><thead><tr><th>Wanneer</th><th class="num">Tijd</th><th>Tabbladen</th><th>Resultaat</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
@@ -148,6 +152,7 @@
   // the live feed: a finished visit and a too-expensive tap get a line; coin events and shop_open stay out (too many)
   function feed(e) {
     if (e.k === 'shop_close') return ['🛍️', `Winkel bekeken ${dur(e.s || 0)} (${e$(String(e.tabs || '').split(',').map(t => TABS[t] || t).join(', '))}) · ${e.buy ? `${e.buy} gekocht voor ${fmt(e.sp || 0)} 🪙` : 'niets gekocht'}${e.short ? ` · ${e.short}× te duur` : ''}`];
+    if (e.k === 'title_earned') return ['🏅', `Bijnaam verdiend: ${e$(itemName('title', e.id))}`];
     if (e.k === 'shop_short') return ['🪙', `Wilde ${e$(itemName(e.cat, e.id))} kopen (${fmt(e.p)} 🪙), had ${fmt(e.need)} te weinig`];
     return null;
   }

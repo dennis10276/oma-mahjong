@@ -172,9 +172,21 @@ const Tiles = (() => {
   });
   const url = svgText => `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}")`;
   let sheet = null, sheetLang = '', rules = {};
-  function faceRule(en, kind) {
-    const pic = cornerAsPaths((en ? classicEn : classic)[kind]), bare = pic.replace(/<g class="cn"[^]*?<\/g>/, '');
-    return `.fi[data-f="${kind}"]{background-image:${url(pic)}}` + (bare !== pic ? `body.nonum .fi[data-f="${kind}"]{background-image:${url(bare)}}` : '');
+  // drawn sets (classic and the shop's own sets from tilesets.js) share this; only classic has an English variant
+  const facesOf = (t, en) => t === THEMES.classic ? (en ? classicEn : classic) : t.faces;
+  const fid = (theme, kind) => { const t = THEMES[theme]; return t && t.svg && t !== THEMES.classic ? `${theme}_${kind}` : String(kind); };
+  // the shop's picture sets are big (an emoji face is ~15 KB): the sheet gets a short in-memory link to each picture
+  // instead of the whole picture as text, so it stays small and quick to apply
+  const blobs = {};
+  const blobUrl = (key, svgText) => {
+    if (!blobs[key]) { try { blobs[key] = `url("${URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml' }))}")`; } catch (e) { blobs[key] = url(svgText); } }
+    return blobs[key];
+  };
+  function faceRule(theme, en, kind) {
+    const t = THEMES[theme] || THEMES.classic, f = fid(theme, kind);
+    if (t !== THEMES.classic) return `.fi[data-f="${f}"]{background-image:${blobUrl(f, t.faces[kind])}}`;
+    const pic = cornerAsPaths(facesOf(t, en)[kind]), bare = pic.replace(/<g class="cn"[^]*?<\/g>/, '');
+    return `.fi[data-f="${f}"]{background-image:${url(pic)}}` + (bare !== pic ? `body.nonum .fi[data-f="${f}"]{background-image:${url(bare)}}` : '');
   }
   // make sure these faces have their picture (one write of the sheet for a whole pile)
   function useFaces(theme, kinds) {
@@ -183,7 +195,8 @@ const Tiles = (() => {
     const en = typeof isEn === 'function' && isEn() ? 'e' : 'n';
     if (sheetLang !== en) { sheetLang = en; rules = {}; }
     let added = false;
-    for (const k of kinds) if (classic[k] && !rules[k]) { rules[k] = faceRule(en === 'e', k); added = true; }
+    const faces = facesOf(t, en === 'e');
+    for (const k of kinds) { const f = fid(theme, k); if (faces[k] && !rules[f]) { rules[f] = faceRule(theme, en === 'e', k); added = true; } }
     if (!added) return;
     if (!sheet) { sheet = document.createElement('style'); sheet.id = 'faceSheet'; document.head.appendChild(sheet); }
     sheet.textContent = Object.values(rules).join('\n');
@@ -191,8 +204,9 @@ const Tiles = (() => {
   // while the home screen shows: get all face pictures ready, so the first level opens quickly too
   const warmed = new Set();
   function warm(theme) {
-    if (!(THEMES[theme] || THEMES.classic).svg) return;
-    useFaces(theme, classic.map((_, k) => k));
+    const t = THEMES[theme] || THEMES.classic;
+    if (!t.svg) return;
+    useFaces(theme, facesOf(t).map((_, k) => k));
     for (const m of (sheet ? sheet.textContent : '').matchAll(/url\("([^"]+)"\)/g)) {
       if (warmed.has(m[1])) continue;
       warmed.add(m[1]); const im = new Image(); im.src = m[1];
@@ -200,10 +214,12 @@ const Tiles = (() => {
   }
   function boardFace(theme, kind) {
     const t = THEMES[theme] || THEMES.classic;
-    if (SPECIAL[kind] || !t.svg || !classic[kind]) return faceHTML(theme, kind);
+    if (SPECIAL[kind] || !t.svg || !facesOf(t)[kind]) return faceHTML(theme, kind);
     useFaces(theme, [kind]);
-    return `<i class="fi" data-f="${kind}"></i>`;
+    return `<i class="fi" data-f="${fid(theme, kind)}"></i>`;
   }
+  // a drawn shop set (tilesets.js): 36 SVG faces, shown like the classic ones (pictures on the board)
+  function addSet(id, faces) { THEMES[id] = { shop: true, prize: true, svg: true, faces }; }
 
-  return { THEMES, faceHTML, boardFace, useFaces, warm };
+  return { THEMES, faceHTML, boardFace, useFaces, warm, addSet };
 })();

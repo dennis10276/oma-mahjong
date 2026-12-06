@@ -10,29 +10,41 @@ const shopName = it => isEn() ? it.en : it.nl, shopSub = it => isEn() ? it.subEn
 const shopOwns = (cat, id) => ShopEconomy.ownsItem(S, cat, id);
 const shopOn = (cat, it) => ShopEconomy.resolveEquippedItem(S, cat) === it.id ? ' on' : '';
 // the items of a category: the ids in `lead` first (the stills' order), then the rest of the catalogue
+// ---------- "Nieuw" (Dennis 2026-12-06: get people into the shop): items carry the day they were added ----------
+/* The home Winkel button shows ✨ Nieuw while the shop has items added after the player's last visit (S.shopSeenTag =
+   the newest `added` day they have seen); in the shop a new item wears a small Nieuw tag for 3 weeks. */
+const newestShopTag = () => Object.values(SHOP_CATALOG).flat().reduce((a, it) => it.added && it.added > a ? it.added : a, '');
+const shopHasNew = () => newestShopTag() > (S.shopSeenTag || '');
+const isNewItem = it => !!it.added && Date.now() - Date.parse(it.added) < 21 * 864e5;
+const newTag = it => isNewItem(it) ? `<span class="newtag">${tx('shopNewTag')}</span>` : '';
+function markShopSeen() { const tag = newestShopTag(); if (tag && tag !== S.shopSeenTag) { S.shopSeenTag = tag; save(); } }
 const shopItems = (cat, lead = []) => { const all = SHOP_CATALOG[cat]; return lead.map(id => all.find(x => x.id === id)).concat(all.filter(x => !lead.includes(x.id))).filter(Boolean); };
 const buyBits = (cat, it) => shopOwns(cat, it.id) ? '' : it.earnOnly ? `<span class="buy"><span class="earn-only">🏆 ${tx('shopEarnOnly', tx(it.earnOnly))}</span></span>` : `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span>${ShopEconomy.canGiftShopItem(cat, it.id) ? '<span class="gift">🎁</span>' : ''}</span>`;
 const finStyle = it => `background:${it.tileBg};border:2px solid ${it.tileBorder};--lip:${it.tileLip}`;
 const minis = (theme, ks, style = '') => ks.map(k => `<div class="mini${style ? ' fin' : ''}"${style ? ` style="${style}"` : ''}>${Tiles.faceHTML(theme, k)}</div>`).join('');
 const trayBox = it => `<div class="trayprev" style="background:${it.trayBg}"><i></i><i></i><i></i><i></i></div>`;
 const frameBox = it => it.ownLook ? `<span class="avf fr-${it.id}">😊</span>` : `<span class="avf" style="border:${it.borderCss};box-shadow:${it.ringShadow}">😊</span>`;
-const card = (cat, it, top) => `<button class="th${shopOn(cat, it)}" data-cat="${cat}" data-id="${it.id}">${top}<span class="nm">${shopName(it)}</span>${buyBits(cat, it)}</button>`;
-const tileCard = it => card('tiles', it, `<div class="pv">${minis(it.id, it.id === 'classic' ? [0, 31, 22] : [0, 5, 13])}</div>`);
+const card = (cat, it, top) => `<button class="th${shopOn(cat, it)}" data-cat="${cat}" data-id="${it.id}">${newTag(it)}${top}<span class="nm">${shopName(it)}</span>${buyBits(cat, it)}</button>`;
+const TILE_PV = { classic: [0, 31, 22], tiles_winter: [0, 11, 12], tiles_veluwe: [0, 6, 8], tiles_treats: [0, 1, 35], tiles_sea: [3, 9, 1], tiles_travel: [0, 3, 10], tiles_sport: [0, 13, 10], tiles_music: [0, 2, 20], tiles_home: [0, 5, 9] };
+const tileCard = it => card('tiles', it, `<div class="pv">${minis(it.id, TILE_PV[it.id] || [0, 5, 13])}</div>`);
 const finCard = it => card('finish', it, `<div class="pv">${minis('sunflower', [0, 5, 13], finStyle(it))}</div>`);
 const trayCard = it => card('tray', it, trayBox(it));
 const frameCard = it => card('frame', it, frameBox(it));
-const bgCard = it => `<button class="bgc${shopOn('bg', it)}${shopOwns('bg', it.id) ? '' : ' pay'}" data-cat="bg" data-id="${it.id}" style="background:${it.css}">${shopName(it)}${buyBits('bg', it)}</button>`;
-const titleRow = it => `<button class="row-item${shopOn('title', it)}" data-cat="title" data-id="${it.id}"><span class="ico">${it.icon}</span><span class="tx"><b>${shopName(it)}</b><small>${shopSub(it)}</small></span>${buyBits('title', it)}</button>`;
+const bgCard = it => `<button class="bgc${shopOn('bg', it)}${shopOwns('bg', it.id) ? '' : ' pay'}" data-cat="bg" data-id="${it.id}" style="background:${it.css}">${newTag(it)}${shopName(it)}${buyBits('bg', it)}</button>`;
+const titleRow = it => `<button class="row-item${shopOn('title', it)}" data-cat="title" data-id="${it.id}">${newTag(it)}<span class="ico">${it.icon}</span><span class="tx"><b>${shopName(it)}</b><small>${shopSub(it)}</small></span>${buyBits('title', it)}</button>`;
 const musicRow = (cat, it) => `<button class="row-item${shopOn(cat, it)}" data-cat="${cat}" data-id="${it.id}"><span class="pbtn" data-play="${it.id}">${shopPlaying === it.id ? '■' : '▶'}</span><span class="tx"><b>${shopName(it)}</b><small>${shopSub(it)}</small></span>${buyBits(cat, it)}</button>`;
+// a win effect: ✨ plays it right here, a tap on the row buys or picks it (Dennis 2026-12-06)
+const fxRow = it => `<button class="row-item${shopOn('fx', it)}" data-cat="fx" data-id="${it.id}">${newTag(it)}<span class="pbtn" data-fxprev="${it.id}">▶</span><span class="tx"><b>${shopName(it)}</b><small>${it.icon} ${shopSub(it)}</small></span>${buyBits('fx', it)}</button>`;
 const shopSec = (key, cls, html) => `<h3 class="sec">${tx(key)}</h3><div class="${cls}">${html}</div>`;
-const postcardRow = it => `<button class="row-item" data-postcard-shop="${it.id}"><span class="ico">${it.icon}</span><span class="tx">
+const postcardRow = it => `<button class="row-item" data-postcard-shop="${it.id}">${newTag(it)}<span class="ico">${it.icon}</span><span class="tx">
   <b>${shopName(it)}</b><small>${shopSub(it)}</small></span><span class="price">${it.price} 🪙</span></button>`;
 
 // The one place that builds a tab page (Tasks 3-4 fill the others).
 function shopPage(tab) {
   const L = (cat, lead) => shopItems(cat, lead);
-  if (tab === 'bord') return shopSec('shopSecTiles', 'theme-list', L('tiles', ['tiles_kitchen', 'tiles_dutch', 'sunflower', 'classic', 'fruit', 'animals', 'happy']).map(tileCard).join(''))
-    + shopSec('shopSecBg', 'bg-list', L('bg', ['surf_linen', 'surf_terrace', 'surf_dusk', 'sunfield', 'jade']).map(bgCard).join(''))
+  if (tab === 'bord') return shopSec('shopSecTiles', 'theme-list', L('tiles', ['tiles_winter', 'tiles_veluwe', 'tiles_treats', 'tiles_sea', 'tiles_travel', 'tiles_sport', 'tiles_music', 'tiles_home', 'tiles_kitchen', 'tiles_dutch', 'sunflower', 'classic', 'fruit', 'animals', 'happy']).map(tileCard).join(''))
+    + shopSec('shopSecFx', 'row-list', L('fx', ['fx_snow']).map(fxRow).join(''))
+    + shopSec('shopSecBg', 'bg-list', L('bg', ['surf_snow', 'surf_heath', 'surf_beach', 'surf_cocoa', 'surf_linen', 'surf_terrace', 'surf_dusk', 'sunfield', 'jade']).map(bgCard).join(''))
     + shopSec('shopSecFinish', 'theme-list', L('finish').map(finCard).join(''))
     + shopSec('shopSecTray', 'theme-list', L('tray').map(trayCard).join(''));
   if (tab === 'familie') return shopSec('shopSecFrame', 'theme-list', L('frame').map(frameCard).join(''))
@@ -72,7 +84,10 @@ let shopVisit = null;
 function shopVisitStart(from) {
   if (shopVisit) return;
   shopVisit = { t0: Date.now(), tabs: [shopTab], buy: 0, sp: 0, short: 0, play: 0 };
-  logEvt('shop_open', { tab: shopTab, from });
+  // badge: what the home button showed (🎁 Gratis / ✨ Nieuw), to see whether the label brings people in
+  const badge = from === 'home' ? (freeHelperWaiting() ? 'free' : shopHasNew() ? 'new' : undefined) : undefined;
+  logEvt('shop_open', { tab: shopTab, from, badge });
+  markShopSeen();
 }
 function shopVisitEnd(why) {
   const v = shopVisit; if (!v) return;
@@ -163,6 +178,7 @@ function buyPreview(cat, it) {
   if (cat === 'tray') return big(trayBox(it));
   if (cat === 'frame') return big(frameBox(it));
   if (cat === 'bg') return `<div class="bgprev" style="background:${it.css}"></div>`;
+  if (cat === 'fx') { setTimeout(() => FX.celebrate(it.id), 250); return `<div class="bigico">${it.icon}</div>`; }
   return `<div class="bigico">${it.icon}</div>`;
 }
 function buyPopup(cat, id) {
@@ -230,6 +246,8 @@ function bindShopTaps() {
     if (act) { helpAct(act.closest('[data-help]').dataset.help, act.dataset.act); return; }
     const play = e.target.closest('[data-play]');
     if (play) { if (shopVisit && shopPlaying !== play.dataset.play) shopVisit.play++; togglePreview(play.dataset.play); return; }
+    const fxp = e.target.closest('[data-fxprev]');
+    if (fxp) { if (shopVisit) shopVisit.play++; FX.celebrate(fxp.dataset.fxprev); return; }
     const postcard = e.target.closest('[data-postcard-shop]');
     if (postcard) { postcardPicker(postcard.dataset.postcardShop); return; }
     const card = e.target.closest('[data-cat]');
@@ -237,7 +255,7 @@ function bindShopTaps() {
     const { cat, id } = card.dataset;
     if (e.target.closest('.gift')) giftPicker(cat, id);
     else if (shopOwns(cat, id)) equipLook(cat, id);
-    else if ((findCatalogItem(cat, id) || {}).earnOnly) { toast(tx('frameHow', tx(findCatalogItem(cat, id).earnOnly))); Sound.blocked(); }
+    else if ((findCatalogItem(cat, id) || {}).earnOnly) { toast(tx(cat === 'title' ? 'titleHow' : 'frameHow', tx(findCatalogItem(cat, id).earnOnly))); Sound.blocked(); }
     else buyPopup(cat, id);
   });
 }

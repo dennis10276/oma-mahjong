@@ -46,7 +46,7 @@ $('#btnPlay').onclick = () => startLevel(S.level);
 $('#btnDaily').onclick = () => startDaily(todayKey());
 $('#btnCalendar').onclick = () => { selDate = todayKey(); const n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); show('daily'); };
 $('#btnLevels').onclick = () => show('levels');
-$('#btnShop').onclick = () => { if (freeHelperWaiting()) shopTab = 'hulpen'; show('shop'); };
+$('#btnShop').onclick = () => { if (freeHelperWaiting()) shopTab = 'hulpen'; else if (shopHasNew()) shopTab = 'bord'; show('shop'); };
 $('#btnTrophies').onclick = () => show('trophies');
 $('#btnRanking').onclick = () => { if (!S.name) askName(() => show('ranking')); else show('ranking'); };
 $('#rankName').onclick = () => askName(() => renderRanking());

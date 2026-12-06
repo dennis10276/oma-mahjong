@@ -61,6 +61,9 @@ function win() {
   }
   const wasSun = S.sunSeen;
   grantSunPrize();
+  // earned titles (Nachtuil, Zondagsspeler): a short note at the top, it is in the shop under Bijnaam from now on
+  const earned = ShopEconomy.earnTitles(S, new Date(), { log: logEvt });
+  if (earned.length) setTimeout(() => earned.forEach(id => { const it = findCatalogItem('title', id); toast(tx('titleEarned', it.icon + ' ' + shopName(it)), 3600, { top: true }); }), 1800);
   if (save()) clearCur();
   const rewards = [];
   ensureId();
@@ -84,7 +87,7 @@ function win() {
   const tr = newTrophies();
   if (tr.length) rewards.push({ type: 'trophies', list: tr });
   const mins = Math.floor(G.elapsed / 60), secs = Math.round(G.elapsed % 60);
-  Sound.win(); FX.confetti(); buzz([30, 60, 30, 60, 60]);
+  Sound.win(); FX.celebrate(S.winFx); buzz([30, 60, 30, 60, 60]);
   const titles = tx('winTitles');
   const title = G.mode === 'daily' ? tx('dailyWon') : titles[Math.floor(Math.random() * titles.length)];
   const extra = G.mode === 'daily' ? `<p>🔥 ${tx('daysInRow', streak())}!</p>` : stars < 3 ? `<p class="note">${tx(G.rescued && !G.usedHint && !G.usedShuffle ? 'noRescueStars' : 'noHelpStars')}</p>` : '';

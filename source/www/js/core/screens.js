@@ -45,6 +45,7 @@ function renderHome() {
   $('#trophyCount').textContent = `${trophyCount()}/${TROPHIES.length}`;
   $('#rankBadge').textContent = '#' + myRank(undefined, 'week');
   $('#shopFree').hidden = !freeHelperWaiting();
+  $('#shopNew').hidden = freeHelperWaiting() || !shopHasNew();   // ✨ Nieuw (shop/screen.js); 🎁 Gratis goes first
   renderTaskChip();
   if (S.lastWeek) checkLastWeek();
   else if (S.pendingHearts.length) setTimeout(() => { if (curScreen === 'home' && modalFree() && S.pendingHearts.length) { const h = S.pendingHearts; S.pendingHearts = []; save(); showHearts(h, () => renderHome()); } }, 400);

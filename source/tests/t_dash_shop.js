@@ -25,7 +25,7 @@ module.exports = [
         { k: 'shop_postcard_out', t: now - 90 * 60e3 + 20000, co: 36, id: 'pc_bouquet', p: 6, to: 'pAl' },
         { k: 'start', t: now - 80 * 60e3, co: 36, lv: 32 },
         { k: 'peek_free', t: now - 79 * 60e3, co: 36, stock: 1 },
-        { k: 'shop_open', t: now - H, co: 42, tab: 'hulpen', from: 'home' },
+        { k: 'shop_open', t: now - H, co: 42, tab: 'hulpen', from: 'home', badge: 'new' },
         { k: 'shop_close', t: now - H + 30000, co: 42, s: 30, tabs: 'hulpen', buy: 0, sp: 0, why: 'hide' },
       ];
       const plays = { pGer: Object.fromEntries(rows.map((e, i) => ['-e' + i, { ...base, ...e }])) };
@@ -45,6 +45,7 @@ module.exports = [
         t.ok(/Nu 🪙 42/.test(panel), 'balance now', panel.slice(0, 80));
         t.ok(await p.evaluate(() => document.querySelectorAll('#shopStats .coin-chart polyline').length === 1), 'balance line drawn');
         t.ok(/Verdiend\s+\+122[\s\S]*Schatkist\s+115[\s\S]*Uitgegeven\s+−126[\s\S]*Winkel\s+120/.test(panel), 'earned and spent by source', panel);
+        t.ok(/Via het label op Winkel: ✨ Nieuw 1× \(van 2 keer open\)/.test(panel), 'visits that came in through the Nieuw label', panel);
         t.ok(/2×\s*bezoeken/.test(panel) && /2:05\s*totaal/.test(panel) && /1×\s*niets gekocht/.test(panel) && /1×\s*te duur getikt/.test(panel), 'visit numbers', panel);
         t.ok(/Hollands\s+🛍️ Winkel\s+120 🪙\s+42 🪙/.test(panel), 'purchase with where, price and coins left', panel);
         t.ok(/Bloemetje[^\n]*kaart\s+💌 Na een level\s+6 🪙\s+36 🪙/.test(panel), 'a postcard sent from the hearts after a level', panel);

@@ -353,5 +353,26 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   avatar column is 40px (28px avatar + the widest frame ring, 6px each side), so a frame never covers the rank and every name
   starts at the same place. `famHTML` rows have no "(you)" tag: the lighter `.fam-row.me` row shows it (the ranking screen's
   `rowHTML` still has the tag). A new frame wider than 6px needs a wider avatar column.
+- More shop items (Dennis, 2026-12-06: "I'd like way more items in the shop ... make your own SVG tiles"; on `wip/shop-more`,
+  not released until he approves): three 3D picture tile sets, 250 🪙 each, the same on every phone (unlike emoji).
+  Winterpret and Veluwe are Microsoft's Fluent Emoji "Color" SVGs (MIT, license text in the file), chosen by Dennis on
+  2026-12-06 after the hand-drawn ones "still look amateuristic and not 3d": `www/tilesets-emoji.js`, built by
+  `tools/tilesets/build_emoji_sets.mjs` from `emoji-sets.json` (36 subjects each; nothing that looks like the game's ice
+  or another tile of the same set). Smullen (Dutch treats; nothing from the Hollands emoji set) is drawn in
+  `www/tilesets.js` in the same style. Five more Fluent sets (Dennis 2026-12-06: "Make 5 more tile sets in these style"):
+  Zee & Strand, Op Reis, Sport & Spel, Muziek & Feest, Hobby & Thuis (`tiles_sea/travel/sport/music/home`), chosen to
+  repeat nothing from the emoji themes and with look-alikes swapped out within each set. `tilesets-emoji.js` is 4.2 MB
+  (about 500 KB gzipped); loading it costs about 0.1 s once on a 6x slowed processor. In Smullen `emojify` gives each shape a radial shading (warm highlight, shadow leaning purple,
+  pale shapes shade to blue-grey), no outlines. The big pictures reach the face sheet as in-memory blob links
+  (`blobUrl` in `tiles.js`), so the sheet stays small. `Tiles.addSet` registers a drawn set; drawn sets are board pictures like
+  classic (`fid` = `<theme>_<kind>` in the face sheet). A drawn face must be valid XML or the phone shows a blank tile
+  (`t_tilesets.js` loads every face as a picture). Win effects (`fx`, 7 new, 70-90 🪙; stroopwafel rain and tulips dropped: "too random for me as a Dutch person"): `FX.celebrate(S.winFx)` on a win,
+  falling/rising emoji or canvas fireworks; the free starter `fx_sun` is now named Confetti and is the old confetti. Also
+  4 backgrounds, 3 trays, 2 frames (each needs a `.ra.fr-<id>` style), 6 titles (Nachtuil and Zondagsspeler are earned, not bought: `earnOnly` like the crown,
+  given by `ShopEconomy.earnTitles` after a win: a win between 23:00 and 05:00 / wins on 3 different Sundays; Stenenkoning
+  was renamed Mahjongmeester; Dubbel Goud was dropped next to the old Goud frame), 4 postcards (also named in the dashboard's
+  postcard list). New items carry `added` (a day); the home Winkel button shows ✨ Nieuw while the shop has items added after
+  the player's last visit (`S.shopSeenTag`; 🎁 Gratis goes first), new items wear a Nieuw tag for 3 weeks, and `shop_open`
+  logs `badge: 'new' | 'free'` so the dashboard shows visits that came in through the label. Tests: `t_shop_more.js`.
 - DennisTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.

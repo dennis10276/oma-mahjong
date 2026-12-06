@@ -92,7 +92,7 @@ module.exports = [
       t.eq(db.log.filter(l => l.m === 'PUT' && l.p === '/hearts/pDen/pOma').length, 1, 'heart written once');
       await p.locator('#wFamily .heart-btn.sent').click();
       t.eq(await p.locator('#hmNone').count(), 0, 'the free daily limit still applies');
-      t.eq(await p.locator('[data-postcard]').count(), 5, 'paid cards remain available after a free heart');
+      t.eq(await p.locator('[data-postcard]').count(), await p.evaluate(() => paidPostcards().length), 'paid cards remain available after a free heart');
       await p.locator('#hmBack').click();
       await p.locator('#wMenu').click();
       for (let i = 0; i < 16; i++) {

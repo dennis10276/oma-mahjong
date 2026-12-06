@@ -85,7 +85,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .mid-btn:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--cream2); }
 .mid-badge { position: absolute; top: -8px; right: -6px; background: var(--pink); color: #fff; font-style: normal; font-size: 14px; padding: 2px 8px; border-radius: 999px; box-shadow: 0 2px 0 var(--pink-d); }
 .mid-badge.free { background: var(--green); box-shadow: 0 2px 0 var(--green-d); white-space: nowrap; }
+.mid-badge.new { background: #8e5bd6; box-shadow: 0 2px 0 #6b3fb0; white-space: nowrap; }
 .mid-badge[hidden] { display: none; }
+/* a new shop item (catalog `added`, shop/screen.js newTag) */
+.newtag { position: absolute; top: -7px; left: 8px; z-index: 2; background: #8e5bd6; color: #fff; font-size: 12px; font-weight: 900; padding: 1px 8px; border-radius: 999px; box-shadow: 0 2px 0 #6b3fb0; pointer-events: none; text-shadow: none; }
 .link-btn { display: block; margin: 16px auto 0; font-size: 20px; color: var(--muted); padding: 8px 16px; }
 .reset-btn { display: block; margin: 14px auto 0; padding: 10px 16px; border-radius: 14px; font-size: 17px; color: #b3261e; background: #fbe3df; }
 
@@ -298,7 +301,9 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 .passed-dialog .passed-row .fr-sub { font-size: 15px; }
 .postcard-section { text-align: left; border-top: 2px solid var(--cream2); margin-top: 6px; padding-top: 7px; }
 .postcard-section h3 { margin: 0 0 8px; font-size: 20px; }
-.postcard-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+/* one row of 5 that slides sideways when there are more cards (2026-12-06: 9 cards), so the win popup keeps its size */
+.postcard-strip { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 24px) / 5); gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.postcard-strip::-webkit-scrollbar { display: none; }
 .postcard-strip .th { border: 2px solid var(--gold); border-radius: 12px; background: #fff3c4; padding: 3px 1px; min-width: 0; }
 .postcard-strip .postcard-art { font-size: 22px; }
 .postcard-strip .price { font-size: clamp(12px, 3.8vw, 16px); padding: 3px 4px; margin: 1px 0 2px; white-space: nowrap; }
@@ -347,7 +352,7 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 .fxp { position: absolute; display: block; will-change: transform, opacity; }
 .fxp.dot { border-radius: 50%; }
 .fxp.emo { line-height: 1; text-align: center; font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
-#toast { position: fixed; left: 50%; bottom: calc(120px + var(--safe-bot)); transform: translate(-50%, 30px); background: rgba(30,20,5,.88); color: #fff; padding: 12px 20px; border-radius: 18px; font-size: 19px; opacity: 0; transition: all .3s; z-index: 80; width: max-content; max-width: min(88vw, 420px); text-align: center; pointer-events: none; }
+#toast { position: fixed; left: 50%; bottom: calc(120px + var(--safe-bot)); transform: translate(-50%, 30px); background: rgba(30,20,5,.88); color: #fff; padding: 12px 20px; border-radius: 18px; font-size: 19px; opacity: 0; transition: all .3s; z-index: 80; width: max-content; max-width: min(88vw, 420px); text-align: center; pointer-events: none; text-shadow: none; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 #toast.top { bottom: auto; top: calc(10px + var(--safe-top)); transform: translate(-50%, -30px); }
 #toast.top.on { transform: translate(-50%, 0); }
@@ -369,13 +374,13 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 .tile { position: absolute; border-radius: 14%; background: var(--tile-face, linear-gradient(160deg, #fffef9 0%, #fbf4e2 55%, #efe2c0 100%));
   box-shadow: calc(var(--d) * .5) calc(var(--d) * .6) 0 0 var(--tile-rim, #e1d2a8), var(--d) calc(var(--d) * 1.2) 0 0 var(--tile-lip, #27906d), calc(var(--d) * 1.1) calc(var(--d) * 1.5) calc(var(--d) * 1.2) 0 rgba(0,0,0,.35);
   transition: transform .14s ease, opacity .25s ease; cursor: pointer; }
-.tile .face { position: absolute; inset: 5% 6%; display: grid; place-items: center; pointer-events: none; }
+.tile .face { position: absolute; inset: 5% 6%; display: grid; place-items: center; pointer-events: none; text-shadow: none; }
 .tile .face svg, .tile .face .fi { width: 100%; height: 100%; display: block; }
 .fi { pointer-events: none; background: center / contain no-repeat; }
 .tile .emo { font-size: var(--fs); line-height: 1; font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
-.tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(60,40,10,.30); opacity: 0; transition: opacity .25s; pointer-events: none; }
+.tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(60,40,10,.30); opacity: 0; transition: opacity .25s; pointer-events: none; text-shadow: none; }
 #board.hl .tile.blocked::after { opacity: 1; }
-.tile.hint::before { content: ''; position: absolute; inset: -4px; border-radius: 16%; border: 4px solid #4fc3ff; box-shadow: 0 0 18px 6px rgba(80,200,255,.8); animation: hintGlow .7s ease-in-out infinite alternate; pointer-events: none; }
+.tile.hint::before { content: ''; position: absolute; inset: -4px; border-radius: 16%; border: 4px solid #4fc3ff; box-shadow: 0 0 18px 6px rgba(80,200,255,.8); animation: hintGlow .7s ease-in-out infinite alternate; pointer-events: none; text-shadow: none; }
 @keyframes hintGlow { to { box-shadow: 0 0 6px 2px rgba(80,200,255,.5); } }
 .tile.shake { animation: shake .3s; }
 @keyframes shake { 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
@@ -427,13 +432,13 @@ body.nonum .cn { display: none; }
 .tmini.land { animation: land .25s ease; }
 @keyframes land { 0% { transform: scale(1.15); } 100% { transform: scale(1); } }
 .tmini.arriving { visibility: hidden; }
-.tmini.ghost { position: fixed; inset: auto; z-index: 89; pointer-events: none; }
+.tmini.ghost { position: fixed; inset: auto; z-index: 89; pointer-events: none; text-shadow: none; }
 
 /* the helpers (Spieken, Steen terugleggen) sit left and right of the tray, in the tray's row: they take no height from the pile.
    Cream cards like home and restart (58 x 56 px, the name under the icon, the gold stock number on the corner). The card's 5 px
    edge ends exactly on the tray's bottom line and its centre is under home / restart; a press sinks 4 px like theirs. */
 .traybar { position: relative; }
-.toolbar { position: absolute; inset: 0 7px 1px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+.toolbar { position: absolute; inset: 0 7px 1px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; text-shadow: none; }
 #game .toolbar { bottom: 5px; }   /* the traybar has 4 px padding: the card edge (5 px) ends on the tray's bottom line */
 #game.compact .toolbar { bottom: 1px; }   /* compact mode has no padding (it used to pin the row to 0) */
 .tool { pointer-events: auto; position: relative; width: 58px; height: var(--toolh, 56px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0;
@@ -601,6 +606,8 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .ra.fr-frm_tulip { background: #fff; border: 3.5px solid #E25B84; box-shadow: 0 0 0 4px #FFD1E1; }
 .ra.fr-frm_delft { background: #fff; border: 3.5px solid #2763B5; box-shadow: 0 0 0 4px #CBE1FF; }
 .ra.fr-frm_velvet { background: #fff; border: 3.5px solid #7D2846; box-shadow: 0 0 0 3px #F6D273, 0 0 0 5px #7D2846; }
+.ra.fr-frm_snow { background: #fff; border: 3.5px solid #5FAFDB; box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 5px #9FD3F2; }
+.ra.fr-frm_heather { background: #fff; border: 3.5px solid #9C5DB5; box-shadow: 0 0 0 4px #E8D2F2; }
 .ra.fr-crown::before, .avf.fr-crown::before { content: '👑'; position: absolute; top: -.62em; font-size: .55em; }
 /* the family box (leaderboard, win screen, climb) */
 .fam-box { background: linear-gradient(135deg, #ffe9f1, #ffd6e6); border: 3px solid #ff7aa8; border-radius: 18px; padding: 8px 10px 6px; margin: 8px 0 12px; box-shadow: 0 4px 0 #e85d8f; color: var(--ink); text-align: left; }
@@ -778,7 +785,7 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .tile .ob[data-marker="lock"]::before { content: '🔒'; }
 /* the alarm clock: a badge with the moves left (red and pulsing for the last 5) */
 #board .tile.clocked { box-shadow: 0 0 0 3px #ff7a2f, 0 0 12px 3px rgba(255,122,47,.6); }
-#clockBadge { position: absolute; z-index: 1999999; display: flex; align-items: center; gap: 1px; padding: 1px 6px 1px 3px; border-radius: 99px; background: #fff3e6; border: 2px solid #ff7a2f; box-shadow: 0 2px 5px rgba(0,0,0,.4); line-height: 1.15; pointer-events: none; }
+#clockBadge { position: absolute; z-index: 1999999; display: flex; align-items: center; gap: 1px; padding: 1px 6px 1px 3px; border-radius: 99px; background: #fff3e6; border: 2px solid #ff7a2f; box-shadow: 0 2px 5px rgba(0,0,0,.4); line-height: 1.15; pointer-events: none; text-shadow: none; }
 #clockBadge b { color: #b23c00; font-weight: 900; font-variant-numeric: tabular-nums; min-width: 1.2em; text-align: center; }
 #clockBadge.urgent { background: #ff4d3d; border-color: #b51d10; animation: ckPulse .8s ease-in-out infinite; }
 #clockBadge.urgent b { color: #fff; }
@@ -955,7 +962,7 @@ span.fx { font-size: inherit; }
 #ranking .rk-tabs button, #ranking .rk-tabs button.on { border-radius: 13px; background: none; box-shadow: none; color: #fff; padding: 11px 4px; font-size: 15px; min-width: 0; max-width: none; }
 #ranking .rk-tabs[data-spot="week"] #rkWeek, #ranking .rk-tabs[data-spot="all"] #rkAll { color: #963d62; }
 .rank-viewport { position: relative; overflow: hidden; }
-.rank-viewport.rank-moving .rank-list { pointer-events: none; }
+.rank-viewport.rank-moving .rank-list { pointer-events: none; text-shadow: none; }
 .rank-viewport #rankList { transform: translateX(var(--rank-x, 0px)); }
 .rank-next { position: absolute; inset: 0 0 auto; transform: translateX(calc(var(--rank-x, 0px) + var(--rank-side, 0px))); }
 .rank-next[hidden] { display: none; }
@@ -1041,7 +1048,7 @@ span.fx { font-size: inherit; }
 .intro-stage.intro-end { cursor: pointer; }
 .intro-stage .intro-bar { flex: none; align-self: stretch; height: 30px; margin: 0 10px 4px; }   /* the game's top-bar texts (#gameMsg), above the film's tray */
 /* the caption of a step, under the board (its row is always there, so nothing moves when it comes and goes) */
-.intro-stage .intro-cap { max-width: calc(100% - 12px); margin: 2px 0 8px; min-height: calc(1.25em + 12px); font-size: 17px; line-height: 1.25; background: rgba(0,0,0,.42); opacity: 0; transition: opacity .18s; pointer-events: none; }
+.intro-stage .intro-cap { max-width: calc(100% - 12px); margin: 2px 0 8px; min-height: calc(1.25em + 12px); font-size: 17px; line-height: 1.25; background: rgba(0,0,0,.42); opacity: 0; transition: opacity .18s; pointer-events: none; text-shadow: none; }
 .intro-stage .intro-cap.on { opacity: 1; }
 .intro-stage .intro-count { margin: -4px 0 8px; min-height: calc(1.25em + 12px); font-size: 17px; line-height: 1.25; background: rgba(0,0,0,.42); opacity: 0; transition: opacity .18s; pointer-events: none; }   /* the clock's number before → after a tap (INTRO_FILMS count) */
 .intro-stage .intro-count.on { opacity: 1; }
