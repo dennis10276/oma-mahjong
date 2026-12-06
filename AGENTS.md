@@ -333,6 +333,9 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   "Munten en winkel" (`site/dash/shop-stats.js`); `coin` and `shop_open` stay out of Live verloop. The dashboard shows 🪙 as the
   game's gold star coin (`site/dash/coin.js`, a copy of the block in `core/util.js`; Windows draws the emoji as a coin with a
   building). Tests: `t_shop_stats.js`, `t_dash_shop.js`.
+  "Gekocht en opgehaald" (Dennis, 2026-12-06) also lists free weekly helpers, with a Waar column worked out on the dashboard:
+  inside a shop_open..shop_close window = 🛍️ Winkel; postcards outside it come from the hearts (💌, "Na een level" when a
+  level ended in the 10 minutes before); free helpers outside it from the "op"-melding in a level (🎮); before 1.90: –.
 - Tile sounds (Dennis, 2026-12-03/04, release 1.92: "Release as 1.92"): the 19 buyable packs ("too alike",
   "Only the buyable ones") each have their own tap and match in `core/audio.js` (`PACK_SOUNDS`), e.g. a gong after
   the mahjong clack, a bamboo wind chime, a glass toast, rising bubbles. The combo still raises the pitch. Loudness

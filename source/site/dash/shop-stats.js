@@ -94,11 +94,38 @@
       <div class="shop-tbl"><table class="shop-visits"><thead><tr><th>Wanneer</th><th class="num">Tijd</th><th>Tabbladen</th><th>Resultaat</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
+  // Where a purchase happened (Dennis 2026-12-06: Seb sent a postcard and grandma took a free Spieken without a shop visit).
+  // Inside a shop_open ... shop_close window = the shop. Outside it: postcards come from the hearts popup (after a level or at
+  // home), free helpers from the "used up" popup during a level. Before app 1.90 visits were not logged, so it is unknown.
+  function shopWindows(ev) {
+    const w = []; let open = null;
+    for (const e of ev) {
+      if (e.k === 'shop_open') open = { a: e.t, b: Infinity, ses: e.ses };
+      else if (e.k === 'shop_close' && open) { open.b = e.t; w.push(open); open = null; }
+      else if (open && e.ses !== open.ses) { w.push(open); open = null; }   // the app was closed without a shop_close
+    }
+    if (open) w.push(open);
+    return w;
+  }
+  function where(e, ev, i, wins) {
+    if (wins.some(w => e.t >= w.a && e.t <= w.b && (!w.ses || e.ses === w.ses))) return '🛍️ Winkel';
+    if (!known(e)) return '–';
+    if (e.k === 'shop_postcard_out') {
+      const prev = ev.slice(Math.max(0, i - 6), i).reverse().find(x => x.k === 'end' || x.k === 'open');
+      return prev && prev.k === 'end' && e.t - prev.t < 10 * 60e3 ? '💌 Na een level' : '💌 Hartjes';
+    }
+    if (/_free$/.test(e.k)) return '🎮 In een level';
+    return 'Elders';
+  }
+  const FREE = { peek_free: 'peek', undo_free: 'undo' };
   function bought(ev) {
-    const list = ev.filter(e => (e.k === 'shop_buy') || (e.k === 'shop_gift_out' && e.p > 0) || e.k === 'shop_postcard_out').slice(-10).reverse();
-    const what = e => e.k === 'shop_gift_out' ? `🎁 ${e$(itemName(e.cat, e.id))} <small>cadeau</small>` : e.k === 'shop_postcard_out' ? `💌 ${e$(itemName('postcard', e.id))} <small>kaart</small>` : e$(itemName(e.cat, e.id));
-    const rows = list.map(e => `<tr><td>${e$(dayTxt(e.t))}</td><td>${what(e)}</td><td class="num">${fmt(e.p || 0)} 🪙</td><td class="num">${known(e) ? fmt(e.co) + ' 🪙' : '–'}</td></tr>`).join('');
-    return `<h3>Gekocht</h3>${list.length ? `<div class="shop-tbl"><table><thead><tr><th>Wanneer</th><th>Wat</th><th class="num">Prijs</th><th class="num">Over</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">Nog nooit iets gekocht.</div>'}`;
+    const wins = shopWindows(ev), list = [];
+    ev.forEach((e, i) => { if (e.k === 'shop_buy' || (e.k === 'shop_gift_out' && e.p > 0) || e.k === 'shop_postcard_out' || FREE[e.k]) list.push([e, i]); });
+    const last = list.slice(-12).reverse();
+    const what = e => e.k === 'shop_gift_out' ? `🎁 ${e$(itemName(e.cat, e.id))} <small>cadeau</small>` : e.k === 'shop_postcard_out' ? `${e$(itemName('postcard', e.id))} <small>kaart</small>` : FREE[e.k] ? `${e$(HELPERS[FREE[e.k]])} <small>gratis</small>` : e$(itemName(e.cat, e.id));
+    const price = e => FREE[e.k] ? 'gratis' : `${fmt(e.p || 0)} 🪙`;
+    const rows = last.map(([e, i]) => `<tr><td>${e$(dayTxt(e.t))}</td><td>${what(e)}</td><td>${e$(where(e, ev, i, wins))}</td><td class="num">${price(e)}</td><td class="num">${known(e) ? fmt(e.co) + ' 🪙' : '–'}</td></tr>`).join('');
+    return `<h3>Gekocht en opgehaald</h3>${last.length ? `<div class="shop-tbl"><table><thead><tr><th>Wanneer</th><th>Wat</th><th>Waar</th><th class="num">Prijs</th><th class="num">Over</th></tr></thead><tbody>${rows}</tbody></table></div><div class="shop-note">Waar: 💌 = via de hartjes, 🎮 = via de \"op\"-melding in een level, – = vóór app-versie 1.90 (toen nog niet bijgehouden).</div>` : '<div class="empty">Nog nooit iets gekocht of opgehaald.</div>'}`;
   }
 
   function tooDear(ev) {
@@ -126,5 +153,5 @@
   }
   const quiet = e => e.k === 'coin' || e.k === 'shop_open';
 
-  window.DashShop = { kpi, render, feed, quiet, balance, series };
+  window.DashShop = { kpi, render, feed, quiet, balance, series, where, shopWindows };
 })();

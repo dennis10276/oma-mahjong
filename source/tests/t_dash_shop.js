@@ -20,6 +20,11 @@ module.exports = [
         { k: 'coin', t: now - 2 * H + 9000, co: 42, d: -120, src: 'buy', lv: 31 },
         { k: 'shop_buy', t: now - 2 * H + 9000, co: 42, cat: 'tiles', id: 'tiles_dutch', p: 120 },
         { k: 'shop_close', t: now - 2 * H + 95000, co: 42, s: 95, tabs: 'bord,muziek', buy: 1, sp: 120, short: 1, why: 'home' },
+        { k: 'end', t: now - 90 * 60e3, co: 42, r: 'win', lv: 31 },
+        { k: 'coin', t: now - 90 * 60e3 + 20000, co: 36, d: -6, src: 'postcard', lv: 32 },
+        { k: 'shop_postcard_out', t: now - 90 * 60e3 + 20000, co: 36, id: 'pc_bouquet', p: 6, to: 'pAl' },
+        { k: 'start', t: now - 80 * 60e3, co: 36, lv: 32 },
+        { k: 'peek_free', t: now - 79 * 60e3, co: 36, stock: 1 },
         { k: 'shop_open', t: now - H, co: 42, tab: 'hulpen', from: 'home' },
         { k: 'shop_close', t: now - H + 30000, co: 42, s: 30, tabs: 'hulpen', buy: 0, sp: 0, why: 'hide' },
       ];
@@ -35,13 +40,17 @@ module.exports = [
         await p.waitForFunction(() => !!PLAYS.pGer && document.querySelector('#shopStats .shop-head'));
         await sleep(300);
         const kpi = await p.evaluate(() => [...document.querySelectorAll('#kpis .kpi')].map(c => c.innerText).find(x => x.startsWith('Munten')) || '');
-        t.ok(/🪙 42/.test(kpi) && /\+122 verdiend · −120 uitgegeven/.test(kpi), 'Munten card: balance and last 7 days', kpi);
+        t.ok(/🪙 42/.test(kpi) && /\+122 verdiend · −126 uitgegeven/.test(kpi), 'Munten card: balance and last 7 days', kpi);
         const panel = await p.evaluate(() => document.querySelector('#shopStats').innerText);
         t.ok(/Nu 🪙 42/.test(panel), 'balance now', panel.slice(0, 80));
         t.ok(await p.evaluate(() => document.querySelectorAll('#shopStats .coin-chart polyline').length === 1), 'balance line drawn');
-        t.ok(/Verdiend\s+\+122[\s\S]*Schatkist\s+115[\s\S]*Uitgegeven\s+−120[\s\S]*Winkel\s+120/.test(panel), 'earned and spent by source', panel);
+        t.ok(/Verdiend\s+\+122[\s\S]*Schatkist\s+115[\s\S]*Uitgegeven\s+−126[\s\S]*Winkel\s+120/.test(panel), 'earned and spent by source', panel);
         t.ok(/2×\s*bezoeken/.test(panel) && /2:05\s*totaal/.test(panel) && /1×\s*niets gekocht/.test(panel) && /1×\s*te duur getikt/.test(panel), 'visit numbers', panel);
-        t.ok(/Hollands\s+120 🪙\s+42 🪙/.test(panel), 'purchase with price and coins left', panel);
+        t.ok(/Hollands\s+🛍️ Winkel\s+120 🪙\s+42 🪙/.test(panel), 'purchase with where, price and coins left', panel);
+        t.ok(/Bloemetje[^\n]*kaart\s+💌 Na een level\s+6 🪙\s+36 🪙/.test(panel), 'a postcard sent from the hearts after a level', panel);
+        t.ok(/Spieken gratis\s+🎮 In een level\s+gratis\s+36 🪙/.test(panel), 'a free helper taken during a level', panel);
+        const order = panel.indexOf('Spieken gratis') < panel.indexOf('Bloemetje') && panel.indexOf('Bloemetje') < panel.indexOf('Hollands');
+        t.ok(order, 'newest first');
         t.ok(/Gezellige Keuken\s+200 🪙\s+162 🪙\s+1×/.test(panel), 'too expensive: price, what they had, taps', panel);
         const feed = await p.evaluate(() => document.querySelector('#feed').innerText);
         t.ok(/Winkel bekeken 1:35 \(Bord, Muziek\) · 1 gekocht voor 120 🪙 · 1× te duur/.test(feed), 'feed: a finished visit', feed);
