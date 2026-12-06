@@ -117,7 +117,7 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'fruit', price: 80, legacy: true, icon: '🍎', nl: 'Lekkernijen', en: 'Treats', subNl: 'Fruit en lekkers', subEn: 'Fruit and treats', swatchBg: '#FFE8D8' },
     { id: 'animals', price: 80, legacy: true, icon: '🐶', nl: 'Dieren', en: 'Animals', subNl: 'Vrolijke dieren', subEn: 'Cheerful animals', swatchBg: '#E7F4E4' },
     { id: 'happy', price: 85, legacy: true, icon: '🌸', nl: 'Vrolijk', en: 'Cheerful', subNl: 'Kleurrijke symbolen', subEn: 'Colorful symbols', swatchBg: '#FFEBF3' },
-    { id: 'sunflower', price: 120, legacy: true, icon: '🌻', nl: 'Zonnebloem', en: 'Sunflower', subNl: 'Geliefd zonnethema', subEn: 'Beloved sunny theme', swatchBg: '#FFF5BE' },
+    { id: 'sunflower', price: 600, legacy: true, icon: '🌻', nl: 'Zonnebloem', en: 'Sunflower', subNl: 'Geliefd zonnethema', subEn: 'Beloved sunny theme', swatchBg: '#FFF5BE' },
     { id: 'tiles_kitchen', price: 110, icon: '☕', nl: 'Gezellige Keuken', en: 'Cozy Kitchen', subNl: 'Koffie en gebak', subEn: 'Coffee and pastries', swatchBg: '#FFEEDA' },
     { id: 'tiles_dutch', price: 120, icon: '🌷', nl: 'Hollands', en: 'Dutch Icons', subNl: 'Tulp, fiets en molen', subEn: 'Tulip, bike & windmill', swatchBg: '#FFE7E0' },
   ]),
@@ -146,7 +146,7 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'blossom', price: 75, legacy: true, icon: '🌺', nl: 'Bloesem', en: 'Blossom', subNl: 'Zachte lentebloesem', subEn: 'Soft spring blossom', css: 'radial-gradient(circle at 25% 15%, #ffe4ef 0%, #ffaccb 45%, #d9638f 100%)' },
     { id: 'forest', price: 80, legacy: true, icon: '🌲', nl: 'Bos', en: 'Forest', subNl: 'Natuurlijk bosgroen', subEn: 'Deep woodland green', css: 'linear-gradient(170deg, #b3e36d 0%, #56ab2f 50%, #285f1a 100%)' },
     { id: 'night', price: 90, legacy: true, icon: '✨', nl: 'Sterrennacht', en: 'Starry night', subNl: 'Kalm avondblauw', subEn: 'Calm starry sky', css: 'radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 15%, #fff, transparent), radial-gradient(2px 2px at 85% 60%, #fff, transparent), radial-gradient(1.5px 1.5px at 35% 75%, #fff, transparent), radial-gradient(1px 1px at 55% 45%, #fff, transparent), radial-gradient(circle at 50% 0%, #3d4fa8 0%, #1d2260 55%, #0c0f30 100%)' },
-    { id: 'sunfield', price: 95, legacy: true, icon: '🌻', nl: 'Zonnebloemveld', en: 'Sunflower field', subNl: 'Lucht en goud', subEn: 'Sky and gold', css: 'radial-gradient(circle at 84% 9%, #fffbe0 0 5%, #ffe979 6% 9%, rgba(255,233,121,.35) 10% 16%, transparent 17%), linear-gradient(180deg, #74c3f2 0%, #b9e3fb 36%, #fff3b8 60%, #f7cd4f 78%, #d99320 100%)' },
+    { id: 'sunfield', price: 475, legacy: true, icon: '🌻', nl: 'Zonnebloemveld', en: 'Sunflower field', subNl: 'Lucht en goud', subEn: 'Sky and gold', css: 'radial-gradient(circle at 84% 9%, #fffbe0 0 5%, #ffe979 6% 9%, rgba(255,233,121,.35) 10% 16%, transparent 17%), linear-gradient(180deg, #74c3f2 0%, #b9e3fb 36%, #fff3b8 60%, #f7cd4f 78%, #d99320 100%)' },
     { id: 'gold', price: 105, legacy: true, icon: '🏆', nl: 'Goud', en: 'Gold', subNl: 'Warme goudgloed', subEn: 'Warm golden sheen', css: 'linear-gradient(160deg, #fff1a8 0%, #f5c043 45%, #b87a0a 100%)' },
     { id: 'rainbow', price: 115, legacy: true, icon: '🌈', nl: 'Regenboog', en: 'Rainbow', subNl: 'Kleurrijk pastel', subEn: 'Soft pastel rainbow', css: 'linear-gradient(165deg, #ff9a9e 0%, #fad0c4 20%, #fbc2eb 40%, #a6c1ee 60%, #84fab0 80%, #8fd3f4 100%)' },
     { id: 'surf_linen', price: 85, icon: '🧵', nl: 'Linnen Tafel', en: 'Linen Table', subNl: 'Zacht warm linnen', subEn: 'Warm soft cloth', css: 'linear-gradient(180deg, #EFE4CF 0%, #DFCCB0 100%)' },
@@ -212,6 +212,17 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'frm_tulip', price: 85, icon: '🌷', nl: 'Tulpenkrans', en: 'Tulip Wreath', subNl: 'Vrolijke voorjaarsrand', subEn: 'Cheerful spring wreath', borderCss: '3.5px solid #E25B84', ringShadow: '0 0 0 4px #FFD1E1' },
     { id: 'frm_delft', price: 95, icon: '🏺', nl: 'Delfts Blauw', en: 'Delft Blue', subNl: 'Porseleinen sierlijst', subEn: 'Porcelain border', borderCss: '3.5px solid #2763B5', ringShadow: '0 0 0 4px #CBE1FF' },
     { id: 'frm_velvet', price: 110, icon: '🟣', nl: 'Koninklijk Fluweel', en: 'Royal Velvet', subNl: 'Diep bordeaux & goud', subEn: 'Deep velvet & gold', borderCss: '3.5px solid #7D2846', ringShadow: '0 0 0 3px #F6D273, 0 0 0 5px #7D2846' },
+    // the frames from before the shop (earned with prizes, family/profile.js): still earned for free, and buyable too.
+    // The crown is only won by winning a week (Dennis, 2026-12-06): shown in the shop, never sold or given (`earnOnly`).
+    // Earnable items cost 5x (Dennis, 2026-12-06: "Make earnable items X5 as expensive"), like Zonnebloem and Zonnebloemveld.
+    // Their look is `.fr-<id>` in style.css, so the card draws them with that class (`ownLook`).
+    { id: 'bronze', price: 300, legacy: true, ownLook: true, icon: '🥉', nl: 'Brons', en: 'Bronze', subNl: 'Warme bronzen rand', subEn: 'Warm bronze ring' },
+    { id: 'silver', price: 350, legacy: true, ownLook: true, icon: '🥈', nl: 'Zilver', en: 'Silver', subNl: 'Glanzend zilver', subEn: 'Shiny silver ring' },
+    { id: 'heart', price: 400, legacy: true, ownLook: true, icon: '💗', nl: 'Hartjes', en: 'Hearts', subNl: 'Roze gloed', subEn: 'Pink glow' },
+    { id: 'sun', price: 425, legacy: true, ownLook: true, icon: '🌻', nl: 'Zonnebloem', en: 'Sunflower', subNl: 'Zonnig geel en groen', subEn: 'Sunny yellow and green' },
+    { id: 'gold', price: 450, legacy: true, ownLook: true, icon: '🥇', nl: 'Goud', en: 'Gold', subNl: 'Gouden gloed', subEn: 'Golden glow' },
+    { id: 'rainbow', price: 500, legacy: true, ownLook: true, icon: '🌈', nl: 'Regenboog', en: 'Rainbow', subNl: 'Vier kleurige ringen', subEn: 'Four colourful rings' },
+    { id: 'crown', price: 0, earnOnly: 'how_weekWin', legacy: true, ownLook: true, icon: '👑', nl: 'Kroon', en: 'Crown', subNl: 'Met een kroontje erop', subEn: 'With a little crown on top' },
   ]),
 
   title: Object.freeze([
@@ -258,7 +269,9 @@ function catalogSummary() {
     const items = SHOP_CATALOG[cat];
     let cNew = 0, cNewCoins = 0, cLeg = 0, cLegCoins = 0;
     for (const it of items) {
-      if (it.price === 0) {
+      if (it.earnOnly) {
+        continue;
+      } else if (it.price === 0) {
         starterCount += 1;
       } else if (it.legacy) {
         legacyCount += 1;

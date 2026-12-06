@@ -19,7 +19,7 @@ function maybeDailyGift() {
     opened = true;
     S.giftDay = day;
     bumpStat('gifts');
-    ShopEconomy.addCoins(S, coins);
+    ShopEconomy.addCoins(S, coins, { src: 'gift' });
     renderHomeCoins();
     save();
     logEvt('gift', { coins });
