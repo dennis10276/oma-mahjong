@@ -212,6 +212,15 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'frm_tulip', price: 85, icon: '🌷', nl: 'Tulpenkrans', en: 'Tulip Wreath', subNl: 'Vrolijke voorjaarsrand', subEn: 'Cheerful spring wreath', borderCss: '3.5px solid #E25B84', ringShadow: '0 0 0 4px #FFD1E1' },
     { id: 'frm_delft', price: 95, icon: '🏺', nl: 'Delfts Blauw', en: 'Delft Blue', subNl: 'Porseleinen sierlijst', subEn: 'Porcelain border', borderCss: '3.5px solid #2763B5', ringShadow: '0 0 0 4px #CBE1FF' },
     { id: 'frm_velvet', price: 110, icon: '🟣', nl: 'Koninklijk Fluweel', en: 'Royal Velvet', subNl: 'Diep bordeaux & goud', subEn: 'Deep velvet & gold', borderCss: '3.5px solid #7D2846', ringShadow: '0 0 0 3px #F6D273, 0 0 0 5px #7D2846' },
+    // the frames from before the shop (earned with prizes, family/profile.js): still earned for free, and buyable too.
+    // Their look is `.fr-<id>` in style.css, so the card draws them with that class (`ownLook`).
+    { id: 'bronze', price: 60, legacy: true, ownLook: true, icon: '🥉', nl: 'Brons', en: 'Bronze', subNl: 'Warme bronzen rand', subEn: 'Warm bronze ring' },
+    { id: 'silver', price: 70, legacy: true, ownLook: true, icon: '🥈', nl: 'Zilver', en: 'Silver', subNl: 'Glanzend zilver', subEn: 'Shiny silver ring' },
+    { id: 'heart', price: 80, legacy: true, ownLook: true, icon: '💗', nl: 'Hartjes', en: 'Hearts', subNl: 'Roze gloed', subEn: 'Pink glow' },
+    { id: 'sun', price: 85, legacy: true, ownLook: true, icon: '🌻', nl: 'Zonnebloem', en: 'Sunflower', subNl: 'Zonnig geel en groen', subEn: 'Sunny yellow and green' },
+    { id: 'gold', price: 90, legacy: true, ownLook: true, icon: '🥇', nl: 'Goud', en: 'Gold', subNl: 'Gouden gloed', subEn: 'Golden glow' },
+    { id: 'rainbow', price: 100, legacy: true, ownLook: true, icon: '🌈', nl: 'Regenboog', en: 'Rainbow', subNl: 'Vier kleurige ringen', subEn: 'Four colourful rings' },
+    { id: 'crown', price: 120, legacy: true, ownLook: true, icon: '👑', nl: 'Kroon', en: 'Crown', subNl: 'Met een kroontje erop', subEn: 'With a little crown on top' },
   ]),
 
   title: Object.freeze([

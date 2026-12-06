@@ -116,9 +116,25 @@ module.exports = [
       await p.evaluate(() => ShopEconomy.equipItem(__mj.S, 'frame', 'frm_sky', {}));
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[2].click()); await sleep(500);
-      t.eq(await p.evaluate(() => [...document.querySelectorAll('#shop .th[data-cat="frame"]')].map(b => b.dataset.id + (b.classList.contains('on') ? '*' : ''))), ['none', 'frm_sky*', 'frm_tulip', 'frm_delft', 'frm_velvet'], 'Geen first, the bought frame is in use');
+      t.eq(await p.evaluate(() => [...document.querySelectorAll('#shop .th[data-cat="frame"]')].map(b => b.dataset.id + (b.classList.contains('on') ? '*' : ''))), ['none', 'frm_sky*', 'frm_tulip', 'frm_delft', 'frm_velvet', 'bronze', 'silver', 'heart', 'sun', 'gold', 'rainbow', 'crown'], 'Geen first, the bought frame is in use, the old frames after the new ones');
       await click(p, '#shop .th[data-cat="frame"][data-id="none"]'); await sleep(200);
       t.eq(await p.evaluate(() => [ShopEconomy.resolveEquippedItem(__mj.S, 'frame'), document.querySelector('#shop .th[data-cat="frame"][data-id="none"]').classList.contains('on'), ShopEconomy.ownsItem(__mj.S, 'frame', 'frm_sky')]), ['none', true, true], 'taken off, still owned');
+    },
+  },
+  {
+    name: 'shop: the old frames (Regenboog) can be bought; one won with prizes shows as owned',
+    async run(t, { click, sleep }) {
+      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop17', level: 12, econV: 2, coins: 150, weekWins: 1, owned: { frame: ['none'] } } });
+      await click(p, '#btnShop'); await sleep(300);
+      await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[2].click()); await sleep(500);
+      const card = id => p.evaluate(id => { const b = document.querySelector(`#shop .th[data-cat="frame"][data-id="${id}"]`); return b && [b.querySelector('.nm').textContent, !!b.querySelector('.price'), b.querySelector('.avf').className]; }, id);
+      t.eq(await card('rainbow'), ['Regenboog', true, 'avf fr-rainbow'], 'Regenboog is in the shop with a price, drawn in its own look');
+      t.eq(await card('crown'), ['Kroon', false, 'avf fr-crown'], 'the crown (a week won) is already owned: no price');
+      await click(p, '#shop .th[data-id="rainbow"] .price'); await sleep(150);
+      t.ok(await p.evaluate(() => /Regenboog kopen?/.test(document.querySelector('#modalBox h2').textContent)), 'popup asks Regenboog kopen?');
+      await click(p, '#buyOk'); await sleep(250);
+      t.eq(await p.evaluate(() => [__mj.S.coins, ShopEconomy.ownsItem(__mj.S, 'frame', 'rainbow'), ShopEconomy.resolveEquippedItem(__mj.S, 'frame'), frameOk('rainbow')]), [50, true, 'rainbow', true], 'bought for 100, owned, in use, and free to pick in the profile');
+      t.eq(await p.evaluate(() => [frameOk('bronze'), FRAMES.find(f => f.id === 'bronze').how()]), [false, '4 prijzen (of koop hem in de Winkel)'], 'a locked old frame says it can be bought too');
     },
   },
   {

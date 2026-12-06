@@ -5,17 +5,30 @@
 // ---- avatar frames, earned through prizes ----
 // (names in lang.js: fr_<id>; how = how you earn it)
 const FRAMES = [
-  { id: 'none', ok: () => true, how: () => '' },
-  { id: 'bronze', ok: () => trophyCount() >= 4, how: () => tx('how_prizes', 4) },
-  { id: 'silver', ok: () => trophyCount() >= 8, how: () => tx('how_prizes', 8) },
-  { id: 'gold', ok: () => trophyCount() >= 12, how: () => tx('how_prizes', 12) },
-  { id: 'sun', ok: () => sunUnlocked(), how: () => tx('how_level', RULES.sunflower.level) },
-  { id: 'heart', ok: () => (S.stats.hearts || 0) >= 3, how: () => tx('how_hearts') },
-  { id: 'rainbow', ok: () => !!S.trophies.c5, how: () => tx('how_combo') },
-  { id: 'crown', ok: () => S.weekWins >= 1, how: () => tx('how_week') },
+  { id: 'none', earned: () => true, how: () => '' },
+  { id: 'bronze', earned: () => trophyCount() >= 4, how: () => tx('how_prizes', 4) },
+  { id: 'silver', earned: () => trophyCount() >= 8, how: () => tx('how_prizes', 8) },
+  { id: 'gold', earned: () => trophyCount() >= 12, how: () => tx('how_prizes', 12) },
+  { id: 'sun', earned: () => sunUnlocked(), how: () => tx('how_level', RULES.sunflower.level) },
+  { id: 'heart', earned: () => (S.stats.hearts || 0) >= 3, how: () => tx('how_hearts') },
+  { id: 'rainbow', earned: () => !!S.trophies.c5, how: () => tx('how_combo') },
+  { id: 'crown', earned: () => S.weekWins >= 1, how: () => tx('how_week') },
 ];
+// the old frames are also in the shop (Dennis, 2026-12-06): earned for free, or bought
+const owns = id => ShopEconomy.ownsItem(S, 'frame', id);
+for (const f of FRAMES) {
+  const how = f.how;
+  f.ok = () => f.earned() || owns(f.id);
+  if (f.id !== 'none') f.how = () => tx('how_orShop', how());
+}
 // the shop's photo frames (frm_*): yours once you bought them; the look is `.ra.fr-<id>` in style.css
-for (const it of SHOP_CATALOG.frame) if (!it.starter) FRAMES.push({ id: it.id, shop: it, ok: () => ShopEconomy.ownsItem(S, 'frame', it.id), how: () => tx('how_shopFrame') });
+for (const it of SHOP_CATALOG.frame) if (!it.starter && !FRAMES.some(f => f.id === it.id)) FRAMES.push({ id: it.id, shop: it, ok: () => owns(it.id), how: () => tx('how_shopFrame') });
+// an old frame earned with prizes counts as owned in the shop too (so it shows no price there and can be put on)
+function syncEarnedFrames() {
+  if (!S.owned) return;
+  const own = Array.isArray(S.owned.frame) ? S.owned.frame : (S.owned.frame = []);
+  for (const f of FRAMES) if (f.earned && f.id !== 'none' && !own.includes(f.id) && f.earned()) own.push(f.id);
+}
 FRAMES.forEach(f => Object.defineProperty(f, 'name', { get: () => f.shop ? (isEn() ? f.shop.en : f.shop.nl) : tx('fr_' + f.id) }));
 const frameOk = id => (FRAMES.find(f => f.id === id) || FRAMES[0]).ok();
 const avatarHTML = (e, cls = 'ra', online = false) => `<span class="${cls} fr-${e.frame && e.frame !== 'none' ? e.frame : 'none'}">${e.avatar}${online ? '<span class="presence-dot" aria-hidden="true"></span>' : ''}</span>`;

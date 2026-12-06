@@ -15,7 +15,7 @@ const buyBits = (cat, it) => shopOwns(cat, it.id) ? '' : `<span class="buy"><spa
 const finStyle = it => `background:${it.tileBg};border:2px solid ${it.tileBorder};--lip:${it.tileLip}`;
 const minis = (theme, ks, style = '') => ks.map(k => `<div class="mini${style ? ' fin' : ''}"${style ? ` style="${style}"` : ''}>${Tiles.faceHTML(theme, k)}</div>`).join('');
 const trayBox = it => `<div class="trayprev" style="background:${it.trayBg}"><i></i><i></i><i></i><i></i></div>`;
-const frameBox = it => `<span class="avf" style="border:${it.borderCss};box-shadow:${it.ringShadow}">😊</span>`;
+const frameBox = it => it.ownLook ? `<span class="avf fr-${it.id}">😊</span>` : `<span class="avf" style="border:${it.borderCss};box-shadow:${it.ringShadow}">😊</span>`;
 const card = (cat, it, top) => `<button class="th${shopOn(cat, it)}" data-cat="${cat}" data-id="${it.id}">${top}<span class="nm">${shopName(it)}</span>${buyBits(cat, it)}</button>`;
 const tileCard = it => card('tiles', it, `<div class="pv">${minis(it.id, it.id === 'classic' ? [0, 31, 22] : [0, 5, 13])}</div>`);
 const finCard = it => card('finish', it, `<div class="pv">${minis('sunflower', [0, 5, 13], finStyle(it))}</div>`);
@@ -243,6 +243,7 @@ function bindShopTaps() {
 
 function renderShop(tab = shopTab) {
   shopTab = tab;
+  syncEarnedFrames();   // family/profile.js: old frames won with prizes show as owned
   shopVisitTab(tab);
   if (tab !== 'muziek') stopShopPreview();
   $('#shopCoins').textContent = '🪙 ' + S.coins;
