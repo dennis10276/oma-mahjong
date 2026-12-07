@@ -172,6 +172,7 @@ const refitModal = () => {
   if (!modalFree() && !box.classList.contains('intro-help') && !typingInModal() && tooTall(box)) fitModal();
 };
 const modalGrew = new MutationObserver(refitModal);
+for (const ev of ['transitionend', 'animationend']) $('#modalBox').addEventListener(ev, refitModal);   // grown by an animation (PERFECT on the win screen)
 document.fonts?.addEventListener?.('loadingdone', refitModal);   // opened before the game's letters were loaded
 modalGrew.observe($('#modalBox'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
 addEventListener('resize', () => { if (!modalFree() && !typingInModal()) fitModal(); });

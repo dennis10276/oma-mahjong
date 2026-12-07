@@ -134,4 +134,16 @@ module.exports = SIZES.flatMap(size => ['nl', 'en'].map(lang => ({
       t.eq((await look(p)).off, [], 'fits again after it');
     },
   },
+  {
+    name: 'popups: a 3-star win fits too, after PERFECT has come up',
+    async run(t, { FakeDB, startLevel, solve, sleep }) {
+      for (const size of [[375, 560], [320, 568], [360, 640], [392, 785]]) {
+        const p = await t.phone({ state: { ...PLAYER, level: 12 }, db: new FakeDB({ scores: FAM }), size });
+        await startLevel(p, 12); await solve(p, 1000);
+        await p.waitForSelector('#wPerfect.on', { timeout: 10000 }); await sleep(1200);
+        t.eq((await look(p)).off, [], `${size.join('x')}: the win screen`);
+        await p.ctx.close();
+      }
+    },
+  },
 ]);
