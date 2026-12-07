@@ -263,6 +263,12 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
 
 - The database rules are `source/firebase/rules.json`. Dennis publishes them in the Firebase
   console (Realtime Database, Rules); agents cannot. A release that needs new rules must say so.
+- Downloads (Dennis, 2026-12-07; the free plan allows 1 GB stored and 10 GB downloaded a month, and going over turns the
+  database off): the dashboard keeps the play history in the browser (`site/dash/plays-cache.js`, IndexedDB `oma-dash`) and
+  asks only for newer keys; it used to download all of `plays/` (5.6 MB and growing) at every open or reconnect. The player
+  on screen is streamed; the others are fetched when their `scores/` line changes, after a reconnect and every 10 minutes;
+  everything is downloaded again once a week. Never read or stream all of `plays/` from the dashboard again. Numbers:
+  `source/analysis/firebase-usage-2026-12-07.md`. Test: `t_dash_cache.js`.
 - The published rules match `source/firebase/rules.json` (checked by Codex 2026-10-15, including the
   `online` field for the online dots).
 - Recorded tries (`replays/`) stay readable by anyone with the database address (option 1 in

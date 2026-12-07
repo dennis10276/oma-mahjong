@@ -57,14 +57,23 @@ class FakeDB {
     if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     let body = null;
     try { body = req.postData() ? JSON.parse(req.postData()) : null; } catch (e) { }
-    this.log.push({ m, p, body });
-    if ((req.headers()['accept'] || '').includes('text/event-stream')) {
-      return route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'text/event-stream' }, body: `event: put\ndata: ${JSON.stringify({ path: '/', data: this.get(p) })}\n\n` });
+    const entry = { m, p, body, shallow: !!u.searchParams.get('shallow'), from: u.searchParams.get('startAt'), stream: (req.headers()['accept'] || '').includes('text/event-stream'), bytes: 0 };   // bytes: what this read sent back
+    this.log.push(entry);
+    // ?orderBy="$key"&startAt="-P8...": only the children whose key is that or later
+    const read = () => {
+      const all = this.get(p), from = entry.from && JSON.parse(entry.from);
+      const v = from && all && typeof all === 'object' ? Object.fromEntries(Object.entries(all).filter(([k]) => k >= from)) : all;
+      entry.bytes = JSON.stringify(v).length;
+      return v;
+    };
+    if (entry.stream) {
+      return route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'text/event-stream' }, body: `event: put\ndata: ${JSON.stringify({ path: '/', data: read() })}\n\n` });
     }
     let out = null;
     if (m === 'GET') {
-      out = this.get(p);
+      out = read();
       if (u.searchParams.get('shallow') && out && typeof out === 'object') out = Object.fromEntries(Object.keys(out).map(k => [k, true]));
+      entry.bytes = JSON.stringify(out).length;
     } else if (m === 'PUT') { this.set(p, body); out = body; }
     else if (m === 'PATCH') { this.set(p, Object.assign({}, this.get(p) || {}, body)); out = body; }
     else if (m === 'POST') { const id = '-t' + String(++this.n).padStart(6, '0'); this.set(p + '/' + id, body); out = { name: id }; }

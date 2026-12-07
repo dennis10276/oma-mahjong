@@ -247,6 +247,7 @@ Safari clears a web page's saved data after 7 days without a visit, a home-scree
 | `t_ranking`, `t_hearts` | climbing, hearts with messages |
 | `t_screens` | every screen opens, themes, nothing needs scrolling on small phones |
 | `t_log`, `t_dash` | the play log and the family dashboard |
+| `t_dash_cache` | the dashboard keeps the history in the browser and downloads only what is new |
 | `t_lang` | every text in both languages, the language switch, Mama starts in English, equal layout |
 | `t_finish` | auto-finish: the exact check, the end playing itself from level 50, speed |
 | `t_smooth` | the pile as pictures in layer groups, glowing tiles above it, sparkles on the graphics chip, intro films that move instead of redrawing |

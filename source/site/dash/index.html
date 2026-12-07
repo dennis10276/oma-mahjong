@@ -357,6 +357,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="replay-state.js?v=537f6d4c1bc1"></script>
 <script src="playback.js?v=be7a4b9233a7"></script>
 <script src="watch.js?v=bc770aefcd64"></script>
+<script src="plays-cache.js?v=6ea42db7b34a"></script>
 <script>
 /* Predictions are off (the owner, 2026-10-22: not good enough). Codex and Gemini are making better ones,
    to show in the live game and the level cards. dash/?pred=1 still shows the old Voorspelling card for
@@ -404,7 +405,7 @@ function fillPicker() {
   if ($('#who').innerHTML !== html) $('#who').innerHTML = html;
   if (cur !== sel) render();
 }
-function selectPlayer(id) { sel = id; $('#who').value = id; history.replaceState(null, '', '#' + encodeURIComponent(id)); render(); }
+function selectPlayer(id) { sel = id; $('#who').value = id; history.replaceState(null, '', '#' + encodeURIComponent(id)); render(); follow(); }
 $('#who').onchange = e => selectPlayer(e.target.value);
 
 // Share the dashboard's progress calculation; daily puzzles never advance the ranking.
@@ -837,7 +838,7 @@ document.addEventListener('click', async e => {
     const r = await dbSend(`hearts/${encodeURIComponent(to)}/${encodeURIComponent(from)}`, { name: nameOf(from).slice(0, 24), t });
     if (!r.ok) throw new Error(r.status);
     const inp = b.parentNode.querySelector('.hmsg'), msg = inp ? inp.value.trim() : '';
-    if (msg) await dbSend(`plays/${encodeURIComponent(msgKey(to))}`, { k: 'msg', t, from, name: nameOf(from).slice(0, 24), ...msgParts(msg) }, 'POST');
+    if (msg) await dbSend(`plays/${encodeURIComponent(msgKey(to))}`, { k: 'msg', t, from, name: nameOf(from).slice(0, 24), ...msgParts(msg) }, 'POST').then(() => refetch(msgKey(to)));
     const hs = lsGet('dash.hearts', {}); hs[to] = { from, t, seen: 0, msg: msg || undefined }; lsSet('dash.hearts', hs); lsSet('dash.me', from);
   } catch (err) { alert('Hartje versturen lukte niet: ' + err.message); }
   $('#alerts').dataset.html = ''; renderAlerts(); renderHeartTop();
@@ -892,6 +893,7 @@ function renderCfg() {
       const r = await dbSend(`plays/${cfgKey(cfgPid(sel))}`, body, 'POST'); if (!r.ok) throw 0;
     } catch (e) { b.disabled = false; el.querySelector('.cfg-note').textContent = 'Opslaan lukte niet. Controleer de internetverbinding en probeer het opnieuw.'; }
     delete el.dataset.busy;
+    refetch(cfgKey(cfgPid(sel)));
   });
 }
 // a restore code: the player types it on a new phone (Instellingen > Nieuwe telefoon?) and gets this player's progress (js/features/restore)
@@ -1041,27 +1043,63 @@ function renderPred(levels, curLv) {
 }
 
 // ---------- live connection ----------
-async function loadScores() { try { SCORES = await dbGet('scores') || {}; } catch (e) { } }
-function stream() {
-  const es = new EventSource(dbUrl('plays'));
-  const apply = (type, msg) => {
-    const { path, data } = JSON.parse(msg.data);
-    const parts = path.split('/').filter(Boolean);
-    if (!parts.length) { PLAYS = type === 'put' ? (data || {}) : Object.assign(PLAYS, data || {}); }
-    else if (parts.length === 1) { if (type === 'put') PLAYS[parts[0]] = data || {}; else PLAYS[parts[0]] = Object.assign(PLAYS[parts[0]] || {}, data || {}); }
-    else { const p = PLAYS[parts[0]] = PLAYS[parts[0]] || {}; if (data === null) delete p[parts[1]]; else p[parts[1]] = type === 'put' ? data : Object.assign(p[parts[1]] || {}, data); }
-    for (const id of PREVIEW_PIDS) if (id !== want) delete PLAYS[id];
-    liveOK = true; fillPicker(); render();
+async function loadScores() { try { SCORES = await dbGet('scores') || SCORES; } catch (e) { } }
+// The history is kept in this browser; the database is only asked for what is new (plays-cache.js).
+const cache = DashCache.create({
+  url: dbUrl, onChange: showPlays,
+  skip: id => isGiftId(id) || (PREVIEW_PIDS.has(id) && id !== want) || (id.startsWith('test-') && !want.startsWith('test-')),
+});
+function showPlays() { PLAYS = cache.plays; fillPicker(); render(); follow(); }
+function lost() { liveOK = false; $('#liveTxt').textContent = 'verbinding kwijt, opnieuw…'; }
+// everything new of everyone: when the page opens, after a lost connection, and every 10 minutes
+let caughtUp = false, catching = null;
+function catchUp() {
+  return catching = catching || cache.syncAll().then(() => { caughtUp = liveOK = true; showPlays(); }, lost).finally(() => { catching = null; });
+}
+// the player on screen: live, starting where the saved history ends
+let live = null, livePid = null;
+function follow() {
+  if (!caughtUp || sel === livePid) return;
+  if (live) live.close();
+  livePid = sel; live = null;
+  if (!sel) return;
+  const pid = sel, es = live = new EventSource(cache.streamUrl(pid));
+  let connected = false;
+  const apply = msg => {
+    if (live !== es) return;
+    const { path, data } = JSON.parse(msg.data), key = path.split('/').filter(Boolean);
+    if (key.length < 2) cache.add(pid, key.length ? { [key[0]]: data } : data);
+    if (!key.length) { if (connected) catchUp(); connected = true; }   // connected again: the others may have played meanwhile
+    liveOK = true; showPlays();
   };
-  es.addEventListener('put', m => apply('put', m));
-  es.addEventListener('patch', m => apply('patch', m));
-  es.onerror = () => { liveOK = false; $('#liveTxt').textContent = 'verbinding kwijt, opnieuw…'; };
+  es.addEventListener('put', apply);
+  es.addEventListener('patch', apply);
+  es.onerror = () => { if (live !== es) return; lost(); if (es.readyState === 2) livePid = null; };   // (2: refused, the browser will not try again itself)
   es.addEventListener('cancel', () => { $('#notice').innerHTML = '<div class="warnbox">De database staat het lezen van speelgegevens nog niet toe. Publiceer de nieuwe Firebase-regels.</div>'; });
 }
-loadScores().then(() => { fillPicker(); render(); stream(); });
+// the others: a player whose score line changes (the app sends a sign of life every 30 s) is playing, so look for new events
+const scoreSeen = {}, busyUntil = {};
+function busyPlayers() {
+  const now = Date.now();
+  for (const [id, score] of Object.entries(SCORES)) {
+    const line = JSON.stringify(score);
+    if (caughtUp && scoreSeen[id] !== line) busyUntil[id] = now + 3 * 60000;
+    scoreSeen[id] = line;
+  }
+  return Object.keys(SCORES).filter(id => id !== sel && busyUntil[id] > now);
+}
+async function tick() {
+  await loadScores(); render();
+  if (!liveOK) return catchUp();
+  const ids = busyPlayers(); if (sel) ids.push(msgKey(sel), cfgKey(cfgPid(sel)));
+  return refetch(...ids);
+}
+function refetch(...ids) { return cache.sync(ids).catch(() => { }); }   // (a failure: the next round tries again)
+Promise.all([loadScores(), cache.load()]).then(() => { busyPlayers(); showPlays(); return catchUp(); });
 loadPred().then(render);
 setInterval(() => loadPred().then(render), 600000);
-setInterval(() => loadScores().then(render), 30000);
+setInterval(tick, 30000);
+setInterval(catchUp, 600000);
 setInterval(render, 30000);   // "x min geleden" stays fresh
 setInterval(checkHeartsSeen, 15000);
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 200); });
