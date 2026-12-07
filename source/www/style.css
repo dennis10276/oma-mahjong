@@ -464,17 +464,54 @@ body.nonum .cn { display: none; }
 @media (prefers-reduced-motion: reduce) { #tray .tmini.pulse { animation: none; outline: 3px solid #ffc531; } }
 
 /* ========== 8 pop-ups ========== */
-#modal { position: fixed; inset: 0; background: rgba(10,20,15,.6); display: grid; place-items: center; z-index: 65; padding: 20px; }
+#modal { position: fixed; inset: 0; background: rgba(10,20,15,.6); display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; z-index: 65;
+  padding: max(14px, var(--safe-top)) 20px max(22px, var(--safe-bot)); }
+@media (max-width: 360px) { #modal { padding-left: 12px; padding-right: 12px; } }
 #modal.hidden { display: none; }
-.modal-box { width: 100%; max-width: 420px; background: var(--cream); border-radius: 28px; padding: 24px 20px 20px; text-align: center; box-shadow: 0 8px 0 var(--cream2), 0 20px 40px rgba(0,0,0,.4); animation: pop .4s cubic-bezier(.3,1.5,.6,1); max-height: 92vh; overflow-y: auto; }
+.modal-box { width: 100%; max-width: calc(420px / var(--fit, 1)); background: var(--cream); border-radius: 28px; padding: 24px 20px 20px; text-align: center; box-shadow: 0 8px 0 var(--cream2), 0 20px 40px rgba(0,0,0,.4); animation: pop .4s cubic-bezier(.3,1.5,.6,1); max-height: 100%; overflow-y: auto; zoom: var(--fit, 1); }
 .modal-box h2 { margin: 0 0 6px; font-size: 32px; font-weight: 900; }
 .modal-box p { font-size: 20px; margin: 8px 0 16px; line-height: 1.35; }
 .modal-box .big-btn { justify-content: center; text-align: center; margin-top: 10px; }
 .modal-box .big-btn b { font-size: 26px; }
 .modal-box .note { font-size: 17px; color: var(--muted); }
 .modal-box .note.small { font-size: 16px; }
+/* a pop-up that would be taller than the screen (core/screens.js fitBox): less air, letters a little smaller */
+.modal-box.snug { padding: 16px 16px 14px; }
+.modal-box.snug h2 { font-size: 27px; line-height: 1.15; margin-bottom: 4px; }
+.modal-box.snug p { font-size: 17.5px; line-height: 1.3; margin: 4px 0 8px; }
+.modal-box.snug .note { font-size: 16px; }
+.modal-box.snug .big-btn { padding: 11px 16px; margin-top: 8px; }
+.modal-box.snug .big-btn b { font-size: 24px; }
+.modal-box.snug .btn2 { margin-top: 12px; padding: 10px; font-size: 20px; }
+.modal-box.snug .link-btn { margin-top: 6px; padding: 5px 16px; font-size: 18px; }
+.modal-box.snug .reset-btn { margin-top: 6px; padding: 7px 14px; font-size: 16px; }
+.modal-box.snug .version { margin-top: 5px; }
+.modal-box.snug .set-row { padding: 7px 4px; font-size: 20px; }
+.modal-box.snug .how-tray { grid-template-columns: repeat(4, 44px); padding: 6px; margin: 4px auto 6px; }
+.modal-box.snug .how-tray .hm { height: 56px; }
+.modal-box.snug .how-tray .hm .emo { font-size: 33px; }
+.modal-box.snug .sun-big, .modal-box.snug .heart-big, .modal-box.snug .gift-box, .modal-box.snug .chest-open { font-size: 62px; }
+.modal-box.snug .bigico, .modal-box.snug .nt-ico, .modal-box.snug .tools-new { font-size: 46px; }
+.modal-box.snug .tr-new, .modal-box.snug .task-list { gap: 6px; margin: 8px 0; }
+.modal-box.snug .trn { padding: 4px 12px; }
+.modal-box.snug .trn span { font-size: 32px; }
+.modal-box.snug .trn b { font-size: 18px; line-height: 1.15; }
+.modal-box.snug .task { padding: 6px 12px; }
+.modal-box.snug .name-in { padding: 7px 14px; }
+.modal-box.snug .quick-names { margin: 8px 0; }
+.modal-box.snug .av { font-size: 25px; padding: 2px 0; }
+.modal-box.snug .fr-title { margin: 7px 0 4px; font-size: 17px; }
+.modal-box.snug .frames { gap: 6px; }
+.modal-box.snug .frm { padding: 9px 0; }
+.modal-box.snug .gift-row { padding: 3px 4px; }
+.modal-box.snug .gift-row .ra { width: 32px; height: 32px; font-size: 21px; margin: 4px 6px; }
+.modal-box.snug .gift-row .gn { font-size: 18px; }
+.modal-box.snug .gift-row .gbtn { padding: 5px 16px; font-size: 18px; }
+.modal-box.snug #introPanel .intro-line { font-size: 17px; line-height: 1.25; margin: 6px 0 2px; }
+.modal-box.snug .intro-stage #boardWrap { height: min(26vh, 250px); }
+.snug .heart-msg { font-size: 18px !important; margin: 4px 0 6px !important; padding: 6px 12px; }
 /* settings */
-.set-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; border-bottom: 2px dashed #eadcb6; font-size: 21px; text-align: left; }
+.set-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 4px; border-bottom: 2px dashed #eadcb6; font-size: 21px; text-align: left; }
 .set-row:last-of-type { border-bottom: 0; }
 /* language choice: two buttons side by side */
 .lang-pick { display: flex; gap: 6px; }
@@ -509,13 +546,15 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .av { font-size: 28px; border-radius: 12px; padding: 4px 0; background: #fff; }
 .av.on { background: #ffe58a; box-shadow: 0 0 0 3px var(--gold); }
 .fr-title { margin: 12px 0 6px; font-size: 19px; }
-.frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
-.frm { background: #fff; border-radius: 14px; padding: 10px 2px 6px; display: grid; justify-items: center; gap: 6px; }
-.frm .ra { width: 44px; height: 44px; font-size: 26px; }
-.frm small { font-size: 11px; line-height: 1.15; color: #6a5530; font-weight: 800; }
+/* six in a row, so the profile fits on one screen: the name of the one you tapped is in the line below (.fr-note) */
+.frames { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 6px; margin-bottom: 6px; }
+.frm { position: relative; background: #fff; border-radius: 14px; padding: 11px 0; display: grid; justify-items: center; }
+.frm .ra { width: 34px; height: 34px; font-size: 21px; }
+.frm i { position: absolute; right: 1px; bottom: 0; font-style: normal; font-size: 14px; }
+.fr-note { min-height: 1.25em; font-size: 16px; line-height: 1.25; font-weight: 800; color: #6a5530; }
 .frm.on { background: #ffe58a; box-shadow: 0 0 0 3px var(--gold); }
-.frm.locked { opacity: .5; }
-.frm.locked .ra { filter: grayscale(1); }
+.frm.locked { background: rgba(255,255,255,.55); }
+.frm.locked .ra { filter: grayscale(1); opacity: .5; }
 
 /* ========== 9 celebrations ========== */
 .stars { display: flex; justify-content: center; gap: 6px; margin: 10px 0 8px; height: 84px; align-items: flex-end; }
@@ -557,9 +596,9 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 @keyframes heartBeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
 .heart-h { color: #c2306b; }
 .heart-who { font-size: 23px !important; }
-#heartPop { position: fixed; inset: 0; z-index: 64; display: none; place-items: center; background: rgba(60,10,30,.35); }
+#heartPop { position: fixed; inset: 0; z-index: 64; display: none; grid-template-rows: minmax(0, 1fr); place-items: center; padding: max(14px, var(--safe-top)) 0 max(22px, var(--safe-bot)); background: rgba(60,10,30,.35); }
 #heartPop.on { display: grid; animation: fadeIn .25s ease; }
-#heartPop .hp-card { background: var(--cream); color: var(--ink); border-radius: 26px; padding: 16px 26px 14px; text-align: center; display: grid; gap: 2px; border: 4px solid #ff7aa8; box-shadow: 0 8px 0 #e85d8f, 0 18px 40px rgba(0,0,0,.4); animation: pop .45s cubic-bezier(.3,1.6,.5,1); max-width: 86vw; }
+#heartPop .hp-card { background: var(--cream); color: var(--ink); border-radius: 26px; padding: 16px 26px 14px; text-align: center; display: grid; gap: 2px; border: 4px solid #ff7aa8; box-shadow: 0 8px 0 #e85d8f, 0 18px 40px rgba(0,0,0,.4); animation: pop .45s cubic-bezier(.3,1.6,.5,1); max-width: calc(86vw / var(--fit, 1)); max-height: 100%; overflow-y: auto; zoom: var(--fit, 1); }
 #heartPop .hp-heart { font-size: 96px; line-height: 1; animation: heartBeat 1s ease-in-out infinite; }
 #heartPop b { font-size: 26px; color: #c2306b; }
 #heartPop span { font-size: 21px; font-weight: 800; }
@@ -680,8 +719,8 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .presence-last { color: #775062; }
 .presence-dot { position: absolute; right: -2px; bottom: 0; width: 10px; height: 10px; border-radius: 50%; background: #299d3b; box-shadow: 0 0 0 2px #ffdeeb; }
 .presence-text { color: #237a2b; font-weight: 900; }
-/* The heart picker uses the win popup's measured height; smaller viewports can scroll. */
-.modal-box.heart-compose { min-height: min(var(--heart-dialog-height, 0px), calc(100dvh - 40px)); max-height: calc(100dvh - 40px); padding: 16px 16px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+/* The heart picker uses the win popup's measured height. */
+.modal-box.heart-compose { min-height: min(var(--heart-dialog-height, 0px), calc(100dvh - 40px)); max-height: 100%; padding: 16px 16px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
 .heart-compose > * { flex-shrink: 0; }
 .heart-compose .heart-big.sm { height: 32px; font-size: 32px; line-height: 1; margin: 0; }
 .heart-compose h2 { font-size: 27px; line-height: 1.15; margin: 0; }
@@ -697,7 +736,7 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .heart-compose .link-btn { font-size: 18px; line-height: 1.1; margin: 0 auto; padding: 6px 16px; }
 .heart-compose button:disabled { opacity: .65; cursor: wait; }
 .heart-error { font-size: 14px; color: #ac2637; font-weight: 800; }
-.modal-box.heart-confirm { height: auto; max-height: calc(100dvh - 40px); padding: 24px 16px 20px; display: flex; flex-direction: column; justify-content: flex-start; gap: 20px; }
+.modal-box.heart-confirm { height: auto; max-height: 100%; padding: 24px 16px 20px; display: flex; flex-direction: column; justify-content: flex-start; gap: 20px; }
 .heart-confirm > * { flex-shrink: 0; }
 .heart-confirm .heart-big { font-size: 80px; }
 .heart-confirm .heart-big, .heart-compose .heart-big { align-self: center; width: max-content; }
@@ -1128,7 +1167,7 @@ span.fx { font-size: inherit; }
 .btn-row .btn2 { flex: 1; }
 
 /* gift picker */
-.gift-list { margin: 8px 0 0; max-height: 46vh; overflow-y: auto; }
+.gift-list { margin: 8px 0 0; }
 .gift-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; }
 .gift-row + .gift-row { border-top: 2px dashed rgba(0,0,0,.12); }
 .gift-row .ra { width: 44px; height: 44px; font-size: 28px; flex: none; }

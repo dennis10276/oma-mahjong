@@ -1,0 +1,137 @@
+/* Every pop-up fits on a phone: nothing has to be scrolled to reach a button (Dennis, 2026-12-07: "Every popup
+   should fit on a phone. No scroll to get the full page"). Each pop-up is opened with a lot in it (a big family,
+   long names and messages, every frame), in Dutch and English, on small and big phones. */
+'use strict';
+
+// Dennis's app, the reference phone, a common small Android, iPhone in Safari, iPhone SE, the smallest
+const SIZES = [[392, 785], [392, 730], [360, 640], [390, 664], [375, 560], [320, 568]];
+const NAMES = ['Gerda', 'Elisabeth-Marie', 'Rashmi', 'Mrs. Doubtfire', 'PUK', 'Blind', 'Dennisisdebeste', 'Tante Wilhelmina', 'Opa', 'Mama', 'Papa'];
+const FAM = Object.fromEntries(NAMES.map((name, i) => ['pfam' + i, { name, avatar: '😊', frame: ['rainbow', 'crown', 'none'][i % 3], level: 18 + i * 9, points: 28080 + i, t: 1, wk: '2026-10-05', wkPts: 15000 - i * 900 }]));
+const PLAYER = { winStreak: 4, level: 112, name: 'Dennisisdebeste', pid: 'test-popups', avatar: '🚀', coins: 900, stars: { 1: 3, 2: 3, 3: 2 }, wk: { id: '2026-10-05', pts: 5000 },
+  seenSp: { gold: 1, gift: 1, joker: 1, joker2: 1, ice: 1, lock: 1, clock: 1, clockMoves: 1, trayPair: 1 } };
+const LONG = 'Wat heb je dat goed gedaan vandaag, ik ben zo trots op jou! Kom je zondag weer koffie drinken met de hele familie? Dikke kus van ons allemaal hier.';
+
+// name -> what opens it (runs in the game page, where every script shares one scope)
+const POPUPS = {
+  profile: () => askName(),
+  'first name': () => { const n = S.name; S.name = ''; askName(); S.name = n; },
+  settings: () => openSettings(),
+  'wipe progress': () => confirmReset(),
+  'how to play': () => showIntro(),
+  'tile help menu': () => showLessonMenu(),
+  'face-down tip': () => showDownTip(),
+  tasks: () => openTasks(),
+  chest: () => { ensureTasks().chest = false; openChest(); },
+  'daily gift': () => { S.giftDay = ''; maybeDailyGift(); },
+  'tools unlocked': () => showToolsUnlock(() => {}),
+  'one prize': () => showTrophies(TROPHIES.slice(0, 1), () => {}),
+  'six prizes': () => showTrophies(TROPHIES.slice(0, 6), () => {}),
+  sunflower: () => showSunflowerUnlock(() => {}),
+  'perfect plaque': () => showPerfectPlaque({ name: 'Elisabeth-Marie', level: 113 }),
+  'passed by one': () => { S.passedNews = { by: onlineEntries('all').slice(0, 1), rank: 4 }; showPassed(); },
+  'passed by six': () => { S.passedNews = { by: onlineEntries('all').slice(0, 6), rank: 9 }; showPassed(); },
+  'heart in a level': () => heartPop([1, 2].map(i => ({ from: 'pfam' + i, name: NAMES_[i], t: i, msg: LONG_ }))),
+  'send a heart': () => sendHeart('pfam1', 'Elisabeth-Marie', null),
+  'heart sent': () => showHeartSent('Elisabeth-Marie'),
+  'heart received': () => showHearts([{ from: 'pfam1', name: 'Elisabeth-Marie', t: 1, msg: LONG }], () => {}),
+  'three hearts received': () => showHearts([1, 2, 3].map(i => ({ from: 'pfam' + i, name: NAMES_[i], t: i, msg: LONG_ })), () => {}),
+  'postcard received': () => showHearts([{ from: 'pfam1', name: 'Elisabeth-Marie', t: 1, msg: LONG_, pc: paidPostcards()[0].id }], () => {}),
+  'postcard confirm': () => confirmPostcard('pfam1', 'Elisabeth-Marie', paidPostcards()[0].id, LONG_, () => {}, () => {}),
+  'postcard family list': () => postcardPicker(paidPostcards()[0].id),
+  'gift family list': () => giftPicker('frame', SHOP_CATALOG.frame.find(x => ShopEconomy.canGiftShopItem('frame', x.id)).id),
+  'buy tiles': () => buyPopup('tiles', SHOP_CATALOG.tiles.find(x => x.price).id),
+  'buy a background': () => buyPopup('bg', SHOP_CATALOG.bg.find(x => x.price).id),
+  'buy a frame': () => buyPopup('frame', SHOP_CATALOG.frame.find(x => x.price).id),
+  'restore code': () => askRestore(),
+  'restore found': () => confirmRestore({ name: 'Elisabeth-Marie', avatar: '🌷', level: 99, stars: {}, daily: {} }, 'ABC123'),
+  climb: () => showClimb(3000, 30000, () => {}, 'week'),
+  'film ice': () => playIntroFilm('ice'),
+  'film lock': () => playIntroFilm('lock'),
+  'film clock': () => playIntroFilm('clock'),
+  'film pair': () => playIntroFilm('trayPair'),
+  'helper used up': () => helperOut('peek', true),
+  'helper question': () => askHelper('undo'),
+  'start over': () => document.querySelector('#btnRestart').onclick(),
+  'tray full': () => gameOver(),
+};
+const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full'];   // these belong to the game screen
+const WAIT = { climb: 4500, 'tray full': 600 };
+
+// what does not fit: everything that scrolls in the pop-up, and what sticks out of the screen
+const look = p => p.evaluate(() => {
+  const pop = document.querySelector('#heartPop.on .hp-card'), box = pop || document.querySelector('#modalBox');
+  if (!pop && document.querySelector('#modal').classList.contains('hidden')) return { closed: true };
+  const r = box.getBoundingClientRect(), off = [];
+  for (const el of [box, ...box.querySelectorAll('*')]) {
+    if (el.matches('textarea, input')) continue;
+    if (/auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1) off.push(`${el.id || el.className} scrolls ${el.scrollHeight - el.clientHeight}px`);
+  }
+  if (r.top < -0.5 || r.bottom > innerHeight + 0.5) off.push(`sticks out ${Math.round(r.top)}..${Math.round(r.bottom)} of ${innerHeight}`);
+  if (box.scrollWidth > box.clientWidth + 1) off.push(`too wide ${box.scrollWidth - box.clientWidth}px`);
+  const b = [...box.querySelectorAll('button')].map(x => x.getBoundingClientRect()).filter(x => x.width);
+  if (b.some(x => x.bottom > r.bottom + 0.5 || x.left < r.left - 0.5 || x.right > r.right + 0.5)) off.push('a button is cut off');
+  return { off, fit: +(box.style.getPropertyValue('--fit') || 1), h: Math.round(r.height) };
+});
+
+async function eachPopup(t, sleep, FakeDB, size, lang, names = Object.keys(POPUPS)) {
+  const p = await t.phone({ state: { ...PLAYER, lang }, db: new FakeDB({ scores: FAM }), size });
+  await p.addStyleTag({ content: '#modalBox, #modalBox * { animation: none !important; transition: none !important; }' });
+  await p.evaluate(([n, l]) => { window.NAMES_ = n; window.LONG_ = l; }, [NAMES, LONG]);
+  await p.evaluate(() => fetchOnline());
+  const out = {};
+  for (const name of names.sort((a, b) => IN_LEVEL.includes(a) - IN_LEVEL.includes(b))) {
+    await p.evaluate(() => { const m = document.querySelector('#modal'); m.classList.add('hidden'); modalOnClose = null; const h = document.querySelector('#heartPop'); if (h) h.className = ''; if (introRun) stopIntroFilm(); });
+    if (IN_LEVEL.includes(name) && await p.evaluate(() => curScreen !== 'game')) { await p.evaluate(() => { __mj.startLevel(20); }); await p.waitForFunction(() => __mj.G && __mj.G.key === 'L20'); await sleep(600); }
+    await p.evaluate(`const LONG = LONG_; (${POPUPS[name]})()`);
+    await sleep(WAIT[name] || 120);
+    out[name] = await look(p);
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${size.join('x')}-${lang}-${name.replace(/ /g, '-')}.png` });
+  }
+  await p.ctx.close();
+  return out;
+}
+
+module.exports = SIZES.flatMap(size => ['nl', 'en'].map(lang => ({
+  name: `popups: every pop-up fits without scrolling, ${size.join('x')} ${lang}`,
+  async run(t, { FakeDB, sleep }) {
+    const all = await eachPopup(t, sleep, FakeDB, size, lang);
+    for (const [name, r] of Object.entries(all)) {
+      if (process.env.SHOW) console.log('   ', size.join('x'), lang, name.padEnd(24), r.closed ? 'NOT OPEN' : `h ${r.h} fit ${r.fit} ${r.off.join('; ')}`);
+      t.ok(!r.closed, `${name}: opens`);
+      if (!r.closed) t.eq(r.off, [], name);
+      if (!r.closed) t.ok(r.fit >= 0.6, `${name}: still big enough to read`, r.fit);
+    }
+    for (const name of size[1] >= 730 ? ['profile', 'settings', 'how to play'] : []) t.eq(all[name].fit, 1, `${name}: full size on a normal phone`);
+  },
+}))).concat([
+  {
+    name: 'popups: the profile shows 12 frames in two rows, with the name of the one you tap',
+    async run(t) {
+      const p = await t.phone({ state: { ...PLAYER, stats: { hearts: 3 } }, size: [392, 785] });
+      await p.evaluate(() => askName());
+      t.eq(await p.evaluate(() => new Set([...document.querySelectorAll('.frm')].map(b => Math.round(b.getBoundingClientRect().top))).size), 2, 'two rows');
+      await p.locator('.frm[data-f="heart"]').click();
+      t.eq(await p.locator('#frNote').textContent(), 'Hartjes', 'a frame you have: its name');
+      await p.locator('.frm[data-f="crown"]').click();
+      t.eq(await p.locator('#frNote').textContent(), '🔒 Kroon: win een week', 'a locked frame: how to get it');
+      t.eq(await p.evaluate(() => document.querySelector('.frm.on').dataset.f), 'heart', 'and it is not put on');
+      await p.locator('#nmOk').click();
+      t.eq(await p.evaluate(() => S.frame), 'heart', 'the frame is saved');
+    },
+  },
+  {
+    name: 'popups: grows along with its text, and keeps its size while the keyboard is open',
+    async run(t, { sleep }) {
+      const p = await t.phone({ state: PLAYER, size: [360, 640] });
+      await p.evaluate(() => { askHelper('peek'); document.querySelector('#modalBox p').innerHTML = 'Een lange uitleg. '.repeat(60); });
+      await sleep(100);
+      t.eq((await look(p)).off, [], 'a text that gets longer later still fits');
+      await p.evaluate(() => { closeModal(); askName(); document.querySelector('#nmIn').focus(); });
+      const was = await p.evaluate(() => [$('#modalBox').className, $('#modalBox').style.getPropertyValue('--fit')]);
+      await p.setViewportSize({ width: 360, height: 340 }); await sleep(150);   // the keyboard comes up
+      t.eq(await p.evaluate(() => [$('#modalBox').className, $('#modalBox').style.getPropertyValue('--fit')]), was, 'same size with the keyboard open');
+      await p.setViewportSize({ width: 360, height: 640 }); await sleep(150);
+      t.eq((await look(p)).off, [], 'fits again after it');
+    },
+  },
+]);

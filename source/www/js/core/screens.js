@@ -148,13 +148,41 @@ function setLang(code) {
 }
 
 // ---------- modal ----------
+/* Every pop-up fits on the screen, nothing scrolls (Dennis, 2026-12-07). One that is too tall first gets less air and
+   a little smaller letters (.snug in style.css); if that is not enough the whole box is made smaller (--fit). */
+const FIT_MIN = 0.5;      // smaller cannot be read: only then the pop-up scrolls after all
+const OWN_FIT = /\b(compact|heart-compose|heart-confirm|clock-help)\b/;   // these already have their own tight look
+const tooTall = box => box.scrollHeight > box.clientHeight + 1;
+function fitBox(box) {
+  const size = f => { if (f < 1) box.style.setProperty('--fit', f.toFixed(3)); else box.style.removeProperty('--fit'); };
+  box.classList.remove('snug'); size(1);
+  fitTexts(box);
+  if (tooTall(box) && !OWN_FIT.test(box.className)) { box.classList.add('snug'); fitTexts(box); }
+  if (!tooTall(box)) return;
+  let lo = FIT_MIN, hi = 1;
+  for (let i = 0; i < 7; i++) { const f = (lo + hi) / 2; size(f); if (tooTall(box)) hi = f; else lo = f; }
+  size(lo);
+}
+function fitModal() { const box = $('#modalBox'); fitBox(box); box.scrollTop = 0; modalGrew.takeRecords(); }   // (fitting changes texts too: not again for that)
+// while someone types, the keyboard takes half the screen: the pop-up keeps its size then
+const typingInModal = () => !!document.activeElement?.closest?.('#modalBox input, #modalBox textarea');
+// a pop-up that gets longer while it is open (hearts on the win screen, an error line); not the film, it moves all the time
+const refitModal = () => {
+  const box = $('#modalBox');
+  if (!modalFree() && !box.classList.contains('intro-help') && !typingInModal() && tooTall(box)) fitModal();
+};
+const modalGrew = new MutationObserver(refitModal);
+document.fonts?.addEventListener?.('loadingdone', refitModal);   // opened before the game's letters were loaded
+modalGrew.observe($('#modalBox'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+addEventListener('resize', () => { if (!modalFree() && !typingInModal()) fitModal(); });
+
 let modalClosable = true, modalOnClose = null;
 function openModal(html, closable = true, onClose = null, cls = '') {
   const box = $('#modalBox');
   box.style.removeProperty('--heart-dialog-height');
   box.className = 'modal-box' + (cls ? ' ' + cls : '');   // 'compact': the after-level screens, they must fit without scrolling
-  box.innerHTML = html; box.scrollTop = 0; $('#modal').classList.remove('hidden');
-  fitTexts(box);
+  box.innerHTML = html; $('#modal').classList.remove('hidden');
+  fitModal();
   modalClosable = closable; modalOnClose = onClose;
 }
 function closeModal() {
@@ -170,6 +198,7 @@ function keepModal() {
     openModal('', closable, onClose, cls);
     box.replaceChildren(...nodes);
     if (style == null) box.removeAttribute('style'); else box.setAttribute('style', style);
+    fitModal();
     box.scrollTop = scroll;
   };
 }
