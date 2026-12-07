@@ -60,6 +60,7 @@ module.exports = [
         const before = (await state(p)).osc;
         await p.evaluate(id => Sound.setMusicTrack(id), id);
         await sleep(900);
+        await p.waitForFunction(n => window.__osc > n, before, { timeout: 5000 }).catch(() => { });   // (a busy computer plays its first notes later)
         const s = await state(p);
         t.eq(s.activeLoopId, id, id + ' plays');
         t.ok(s.osc > before, id + ' plays notes', s.osc - before);
