@@ -26,6 +26,8 @@ Trap loss = a try lost or restarted before the clock, or lost after the clock wh
 
 ## Recommendations
 
+See also `source/analysis/trap-insights-2026-12-07.md` (what made each trap hard in real play, and new builder checks: purposeful baits, decide in the first 1–3 moves, lose by the tray, reject purpose-safe traps).
+
 ### 1. Build 350+ around count the clock, and widen it
 The core: the obvious move works, but costs one extra move, so you miss the clock. Carry that beyond ice:
 - a free key that opens the lock, but via one move too many;
