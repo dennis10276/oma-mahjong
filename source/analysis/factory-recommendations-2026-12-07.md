@@ -1,8 +1,10 @@
 # Level factory: recommendations for 350+ (for the PC session, 14 Dec)
 
-Written 7 Dec 2026 in a cloud chat with Dennis. Nothing in the game or the factory was changed. The evidence comes from Dennisisdebeste's real plays on 299–346 (Firebase `plays/`, tries counted until the first win) and the builder files on `wip/cc-builder-loop` (26 Nov). Full per-level table: `source/analysis/levels-299-346-analysis-2026-12-07.md` (also in the claude.ai project as `claude/levels-299-346-analysis.md`).
+Written 7 Dec 2026 in a cloud chat with Dennis. Nothing in the game or the factory was changed. The evidence comes from Dennisisdebeste's real plays on 299–346 (Firebase `plays/`, tries counted until the first win) and the builder files on `wip/cc-builder-loop` (26 Nov). Full per-level tables: `source/analysis/levels-299-346-analysis-2026-12-07.md` (also in the claude.ai project as `claude/levels-299-346-analysis.md`).
 
 ## What Dennis decided or agreed in this chat
+- **It is mostly about the trap.** A loss after the trap only counts as hard when the position at the clock was already lost (the trap was cleared the wrong way). Losses from a position that could still be won are not trap difficulty.
+- **Blind is the player to watch now** for the family check (Blind is at level 243, so no data on 299+ yet).
 - **Count the clock becomes the core trap for 350+, and gets expanded.**
 - **Drop ideas that are easy right away or by their second appearance.**
 - **Extreme ideas are wanted.** We are in the high levels now.
@@ -10,15 +12,17 @@ Written 7 Dec 2026 in a cloud chat with Dennis. Nothing in the game or the facto
 - **About one in three levels lighter, so it stays fun.** Dennis: "We can do that." A lighter level is one where the clock gets one spare move (Dennis, 7 Dec).
 - **What makes a level hard is the illogical part:** the move that looks right is the trap, and the right move feels wrong until you see why. A long but logical route is just work.
 
-## The evidence in short
-- **Count the clock:** 315, 320, 328 and 339 took 11–15 tries each, average 9 tries over its 6 levels. It stayed hard when repeated. The losses were the clock running out, or the tray filling before the clock. Exceptions: 322 (14-move clock, the longest) and 343 (paired with save the pair, 4 links, free key not part of the trap).
-- **Save the pair:** average 1.9 tries, a one-try level even on its first appearance (313).
-- **Wait for the twin:** mostly one-try levels (303, 319, 331, 333, 335, 337, 345). Only hard together with count the clock (320) and on 323.
-- **Ice and detours:** a frozen clock on its own made no difference (23 levels with one averaged 4.0 tries, 24 without averaged 4.0). Long ice detours were not harder: 8+ extra moves averaged 3.3 tries, against 5.2 for 1–4 extra moves.
-- **Spare:** spare 1 averaged 4.8 tries, spare 2 averaged 3.4.
-- **Openings where the free tiles don't pair worked:** 330 was lost 4 times after just 4 taps. 314 and 307 were lost 4 times each before the clock.
-- **The post-clock tray-pressure number did not predict his losses.** 331, 333, 335 and 337 (8–9 pressure parks after 1.72) were one-try levels. 320, 324 and 328 were lost after the clock 7–10 times each.
-- **Free keys:** level 343 felt easy partly because you reach its free key and the clock with 2 in the tray, without thinking. Its free key is on the winning route, not in a trap. Note that over all levels, whether the free key was bait did not predict his tries.
+## The evidence in short (trap losses only)
+Trap loss = a try lost or restarted before the clock, or lost after the clock when the position at the clock could no longer be won. The second check rebuilds each try from its replay and runs the game's own exact solver (`Layouts.solve`) on the position right after the clock; script `source/tools/trap_check.js`. It rated 47 of 48 winning tries as winnable at the clock (299 is the odd one out and is left out).
+- **Count the clock is still the hardest trap:** 5.0 trap losses per level. 315 (11) and 339 (10) are the two hardest traps of all 48 levels. Exception: 343 (0 trap losses: paired with save the pair, 4 links, free key not part of the trap).
+- **Save the pair:** 0.5 trap losses per level; 5 of its 8 levels had none.
+- **Wait for the twin:** 1.5; 8 of 13 levels had none. 323 (7) is the exception.
+- **Lookalike:** 1.6 (half the levels had none). Roof/thaw key: 2.8. Self-locked: 2.0.
+- **Most losses after the clock were not the trap.** Of 65 tries lost after the clock, 48 still had a winnable position at the clock. 324 (18 tries) had only 2 trap losses; 320 had 5 and 328 had 3, the rest came after the trap. Only 300, 301, 305, 306, 312, 318, 320, 329 and 339 had tries where the trap was cleared the wrong way.
+- **Clock spare made no difference to the trap:** spare 1 and spare 2 both average about 2 trap losses. (Counting all tries it looked like spare 1 was harder; that came from losses after the trap.) Spare 0 is still worth trying because it allows one-move baits, but it is not proven by this data.
+- **Openings where the free tiles don't pair worked:** 330 lost 5 times before the clock, 4 of them after only 4 taps. 314, 307 and 327 lost 4 times each before the clock.
+- **Ice and detours:** a frozen clock on its own made no difference. Long ice detours were not harder than short ones. What hurt was when the obvious way to the clock was the wrong one.
+- **20 of 48 levels had no trap loss at all:** 302, 303, 304, 308, 309, 311, 313, 316, 317, 319, 321, 331, 332, 333, 334, 335, 337, 342, 343, 345.
 
 ## Recommendations
 
@@ -37,7 +41,7 @@ Set the clock to the exact shortest route. Then re-price the wrong moves: a bait
 ### 3. Retire the easy ideas as main traps
 - Save the pair and wait for the twin: no longer the main trap in 350+. Allowed as the second idea next to count the clock, or in the lighter levels.
 - New rule: track Dennis's real tries per idea. If an idea's first two appearances took 2 tries or fewer each, retire it as a main trap.
-- His results are not the whole family's. Check Gerda's and Mrs. Doubtfire's tries before cutting an idea from the levels everyone plays.
+- His results are not the whole family's. Blind is the player to watch: once Blind reaches the designed levels (250+), check Blind's trap losses per idea before cutting an idea from the levels everyone plays.
 
 ### 4. Use the extreme boards
 `lookalikeCoverThaw-L18-s4-p1` and `lookalikeCoverThaw-L36-s3-p1` are in `SKIP` in `source/tools/builder/bank/assemble_all.js` ("too extreme: far end"). On 14 Nov Dennis said "a little too extreme. I like it though!" and asked to keep them for very late levels. Candidates for 350+, with spare 0.
@@ -52,11 +56,11 @@ For repeated ideas, put tray pressure on the way to the keys and the clock too. 
 ### 6. Use openings where the free tiles don't pair
 As in 330, 314 and 307: the first few free tiles fill the tray unless you pick the right one. This makes a good hard start, combined with count the clock.
 
-### 7. Judge difficulty by real plays, not the old pressure number
-The post-clock pressure-parks measure did not match Dennis's results (see above). Before relying on any difficulty number for 350+, check it against real tries in Firebase `plays/` for 299–346: tries until the first win, time, and whether losses come before or after the clock (the `clock` event marks reaching it).
+### 7. Judge difficulty by trap losses in real plays
+Count only trap losses (see the evidence section), not all tries: a level can take many tries for reasons that have nothing to do with its trap (324). `source/tools/trap_check.js` does this from the replays (`replays/<pid>` keeps about 30 days). The old post-clock pressure-parks number did not match his results either. Use Dennisisdebeste now and Blind once Blind reaches these levels.
 
 ### 8. Pacing: one in three lighter
 320 and 324 took 40+ minutes each. Make about one in three levels lighter. Dennis decided (7 Dec) that a lighter level is one where the clock gets **one spare move**; every other 350+ level stays at spare 0. Re-price that level's wrong moves for spare 1: a bait must then cost at least two extra moves to lose. Avoid two spare-0 levels that are both very hard in a row.
 
 ## Open for Dennis
-- Should the family's results (Gerda, Mrs. Doubtfire) weigh in on which ideas to retire?
+- Nothing open from this chat.
