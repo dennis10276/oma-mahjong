@@ -77,4 +77,17 @@ module.exports = [
       t.eq(await p.evaluate(() => [...document.querySelectorAll('#shop .row-item[data-cat="title"] .earn-only')].length), 0, 'both earned: no lock left');
     },
   },
+  {
+    name: 'shop more: every card name stays on one line, so all tile cards are the same height (Gezellige Keuken), on a small and a big phone',
+    async run(t, { click, sleep }) {
+      for (const size of [[360, 640], [392, 785]]) {
+        const p = await t.phone({ size, state: { name: 'Dennis', pid: 'test-names', level: 120, sunSeen: true, econV: 2, coins: 0 } });
+        await click(p, '#btnShop'); await sleep(400); await click(p, '#shopTabs button[data-tab="bord"]'); await sleep(900);
+        const r = await p.evaluate(() => [...document.querySelectorAll('#shop .th')].filter(b => b.offsetParent).map(b => { const n = b.querySelector('.nm'); return { id: b.dataset.id, cat: b.dataset.cat, h: Math.round(b.getBoundingClientRect().height), one: n.getClientRects().length === 1 && n.getBoundingClientRect().height < 30, clipped: n.scrollWidth > n.clientWidth + 1 }; }));
+        t.eq(r.filter(x => !x.one || x.clipped).map(x => x.id), [], size.join('x') + ': every name on one line, nothing cut off');
+        const kitchen = r.find(x => x.id === 'tiles_kitchen'), winter = r.find(x => x.id === 'tiles_winter');
+        t.eq(kitchen.h, winter.h, size.join('x') + ': Gezellige Keuken is as big as the new sets');
+      }
+    },
+  },
 ];

@@ -1089,7 +1089,7 @@ span.fx { font-size: inherit; }
   background: linear-gradient(#ffa865, var(--orange)); box-shadow: 0 3px 0 var(--orange-d); text-shadow: 0 1px 0 rgba(0,0,0,.18); }
 .price.off { background: #d8ccb0; color: #7a6a48; text-shadow: none; box-shadow: 0 3px 0 #bfb08c; }
 .th { display: flex; flex-direction: column; align-items: center; }
-.th .nm { line-height: 1.1; }
+.th .nm { line-height: 1.1; white-space: nowrap; max-width: 100%; overflow: hidden; }   /* one line (Dennis 2026-12-07); fitTexts shrinks a long name (.fit-row) */
 .buy { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: auto; padding-top: 8px; }
 .buy .price { margin: 0; }
 .earn-only { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #fff1c2; color: #8a5a00; font-size: 14px; font-weight: 900; line-height: 1.15; text-align: center; box-shadow: inset 0 0 0 2px #e0a800; }

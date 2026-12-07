@@ -26,7 +26,7 @@ const shopFace = (theme, k) => SetLoader.isLazy(theme) ? (SetLoader.preview(them
 const minis = (theme, ks, style = '') => ks.map(k => `<div class="mini${style ? ' fin' : ''}"${style ? ` style="${style}"` : ''}>${shopFace(theme, k)}</div>`).join('');
 const trayBox = it => `<div class="trayprev" style="background:${it.trayBg}"><i></i><i></i><i></i><i></i></div>`;
 const frameBox = it => it.ownLook ? `<span class="avf fr-${it.id}">😊</span>` : `<span class="avf" style="border:${it.borderCss};box-shadow:${it.ringShadow}">😊</span>`;
-const card = (cat, it, top) => `<button class="th${shopOn(cat, it)}" data-cat="${cat}" data-id="${it.id}">${newTag(it)}${top}<span class="nm">${shopName(it)}</span>${buyBits(cat, it)}</button>`;
+const card = (cat, it, top) => `<button class="th${shopOn(cat, it)}" data-cat="${cat}" data-id="${it.id}">${newTag(it)}${top}<span class="nm fit-row">${shopName(it)}</span>${buyBits(cat, it)}</button>`;
 const TILE_PV = { classic: [0, 31, 22], tiles_treats: [0, 1, 35] };
 const tilePv = id => SetLoader.pvKinds(id) || TILE_PV[id] || [0, 5, 13];
 const tileCard = it => card('tiles', it, `<div class="pv">${minis(it.id, tilePv(it.id))}</div>`);
