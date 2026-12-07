@@ -353,5 +353,8 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   avatar column is 40px (28px avatar + the widest frame ring, 6px each side), so a frame never covers the rank and every name
   starts at the same place. `famHTML` rows have no "(you)" tag: the lighter `.fam-row.me` row shows it (the ranking screen's
   `rowHTML` still has the tag). A new frame wider than 6px needs a wider avatar column.
+- Frame rings (Dennis, 2026-12-07, release 1.95): every frame's ring is a box-shadow OUTSIDE the avatar, at most 6px, never a
+  border (a border shrinks the picture's room, and Blind's rocket lay over the Royal Velvet ring). With a frame on, the profile
+  button at the top of the ranking has no cream button under it (`#rankName.framed`). Test: `t_family_ranking.js`.
 - DennisTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.

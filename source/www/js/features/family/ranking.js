@@ -226,6 +226,7 @@ function renderRanking() {
   if (rows) rows.scrollTop = keep;
   const online = !!DB_URL;
   $('#rankName').innerHTML = avatarHTML(myEntry(0), 'ra small');
+  $('#rankName').classList.toggle('framed', myEntry(0).frame !== 'none');
   $('#rankName').setAttribute('aria-label', tx('rankProfile'));
   $('#rankName').title = S.name || tx('pickName');
 

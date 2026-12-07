@@ -263,7 +263,7 @@ module.exports = [
       t.ok(/Nog 1 level/.test(tile) && /10 van 11 levels/.test(tile), 'one level without 3 stars', tile);
       const mine = p.locator('#rankList .rrow.me');
       t.ok(!(await mine.locator('.pf').count()) && /Koffiepauze/.test(await mine.innerText()), 'not Perfect yet, shows my nickname');
-      t.eq(await mine.locator('.ra').evaluate(el => el.className.includes('fr-frm_sky') && getComputedStyle(el).borderTopWidth !== '0px'), true, 'my bought frame is drawn');
+      t.eq(await mine.locator('.ra').evaluate(el => el.className.includes('fr-frm_sky') && getComputedStyle(el).boxShadow !== 'none'), true, 'my bought frame is drawn');
       t.eq(await p.locator('#rankList .rrow').filter({ hasText: 'Anna' }).locator('.pf').count(), 1, 'a Perfect family member gets the sticker');
       await p.evaluate(() => { S.stars.L5 = 3; renderRanking(); });
       t.ok(/Jij bent/.test(await p.locator('#rankList .week-tile').innerText()) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'all levels 3 stars: PERFECT tile and sticker');
@@ -314,6 +314,29 @@ module.exports = [
         }).filter(x => x.left < 1 || x.right < 1));
         t.eq(clash, [], 'framed avatars keep clear of the place and the name at ' + width + ' px');
       }
+    },
+  },
+  {
+    // Dennis 2026-12-07: Blind's rocket lay over the Royal Velvet ring (it was drawn inside the avatar), and the cream button
+    // under the profile picture at the top stuck out below the rainbow ring
+    name: 'family ranking: every frame ring lies outside the picture, and no button shows under a framed profile picture',
+    async run(t, { FakeDB }) {
+      const p = await t.phone({ db: new FakeDB({ scores: {} }), size: [392, 730], state: { ...me, avatar: '🚀', frame: 'none', owned: { frame: ['none', 'frm_velvet'] } } });
+      await p.locator('#btnRanking').click(); await settled(p);
+      await p.evaluate(() => document.fonts.ready);
+      const look = id => p.evaluate(id => {
+        S.frame = id; renderRanking();
+        const b = document.querySelector('#rankName'), cs = getComputedStyle(b);
+        const tight = [b.querySelector('.ra'), document.querySelector('#rankList .rrow.me .ra')].filter(el => {
+          const r = new Range(); r.selectNodeContents(el);
+          return r.getBoundingClientRect().width > el.clientWidth;
+        }).length;
+        return { tight, button: cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.boxShadow !== 'none', size: b.offsetWidth };
+      }, id);
+      const ids = await p.evaluate(() => FRAMES.map(f => f.id));
+      t.ok(ids.includes('frm_velvet') && ids.includes('rainbow'), 'old and shop frames are checked', ids);
+      for (const id of ids) t.eq(await look(id), { tight: 0, button: id === 'none', size: 44 }, 'frame ' + id);
+      t.eq((await look('none')).button, true, 'without a frame the button comes back');
     },
   },
 ];
