@@ -23,11 +23,13 @@ module.exports = [
       const p = await t.phone({ state: ME });
       await startLevel(p, 5);
       t.ok(await solve(p, 1500), 'level 5 won');
+      await p.waitForFunction(() => __mj.G.winSettled, null, { timeout: 10000 });   // (on a busy computer the win comes later than 1.5 s)
       t.eq(await p.evaluate(() => [S.wk.v, S.wk.pts, S.wk.dayWins]), [2, 25, 1], 'first win of the day: 25 points');
       await p.reload(); await p.waitForFunction(() => window.__mjReady); await sleep(500);
       t.eq(await p.evaluate(() => S.wk.pts), 25, 'reload adds nothing');
       await startLevel(p, 5);
       t.ok(await solve(p, 1500), 'replay won');
+      await p.waitForFunction(() => __mj.G.winSettled, null, { timeout: 10000 });
       t.eq(await p.evaluate(() => S.wk.pts), 25, 'replaying a won level adds nothing');
       const past = await p.evaluate(() => WeekEconomy.awardWin(S, { mode: 'daily', fresh: true, date: '2026-10-01' }).ptAdded);
       t.eq(past, 0, 'a past Daily adds nothing');
