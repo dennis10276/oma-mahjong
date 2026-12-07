@@ -426,6 +426,7 @@
     if (hasPendingGiftSpend(S)) return { ok: false, reason: 'gift_pending' };
     const item = CAT.findCatalogItem(cat, id);
     if (!item || !SLOT_BY_CAT[cat]) return { ok: false, reason: 'unknown_item' };
+    if (item.earnOnly) return { ok: false, reason: 'earn_only' };
     if (ownsItem(S, cat, id)) return { ok: false, reason: 'already_owned' };
     const coins = Math.max(0, Math.floor(Number(S.coins) || 0));
     if (coins < item.price) return { ok: false, reason: 'not_enough_coins', need: item.price - coins };
@@ -1138,6 +1139,8 @@
 
   /** Helpers are strictly non-giftable across family accounts. */
   function canGiftShopItem(cat, id) {
+    const item = CAT.findCatalogItem(cat, id);
+    if (item && item.earnOnly) return false;   // the crown: only won, never given
     return cat !== 'helper' && id !== 'undo' && id !== 'peek';
   }
 
