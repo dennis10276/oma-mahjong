@@ -40,7 +40,7 @@ Set the clock to the exact shortest route. Then re-price the wrong moves: a bait
 
 ### 3. Retire the easy ideas as main traps
 - Save the pair and wait for the twin: no longer the main trap in 350+. Allowed as the second idea next to count the clock, or in the lighter levels.
-- New rule: track Dennis's real tries per idea. If an idea's first two appearances took 2 tries or fewer each, retire it as a main trap.
+- New rule: track real trap losses per idea (recommendation 7). If an idea's first two appearances had at most 1 trap loss each, retire it as a main trap.
 - His results are not the whole family's. Blind is the player to watch: once Blind reaches the designed levels (250+), check Blind's trap losses per idea before cutting an idea from the levels everyone plays.
 
 ### 4. Use the extreme boards
@@ -60,7 +60,7 @@ As in 330, 314 and 307: the first few free tiles fill the tray unless you pick t
 Count only trap losses (see the evidence section), not all tries: a level can take many tries for reasons that have nothing to do with its trap (324). `source/tools/trap_check.js` does this from the replays (`replays/<pid>` keeps about 30 days). The old post-clock pressure-parks number did not match his results either. Use Dennisisdebeste now and Blind once Blind reaches these levels.
 
 ### 8. Pacing: one in three lighter
-320 and 324 took 40+ minutes each. Make about one in three levels lighter. Dennis decided (7 Dec) that a lighter level is one where the clock gets **one spare move**; every other 350+ level stays at spare 0. Re-price that level's wrong moves for spare 1: a bait must then cost at least two extra moves to lose. Avoid two spare-0 levels that are both very hard in a row.
+320 and 324 took 40+ minutes each (mostly after the trap, but long all the same). Make about one in three levels lighter. Dennis decided (7 Dec) that a lighter level is one where the clock gets **one spare move**; every other 350+ level stays at spare 0. Re-price that level's wrong moves for spare 1: a bait must then cost at least two extra moves to lose. Avoid two spare-0 levels that are both very hard in a row.
 
 ## Open for Dennis
 - Nothing open from this chat.
