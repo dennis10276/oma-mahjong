@@ -596,11 +596,12 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .ra.fr-heart, .avf.fr-heart { box-shadow: 0 0 0 3px #ff6f91, 0 0 8px 2px rgba(255,110,150,.5); background: #ffe3ea; }
 .ra.fr-rainbow, .avf.fr-rainbow { background: #fff; box-shadow: 0 0 0 1.5px #ff5252, 0 0 0 3px #ffb300, 0 0 0 4.5px #4caf50, 0 0 0 6px #2196f3; }
 .ra.fr-crown, .avf.fr-crown { background: #fff6cc; box-shadow: 0 0 0 3px #e0a800, 0 0 12px 3px rgba(255,200,0,.7); position: relative; }
-/* the shop's photo frames (SHOP_CATALOG.frame borderCss / ringShadow) */
-.ra.fr-frm_sky { background: #fff; border: 3.5px solid #3C9AD4; box-shadow: 0 0 0 4px #C2E7FF; }
-.ra.fr-frm_tulip { background: #fff; border: 3.5px solid #E25B84; box-shadow: 0 0 0 4px #FFD1E1; }
-.ra.fr-frm_delft { background: #fff; border: 3.5px solid #2763B5; box-shadow: 0 0 0 4px #CBE1FF; }
-.ra.fr-frm_velvet { background: #fff; border: 3.5px solid #7D2846; box-shadow: 0 0 0 3px #F6D273, 0 0 0 5px #7D2846; }
+/* the shop's photo frames. The ring lies outside the avatar like the frames above (a border would make the picture's room too small
+   and the picture would lie over the ring); the shop's own big picture uses SHOP_CATALOG.frame borderCss / ringShadow */
+.ra.fr-frm_sky { background: #fff; box-shadow: 0 0 0 3px #3C9AD4, 0 0 0 6px #C2E7FF; }
+.ra.fr-frm_tulip { background: #fff; box-shadow: 0 0 0 3px #E25B84, 0 0 0 6px #FFD1E1; }
+.ra.fr-frm_delft { background: #fff; box-shadow: 0 0 0 3px #2763B5, 0 0 0 6px #CBE1FF; }
+.ra.fr-frm_velvet { background: #fff; box-shadow: 0 0 0 2px #7D2846, 0 0 0 4px #F6D273, 0 0 0 6px #7D2846; }
 .ra.fr-crown::before, .avf.fr-crown::before { content: '👑'; position: absolute; top: -.62em; font-size: .55em; }
 /* the family box (leaderboard, win screen, climb) */
 .fam-box { background: linear-gradient(135deg, #ffe9f1, #ffd6e6); border: 3px solid #ff7aa8; border-radius: 18px; padding: 8px 10px 6px; margin: 8px 0 12px; box-shadow: 0 4px 0 #e85d8f; color: var(--ink); text-align: left; }
@@ -943,6 +944,7 @@ span.fx { font-size: inherit; }
 #ranking .header h2 { text-align: center; font-size: 29px; }
 #ranking .header .icon-btn { width: 44px; height: 44px; font-size: 23px; }
 #ranking #rankName { margin: 0; padding: 0; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+#ranking #rankName.framed { background: none; box-shadow: none; }   /* a frame's ring is as big as the button: only the button's edge would show */
 #ranking #rankName .ra { width: 32px; height: 32px; font-size: 24px; }
 #ranking > .scroll { padding: 12px 20px 28px; touch-action: pan-y pinch-zoom; }
 #ranking .rk-tabs { position: relative; isolation: isolate; background: rgba(0,0,0,.2); padding: 5px; gap: 4px; border-radius: 18px; margin-bottom: 12px; }
