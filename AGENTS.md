@@ -351,7 +351,12 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
 - Family list lined up (Dennis, 2026-12-06, release 1.94: "it looks bad if it's not lined up properly and it goes over the
   number"; "(you) can be dropped entirely"): on the win screen (`.compact .win-family`) the rank column fits #10-#99 and the
   avatar column is 40px (28px avatar + the widest frame ring, 6px each side), so a frame never covers the rank and every name
-  starts at the same place. `famHTML` rows have no "(you)" tag: the lighter `.fam-row.me` row shows it (the ranking screen's
-  `rowHTML` still has the tag). A new frame wider than 6px needs a wider avatar column.
+  starts at the same place. `famHTML` rows have no "(you)" tag: the lighter `.fam-row.me` row shows it. A new frame wider
+  than 6px needs a wider avatar column.
+- Ranking screen without "(you)" (Dennis, 2026-12-07: "Remove you from full ranking screen too"): `rowHTML` and the ranking
+  page rows have no tag (the `youTag` text is gone); your own row is marked by `.rrow.me`. Same alignment as the win screen:
+  `#ranking .rrow.tight` has a fixed 31px place column (17px digits, #10-#99 fit; before, `max-content` made a #10 row shift
+  its picture and name), the climb popup's avatar column is 42px (30px avatar + 6px ring each side). The long-name check in
+  `t_family_ranking.js` (Elisabeth-Marie + PERFECT) sets how narrow the place column can be.
 - DennisTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.

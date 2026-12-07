@@ -375,7 +375,6 @@ const TEXT = {
   tileTitle: ['⭐⭐⭐ Alles 3 sterren', '⭐⭐⭐ All 3 stars'], tileToGo: [n => `Nog ${n} ${pl(n, 'level', 'levels')}`, n => `${n} ${pl(n, 'level', 'levels')} to go`],
   tileWith3: ['met 3 ⭐ voor jouw', 'with 3 ⭐ for yours'], tileYouAre: ['Jij bent', 'You are'], tileAll3: ['overal 3 ⭐ gehaald', '3 ⭐ on every level'],
   tileDone: [(d, n) => `${d} van ${n} levels met 3 ⭐`, (d, n) => `${d} of ${n} levels with 3 ⭐`], tilePlay: ['Speel ▶', 'Play ▶'],
-  youTag: ['(jij)', '(you)'],
   levelWord: [n => `level ${n}`, n => `level ${n}`],
   rankProfile: ['Mijn profiel aanpassen', 'Edit my profile'],
   rankPosition: [(r, n) => `${r} van ${n}`, (r, n) => `${r} of ${n}`],
