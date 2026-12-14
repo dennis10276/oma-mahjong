@@ -3,6 +3,7 @@
 //
 //   ./gradlew assembleRelease   APK  -> build/outputs/apk/release/OmasMahjong-release[-unsigned].apk
 //   ./gradlew bundleRelease     AAB  -> build/outputs/bundle/release/OmasMahjong-release.aab
+//   ./gradlew assembleDebug     test APK ("Oma's Mahjong test", nl.oma.mahjong.test) for trying a new shell
 //
 // Signing comes from the environment, never from a file in git:
 //   OMA_SIGN_STORE (path to the .jks), OMA_SIGN_ALIAS, OMA_SIGN_PASSWORD (store and key).
@@ -45,6 +46,11 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            // the phone test build: its own app next to the real one, signed with the debug key
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+        }
         getByName("release") {
             isMinifyEnabled = false      // a few small Java classes: nothing to shrink
             if (signStore != null) signingConfig = signingConfigs.getByName("oma")

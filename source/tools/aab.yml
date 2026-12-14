@@ -1,7 +1,8 @@
 # The Google Play bundle (AAB, targetSdk 36), built with Gradle on every change under source/android/ or
 # source/www/ (any branch) and on demand (Actions > AAB > Run workflow). It publishes nothing: the .aab is
 # a download under the run's Artifacts, which Dennis uploads in the Play Console. It also builds an
-# unsigned APK, so a branch shows that the website APK still builds before it reaches main.
+# unsigned APK, so a branch shows that the website APK still builds before it reaches main, and the
+# phone test APK ("Oma's Mahjong test", installs next to the real app; artifact "phone-test-apk").
 # The bundle is signed with the Play upload key from the repository secrets OMA_UPLOAD_KEYSTORE (the .jks
 # file, base64) and OMA_UPLOAD_KEYSTORE_PASSWORD (alias "upload"). Without them it is a build check only.
 # Copied to .github/workflows/aab.yml by release.py.
@@ -21,9 +22,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Unsigned APK (build check for the website APK)
+      - name: Unsigned APK (build check for the website APK) and the phone test APK
         working-directory: source/android
-        run: ./gradlew --no-daemon assembleRelease
+        run: ./gradlew --no-daemon assembleRelease assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phone-test-apk
+          path: source/android/build/outputs/apk/debug/OmasMahjong-debug.apk
+          retention-days: 30
       - name: Upload key from the repository secrets (if there)
         env:
           KS: ${{ secrets.OMA_UPLOAD_KEYSTORE }}
