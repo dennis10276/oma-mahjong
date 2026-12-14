@@ -63,4 +63,8 @@ Why: GitHub Pages may not host an online business, and the pass is for sale from
    `omajong.nl/play/?overzetten=<code>`, and the new address restores it. iPhone players then add the new icon to
    their home screen and remove the old one. The old address keeps a small page that sends people on for at least
    six months. Needs the database lock (each phone owns its player) so a handover code can move ownership safely.
+   The lock branch (`claude/project-thread-lpegbj`) has room for it: the old address writes `handover/<CODE>` =
+   `{ pid, t }` (owner only, create-only, 6-12 of A-Z0-9, server time); the new address calls
+   `Auth.claimWithCode(pid, code)` (`js/core/auth.js`, accepted for 1 hour) before reading `plays/<pid>`, then
+   deletes `handover/<CODE>`. Add `omajong.nl` to Firebase Auth's authorized domains before the move.
 4. The dashboard (`dash/`) is for Dennis only and can stay where it is until the hub takes it.
