@@ -91,4 +91,4 @@ function remix(source, { seed = 1, spare = 0, avoid = [], wallMs = 60000 } = {})
   return { fail: 'noRemix', failures, clock: { min: min.k } };
 }
 
-module.exports = { remix, outline, stillLoses, mirror };
+module.exports = { remix, outline, stillLoses, mirror, permutePictures, rng };

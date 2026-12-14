@@ -8,7 +8,7 @@
 // at most `cap` moves, at least half the layout level's recorded losing choices still lose, and the keys stay apart.
 // Last, the way to the clock must need no guess; parts come off again from the last one until it does.
 const E = require('../engine.js'), FAIR = require('./fairness.js');
-const { stillLoses } = require('./remix.js'), { MAX_CLOCK } = require('../clock_limit.js');
+const { stillLoses, permutePictures, rng } = require('./remix.js'), { MAX_CLOCK } = require('../clock_limit.js');
 
 const clone = x => JSON.parse(JSON.stringify(x));
 const BUDGET = { nodes: 200000, ms: 5000 }, WIN = { nodes: 400000, ms: 10000 };
@@ -44,7 +44,7 @@ function withPart(d, p) {
   return o;
 }
 
-function mix(base, donors, { spare = 0, cap = MAX_CLOCK, wallMs = 900000 } = {}) {
+function mix(base, donors, { spare = 0, cap = MAX_CLOCK, seed = 1, wallMs = 900000 } = {}) {
   const start = Date.now(), failures = {}, fail = w => { failures[w] = (failures[w] || 0) + 1; };
   const fatal = (base.fatal || []).filter(f => f.before), need = Math.ceil(fatal.length / 2);
   const first = E.clockShortest(E.game(clone(base.design)), BUDGET);
@@ -74,7 +74,8 @@ function mix(base, donors, { spare = 0, cap = MAX_CLOCK, wallMs = 900000 } = {})
   if (!kept.length || FAIR.guessFree(cur, { ms: 30000 }).result !== 'yes') return { fail: 'noParts', failures };
   const g = E.game(clone(cur)), w = E.winnable(g, E.start(g), WIN);
   const k = cur.clock.n - spare;
-  return { design: { ...cur, solution: E.flatten(w.path) }, clock: { min: k, n: cur.clock.n },
+  // new pictures (a pure swap of picture names) so the layout level is not recognised
+  return { design: permutePictures({ ...cur, solution: E.flatten(w.path) }, rng(seed)), clock: { min: k, n: cur.clock.n },
     from: { layout: base.lv, ice: donors.ice?.lv ?? null, locks: donors.locks?.lv ?? null },
     added: { ice: kept.filter(p => p.kind === 'ice').length, locks: kept.filter(p => p.kind === 'lock').length }, failures };
 }

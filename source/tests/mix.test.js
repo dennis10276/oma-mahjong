@@ -20,7 +20,10 @@ test('a mix takes ice and locks from another level onto the same spots and says 
   assert.ok(r.added.ice > 0 && r.added.locks > 0, JSON.stringify(r.added));
   for (const i of Object.keys(r.design.obst.ice)) if (!(i in base.design.obst.ice)) assert.ok(iceSpots.some(t => near(t, r.design.tiles[i])));
   for (const i of r.design.obst.locks) if (!base.design.obst.locks.includes(i)) assert.ok(lockSpots.some(t => near(t, r.design.tiles[i])));
-  assert.deepEqual(r.design.faces, base.design.faces);
+  // new pictures so the layout level is not recognised, but the same tiles still pair up
+  assert.notDeepEqual(r.design.faces, base.design.faces);
+  const same = (f, i, j) => f[i] === f[j];
+  for (let i = 0; i < 40; i++) for (let j = i + 1; j < 84; j++) assert.equal(same(r.design.faces, i, j), same(base.design.faces, i, j));
   assert.ok(r.design.clock.n <= 25);
   const g = E.game(clone(r.design));
   assert.equal(E.winnable(g, E.start(g), { nodes: 400000, ms: 20000 }).result, 'win');
