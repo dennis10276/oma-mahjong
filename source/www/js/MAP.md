@@ -52,3 +52,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `passed.js` "someone passed you"
 - `profile.js` avatar frames, avatars, asking for the name
 - `hearts.js` hearts with a message between family members
+
+## features/circles/
+- `circles.js` circles: private rankings of up to 8, invites, the first-500 counter, the free week (plain logic and every database write; also loaded by the dashboard and Node tests)
+- `screen.js` circles on screen: circle buttons on the ranking, start/join/leave, invite links, a player's card (block, report), the terms, "delete my data" (off until `RULES.circles.on`)

@@ -30,6 +30,7 @@ function presenceSubHTML(presence, hasSubtitle = true) {
 function ensureId() { if (!S.pid) { S.pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); save(); } }
 async function fetchOnline() {
   if (!DB_URL) return false;
+  if (circlesOn()) return fetchCircleRanking();
   try {
     await dbAuthReady();
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 6000);
@@ -79,6 +80,7 @@ async function pushScore() {
         if (!older.ok) await dbSend(path, base);
       }
     }
+    await pushCircleCards();
   });
 }
 
@@ -95,5 +97,6 @@ function updatePresence(active = !document.hidden) {
         headers: { 'Content-Type': 'application/json' }, keepalive: true, signal: ctl.signal,
       });
     } finally { clearTimeout(timeout); }
+    await pushCircleCards({ online });
   });
 }

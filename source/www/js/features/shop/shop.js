@@ -676,7 +676,8 @@
   }
 
   const validPostcardPid = pid => typeof pid === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(pid);
-  const postcardPath = (to, from, day) => `plays/${to.startsWith('test-') ? 'test-msg-' + to.slice(5) : 'msg-' + to}/pc-${from}-${day}`;
+  // (the inbox: features/circles/screen.js inboxPath, private msgs/<pid> once circles are on)
+  const postcardPath = (to, from, day) => `${typeof inboxPath === 'function' ? inboxPath(to) : `plays/${to.startsWith('test-') ? 'test-msg-' + to.slice(5) : 'msg-' + to}`}/pc-${from}-${day}`;
   function postcardNoteParts(note) {
     return Object.fromEntries(['m0', 'm1', 'm2'].filter(key => typeof note[key] === 'string')
       .map(key => [key, note[key].slice(0, 40)]));
@@ -699,7 +700,7 @@
       if (S.coins < item.price) return { ok: false, reason: 'not_enough_coins', need: item.price - S.coins };
       const gid = makeGiftId(t);
       return { ok: true, gid, toPid, price: item.price, path: postcardPath(toPid, S.pid, day),
-        payload: { k: 'msg', t, gid, from: S.pid, name: S.name.slice(0, 24), pc: id, day, ...postcardNoteParts(note) } };
+        payload: { k: 'msg', t, gid, from: S.pid, name: S.name.slice(0, 24), pc: id, day, ...(typeof inboxExtra === 'function' ? inboxExtra(toPid) : {}), ...postcardNoteParts(note) } };
     }, hooks);
   }
 

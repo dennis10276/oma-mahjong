@@ -72,6 +72,11 @@ async function main() {
     const c = () => get('circles/' + A);
     await okW('bob joins with the invite', C.joinWrite({ cid: A, c: await c(), pid: 'bob', score: score('bob', 5), code: codeA, now }), 'bob');
     await no('eve cannot read the circle', 'circles/' + A, 'GET', undefined, 'eve');
+    await no('eve cannot read its members', `circles/${A}/members`, 'GET', undefined, 'eve');
+    assert.equal(await ok('eve reads its name before joining', `circles/${A}/name`, 'GET', undefined, 'eve'), 'Familie');
+    assert.equal(await ok('eve reads its number of players', `circles/${A}/n`, 'GET', undefined, 'eve'), 2);
+    await no('nobody lists all invites', 'invites', 'GET', undefined, 'eve');
+    await ok('an invite with the inviter\'s name', 'invites/BBBKADE4', 'PUT', { cid: A, by: 'bob', bn: 'Bob', t: { '.sv': 'timestamp' } }, 'bob');
     assert.ok((await ok('bob reads the circle', 'circles/' + A, 'GET', undefined, 'bob')).members.ann, 'ann in bob\'s circle');
     await noW('cas joins with a wrong code', C.joinWrite({ cid: A, c: await c(), pid: 'cas', score: score('cas', 3), code: 'WRANGCD2', now }), 'cas');
     await noW('cas joins without raising n', { ...C.joinWrite({ cid: A, c: await c(), pid: 'cas', score: score('cas', 3), code: codeA, now }), [`circles/${A}/n`]: 2 }, 'cas');

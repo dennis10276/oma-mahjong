@@ -74,12 +74,18 @@ class FakeDB {
       out = read();
       if (u.searchParams.get('shallow') && out && typeof out === 'object') out = Object.fromEntries(Object.keys(out).map(k => [k, true]));
       entry.bytes = JSON.stringify(out).length;
-    } else if (m === 'PUT') { this.set(p, body); out = body; }
-    else if (m === 'PATCH' && Object.keys(body || {}).some(k => k.includes('/'))) { for (const [k, v] of Object.entries(body)) this.set(p + '/' + k, v); out = body; }   // multi-location update
-    else if (m === 'PATCH') { this.set(p, Object.assign({}, this.get(p) || {}, body)); out = body; }
-    else if (m === 'POST') { const id = '-t' + String(++this.n).padStart(6, '0'); this.set(p + '/' + id, body); out = { name: id }; }
+    } else if (m === 'PUT') { body = FakeDB.sv(body); this.set(p, body); out = body; }
+    // PATCH: every key is written on its own; a key with slashes is a deeper place (a multi-path update)
+    else if (m === 'PATCH') { body = FakeDB.sv(body); for (const [k, v] of Object.entries(body || {})) this.set(p + '/' + k, v); out = body; }
+    else if (m === 'POST') { const id = '-t' + String(++this.n).padStart(6, '0'); this.set(p + '/' + id, FakeDB.sv(body)); out = { name: id }; }
     else if (m === 'DELETE') { this.set(p, null); }
     return route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify(out) });
+  }
+  // { '.sv': 'timestamp' } becomes the time now, as in Firebase
+  static sv(v) {
+    if (!v || typeof v !== 'object') return v;
+    if (v['.sv'] === 'timestamp') return Date.now();
+    return Array.isArray(v) ? v.map(FakeDB.sv) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, FakeDB.sv(x)]));
   }
   plays(pid) { return Object.values(this.get('plays/' + pid) || {}).sort((a, b) => a.t - b.t); }
 }

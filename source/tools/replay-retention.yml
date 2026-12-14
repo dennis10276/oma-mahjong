@@ -48,6 +48,12 @@ jobs:
         run: |
           ARCHIVE_DIR="${RUNNER_TEMP:-/tmp}/replay-archive"
           node source/tools/prune_replays.js --apply --archive "$ARCHIVE_DIR"
+      - name: Finish "delete my data" requests (also removes their archived replays)
+        env:
+          FIREBASE_DB_SECRET: ${{ secrets.FIREBASE_DB_SECRET }}
+        run: |
+          ARCHIVE_DIR="${RUNNER_TEMP:-/tmp}/replay-archive"
+          node source/tools/process_deletions.js --apply --archive "$ARCHIVE_DIR"
       - name: Commit and push archived replays
         if: always()
         run: |
@@ -57,7 +63,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             if [ -d "replays" ]; then
-              git add replays
+              git add -A replays
               if ! git diff --cached --quiet; then
                 COUNT=$(git diff --cached --name-only | grep '\.json$' | wc -l | tr -d ' ')
                 git commit -m "Archive $COUNT replay attempts ($(date -u +'%Y-%m-%d'))"

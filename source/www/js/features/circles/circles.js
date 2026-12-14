@@ -99,13 +99,13 @@
   // ---------- the writes (each one a multi-path PATCH at the root) ----------
   const card = (score, extra = {}) => ({ ...score, ...extra });
 
-  function createWrite({ cid, name, pid, score, kind, from, code, now = Date.now() }) {
+  function createWrite({ cid, name, pid, score, kind, from, code, now = Date.now() }) {   // (the invite carries my name: bn)
     const w = {
       [`circles/${cid}/name`]: cleanName(name), [`circles/${cid}/owner`]: pid, [`circles/${cid}/kind`]: kind,
       [`circles/${cid}/cap`]: CIRCLES.cap, [`circles/${cid}/n`]: 1, [`circles/${cid}/t`]: now,
       [`circles/${cid}/members/${pid}`]: card(score, { j: score.level, t: now }),
       [`myCircles/${pid}/${cid}`]: now,
-      [`invites/${code}`]: { cid, by: pid, t: now },
+      [`invites/${code}`]: { cid, by: pid, bn: String(score.name || '').slice(0, 24), t: now },
     };
     if (kind === 'founder') w[`founders/free/${pid}`] = cid;
     if (from) w[`circles/${cid}/from`] = from;

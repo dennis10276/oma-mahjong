@@ -74,7 +74,9 @@ const circle = {
   // members read their circles; the last member out removes the whole circle
   '.read': or(ADMIN, and(SIGNED, `data.child('members/' + ${ME}).exists()`)),
   '.write': or(ADMIN, and("!newData.exists()", "data.child('n').val() === 1", "data.child('kind').val() !== 'legacy'", SIGNED, `data.child('members/' + ${ME}).exists()`)),
+  // name, kind and the number of places can be read by anyone signed in: the invite screen shows them before joining
   name: {
+    '.read': 'auth != null',
     '.write': or(ADMIN, creating, isOwner),
     '.validate': str(CIRCLE_NAME, 1),
   },
@@ -84,16 +86,19 @@ const circle = {
     '.validate': 'newData.isString()',
   },
   kind: {
+    '.read': 'auth != null',
     '.write': or(ADMIN, creating),
     '.validate': or(ADMIN, "newData.val() === 'extra'",
       // the founder circle: only with a seat among the first 500, once (founders/free is set in the same write)
       and("newData.val() === 'founder'", `root.child('founders/of/' + ${ME}).exists()`, `!root.child('founders/free/' + ${ME}).exists()`)),
   },
   cap: {
+    '.read': 'auth != null',
     '.write': or(ADMIN, creating, and(SIGNED, newBonus)),
     '.validate': or(ADMIN, and(creating, `newData.val() === ${CAP}`), and(`newData.val() === data.val() + ${BONUS}`, `newData.val() <= ${MAX_CAP}`)),
   },
   n: {
+    '.read': 'auth != null',
     '.write': or(ADMIN, creating, iJoin, and(SIGNED, someoneLeft, or(`${gone} === ${ME}`, isOwner))),
     '.validate': or(ADMIN,
       and(creating, 'newData.val() === 1'),
@@ -158,6 +163,7 @@ const NODES = {
       '.validate': "newData.hasChildren(['cid', 'by', 't']) && $code.matches(/^[A-HJ-NP-Z2-9]{8}$/)",
       cid: { '.validate': 'newData.isString()' },
       by: { '.validate': 'newData.isString()' },
+      bn: { '.validate': str(24) },
       t: { '.validate': 'newData.isNumber() && newData.val() <= now' },
       $other: { '.validate': false },
     },
