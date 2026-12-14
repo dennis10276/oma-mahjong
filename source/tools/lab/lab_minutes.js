@@ -6,7 +6,7 @@
 function labMinutes(findings, idBase = 0) {
   return Object.entries(findings.ratings || {})
     .map(([id, x]) => ({ id: +id, x }))
-    .filter(({ x }) => x.tries || x.starts || x.verdict || x.note)
+    .filter(({ id, x }) => id >= idBase && (x.tries || x.starts || x.verdict || x.note))
     .map(({ id, x }) => ({ level: id - idBase, minutes: Math.round((x.results || []).reduce((s, q) => s + (q.s || 0), 0) / 6) / 10,
       tries: x.tries || 0, wins: x.wins || 0, stars: x.stars || 0, verdict: x.verdict || null, note: x.note || '' }))
     .sort((a, b) => a.level - b.level);
