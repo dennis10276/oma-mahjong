@@ -69,13 +69,14 @@ After a trap loss, the next trap loss was the exact same tile about a third of t
 ## Update 14 Dec: the measure is minutes to clear the trap the first time
 Dennis, 14 Dec: judge a trap by how many minutes it takes to clear it the first time, not by tries. `trap_time.js`: trap cleared = the first try that takes the clock in a position that can still be won. Minutes = all earlier tries plus the time up to the clock in that try (gaps between taps count at most 60 s). Data: the replay archive, 250–350, both players.
 
-- **Median:** about 1.5–2 minutes for both players. Dennis cleared 19 of 94 traps within a minute, Blind 29 of 72.
-- **Hardest for Dennis:** 259 (13.6 min), 276 (12.0), 315 (8.7), 296 (8.2), 339 (7.9), 298 (7.3), 292 (7.2), 280 (7.0).
-- **Hardest for Blind:** 267 (12.0), 276 (8.5), 305 (6.7), 296 (5.5), 307 (5.4), 250, 266 and 274 (5.2).
-- **Hard for both (4+ minutes each):** 255, 259, 267, 276, 288, 296, 298, 305, 307.
-- **The two players agree more than the 300+ data suggested:** rank agreement 0.62 over the 71 levels both cleared. Minutes follow trap losses closely (0.70 Dennis, 0.87 Blind), so the findings above still hold.
-- **Most of the longest traps are the hand-designed 250–299 boards:** 7 of Dennis's 12 traps over 5 minutes, and 6 of Blind's 8. Study those first.
-- **Not yet reliable:** 272 and 273. The solver calls a winning try lost there, most likely because it does not know the peek-pair rule. They are left out until `clockfeas.js` handles peek pairs.
+The solver knows the peek pair (14 Dec, as the game does: with 3 tiles waiting, a free face-down tile and its free twin go together without a tray slot). With it, every winning try of both players tests as winnable. 299 is the only board it still cannot read.
+
+- **Median:** about 1.6–1.9 minutes. Dennis cleared 19 of 96 traps within a minute, Blind 29 of 73.
+- **Hardest for Dennis:** 272 (15.5 min), 259 (13.6), 276 (12.0), 273 (11.1), 315 (8.7), 296 (8.2), 339 (7.9), 298 (7.3), 292 (7.2), 280 (7.0).
+- **Hardest for Blind:** 272 (28.7 min), 267 (12.0), 273 (10.5), 276 (8.5), 305 (6.7), 296 (5.5), 307 (5.4), 250, 266 and 274 (5.2).
+- **Hard for both (4+ minutes each):** 255, 259, 267, 272, 273, 276, 288, 296, 298, 305, 307. 272 is the hardest trap for both.
+- **The two players agree more than the 300+ data suggested:** rank agreement 0.65 over the 73 levels both cleared. Minutes follow trap losses closely (0.71 Dennis, 0.88 Blind), so the findings above still hold.
+- **Most of the longest traps are the hand-designed 250–299 boards:** 9 of Dennis's 14 traps over 5 minutes, and 8 of Blind's 10. Study those first.
 
 ## What the builder should do
 

@@ -38,19 +38,30 @@ module.exports = function make(www) {
       for (const k in rules.ice) { let gone = 0; for (const q of rules.iceNb[k]) if (alive0[q] && !alive[q]) gone++; if (rules.ice[k] - gone > 0) ice[k] = rules.ice[k] - gone; }
       return ice;
     }
-    // legal single moves from a position (peek pairs are left out: the analysis is about seen tiles)
+    // legal moves from a position. With 3 tiles waiting, the game still allows a peek pair (board.js peekPair,
+    // Layouts.solve): a free face-down tile, turned over, and its free twin go together without a tray slot; the tray
+    // stays as it is and both count as a move for the clock. A tile is face-down when it was dealt face-down and is
+    // still on the board (only taking it turns it over for good).
     function moves(alive, tray) {
-      const out = [];
+      const out = [], free = [];
       for (let i = 0; i < n; i++) {
         if (!alive[i] || !can(i, alive)) continue;
+        free.push(i);
         const q = tray.findIndex(t => faces[t] === faces[i]);
         if (q < 0 && tray.length >= SLOTS - 1) continue;
         out.push({ i, q });
+      }
+      if (tray.length >= SLOTS - 1) {
+        const waiting = new Set(tray.map(t => faces[t]));
+        for (const a of free) for (const b of free)
+          if (a !== b && B.down[a] && faces[a] === faces[b] && faces[a] !== -1 && !waiting.has(faces[a]) && (!B.down[b] || a < b))
+            out.push({ i: a, j: b, q: -1, peek: true });
       }
       return out;
     }
     function apply(alive, tray, m) {
       const a = alive.slice(); a[m.i] = 0;
+      if (m.peek) { a[m.j] = 0; return [a, tray.slice()]; }          // peek pair: both go, the tray stays
       const t = m.q >= 0 ? tray.filter((_, k) => k !== m.q) : tray.concat(m.i);
       return [a, t];
     }
@@ -65,7 +76,10 @@ module.exports = function make(www) {
       if (++nodes > limit) { gaveUp = true; return false; }
       const ms = moves(alive, tray).sort((a, b) => (b.q >= 0) - (a.q >= 0));
       let ok = false;
-      for (const m of ms) { const [a, t] = apply(alive, tray, m); if (win(a, t)) { ok = true; break; } }
+      for (const m of ms) {
+        if (m.peek && used + 2 > ck.n && m.i !== ck.i && m.j !== ck.i) continue;   // the pair's second move would come after the alarm
+        const [a, t] = apply(alive, tray, m); if (win(a, t)) { ok = true; break; }
+      }
       memo.set(k, ok); return ok;
     }
     // public: verdict for a position (true / false / null = unknown)
