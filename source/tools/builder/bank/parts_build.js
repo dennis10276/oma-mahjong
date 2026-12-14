@@ -104,6 +104,10 @@ function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown
   const keepers = placed.filter((q, i) => best.res[i].bites).map(q => ({ slots: q.slots, choice: q.part.choice.map(k => q.slots[k]) }));
   if (keepers.length < 2) return { fail: 'fewBite', ...out() };
   const h = harden(best.board, { fatal: [], spare: 0, cap: CAP, noFree: true, keep: d => keepers.every(q => biting({ d, ...q })) && (P.stays(d)?.s2 ?? 1) < MAX_SECOND_WAIT });
+  // noGain = harden changed nothing; the board stands if nothing is free at the start already
+  const free = new Set(E.legal(E.game(clone(best.board)), E.start(E.game(clone(best.board)))).filter(a => typeof a !== 'object'));
+  const clean = !free.has(best.board.clock.i) && !best.board.obst.keys.some(k => free.has(k));
+  if (h.fail === 'noGain' && clean) Object.assign(h, { design: best.board, clock: { min: best.k }, added: [] });
   if (!h.design) return { fail: 'harden:' + h.fail, ...out() };
   best = { ...best, board: h.design, k: h.clock.min, res: placed.map(q => P.bites(h.design, q.slots, q.part.choice.map(k => q.slots[k]))) };
   if (!FAIR.keysApart(h.design).ok) return { fail: 'keysTogether', ...out() };
