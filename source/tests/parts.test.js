@@ -64,3 +64,9 @@ test('stays gives the longest and second-longest tray waits as shares of the rou
   assert.ok(r.k > 0);
   assert.ok(r.s1 >= r.s2 && r.s2 >= 0 && r.s1 <= 1);
 });
+
+// design.down is a list of face-down tile indices (engine.js game(): for (const i of d.down) down[i] = 1)
+test('a part carries the face-down tiles of its source level', () => {
+  const p = cut(src.design, src.fatal[0], { level: 272 });
+  p.source.forEach((s, k) => assert.equal(p.down[k], src.design.down.includes(s), 'tile ' + s));
+});

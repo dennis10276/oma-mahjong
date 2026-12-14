@@ -29,7 +29,7 @@ function lay(tiles, parts, r) {
   return placed;
 }
 
-function dress(tiles, placed, r) {
+function dress(tiles, placed, r, fillerDown = 0) {
   const n = tiles.length, faces = new Array(n).fill(-1), down = new Array(n).fill(0), ice = {}, keys = [], locks = [];
   let clock = -1, next = 0;
   const g = P.geometry(tiles), free = new Set(E.legal(g, E.start(g)).filter(a => typeof a !== 'object'));
@@ -46,12 +46,13 @@ function dress(tiles, placed, r) {
   const rest = outside().sort(() => r() - 0.5);
   for (let i = 0; i + 1 < rest.length; i += 2) { const f = (next + Math.floor(r() * (PICTURES - Math.min(next, PICTURES - 6)))) % PICTURES; faces[rest[i]] = f; faces[rest[i + 1]] = f; }
   const covered = [...Array(n).keys()].filter(i => !free.has(i));
-  for (const i of covered) if (faces[i] >= 0 && !placed.some(q => q.slots.includes(i)) && r() < 0.2) down[i] = 1;
+  for (const i of covered) if (faces[i] >= 0 && !placed.some(q => q.slots.includes(i)) && r() < fillerDown) down[i] = 1;
   if (clock < 0) clock = pick(deep(tiles).filter(i => !placed.some(q => q.slots.includes(i))), r);
   const notFree = covered.filter(i => i !== clock && !keys.includes(i) && !locks.includes(i));
   while (keys.length < 2) keys.push(pick(notFree.filter(i => !keys.includes(i)), r));
   if (!locks.length) locks.push(clock);
-  return { tiles, faces, down, clock: { i: clock, n: CAP }, obst: { ice, keys: keys.slice(0, 2), locks: locks.filter(l => !keys.slice(0, 2).includes(l)) } };
+  // design.down is the list of face-down tile indices (engine.js game())
+  return { tiles, faces, down: [...down.keys()].filter(i => down[i] && !ice[i]), clock: { i: clock, n: CAP }, obst: { ice, keys: keys.slice(0, 2), locks: locks.filter(l => !keys.slice(0, 2).includes(l)) } };
 }
 
 function judge(d, placed) {
@@ -70,27 +71,29 @@ function judge(d, placed) {
   return { board, k: c.k, res, score, inRange };
 }
 
-function mutate(d, placed, r) {
+function mutate(d, placed, r, fillerDown = 0) {
   const o = clone(d), fixed = new Set(placed.flatMap(q => q.slots)), filler = [...Array(o.tiles.length).keys()].filter(i => !fixed.has(i));
   const kind = r();
   if (kind < 0.6) { const a = pick(filler, r), b = pick(filler, r); [o.faces[a], o.faces[b]] = [o.faces[b], o.faces[a]]; }
-  else if (kind < 0.75) { const a = pick(filler, r); if (!o.obst.ice[a]) o.down[a] = o.down[a] ? 0 : 1; }   // no ice on face-down tiles
+  else if (kind < 0.75) { if (!fillerDown) return o; const a = pick(filler, r); if (!o.obst.ice[a]) o.down = o.down.includes(a) ? o.down.filter(x => x !== a) : o.down.concat(a).sort((x, y) => x - y); }   // no ice on face-down tiles
   else if (kind < 0.88 && !fixed.has(o.clock.i)) { const a = pick(deep(o.tiles, 0.4).filter(i => !fixed.has(i) && !o.obst.keys.includes(i)), r); if (a === undefined) return o; o.obst.locks = o.obst.locks.map(l => l === o.clock.i ? a : l); o.clock.i = a; }
   else { const k = Math.floor(r() * 2); if (!fixed.has(o.obst.keys[k])) o.obst.keys[k] = pick(filler.filter(i => i !== o.clock.i && !o.obst.locks.includes(i) && !o.obst.keys.includes(i)), r); }
   return o;
 }
 
-function build({ layout, parts, seed = 1, iters = 120, accept = true, wallMs = 1200000 }) {
+// fillerDown: chance a covered filler tile is face-down. Off: the parts keep their own face-down tiles (Dennis rated 379
+// right with only those; fewer face-down tiles, less guessing).
+function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown = 0, wallMs = 1200000 }) {
   const r = rng(seed), start = Date.now();
   let placed = null, best = null;
   for (let t = 0; t < 20 && !best; t++) {
     placed = lay(layout.tiles, parts, r);
     if (!placed) continue;
-    for (let u = 0; u < 10 && !best; u++) best = judge(dress(layout.tiles, placed, r), placed);
+    for (let u = 0; u < 10 && !best; u++) best = judge(dress(layout.tiles, placed, r, fillerDown), placed);
   }
   if (!best) return { fail: placed ? 'noWinnableDeal' : 'noPlace' };
   for (let it = 0; it < iters && Date.now() - start < wallMs; it++) {
-    const j = judge(mutate(best.board, placed, r), placed);
+    const j = judge(mutate(best.board, placed, r, fillerDown), placed);
     if (j && j.score >= best.score) best = j;
   }
   const out = () => ({ design: best.board, layout: layout.level, clock: { min: best.k, n: best.board.clock.n },

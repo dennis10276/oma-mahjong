@@ -31,5 +31,9 @@ test('the clock always shows a corner and no face-down tile has ice', () => {
   assert.ok(seen(r.design.tiles, r.design.clock.i) >= 1);
   const { stays } = require('../tools/builder/bank/parts.js');
   assert.ok(stays(r.design, r.design.solution).s2 < 0.6, 'a second picture waits most of the way');
-  for (const i of Object.keys(r.design.obst.ice)) assert.ok(!r.design.down[i], 'ice on face-down ' + i);
+  const n = r.design.tiles.length;
+  assert.ok(r.design.down.every(i => Number.isInteger(i) && i >= 0 && i < n), 'down is a list of tile indices');
+  assert.equal(new Set(r.design.down).size, r.design.down.length);
+  p.down.forEach((d, k) => { if (d && !p.ice[k]) assert.ok(r.design.down.includes(r.parts[0].slots[k]), 'part face-down kept'); });
+  for (const i of Object.keys(r.design.obst.ice)) assert.ok(!r.design.down.includes(+i), 'ice on face-down ' + i);
 });

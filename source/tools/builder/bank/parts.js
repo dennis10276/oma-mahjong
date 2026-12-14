@@ -31,7 +31,7 @@ function cut(design, f, { level = null } = {}) {
     level, minutes: Math.round(mean2(f.minutes) * 100) / 100, source, on, side,
     choice: f.tiles.map(t => at.get(t)),
     labels: source.map(s => label(g.faces[s])), tray: f.before.tray.map(t => label(g.faces[t])),
-    down: source.map(s => !!design.down?.[s]), ice: source.map(s => ice[s] || 0),
+    down: source.map(s => (design.down || []).includes(s)), ice: source.map(s => ice[s] || 0),
     key: source.map(s => keys.has(s)), lock: source.map(s => locks.has(s)), clock: source.map(s => s === design.clock.i),
   };
 }
