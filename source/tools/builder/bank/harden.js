@@ -1,0 +1,76 @@
+'use strict';
+// Make a proven trap harder by adding ice, one tile at a time (Dennis 2026-12-14: "if you make those [the free key
+// and clock] also cost something to get to the level already gets harder"). Live data, 94 levels: the clock's depth
+// (fewest moves to take it) and ice follow trap minutes most (Spearman 0.44 and 0.29); a free clock is rarer on
+// hard levels. Each step keeps the ice that buries the clock deepest, or else makes a free clock or key cost
+// something. The geometry and pictures stay; every recorded losing choice must still lose; the board must stay
+// winnable, fair (fairness.js) and sun-free before the clock (relief_scan.js); clock at most `cap` moves.
+const E = require('../engine.js'), FAIR = require('./fairness.js'), SUN = require('./relief_scan.js');
+const { stillLoses } = require('./remix.js'), { MAX_CLOCK } = require('../clock_limit.js');
+
+const clone = x => JSON.parse(JSON.stringify(x));
+const BUDGET = { nodes: 200000, ms: 5000 };
+const MAX_ICE = 3;
+
+function withIce(design, i, n, more = 1) {
+  const d = clone(design);
+  d.obst = { ...(d.obst || {}), ice: { ...(d.obst?.ice || {}), [i]: (d.obst?.ice?.[i] || 0) + more } };
+  d.clock = { ...d.clock, n };
+  delete d.solution;
+  return d;
+}
+
+function freeAtStart(d) {
+  const g = E.game(clone(d)), free = new Set(E.legal(g, E.start(g)).filter(a => typeof a !== 'object'));
+  return { clock: free.has(d.clock.i) ? 1 : 0, keys: (d.obst?.keys || []).filter(k => free.has(k)).length };
+}
+
+// Every tile can take one or two more ice (a clock check costs ~15 ms), up to MAX_ICE.
+function candidates(d) {
+  const out = [];
+  d.tiles.forEach((_, i) => {
+    const has = d.obst?.ice?.[i] || 0;
+    if (d.faces[i] === 101) return;
+    for (let more = 1; more <= 2 && has + more <= MAX_ICE; more++) out.push({ i, more });
+  });
+  return out;
+}
+
+function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 4, wallMs = 600000 } = {}) {
+  const start = Date.now(), failures = {}, fail = why => { failures[why] = (failures[why] || 0) + 1; };
+  const first = E.clockShortest(E.game(clone(design)), BUDGET);
+  if (!first || first.unsure) return { fail: 'clockUnproven', failures };
+  let cur = clone(design), k = first.k, free = freeAtStart(cur), solution = null;
+  const added = [];
+  for (let step = 0; step < steps; step++) {
+    const scored = [];
+    for (const { i, more } of candidates(cur)) {
+      if (Date.now() - start > wallMs) break;
+      const d = withIce(cur, i, cur.clock.n, more), c = E.clockShortest(E.game(clone(d)), BUDGET);
+      if (!c) { fail('dead'); continue; }
+      if (c.unsure) { fail('clockUnproven'); continue; }
+      if (c.k + spare > cap) { fail('overCap'); continue; }
+      const f = freeAtStart(d), gain = (c.k - k) * 10 + (free.clock - f.clock) * 5 + (free.keys - f.keys) * 3 - more;
+      if (gain > 0 && c.k >= k) scored.push({ i, more, k: c.k, f, gain });
+    }
+    let took = null;
+    for (const s of scored.sort((a, b) => b.gain - a.gain || a.i - b.i)) {
+      const d = withIce(cur, s.i, s.k + spare, s.more);
+      if (!fatal.every(x => stillLoses(d, x))) { fail('trapLost'); continue; }
+      const g = E.game(clone(d)), w = E.winnable(g, E.start(g), { nodes: 400000, ms: 10000 });
+      if (w.result !== 'win') { fail('notWinnable'); continue; }
+      if (!FAIR.keysApart(d).ok) { fail('keysTogether'); continue; }
+      if (FAIR.guessFree(d, { ms: 30000 }).result !== 'yes') { fail('guess'); continue; }
+      if (SUN.scan({ design: d }, 3000).preClock > 0) { fail('sun'); continue; }
+      took = { ...s, d, solution: E.flatten(w.path) };
+      break;
+    }
+    if (!took) break;
+    cur = took.d; k = took.k; free = took.f; solution = took.solution;
+    added.push({ tile: took.i, ice: cur.obst.ice[took.i], clock: k });
+  }
+  if (!added.length) return { fail: 'noGain', failures };
+  return { design: { ...cur, solution }, clock: { min: k, n: k + spare }, added, failures };
+}
+
+module.exports = { harden, candidates };

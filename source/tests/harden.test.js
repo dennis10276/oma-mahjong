@@ -1,0 +1,37 @@
+'use strict';
+// Dennis 2026-12-14: copies of live traps are too easy; "if you make those [the free key and clock] also cost
+// something to get to, the level already gets harder". Live data (94 levels): the clock's depth (fewest moves to
+// take it) and ice track trap minutes most (Spearman 0.44 and 0.29); a free clock is rarer on hard levels.
+const test = require('node:test'), assert = require('node:assert/strict');
+const E = require('../tools/builder/engine.js');
+const { harden } = require('../tools/builder/bank/harden.js');
+const { stillLoses } = require('../tools/builder/bank/remix.js');
+const { keysApart, guessFree } = require('../tools/builder/bank/fairness.js');
+const source = require('./fixtures/remix-307.json');
+const clone = x => JSON.parse(JSON.stringify(x));
+const B = { nodes: 400000, ms: 20000 };
+const iceOf = d => Object.values(d.obst?.ice || {}).reduce((a, b) => a + b, 0);
+
+test('a hardened trap lies deeper, has more ice, keeps its geometry and every recorded losing choice', () => {
+  const k0 = E.clockShortest(E.game(clone(source.design)), B).k;
+  const r = harden(source.design, { fatal: source.fatal, spare: 0 });
+  assert.ok(r.design, JSON.stringify(r.failures));
+  assert.ok(r.clock.min > k0, `clock depth ${r.clock.min} not above ${k0}`);
+  assert.equal(r.design.clock.n, r.clock.min);
+  assert.ok(r.design.clock.n <= 25);
+  assert.ok(iceOf(r.design) > iceOf(source.design));
+  assert.deepEqual(r.design.tiles, source.design.tiles);
+  assert.deepEqual(r.design.faces, source.design.faces);
+  const g = E.game(clone(r.design));
+  assert.equal(E.winnable(g, E.start(g), B).result, 'win');
+  for (const f of source.fatal) assert.equal(stillLoses(r.design, f), true, 'tiles ' + f.tiles);
+  assert.equal(keysApart(r.design).ok, true);
+  assert.equal(guessFree(r.design).result, 'yes');
+});
+
+test('hardening never takes the clock past the cap', () => {
+  const k0 = E.clockShortest(E.game(clone(source.design)), B).k;
+  const r = harden(source.design, { fatal: source.fatal, spare: 1, cap: k0 + 1 });
+  assert.equal(r.design, undefined);
+  assert.equal(r.fail, 'noGain');
+});
