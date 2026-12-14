@@ -223,7 +223,7 @@ module.exports.push({
   name: 'dashboard: replay asset URLs change whenever their contents change',
   async run(t) {
     const html = fs.readFileSync(path.join(SITE, 'dash', 'index.html'), 'utf8');
-    for (const name of ['replay-state.js', 'playback.js', 'watch.js']) {
+    for (const name of ['replay-state.js', 'playback.js', 'watch.js', 'auth.js']) {
       const hash = require('crypto').createHash('sha256').update(fs.readFileSync(path.join(SITE, 'dash', name), 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 12);
       t.ok(html.includes(`src="${name}?v=${hash}"`), name + ' reference matches its contents');
     }

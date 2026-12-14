@@ -291,6 +291,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <div class="sub" id="meta">&nbsp;</div>
       </div>
     </div>
+    <span id="authBox"></span>
     <span class="live" id="live"><span class="dot"></span><span id="liveTxt">verbinden…</span></span>
     <select id="who" aria-label="Kies speler"></select>
     <button class="btn" id="layoutEdit" aria-expanded="false" aria-controls="layoutEditor">✏️ Indeling aanpassen</button>
@@ -299,6 +300,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   <section class="card wide" id="cfgBox" hidden></section>
   <datalist id="msgIdeas"><option value="Goed bezig oma! 💪"><option value="Wat knap, oma! 🌟"><option value="Ik denk aan je 😘"><option value="Wie haalt het volgende level eerst? 😉"><option value="Even doorzetten, je kan het! 🍀"></datalist>
   <div id="notice"></div>
+  <div id="claimBox"></div>
 
   <div class="grid kpis" id="kpis"></div>
 
@@ -350,13 +352,14 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 <div id="tip"></div>
 <!-- the game's rules: grandma's id, the database, message format, difficulty steps (shared with the app) -->
 <script src="../play/js/rules.js"></script>
+<script src="auth.js?v=b2bd18846919"></script>
 <script src="../play/tiles.js"></script>
 <script src="../play/js/features/shop/catalog.js"></script>
 <script src="coin.js?v=c3c6f06c103c"></script>
 <script src="shop-stats.js?v=b8152e8b8682"></script>
 <script src="replay-state.js?v=537f6d4c1bc1"></script>
 <script src="playback.js?v=be7a4b9233a7"></script>
-<script src="watch.js?v=bc770aefcd64"></script>
+<script src="watch.js?v=c3237bc494bc"></script>
 <script src="plays-cache.js?v=6ea42db7b34a"></script>
 <script>
 /* Predictions are off (the owner, 2026-10-22: not good enough). Codex and Gemini are making better ones,
@@ -897,9 +900,18 @@ function renderCfg() {
   });
 }
 // a restore code: the player types it on a new phone (Instellingen > Nieuwe telefoon?) and gets this player's progress (js/features/restore)
+// Since the database lock the code lives only in restoreCodes/<code> = { pid, t } (written and listed by the admin,
+// i.e. this dashboard signed in with Google), never in the player's settings events that other phones can read.
 const restoreMade = {};
+let RESTORE_CODES = {};
+async function loadRestoreCodes() {
+  if (!DashAuth.admin()) return;
+  try { RESTORE_CODES = await dbGet('restoreCodes') || {}; } catch (e) { }
+}
 function restoreNow(pid) {
-  const list = [...events(cfgKey(pid)), ...(restoreMade[pid] || [])].filter(e => e.k === 'cfg' && 'restore' in e).sort((a, b) => a.t - b.t);
+  const list = [...events(cfgKey(pid)), ...(restoreMade[pid] || []),
+    ...Object.entries(RESTORE_CODES).filter(([, v]) => v && v.pid === pid).map(([code, v]) => ({ k: 'cfg', t: v.t, restore: code }))]
+    .filter(e => e.k === 'cfg' && 'restore' in e).sort((a, b) => a.t - b.t);
   const last = list.pop(), code = restoreCodeIn(last ? [last] : []);
   return code ? { code, until: last.t + RESTORE.hours * 36e5 } : null;
 }
@@ -915,9 +927,12 @@ async function makeRestoreCode(pid, btn) {
   const code = Array.from(pick, n => RESTORE.chars[n % RESTORE.chars.length]).join(''), body = { k: 'cfg', t: Date.now(), restore: code };
   btn.disabled = true;
   try {
-    const r = await dbSend(`plays/${cfgKey(pid)}`, body, 'POST'); if (!r.ok) throw 0;
+    // without sign-in (no FIREBASE_KEY yet) the code goes into her settings, as before the lock
+    if (FIREBASE_KEY && !DashAuth.admin()) throw 'admin';
+    const r = FIREBASE_KEY ? await dbSend(`restoreCodes/${code}`, { pid, t: { '.sv': 'timestamp' } }) : await dbSend(`plays/${cfgKey(pid)}`, body, 'POST');
+    if (!r.ok) throw 0;
     (restoreMade[pid] = restoreMade[pid] || []).push(body);
-  } catch (e) { alert('De code opslaan lukte niet. Controleer de internetverbinding.'); }
+  } catch (e) { alert(e === 'admin' ? 'Log eerst in met Google (bovenaan) om een herstelcode te maken.' : 'De code opslaan lukte niet. Controleer de internetverbinding.'); }
   const el = $('#cfgBox'); el.dataset.html = ''; renderCfg();
 }
 // a heart can always be sent to the player on screen, not only when she is stuck
@@ -1074,8 +1089,10 @@ function follow() {
   };
   es.addEventListener('put', apply);
   es.addEventListener('patch', apply);
+  // the sign-in token ran out after an hour: follow again with a fresh one
+  es.addEventListener('auth_revoked', () => { if (live !== es) return; es.close(); live = null; livePid = null; dbAuthReady().then(follow); });
   es.onerror = () => { if (live !== es) return; lost(); if (es.readyState === 2) livePid = null; };   // (2: refused, the browser will not try again itself)
-  es.addEventListener('cancel', () => { $('#notice').innerHTML = '<div class="warnbox">De database staat het lezen van speelgegevens nog niet toe. Publiceer de nieuwe Firebase-regels.</div>'; });
+  es.addEventListener('cancel', () => { $('#notice').innerHTML = '<div class="warnbox">De database staat het lezen van speelgegevens niet toe. Log bovenaan in met Google als beheerder.</div>'; });
 }
 // the others: a player whose score line changes (the app sends a sign of life every 30 s) is playing, so look for new events
 const scoreSeen = {}, busyUntil = {};
@@ -1095,9 +1112,21 @@ async function tick() {
   return refetch(...ids);
 }
 function refetch(...ids) { return cache.sync(ids).catch(() => { }); }   // (a failure: the next round tries again)
-Promise.all([loadScores(), cache.load()]).then(() => { busyPlayers(); showPlays(); return catchUp(); });
+// database lock: which phones have claimed their player (owners/<pid>). The strict rules go live once every
+// player who still plays has; a player who has not would then be refused until they restore with a code.
+async function showClaims() {
+  if (!FIREBASE_KEY) return;
+  let owners = null;
+  try { owners = await dbGet('owners'); } catch (e) { }
+  const el = $('#claimBox'); if (!el) return;
+  const recent = Object.entries(SCORES).filter(([id, v]) => !id.startsWith('test-') && v && Date.now() - (Number(v.t) || 0) < 30 * 864e5);
+  const open = recent.filter(([id]) => !(owners || {})[id]);
+  el.innerHTML = `<div class="${open.length ? 'warnbox' : 'card'}" style="padding:8px 12px"><small>🔒 Telefoons aangemeld: ${recent.length - open.length} van ${recent.length} spelers van de laatste 30 dagen${open.length ? ' · nog niet: ' + open.map(([id]) => esc(nameOf(id))).join(', ') : ' · allemaal klaar voor de strenge regels'}</small></div>`;
+}
+DashAuth.ready().then(() => Promise.all([loadScores(), cache.load(), loadRestoreCodes()])).then(() => showClaims()).then(() => { busyPlayers(); showPlays(); return catchUp(); });
 loadPred().then(render);
 setInterval(() => loadPred().then(render), 600000);
+setInterval(showClaims, 600000);
 setInterval(tick, 30000);
 setInterval(catchUp, 600000);
 setInterval(render, 30000);   // "x min geleden" stays fresh

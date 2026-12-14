@@ -263,6 +263,18 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
 
 - The database rules are `source/firebase/rules.json`. Dennis publishes them in the Firebase
   console (Realtime Database, Rules); agents cannot. A release that needs new rules must say so.
+- Database lock (2026-12, `source/analysis/database-lock.md`): every phone signs in invisibly with an anonymous
+  Firebase account (`www/js/core/auth.js`, REST, no SDK) and claims its player once: `owners/<pid> = { uid, t }`
+  plus `pidOf/<uid> = pid`. In `rules.json` only that account (or the admin) writes the player's `scores/`,
+  `plays/`, `replays/`; others may only send hearts, messages and gifts in their own name. The admin is Dennis's
+  Google account on the dashboard (`site/dash/auth.js`), marked by `admins/<uid> = true` (set by hand in the
+  console). Restore codes live in `restoreCodes/<CODE> = { pid, t }` (admin writes, a phone reads one code), never
+  in `plays/cfg-*`. `rules-transition.json` = the old open rules plus these new nodes, published first so phones
+  can claim; `rules.json` (strict) only when the dashboard's "Telefoons aangemeld" line shows every active
+  player. Every database request goes through `dbUrl()` / `dbSend()` / `dbGet()` (they add the token); a new
+  `fetch` or `EventSource` on the database must call `await dbAuthReady()` first and reopen streams on
+  `auth_revoked`. Rules check: `EMULATOR_JAR=... node source/tests/lock_rules_emulator.js`. Tools that read
+  locked paths (`prune_replays.js`, `replay_store.js`) use `FIREBASE_DB_SECRET` from the environment.
 - Downloads (Dennis, 2026-12-07; the free plan allows 1 GB stored and 10 GB downloaded a month, and going over turns the
   database off): the dashboard keeps the play history in the browser (`site/dash/plays-cache.js`, IndexedDB `oma-dash`) and
   asks only for newer keys; it used to download all of `plays/` (5.6 MB and growing) at every open or reconnect. The player
@@ -281,9 +293,8 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   try was which (`source/tools/trap-analysis/make_jobs.js` on `notes/factory-recommendations-2026-12-07`). Checkout:
   `git clone --single-branch --branch archive --depth 1 https://github.com/dennis10276/oma-mahjong <dir>`. When the
   archive moves to the private `oma-mahjong-hub` (Firebase lock plan), move this rule with it.
-- Recorded tries (`replays/`) stay readable by anyone with the database address (option 1 in
-  `source/analysis/replay-access.md`, chosen 2026-10-15); the dashboard game viewer relies on it.
-  If people outside the family start playing, switch to option 2 (dashboard login). The daily cleanup
+- Recorded tries (`replays/`): readable by anyone until the strict lock rules go live; then only by the admin
+  (dashboard login, option 2 in `source/analysis/replay-access.md`) and the player's own account. The daily cleanup
   then reads them with a key stored as the GitHub secret `FIREBASE_DB_SECRET`. The key never goes
   into code, the game or the dashboard.
 
@@ -293,7 +304,8 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   `plays/cfg-<pid>` (see `applyRedo` in `www/js/core/save.js`). Only when Dennis asks.
 - New phone or lost save (Dennis, 2026-11-27; Rashmi lost hers when iOS cleared Safari's storage after 7 days
   without the app on her home screen): the dashboard's "📱 Nieuwe telefoon" button writes
-  `{ k: 'cfg', t, restore: '<6-letter code>' }` in `plays/cfg-<pid>` (valid 24 h). In the app, Instellingen →
+  `restoreCodes/<6-letter code> = { pid, t }` (valid 24 h; before the database lock it was a `restore` event in
+  `plays/cfg-<pid>`, which the app still reads as a fallback). The new phone claims the player with the code first. In the app, Instellingen →
   "Nieuwe telefoon? Voortgang terugzetten" takes the code, rebuilds the save from `scores/<pid>` and `plays/<pid>`
   (levels, stars, points, tries; then the normal old-save migration for coins and themes), takes over the pid and
   clears the code (`restore: ''`). Weekly points come along only from the 1.80+ week system (`wkV` 2).

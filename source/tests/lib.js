@@ -57,7 +57,7 @@ class FakeDB {
     if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     let body = null;
     try { body = req.postData() ? JSON.parse(req.postData()) : null; } catch (e) { }
-    const entry = { m, p, body, shallow: !!u.searchParams.get('shallow'), from: u.searchParams.get('startAt'), stream: (req.headers()['accept'] || '').includes('text/event-stream'), bytes: 0 };   // bytes: what this read sent back
+    const entry = { m, p, body, auth: u.searchParams.get('auth') || '', shallow: !!u.searchParams.get('shallow'), from: u.searchParams.get('startAt'), stream: (req.headers()['accept'] || '').includes('text/event-stream'), bytes: 0 };   // bytes: what this read sent back
     this.log.push(entry);
     // ?orderBy="$key"&startAt="-P8...": only the children whose key is that or later
     const read = () => {
@@ -75,12 +75,30 @@ class FakeDB {
       if (u.searchParams.get('shallow') && out && typeof out === 'object') out = Object.fromEntries(Object.keys(out).map(k => [k, true]));
       entry.bytes = JSON.stringify(out).length;
     } else if (m === 'PUT') { this.set(p, body); out = body; }
+    else if (m === 'PATCH' && Object.keys(body || {}).some(k => k.includes('/'))) { for (const [k, v] of Object.entries(body)) this.set(p + '/' + k, v); out = body; }   // multi-location update
     else if (m === 'PATCH') { this.set(p, Object.assign({}, this.get(p) || {}, body)); out = body; }
     else if (m === 'POST') { const id = '-t' + String(++this.n).padStart(6, '0'); this.set(p + '/' + id, body); out = { name: id }; }
     else if (m === 'DELETE') { this.set(p, null); }
     return route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify(out) });
   }
   plays(pid) { return Object.values(this.get('plays/' + pid) || {}).sort((a, b) => a.t - b.t); }
+}
+
+// ---------- a fake Firebase Authentication (anonymous accounts) ----------
+// db.auth: { signUps, refreshes, fail } — set fail = true to make Google refuse
+function fakeAuth(route, db) {
+  const a = db.auth = db.auth || { signUps: 0, refreshes: 0, fail: false, n: 0 };
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST' };
+  const req = route.request();
+  if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+  if (a.fail) return route.fulfill({ status: 503, headers: { ...cors, 'Content-Type': 'application/json' }, body: '{"error":{"message":"UNAVAILABLE"}}' });
+  const json = o => route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
+  if (req.url().includes('accounts:signUp')) {
+    const uid = 'u' + (++a.n); a.signUps++;
+    return json({ idToken: 'tok-' + uid + '-1', refreshToken: 'ref-' + uid, expiresIn: '3600', localId: uid });
+  }
+  const uid = String(new URLSearchParams(req.postData() || '').get('refresh_token') || '').replace(/^ref-/, ''); a.refreshes++;
+  return json({ id_token: 'tok-' + uid + '-' + (a.refreshes + 1), refresh_token: 'ref-' + uid, expires_in: '3600', user_id: uid });
 }
 
 // ---------- browser + pages ----------
@@ -103,7 +121,9 @@ async function phone(opts = {}) {
   const [w, h] = opts.size || [390, 820];
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, ...(opts.ios ? { userAgent: IPHONE_UA } : {}) });
   const db = opts.db || new FakeDB({ scores: {} });
-  if (!opts.realDb) await ctx.route(/^https:\/\/[^/]*firebasedatabase\.app\//, r => db.handle(r));   // a pattern, not a function: the browser then only asks this (sometimes busy) process about database requests
+  if (!opts.realDb) await ctx.route(/^https:\/\/[^/]*firebasedatabase\.app\//, r => db.handle(r));
+  // sign-in (js/core/auth.js) never reaches Google from a test: a fake that hands out numbered accounts
+  if (!opts.realDb) await ctx.route(/^https:\/\/(identitytoolkit|securetoken)\.googleapis\.com\//, r => fakeAuth(r, db));   // a pattern, not a function: the browser then only asks this (sometimes busy) process about database requests
   if (opts.routes) for (const [pat, fn] of opts.routes) await ctx.route(pat, fn);
   if (opts.init) await ctx.addInitScript(opts.init, opts.initArg);   // runs before every page script, on every page of the context
   const page = await ctx.newPage();
