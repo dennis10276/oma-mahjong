@@ -271,6 +271,16 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   `source/analysis/firebase-usage-2026-12-07.md`. Test: `t_dash_cache.js`.
 - The published rules match `source/firebase/rules.json` (checked by Codex 2026-10-15, including the
   `online` field for the online dots).
+- Replays (recordings of tries, Dennis 2026-12-14): read them from the `archive` branch of this repository first
+  (`replays/<pid>/<aid>.json`, exactly the Firebase record). The nightly job `replay-retention.yml` moves every
+  recording older than 30 days there before Firebase deletes it. Need newer ones? Download them into the archive, not
+  into a session: `node source/tools/replay_store.js sync <archive checkout> <pid> --push` lists only the keys in
+  Firebase and downloads just the finished tries (older than 12 hours) the archive does not have yet, then pushes them
+  to `archive`, so the next agent does not download them again. This keeps Firebase downloads small. Each recording
+  holds its level (`init.key`, `L<n>`), try number and every tap, so an analysis does not need `plays/` to know which
+  try was which (`source/tools/trap-analysis/make_jobs.js` on `notes/factory-recommendations-2026-12-07`). Checkout:
+  `git clone --single-branch --branch archive --depth 1 https://github.com/dennis10276/oma-mahjong <dir>`. When the
+  archive moves to the private `oma-mahjong-hub` (Firebase lock plan), move this rule with it.
 - Recorded tries (`replays/`) stay readable by anyone with the database address (option 1 in
   `source/analysis/replay-access.md`, chosen 2026-10-15); the dashboard game viewer relies on it.
   If people outside the family start playing, switch to option 2 (dashboard login). The daily cleanup
