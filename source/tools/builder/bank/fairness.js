@@ -45,8 +45,8 @@ function betsOnHidden(g, before, after, design) {
 }
 
 // Is there a route to the clock that never bets on a hidden tile, after which the board can still be won?
-function guessFree(design, { nodes = 300000, rest = { nodes: 400000, ms: 10000 } } = {}) {
-  const g = E.game(clone(design)), seen = new Set(), route = [];
+function guessFree(design, { nodes = 300000, ms = 60000, rest = { nodes: 400000, ms: 10000 } } = {}) {
+  const g = E.game(clone(design)), seen = new Set(), route = [], until = Date.now() + ms;
   let count = 0, gaveUp = false;
   function dfs(s) {
     if (s.clockTaken) {
@@ -57,7 +57,7 @@ function guessFree(design, { nodes = 300000, rest = { nodes: 400000, ms: 10000 }
     const key = tallies(g, s);
     if (seen.has(key)) return false;
     seen.add(key);
-    if (++count > nodes) { gaveUp = true; return false; }
+    if (++count > nodes || Date.now() > until) { gaveUp = true; return false; }
     for (const a of E.legal(g, s)) {
       const next = E.step(g, s, a);
       if (!next || E.winnable(g, next, rest).result === 'lose' || betsOnHidden(g, s, next, design)) continue;

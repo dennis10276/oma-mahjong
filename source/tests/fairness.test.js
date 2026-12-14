@@ -52,3 +52,7 @@ test('a free key and a covered key elsewhere are fine', () => {
   d.faces.push(4, 4);
   assert.equal(keysApart(d).ok, true);
 });
+
+test('a guess search that runs out of time says unknown', () => {
+  assert.equal(guessFree(require('./fixtures/live-341.json').design, { ms: 1 }).result, 'unknown');
+});
