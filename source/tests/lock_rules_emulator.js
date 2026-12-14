@@ -142,6 +142,17 @@ async function strict() {
   await put('owner', 'restoreCodes/OLD999', { pid: 'pB', t: Date.now() - 25 * 3600000 });
   await expect('a code older than 24 hours', claim('un', 'pB', { code: 'OLD999' }), false);
 
+  // moving the web game to a new address: the old phone makes a one-hour handover code, the new address claims with it
+  await expect('B makes a handover code for A\'s player', put('ub', 'handover/MOVE12', { pid: 'pA', t: TS }), false);
+  await expect('B makes a handover code for itself', put('ub', 'handover/MOVE12', { pid: 'pB', t: TS }), true);
+  await expect('someone overwrites the code', put('uc', 'handover/MOVE12', { pid: 'pC', t: TS }), false);
+  await expect('the new address claims pB with it', claim('uw', 'pB', { code: 'MOVE12' }), true);
+  await expect('the new address throws the code away', del('uw', 'handover/MOVE12'), true);
+  await put('owner', 'handover/OLD123', { pid: 'pB', t: Date.now() - 2 * 3600000 });
+  await expect('a handover code older than an hour', claim('ux', 'pB', { code: 'OLD123' }), false);
+  await expect('pB moves back to B for the next checks', claim('ub', 'pB', { code: 'ABC234' }), false);
+  await put('owner', 'owners/pB', { uid: 'ub', t: Date.now() });
+
   // delete my data (circles thread): the owner may remove everything of its own
   for (const p of ['scores/pA', 'plays/pA', 'plays/cfg-pA', 'plays/msg-pA', 'plays/gift-pA', 'replays/pA', 'hearts/pA', 'hearts/pA/pB', 'owners/pA'])
     await expect(`owner deletes ${p}`, del('un', p), true);

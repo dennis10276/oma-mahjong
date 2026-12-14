@@ -87,6 +87,7 @@ module.exports = [
         plays: { pRash: { a: { k: 'open', t: Date.now() - 6e4, dev: 'ios', lv: 66 } } } });
       const ctx = await browser.newContext({ viewport: { width: 1200, height: 1100 } });
       await ctx.route(u => u.hostname.endsWith('firebasedatabase.app'), r => db.handle(r));
+      await ctx.addInitScript(() => { window.__fbKey = ''; });   // as before the database lock: no sign-in
       const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
       try {
         await p.goto(site.url + 'dash/#pRash'); await sleep(1800);
