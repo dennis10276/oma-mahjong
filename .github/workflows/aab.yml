@@ -1,0 +1,50 @@
+# The Google Play bundle (AAB, targetSdk 36). Built by GitHub on every change under source/android/ (any
+# branch) and on demand (Actions > AAB > Run workflow). It does not publish anything: the .aab is a
+# download under the run's Artifacts, which Dennis uploads in the Play Console.
+# Signed with the Play upload key from the repository secrets OMA_UPLOAD_KEYSTORE (the .jks file, base64)
+# and OMA_UPLOAD_KEYSTORE_PASSWORD (alias "upload"). Without them it only checks that the bundle builds.
+# Copied to .github/workflows/aab.yml by release.py.
+name: AAB
+on:
+  push:
+    paths: ['source/android/**', 'source/www/**', 'source/tools/aab.yml', '.github/workflows/aab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Upload key from the repository secrets (if there)
+        id: key
+        env:
+          KS: ${{ secrets.OMA_UPLOAD_KEYSTORE }}
+          PW: ${{ secrets.OMA_UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then
+            echo "::warning::No upload key (secrets OMA_UPLOAD_KEYSTORE / OMA_UPLOAD_KEYSTORE_PASSWORD): building an unsigned bundle as a check only."
+            echo "unsigned=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir -p source/android/keystore
+          printf '%s' "$KS" | tr -d ' \r\n' | base64 -d > source/android/keystore/upload.jks
+          printf '%s' "$PW" | tr -d '\r\n' > source/android/keystore/upload-password.txt
+      - name: Build the bundle (Android 16 / API 36)
+        env:
+          UNSIGNED: ${{ steps.key.outputs.unsigned }}
+        run: |
+          bash source/android/build_aab.sh
+          rm -rf source/android/keystore
+          v=$(grep -o 'android:versionName="[^"]*"' source/android/AndroidManifest.xml | cut -d'"' -f2)
+          c=$(grep -o 'android:versionCode="[0-9]*"' source/android/AndroidManifest.xml | grep -o '[0-9]*')
+          echo "AAB_NAME=OmasMahjong-$v-code$c${UNSIGNED:+-unsigned}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.AAB_NAME }}
+          path: source/android/build-aab/OmasMahjong.aab
+          retention-days: 30

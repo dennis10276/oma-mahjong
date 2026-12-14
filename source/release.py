@@ -170,7 +170,7 @@ def main():
                   '(workflow "APK"); it is on the download page a few minutes later')
 
     if deploy:
-        for f in ['index.html', 'favicon.png', 'sw-home.js'] + (['OmasMahjong.apk'] if built else []):
+        for f in ['index.html', 'privacy.html', 'favicon.png', 'sw-home.js'] + (['OmasMahjong.apk'] if built else []):
             shutil.copy(os.path.join(SITE, f), os.path.join(REPO, f))
         shutil.rmtree(os.path.join(REPO, 'play'), ignore_errors=True)
         shutil.copytree(play, os.path.join(REPO, 'play'))
@@ -188,6 +188,7 @@ def main():
         os.makedirs(os.path.join(REPO, '.github', 'workflows'), exist_ok=True)
         shutil.copy(os.path.join(ROOT, 'tools', 'replay-retention.yml'), os.path.join(REPO, '.github', 'workflows', 'replay-retention.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'apk.yml'), os.path.join(REPO, '.github', 'workflows', 'apk.yml'))
+        shutil.copy(os.path.join(ROOT, 'tools', 'aab.yml'), os.path.join(REPO, '.github', 'workflows', 'aab.yml'))
         if not IN_REPO:
             shutil.rmtree(os.path.join(REPO, 'source', 'tests'), ignore_errors=True)
             shutil.copytree(os.path.join(ROOT, 'tests'), os.path.join(REPO, 'source', 'tests'), ignore=shutil.ignore_patterns('node_modules'))

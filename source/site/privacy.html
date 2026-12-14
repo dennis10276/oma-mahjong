@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oma's Mahjong – Privacy policy / Privacybeleid</title>
+<meta name="theme-color" content="#0b4d3c">
+<link rel="icon" href="favicon.png">
+<!-- DRAFT (2026-12-14). Lines marked [TODO] need Dennis before this goes live. Keep it in step with
+     what the game sends: core/telemetry.js, features/family/*, restore/restore.js, firebase/rules.json. -->
+<style>
+@font-face { font-family: Nunito; font-weight: 700; src: url(play/fonts/nunito-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: Nunito; font-weight: 900; src: url(play/fonts/nunito-latin-900-normal.woff2) format('woff2'); }
+body { margin: 0; background: #0b4d3c; font: 700 17px/1.55 Nunito, system-ui, sans-serif; color: #2b2b2b; }
+main { max-width: 760px; margin: 24px auto; padding: 8px 28px 28px; background: #fbf5e6; border-radius: 18px; }
+h1 { font-weight: 900; color: #0b4d3c; font-size: 28px; }
+h2 { font-weight: 900; color: #0b4d3c; font-size: 20px; margin-top: 28px; }
+nav a, a { color: #0b6b52; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+td, th { border-top: 1px solid #e3d8bd; padding: 6px 4px; vertical-align: top; text-align: left; }
+.lang { margin-top: 40px; border-top: 3px solid #0b4d3c; }
+.todo { background: #ffe9a8; }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="#en">English</a> · <a href="#nl">Nederlands</a></nav>
+
+<section id="en">
+<h1>Privacy policy – Oma's Mahjong</h1>
+<p>Last updated: <span class="todo">[TODO date of publication]</span></p>
+<p>Oma's Mahjong is a puzzle game made by one person, Dennis <span class="todo">[TODO surname or developer name as shown on Google Play]</span>
+(“we”). This page explains what the game stores, what it sends over the internet, and what you can ask us to do with it.
+Contact: <span class="todo">[TODO contact e-mail]</span>.</p>
+
+<h2>Short version</h2>
+<ul>
+  <li>No ads, no advertising ID, no tracking across other apps or websites, no location, no contacts, no photos.</li>
+  <li>Your progress is kept on your phone. Once you choose a player name, your scores and how you play are sent to our
+      online database so that the family ranking, hearts and the progress overview work.</li>
+  <li>Your player name, level and scores are visible to other players of the game.</li>
+  <li>You can ask us to delete everything at any time (see “Deleting your data”).</li>
+</ul>
+
+<h2>What is stored on your phone</h2>
+<p>Your levels, stars, coins, shop items, settings and an unsent play log are kept in the app's own storage on your device.
+They stay there until you clear the app's data or uninstall it. “Settings → wipe progress” in the game clears your progress on the phone.</p>
+
+<h2>What is sent to our online database</h2>
+<p>Only after you choose a player name (asked after level 1). Before that, nothing about your play leaves the phone.</p>
+<table>
+<tr><th>What</th><th>Why</th><th>Who can see it</th></tr>
+<tr><td>Player name (you choose it, max 24 characters), avatar, frame and title you picked, a random player number made by the app</td>
+    <td>Ranking, hearts, “someone passed you”</td><td>Other players of the game</td></tr>
+<tr><td>Level, points, stars, weekly points, when you were last online</td><td>Ranking and weekly cup</td><td>Other players of the game</td></tr>
+<tr><td>Play log: when you start, win or lose a level, number of tries, time played, helpers used, coins earned and spent,
+    shop visits, app version, device type (Android, iPhone or web) and screen size</td>
+    <td>Progress overview for the family and to make levels fairer</td><td>Us, and the family overview page <span class="todo">[TODO: see note A]</span></td></tr>
+<tr><td>Recordings of your tries (which tiles you tapped and when)</td><td>Replays in the overview and to tune level difficulty</td>
+    <td>Us <span class="todo">[TODO: see note A]</span></td></tr>
+<tr><td>Hearts and messages you send to another player, with your name</td><td>Delivering them</td><td>The player you send them to, and us</td></tr>
+</table>
+<p>We do not collect your e-mail address, phone number, real name (unless you use it as your player name), location,
+advertising ID or contacts. We do not sell data and do not share it with advertisers.</p>
+
+<h2>Where it is kept and for how long</h2>
+<ul>
+  <li>The online database is Google Firebase Realtime Database, hosted in the European Union (Belgium, europe-west1).
+      Google processes it on our behalf (<a href="https://firebase.google.com/support/privacy">Firebase privacy</a>).</li>
+  <li>Recordings of tries are removed from the database after 30 days; we keep a copy for level analysis
+      <span class="todo">[TODO: see note B]</span>.</li>
+  <li>Your name, scores and play log stay until you ask us to delete them, or until we stop running the game.</li>
+  <li>Game updates are downloaded from GitHub Pages (GitHub, Inc.). Like any website, GitHub receives your IP address when the app checks for an update
+      (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>).</li>
+</ul>
+
+<h2>Why we may use it (legal basis)</h2>
+<p>We process this data to provide the game features you choose to use (ranking, hearts, moving progress to a new phone)
+and because we have a legitimate interest in making the levels fair and fun. You can stop it at any time by asking us to delete your data.</p>
+
+<h2>Deleting your data and your rights</h2>
+<p>E-mail <span class="todo">[TODO contact e-mail]</span> with your player name (and, if you can, the date you started playing).
+We delete your name, scores, play log, recordings and messages from the online database within 30 days and confirm by e-mail.
+You can also ask for a copy of your data, or to correct it. If you live in the EU you may complain to your data protection
+authority (in the Netherlands: Autoriteit Persoonsgegevens).</p>
+
+<h2>Children</h2>
+<p>The game is made for adults and families and is not directed at children under 13 <span class="todo">[TODO: confirm target age group chosen in Play Console]</span>.
+Please don't use your full real name as player name.</p>
+
+<h2>Purchases</h2>
+<p>The game currently has no real-money purchases and no ads. If that changes, this page will be updated before the change goes live.</p>
+
+<h2>Changes</h2>
+<p>We will post any change on this page and update the date at the top.</p>
+</section>
+
+<section id="nl" class="lang">
+<h1>Privacybeleid – Oma's Mahjong</h1>
+<p>Laatst bijgewerkt: <span class="todo">[TODO datum]</span></p>
+<p>Oma's Mahjong is een puzzelspel van één maker, Dennis <span class="todo">[TODO achternaam of ontwikkelaarsnaam]</span> (“wij”).
+Hier staat wat het spel bewaart, wat het via internet verstuurt en wat je ons kunt vragen.
+Contact: <span class="todo">[TODO e-mailadres]</span>.</p>
+
+<h2>Kort</h2>
+<ul>
+  <li>Geen reclame, geen advertentie-ID, geen volgen via andere apps of websites, geen locatie, contacten of foto's.</li>
+  <li>Je voortgang staat op je telefoon. Zodra je een spelersnaam kiest, gaan je scores en hoe je speelt naar onze online
+      database, zodat de familieranglijst, hartjes en het voortgangsoverzicht werken.</li>
+  <li>Je spelersnaam, level en scores zijn zichtbaar voor andere spelers.</li>
+  <li>Je kunt ons altijd vragen alles te verwijderen (zie “Gegevens verwijderen”).</li>
+</ul>
+
+<h2>Wat op je telefoon staat</h2>
+<p>Levels, sterren, munten, gekochte spullen, instellingen en een nog niet verstuurd spellogboek staan in de eigen opslag van de app.
+Ze blijven daar tot je de app-gegevens wist of de app verwijdert. “Instellingen → voortgang wissen” wist je voortgang op de telefoon.</p>
+
+<h2>Wat naar onze online database gaat</h2>
+<p>Pas nadat je een spelersnaam kiest (na level 1). Daarvoor verlaat niets over je spel de telefoon.</p>
+<ul>
+  <li><b>Spelersnaam</b> (zelf gekozen, max. 24 tekens), avatar, lijstje en titel, en een willekeurig spelersnummer: voor de ranglijst en hartjes; zichtbaar voor andere spelers.</li>
+  <li><b>Level, punten, sterren, weekpunten, laatst online</b>: voor de ranglijst en de weekbeker; zichtbaar voor andere spelers.</li>
+  <li><b>Spellogboek</b>: start, winst of verlies van een level, aantal pogingen, speeltijd, gebruikte hulp, munten, winkelbezoeken,
+      appversie, soort apparaat (Android, iPhone of web) en schermgrootte: voor het familieoverzicht en eerlijkere levels.</li>
+  <li><b>Opnames van je pogingen</b> (welke stenen je wanneer aantikte): voor terugkijken en het afstemmen van levels.</li>
+  <li><b>Hartjes en berichten</b> die je stuurt, met je naam: zichtbaar voor de ontvanger en ons.</li>
+</ul>
+<p>We verzamelen geen e-mailadres, telefoonnummer, echte naam (tenzij je die als spelersnaam kiest), locatie, advertentie-ID of contacten.
+We verkopen niets en delen niets met adverteerders.</p>
+
+<h2>Waar en hoe lang</h2>
+<p>De database is Google Firebase Realtime Database in de EU (België). Opnames van pogingen gaan na 30 dagen uit de database;
+wij bewaren een kopie voor levelanalyse <span class="todo">[TODO: zie noot B]</span>. Naam, scores en logboek blijven tot je vraagt ze te verwijderen.
+Updates van het spel komen van GitHub Pages; GitHub ziet daarbij je IP-adres, zoals bij elke website.</p>
+
+<h2>Gegevens verwijderen en je rechten</h2>
+<p>Mail <span class="todo">[TODO e-mailadres]</span> met je spelersnaam. We verwijderen je naam, scores, logboek, opnames en berichten
+binnen 30 dagen uit de online database en bevestigen dat per mail. Je kunt ook een kopie of correctie vragen, en een klacht indienen bij de Autoriteit Persoonsgegevens.</p>
+
+<h2>Kinderen, aankopen, wijzigingen</h2>
+<p>Het spel is bedoeld voor volwassenen en families, niet voor kinderen onder de 13. Er zijn nu geen aankopen met echt geld en geen reclame;
+verandert dat, dan passen we deze pagina eerst aan. Wijzigingen zetten we hier, met een nieuwe datum bovenaan.</p>
+</section>
+</main>
+</body>
+</html>

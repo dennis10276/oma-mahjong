@@ -9,7 +9,11 @@ import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
@@ -46,7 +50,33 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "Android");
-        setContentView(web);
+        // Android 15+ draws every app edge to edge (and from targetSdk 36 that cannot be switched off):
+        // keep the game out from under the status bar, the navigation bar, a camera cutout and the keyboard
+        // by padding a green frame around the WebView. Older Android already does this itself.
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF0B4D3C);
+        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        if (Build.VERSION.SDK_INT >= 35) {
+            root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override
+                public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
+                    android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars()
+                            | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                    v.setPadding(i.left, i.top, i.right, i.bottom);
+                    return WindowInsets.CONSUMED;
+                }
+            });
+        }
+        setContentView(root);
+        // From targetSdk 36 Android 16 no longer calls onBackPressed(): the back gesture comes through
+        // this callback instead (Android 13+). Older phones still use onBackPressed() below.
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                new OnBackInvokedCallback() {
+                    @Override
+                    public void onBackInvoked() { askGameAboutBack(); }
+                });
+        }
         if (state != null) web.restoreState(state);
         else web.loadUrl("file:///android_asset/www/index.html");
     }
@@ -65,11 +95,15 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    public void onBackPressed() {
+    public void onBackPressed() { askGameAboutBack(); }
+
+    // The game closes its own pop-up or screen when it can; otherwise the app goes to the background
+    // (what back did before on Android 12+: the game keeps its state, nothing is closed).
+    private void askGameAboutBack() {
         web.evaluateJavascript("(window.handleBack && window.handleBack()) ? 'yes' : 'no'", new ValueCallback<String>() {
             @Override
             public void onReceiveValue(String v) {
-                if (v == null || !v.contains("yes")) MainActivity.super.onBackPressed();
+                if (v == null || !v.contains("yes")) moveTaskToBack(true);
             }
         });
     }
