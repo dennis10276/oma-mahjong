@@ -4,8 +4,8 @@
 // (fewest moves to take it) and ice follow trap minutes most (Spearman 0.44 and 0.29); a free clock is rarer on
 // hard levels. Each step keeps the ice that buries the clock deepest, or else makes a free clock or key cost
 // something. The geometry and pictures stay; every recorded losing choice must still lose; the board must stay
-// winnable, fair (fairness.js) and sun-free before the clock (relief_scan.js); clock at most `cap` moves.
-const E = require('../engine.js'), FAIR = require('./fairness.js'), SUN = require('./relief_scan.js');
+// winnable and fair (fairness.js); clock at most `cap` moves. No sun check: Dennis takes the sun out of the game.
+const E = require('../engine.js'), FAIR = require('./fairness.js');
 const { stillLoses } = require('./remix.js'), { MAX_CLOCK } = require('../clock_limit.js');
 
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -64,7 +64,6 @@ function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 4, wal
       if (w.result !== 'win') { fail('notWinnable'); continue; }
       if (!FAIR.keysApart(d).ok) { fail('keysTogether'); continue; }
       if (FAIR.guessFree(d, { ms: 30000 }).result !== 'yes') { fail('guess'); continue; }
-      if (SUN.scan({ design: d }, 3000).preClock > 0) { fail('sun'); continue; }
       took = { ...s, d, solution: E.flatten(w.path) };
       break;
     }

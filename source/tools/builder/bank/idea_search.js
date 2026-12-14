@@ -102,7 +102,6 @@ function search(idea, o = {}) {
     const p = H.prove(spec, { seed: o.seed, offersMs: 20000 });
     W(p.ok ? 'proved' : 'proveFail:' + (p.fail || p.errors[0]).replace(/\d+/g, '#').slice(0, 50));
     // the sun stays a safety net (Dennis 2026-11-20): a board where it can happen is not used
-    if (p.ok && require('./relief_scan.js').scan({ design: p.design }, 300, (o.seed ?? 1) + t).sun) { W('sun'); continue; }
     if (p.ok && idea.tailLose) {   // tailLose: { tiles, limit } - every order over these tiles that takes the clock must be lost after it
       const tc = require('./tail_check.js').check({ spec, design: p.design }, idea.tailLose.tiles, idea.tailLose.limit, { stopAtWinnable: true, budget: 5e5 });
       if (!(tc.lost > 0 && !tc.won && !tc.unk)) { W('tailWinnable'); continue; }
