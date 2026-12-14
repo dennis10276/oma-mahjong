@@ -21,6 +21,11 @@ sleep 3
 adb shell am start -W -n $PKG/nl.oma.mahjong.MainActivity
 sleep 25                                   # the WebView loads the game and its first pop-up
 shot 1-start; top 1-start
+# back must close a pop-up first: open Instellingen (the gear, top right on a 1080 x 2400 screen)
+adb shell input tap 966 234; sleep 3
+shot 1b-settings; top 1b-settings
+adb shell input keyevent KEYCODE_BACK; sleep 3
+shot 1c-back-closes-settings; top 1c-back-closes-settings
 for i in 2 3 4; do
   adb shell input keyevent KEYCODE_BACK; sleep 3
   shot $i-back; top $i-back
