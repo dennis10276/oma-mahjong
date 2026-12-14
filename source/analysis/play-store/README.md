@@ -81,13 +81,10 @@ The package name stays `nl.oma.mahjong` **[GUESS: still free on Play; the consol
    moderation **[GUESS on exactly what review will ask]**. Ways out: private family groups with a code
    (the "Family Circle" idea in hub `docs/monetization-prep.md`), or a Play build with only the preset
    messages and no shared ranking until then.
-2. **Open database.** `scores/`, `plays/` (including messages) and `replays/` are readable by anyone with
-   the address, and `scores/` can be overwritten by anyone. `replay-access.md` already says to move to
-   a login "if people outside the family start playing". Also: the free Firebase plan turns the database
-   off past 10 GB downloaded a month, which would stop the family's game too.
-3. **Recordings in a public repo.** The nightly job archives every recorded try to the public `archive`
-   branch of this repository. With public players that needs to be in the privacy policy (it is, as a
-   TODO) or moved to the private hub (already planned in AGENTS.md).
+2. **Open database.** Done in 1.98 (14 Dec): anonymous sign-in per phone, transition rules published;
+   the strict rules (`firebase/rules.json`: play log and recordings only for the player and Dennis)
+   follow once every phone has claimed its player. See `source/analysis/database-lock.md`.
+3. **Recordings in a public repo.** Done 14 Dec: the replay archive lives only in the private hub.
 4. **Deleting data.** Play asks apps where users "create an account" to offer deletion in the app and
    on the web. A player name plus player number probably counts **[GUESS]**. The privacy page offers
    deletion by e-mail; an in-app "delete my data" button would close it.
