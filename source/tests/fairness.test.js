@@ -2,21 +2,15 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const { guessFree, keysApart } = require('../tools/builder/bank/fairness.js');
 
-// K (clock, picture 3) lies under X (picture 0). X's only partner Y is face-down under Z.
-// The clock in 2 forces X into the tray first: only a guess tells where X's partner is.
-const board = ({ downY = true, n = 2 } = {}) => ({
-  tiles: [[0, 0, 0], [0, 0, 1], [8, 0, 0], [8, 0, 1], [16, 0, 0], [24, 0, 0]],
-  faces: [3, 0, 0, 1, 1, 3], down: downY ? [2] : [], obst: {}, clock: { i: 0, n },
+// Calibrated on Dennis's notes (2026-12-14): lab draft 351 needs a guess (the whale's partner hidden under the
+// lollipop must turn out to be a whale); live 320 does not (tile 71 parks with a hidden partner, but the way to the
+// clock never depends on what a hidden tile is).
+test('draft 351 bets on what the tile under the whale and the lollipop is: a guess', () => {
+  assert.equal(guessFree(require('./fixtures/draft-351-whale.json').design).result, 'no');
 });
 
-test('a route that must park a tile whose every partner is hidden is a guess', () => {
-  assert.equal(guessFree(board()).result, 'no');
-});
-
-test('the same route is thinking when the partner can be seen', () => {
-  const r = guessFree(board({ downY: false }));
-  assert.equal(r.result, 'yes');
-  assert.ok(r.route.length >= 2);
+test('live 320 parks a tile whose partner is hidden, but bets on nothing: no guess', () => {
+  assert.equal(guessFree(require('./fixtures/live-320.json').design).result, 'yes');
 });
 
 // Keys 1 and 2 (picture 5) with lock 3; key 2 sits on key 1.

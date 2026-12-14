@@ -3,18 +3,43 @@
 const E = require('../engine.js');
 const clone = x => JSON.parse(JSON.stringify(x));
 
-// A face-down tile is unknown while something still lies on it (a free one can be flipped for free).
-const known = (g, alive, j) => !g.down[j] || !g.nb.above[j].some(k => alive[k]);
+// A face-down tile is unknown while something still lies on it (a free one can be turned over for free).
+const hidden = (g, alive, j) => !!alive[j] && !!g.down[j] && g.nb.above[j].some(k => alive[k]);
+const tallies = (g, s) => Array.from(s.alive).join('') + '|' + s.tray.map(t => g.faces[t]).sort((a, b) => a - b).join(',');
 
-// Parking a tile is a guess when every other copy of its picture is still hidden.
-function blindPark(g, s, i) {
-  if (s.tray.some(t => g.faces[t] === g.faces[i])) return false;
-  const partners = [];
-  for (let j = 0; j < g.n; j++) if (j !== i && s.alive[j] && g.faces[j] === g.faces[i]) partners.push(j);
-  return !partners.some(j => known(g, s.alive, j));
+// Can the clock still be taken in time from here (nothing asked about after it)?
+function reachesClock(g, s, budget) {
+  const seen = new Set();
+  const dfs = st => {
+    if (st.clockTaken) return true;
+    const key = tallies(g, st);
+    if (seen.has(key) || --budget.n < 0) return false;
+    seen.add(key);
+    for (const a of E.legal(g, st)) { const nx = E.step(g, st, a); if (nx && dfs(nx)) return true; }
+    return false;
+  };
+  return dfs(s);
 }
 
-// Is there a route to the clock without a guess, after which the board can still be won?
+// The route bets on a hidden tile when, the moment digging uncovers it, the clock can no longer be reached if
+// that tile had been any other still-hidden picture. Dennis 2026-12-14 on 351 (the whale under the lollipop):
+// a guess; on 320 (a parked tile whose partner lies hidden, but nothing depends on it): not a guess.
+function betsOnHidden(g, before, after, design) {
+  const shown = [], still = [];
+  for (let j = 0; j < g.n; j++) {
+    if (!hidden(g, before.alive, j)) continue;
+    (hidden(g, after.alive, j) ? still : shown).push(j);
+  }
+  for (const t of shown) for (const u of still) {
+    if (g.faces[t] === g.faces[u]) continue;
+    const faces = g.faces.slice(); [faces[t], faces[u]] = [faces[u], faces[t]];
+    const h = E.game({ ...clone(design), faces });
+    if (!reachesClock(h, after, { n: 20000 })) return true;
+  }
+  return false;
+}
+
+// Is there a route to the clock that never bets on a hidden tile, after which the board can still be won?
 function guessFree(design, { nodes = 300000, rest = { nodes: 400000, ms: 10000 } } = {}) {
   const g = E.game(clone(design)), seen = new Set(), route = [];
   let count = 0, gaveUp = false;
@@ -24,15 +49,13 @@ function guessFree(design, { nodes = 300000, rest = { nodes: 400000, ms: 10000 }
       if (r === 'unknown') gaveUp = true;
       return r === 'win';
     }
-    const key = Array.from(s.alive).join('') + '|' + s.tray.map(t => g.faces[t]).sort((a, b) => a - b).join(',');
+    const key = tallies(g, s);
     if (seen.has(key)) return false;
     seen.add(key);
     if (++count > nodes) { gaveUp = true; return false; }
-    const rank = a => typeof a === 'object' ? 1 : s.tray.some(t => g.faces[t] === g.faces[a]) ? 0 : 2;
-    for (const a of E.legal(g, s).sort((x, y) => rank(x) - rank(y))) {
-      if (typeof a !== 'object' && blindPark(g, s, a)) continue;
+    for (const a of E.legal(g, s)) {
       const next = E.step(g, s, a);
-      if (!next) continue;
+      if (!next || betsOnHidden(g, s, next, design)) continue;
       route.push(a);
       if (dfs(next)) return true;
       route.pop();
@@ -58,4 +81,4 @@ function keysApart(design) {
   return { ok: true };
 }
 
-module.exports = { guessFree, keysApart, blindPark };
+module.exports = { guessFree, keysApart };
