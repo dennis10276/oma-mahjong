@@ -55,7 +55,7 @@ function guessFree(design, { nodes = 300000, rest = { nodes: 400000, ms: 10000 }
     if (++count > nodes) { gaveUp = true; return false; }
     for (const a of E.legal(g, s)) {
       const next = E.step(g, s, a);
-      if (!next || betsOnHidden(g, s, next, design)) continue;
+      if (!next || E.winnable(g, next, rest).result === 'lose' || betsOnHidden(g, s, next, design)) continue;
       route.push(a);
       if (dfs(next)) return true;
       route.pop();
