@@ -82,7 +82,7 @@ family lines depend on README section 3, blocker 1.
 | Privacy policy | https://dennis10276.github.io/oma-mahjong/privacy.html (after the next release publishes it) |
 | Contains ads | No (until the monetization thread decides) |
 | In-app purchases | No real-money purchases today; coins are earned only **[update when billing lands]** |
-| Developer name | **[TODO Dennis]** (no emoji, no "best") |
+| Developer name | Omajong (the KvK trade name, once registered) |
 
 ## Graphics and assets needed
 

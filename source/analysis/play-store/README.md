@@ -112,5 +112,5 @@ The package name stays `nl.oma.mahjong` **[GUESS: still free on Play; the consol
 | Device or other IDs | Not collected (no Android ID, no advertising ID) |
 | Location, contacts, photos, financial info, health | Not collected |
 | Ads | None (until the monetization thread decides) |
-| Target audience | 18+ **[GUESS: keeps the app out of the Families policy; adults and families play it]** |
+| Target audience | 16 and older (decided by Dennis, 14 Dec) |
 | Content rating (IARC questionnaire) | No violence etc.; "users can interact" = yes (messages) |
