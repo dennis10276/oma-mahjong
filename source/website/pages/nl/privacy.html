@@ -13,7 +13,7 @@
   <h2>Kort</h2>
   <ul>
     <li>Geen account, geen e-mailadres, geen telefoonnummer nodig om te spelen.</li>
-    <li>Geen advertentie-ID, geen volgen via andere apps of websites, geen locatie, contacten of foto's.</li>
+    <li>{{if:adsOn}}Reclame alleen in de Android-app, pas na level 100 en alleen met je toestemming waar de wet die vraagt (zie <a href="#reclame">Reclame</a>). Nooit in de omamodus, met een Familiepas of op iPhone en web.{{else}}Geen advertentie-ID, geen volgen via andere apps of websites.{{end}} Geen locatie, contacten of foto's.</li>
     <li>Je voortgang staat op je telefoon. Zodra je een spelersnaam kiest, gaan je scores en hoe je speelt naar onze database, zodat de ranglijst, kringen en hartjes werken.</li>
     <li>Je spelersnaam, level en punten zien de mensen met wie je in een kring zit.</li>
     <li>Je kunt altijd vragen alles te verwijderen: <a href="{{link:delete}}">Gegevens verwijderen</a>.</li>
@@ -33,7 +33,7 @@
     <tr><td>Hartjes en berichten die je stuurt, met je naam</td><td>Ze bezorgen</td><td>De ontvanger, en wij</td></tr>
     <tr><td>Kringen: naam van de kring, wie erin zit, uitnodigingscodes, wie je blokkeerde of meldde</td><td>Kringen laten werken, misbruik tegengaan</td><td>Leden van die kring (meldingen en blokkades alleen wij)</td></tr>
   </table></div>
-  <p>We verkopen geen gegevens en delen niets met adverteerders.</p>
+  <p>We verkopen geen gegevens.{{if:adsOn}} Over reclame: zie <a href="#reclame">Reclame</a>.{{else}} We delen niets met adverteerders.{{end}}</p>
 
   <h2>Als je een Familiepas koopt</h2>
   <ul>
@@ -50,6 +50,8 @@
     <li><b>Google Firebase</b> (Google Ireland Ltd.): de database staat in de EU (België). Ook het inloggen (een willekeurige ID per apparaat) en <mark class="todo">[de website en het spel, als Firebase Hosting gekozen wordt]</mark>. Zie <a href="https://firebase.google.com/support/privacy">Firebase en privacy</a>.</li>
     <li><b>Mollie B.V.</b> voor betalingen op de website.</li>
     <li><b>Google Play</b> voor de app en aankopen op Android.</li>
+{{if:adsOn}}    <li><b>Google AdMob</b> (Google Ireland Ltd.) voor reclame in de Android-app.</li>
+{{end}}
     <li><b>{{cfg:mailProvider}}</b> voor onze e-mail, als je ons mailt.</li>
   </ul>
   <p>Google kan gegevens ook buiten de EU verwerken. Dat gebeurt dan onder de afspraken die de EU daarvoor goedkeurde (het EU-VS Data Privacy Framework en standaardcontractbepalingen).</p>
@@ -69,8 +71,13 @@
   <h2>Leeftijd</h2>
   <p>Omajong is gemaakt voor volwassenen en families, voor spelers van 16 jaar en ouder. Gebruik liever niet je volledige echte naam als spelersnaam.</p>
 
-  <h2>Reclame</h2>
-  <p>Het spel heeft nu geen reclame. Komt die er, dan passen we deze pagina eerst aan en vraagt het spel eerst je toestemming.</p>
+  <h2 id="reclame">Reclame</h2>
+{{if:adsOn}}  <p>In de Android-app kan na level 100 af en toe een korte reclame komen: één na elke drie gewonnen levels, als je zelf doortikt naar het volgende level. Geen reclame in de omamodus, voor wie in een kring met een Familiepas zit, op iPhone en in de browser.</p>
+  <p>De reclame komt van <b>Google AdMob</b> (Google Ireland Ltd.). Voordat de eerste reclame komt, vraagt de app je toestemming, als de wet van jouw land dat vraagt. Zeg je ja, dan mag Google reclame kiezen die bij je past; zeg je nee, dan krijg je reclame die niet op jou is afgestemd. Je keuze veranderen kan altijd: <b>Instellingen, Privacykeuzes voor reclame</b>.</p>
+  <p>Google ontvangt daarvoor van je telefoon: de advertentie-ID van je toestel (die kun je in de Android-instellingen wissen of uitzetten), je IP-adres (en daarmee ongeveer waar je bent), het soort toestel en welke reclame je zag of aantikte. Wij krijgen alleen totalen, geen gegevens over jou. Zie <a href="https://policies.google.com/technologies/partner-sites">hoe Google gegevens gebruikt van apps die met Google werken</a>.</p>
+  <p>We vragen Google geen reclame te tonen over gokken, daten en wondermiddelen.</p>
+{{else}}  <p>Het spel heeft nu geen reclame. Komt die er, dan passen we deze pagina eerst aan en vraagt het spel eerst je toestemming.</p>
+{{end}}
 
   <h2>Wijzigingen</h2>
   <p>Veranderen we iets, dan staat het hier, met een nieuwe datum bovenaan.</p>

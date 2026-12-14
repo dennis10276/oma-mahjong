@@ -576,6 +576,13 @@ const TEXT = {
   delFail: ['Wissen lukte niet. Heb je internet? Probeer het zo nog eens.', 'Deleting did not work. Are you online? Try again in a moment.'],
   delDone: ['Je gegevens zijn gewist. Wat nog op andere plekken stond, wordt binnen een dag weggehaald.', 'Your data is deleted. Anything still stored elsewhere is removed within a day.'],
 
+  // ads (features/ads)
+  adIntroTitle: ['Even iets over reclame', 'A word about ads'],
+  adIntroText: [n => `Vanaf nu zit er af en toe een korte reclame in het spel: één na elke ${n} gewonnen levels, als je doortikt naar het volgende level. Nooit tijdens het spelen en nooit na een verloren poging.`, n => `From now on the game has a short ad now and then: one after every ${n} levels you win, when you tap on to the next level. Never while you play, and never after a lost try.`],
+  adIntroFree: [lv => `Geen reclame? Speel samen: haalt iemand die jij uitnodigde level ${lv}, dan krijgen jullie allebei een maand zonder reclame. Met een Familiepas speelt je hele kring zonder reclame.`, lv => `No ads? Play together: when someone you invited reaches level ${lv}, you both get a month without ads. With a Family pass your whole circle plays without ads.`],
+  adNext: ['Eerst een korte reclame, dan het volgende level.', 'First a short ad, then the next level.'],
+  adGiftNow: ['🎁 Een maand zonder reclame, dankzij samen spelen!', '🎁 A month without ads, thanks to playing together!'],
+  adPrivacy: ['Privacykeuzes voor reclame', 'Privacy choices for ads'],
 };
 // the text for key in the player's language (a function is called with the extra arguments)
 function tx(key, ...a) {

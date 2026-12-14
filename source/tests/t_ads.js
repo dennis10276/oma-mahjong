@@ -1,0 +1,158 @@
+/* Ads (features/ads): dormant until RULES.ads.on, the Android app's bridge and 500 players; then past level 100 one ad
+   per 3 wins, only on the tap on "next level", after a one-time note and Google's consent question; never in grandma
+   mode or for a circle with a Familiepas; a friend reaching level 85 gives both a month without ads.
+   The Android side is a fake window.Android here, answering like AdsBridge.java. */
+'use strict';
+const AdPlan = require('../www/js/features/ads/ads.js');
+
+const DAY = 864e5;
+const NOW = Date.parse('2026-10-07T15:00:00');      // the tests' fixed clock (lib.js TODAY)
+const card = (name, level, extra = {}) => ({ name, avatar: '😊', points: level * 100, level, j: 3, t: NOW - 30 * DAY, ...extra });
+
+// the rules switched on before any script runs (extra: more lines)
+const on = (extra = '') => [[/\/js\/rules\.js/, async route => {
+  const res = await route.fetch();
+  route.fulfill({ response: res, body: (await res.text()) + `\nRULES.circles.on = true; RULES.ads.on = true;\n${extra}\n` });
+}]];
+// a fake ad bridge, as MainActivity/AdsBridge give it to the game
+const fakeAndroid = `window.Android = { calls: [],
+  vibrate() {},
+  adConsent() { this.calls.push('consent'); setTimeout(() => window.adEvent(JSON.stringify({ type: 'consent', can: true, privacy: true, status: 3 })), 10); },
+  adLoad() { this.calls.push('load'); setTimeout(() => window.adEvent(JSON.stringify({ type: 'loaded' })), 10); },
+  adShow() { this.calls.push('show'); setTimeout(() => window.adEvent(JSON.stringify({ type: 'shown' })), 10); setTimeout(() => window.adEvent(JSON.stringify({ type: 'closed' })), 60); },
+  adPrivacy() { this.calls.push('privacy'); } };`;
+const dbWith = (FakeDB, count, extra = {}) => new FakeDB({
+  scores: {},
+  founders: { count, of: { 'test-ann': 1, 'test-bob': 2 }, free: { 'test-ann': 'cfam' } },
+  circles: { cfam: { name: 'Familie', owner: 'test-ann', kind: 'founder', cap: 8, n: 2, t: NOW - 30 * DAY,
+    members: { 'test-ann': card('Ann', 101), 'test-bob': card('Bob', 90, { via: 'ABCD2345' }) } } },
+  myCircles: { 'test-ann': { cfam: NOW - 30 * DAY }, 'test-bob': { cfam: NOW - 30 * DAY } },
+  invites: { ABCD2345: { cid: 'cfam', by: 'test-ann', bn: 'Ann', t: NOW - 30 * DAY } },
+  ...extra,
+});
+const calls = p => p.evaluate(() => window.Android.calls.slice());
+// a win, then the tap on "next level", then through the game's own reward pop-ups (trophies ...) until the next level
+// starts or our own note (#adOk) shows. Returns whether the win screen announced an ad.
+async function winAndNext(p, sleep) {
+  await p.waitForFunction(() => __mj.G && __mj.G.key && !document.querySelector('#buildMsg'), null, { timeout: 30000 });
+  const key = await p.evaluate(() => { const k = __mj.G.key; win(); return k; });
+  try { await p.waitForSelector('#wNext', { timeout: 8000 }); } catch (e) { throw new Error('no win screen: ' + JSON.stringify(await p.evaluate(() => [__mj.G.key, document.querySelector('#modalBox') && document.querySelector('#modalBox').innerText.slice(0, 200), curScreen]))); }
+  await sleep(200);
+  const note = await p.evaluate(() => !!document.querySelector('.ad-note'));
+  await p.evaluate(() => document.querySelector('#wNext').click()); await sleep(500);
+  await through(p, sleep, key);
+  return note;
+}
+async function through(p, sleep, key) {
+  for (let i = 0; i < 12; i++) {
+    const st = await p.evaluate(key => ({ moved: !!(__mj.G && __mj.G.key !== key), ad: !!document.querySelector('#adOk'),
+      btn: (document.querySelector('#modalBox #trOk, #modalBox #tlOk, #modalBox .big-btn') || {}).id || '' }), key);
+    if (st.moved || st.ad) return;
+    if (st.btn) await p.evaluate(id => document.getElementById(id).click(), st.btn);
+    await sleep(400);
+  }
+}
+
+module.exports = [
+  {
+    name: 'ads: the plain rules (who, when, the gift month)',
+    async run(t) {
+      const base = { on: true, app: true, care: false, founders: 500, won: 101, pass: false, freeUntil: 0, now: NOW };
+      t.eq(AdPlan.why(base), '', 'past 100, 500 players, in the app: ads');
+      t.eq(AdPlan.why({ ...base, on: false }), 'off', 'the switch');
+      t.eq(AdPlan.why({ ...base, app: false }), 'web', 'iPhone and web: none');
+      t.eq(AdPlan.why({ ...base, care: true }), 'grandma', 'grandma never');
+      t.eq(AdPlan.why({ ...base, founders: 499 }), 'counter', 'not before 500 players');
+      t.eq(AdPlan.why({ ...base, won: 100 }), 'level', 'not up to level 100');
+      t.eq(AdPlan.why({ ...base, pass: true }), 'pass', 'a Familiepas circle: none');
+      t.eq(AdPlan.why({ ...base, freeUntil: NOW + DAY }), 'free', 'a gift month running: none');
+      let a = AdPlan.fresh();
+      a = AdPlan.countWin(AdPlan.countWin(a));
+      t.eq(AdPlan.due(a, NOW), false, 'two wins: no ad yet');
+      a = AdPlan.countWin(a);
+      t.eq(AdPlan.due(a, NOW), true, 'the third win: an ad');
+      a = AdPlan.shown(a, NOW);
+      t.eq([a.wins, a.shown, AdPlan.due(AdPlan.countWin(AdPlan.countWin(AdPlan.countWin(a))), NOW + 1000)], [0, 1, false], 'never two within a minute');
+      const g = AdPlan.useGift({ ...a, freeUntil: NOW + 5 * DAY }, 'test-bob', NOW);
+      t.eq([g.freeUntil, AdPlan.openGifts({ 'test-bob': 'X', 'test-cy': 'Y' }, g)], [NOW + 35 * DAY, ['test-cy']], 'a gift adds a month after the running one, once');
+      t.eq(AdPlan.giftWrite({ me: 'test-bob', by: 'test-ann', code: 'ABCD2345' }), { 'adGifts/test-ann/test-bob': 'ABCD2345', 'adGifts/test-bob/test-ann': 'ABCD2345' }, 'both get it');
+      t.eq(AdPlan.giftWrite({ me: 'test-ann', by: 'test-ann', code: 'X' }), {}, 'never to yourself');
+    },
+  },
+  {
+    name: 'ads: dormant below 500 players, on the web and when switched off; nothing is asked',
+    async run(t, { FakeDB, sleep, startLevel }) {
+      const few = await t.phone({ db: dbWith(FakeDB, 499), routes: on(fakeAndroid), state: { level: 150, pid: 'test-ann', name: 'Ann' } });
+      await few.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(few, 150);
+      for (let i = 0; i < 4; i++) await winAndNext(few, sleep);
+      t.eq(await calls(few), [], '499 players: the app is never asked about consent or ads');
+      t.eq(await few.evaluate(() => adWhy()), 'counter', 'waiting for the counter');
+      const web = await t.phone({ db: dbWith(FakeDB, 500), routes: on(), state: { level: 150, pid: 'test-ann', name: 'Ann' } });
+      await web.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(web, 150);
+      const note = await winAndNext(web, sleep);
+      t.eq(await web.evaluate(() => [adWhy(), !!document.querySelector('#adOk')]).then(x => [...x, note]), ['web', false, false], 'a browser: no ads, no note');
+    },
+  },
+  {
+    name: 'ads: past level 100 the first "next level" explains, asks consent, then one ad after every third win',
+    async run(t, { FakeDB, sleep, modal, startLevel }) {
+      const p = await t.phone({ db: dbWith(FakeDB, 500), routes: on(fakeAndroid), state: { level: 150, pid: 'test-ann', name: 'Ann' } });
+      await p.evaluate(() => fetchCircleRanking()); await sleep(200);
+      await startLevel(p, 150); await p.evaluate(() => win());
+      await p.waitForSelector('#wNext'); await sleep(200);
+      await p.evaluate(() => document.querySelector('#wNext').click()); await sleep(600);
+      await through(p, sleep, 'L150');
+      const m = await modal(p);
+      t.eq(m.title, 'Even iets over reclame', 'a short note first', m);
+      t.ok(/één na elke 3 gewonnen levels/.test(m.text) && /level 85/.test(m.text), 'how it works and how to play without', m.text);
+      t.eq(await calls(p), [], 'the consent question waits for the tap');
+      await p.evaluate(() => document.querySelector('#adOk').click()); await sleep(400);
+      await through(p, sleep, 'L150');
+      t.eq((await calls(p))[0], 'consent', 'then Google\'s consent question');
+      await p.waitForFunction(() => __mj.G && __mj.G.key === 'L151', null, { timeout: 8000 });
+      t.ok(true, 'and on to the next level');
+      t.eq(await winAndNext(p, sleep), false, 'win 2: no ad note');
+      t.ok((await calls(p)).includes('load'), 'the ad is loaded before it is due');
+      t.eq(await winAndNext(p, sleep), true, 'win 3: the win screen says an ad comes first');
+      t.eq((await calls(p)).filter(c => c === 'show').length, 1, 'the tap shows it');
+      t.eq(await p.evaluate(() => [S.ads.wins, S.ads.shown]), [0, 1], 'counted');
+      await p.evaluate(() => openSettings()); await sleep(200);
+      t.ok(await p.evaluate(() => !!document.querySelector('#mAdPrivacy')), 'the settings let you change your choice');
+    },
+  },
+  {
+    name: 'ads: grandma, a Familiepas circle and level 100 never get an ad',
+    async run(t, { FakeDB, sleep, startLevel }) {
+      const oma = await t.phone({ db: dbWith(FakeDB, 500), routes: on(fakeAndroid), state: { level: 300, pid: 'test-ann', name: 'Oma', cfg: { super: true } } });
+      await oma.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(oma, 300);
+      for (let i = 0; i < 4; i++) await winAndNext(oma, sleep);
+      t.eq(await calls(oma), [], 'grandma: not even the consent question');
+      const db = dbWith(FakeDB, 500);
+      db.set('circles/cfam/kind', 'extra'); db.set('circles/cfam/pass', { until: NOW + 100 * DAY });
+      const pass = await t.phone({ db, routes: on(fakeAndroid), state: { level: 150, pid: 'test-ann', name: 'Ann', ads: { intro: 1 } } });
+      await pass.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(pass, 150);
+      for (let i = 0; i < 4; i++) await winAndNext(pass, sleep);
+      t.eq((await calls(pass)).filter(c => c !== 'consent'), [], 'a Familiepas circle: no ads');
+      const young = await t.phone({ db: dbWith(FakeDB, 500), routes: on(fakeAndroid), state: { level: 98, pid: 'test-ann', name: 'Ann' } });
+      await young.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(young, 98);
+      for (let i = 0; i < 3; i++) await winAndNext(young, sleep);
+      t.eq(await young.evaluate(() => [S.level, adWhy()]), [101, 'level'], 'winning 98, 99, 100: still none');
+      t.eq(await calls(young), [], 'not asked yet');
+    },
+  },
+  {
+    name: 'ads: a friend reaching level 85 gives both a month without ads, starting at the first ad',
+    async run(t, { FakeDB, sleep, startLevel }) {
+      const db = dbWith(FakeDB, 500);
+      const bob = await t.phone({ db, routes: on(fakeAndroid), state: { level: 85, pid: 'test-bob', name: 'Bob' } });
+      await bob.evaluate(() => fetchCircleRanking()); await sleep(200);
+      await startLevel(bob, 85); await bob.evaluate(() => win()); await sleep(800);
+      t.eq([db.get('adGifts/test-ann/test-bob'), db.get('adGifts/test-bob/test-ann')], ['ABCD2345', 'ABCD2345'], 'winning 85 sends the gift both ways');
+      const ann = await t.phone({ db, routes: on(fakeAndroid), state: { level: 150, pid: 'test-ann', name: 'Ann', ads: { intro: 1, wins: 2 } } });
+      await ann.evaluate(() => fetchCircleRanking().then(adGiftsRead)); await sleep(200); await startLevel(ann, 150);
+      await winAndNext(ann, sleep);
+      t.eq((await calls(ann)).filter(c => c === 'show'), [], 'the due ad becomes the gift');
+      t.ok(await ann.evaluate(() => S.ads.freeUntil > Date.now() + 29 * 864e5 && adWhy() === 'free'), 'a month without ads');
+    },
+  },
+];

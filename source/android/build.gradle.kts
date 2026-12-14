@@ -22,6 +22,14 @@ val appVersionName = Regex("""android:versionName="([^"]*)"""").find(manifestTex
 
 val signStore: String? = providers.environmentVariable("OMA_SIGN_STORE").orNull
 
+// AdMob (AdsBridge.java). The real ids go in gradle.properties (omaAdmobAppId, omaAdmobInterstitial) once the owner has the
+// AdMob account; until then, and always in the test build, Google's own test ids (they show "Test Ad").
+val admobTestApp = "ca-app-pub-3940256099942544~3347511713"
+val admobTestInterstitial = "ca-app-pub-3940256099942544/1033173712"
+fun prop(name: String): String = (providers.gradleProperty(name).orNull ?: "").trim()
+val admobApp = prop("omaAdmobAppId").ifEmpty { admobTestApp }
+val admobInterstitial = prop("omaAdmobInterstitial").ifEmpty { admobTestInterstitial }
+
 android {
     namespace = "nl.oma.mahjong"
     compileSdk = 36
@@ -32,6 +40,13 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
+        manifestPlaceholders["admobAppId"] = admobApp
+        buildConfigField("String", "ADMOB_APP_ID", "\"$admobApp\"")
+        buildConfigField("String", "ADMOB_INTERSTITIAL", "\"$admobInterstitial\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     signingConfigs {
@@ -50,6 +65,10 @@ android {
             // the phone test build: its own app next to the real one, signed with the debug key
             applicationIdSuffix = ".test"
             versionNameSuffix = "-test"
+            // never a real ad in the test build (tapping your own real ads gets an AdMob account closed)
+            manifestPlaceholders["admobAppId"] = admobTestApp
+            buildConfigField("String", "ADMOB_APP_ID", "\"$admobTestApp\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL", "\"$admobTestInterstitial\"")
         }
         getByName("release") {
             isMinifyEnabled = false      // a few small Java classes: nothing to shrink
@@ -68,8 +87,16 @@ android {
 }
 
 // Play Billing for the Familiepas (PassBilling.java). Play requires Billing Library 8 or later.
+// Ads (AdsBridge.java): Google's GMA Next-Gen SDK (the old play-services-ads is in maintenance mode) and the consent
+// question (UMP). The Next-Gen SDK must never sit next to the old one: keep play-services-ads out of every dependency.
 dependencies {
     implementation("com.android.billingclient:billing:8.3.0")
+    implementation("com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0")
+    implementation("com.google.android.ump:user-messaging-platform:4.0.0")
+}
+configurations.configureEach {
+    exclude(group = "com.google.android.gms", module = "play-services-ads")
+    exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
 }
 
 // ../www (the game) -> assets/www in the app

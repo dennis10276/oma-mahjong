@@ -13,7 +13,7 @@
   <h2>In short</h2>
   <ul>
     <li>No account, e-mail address or phone number needed to play.</li>
-    <li>No advertising ID, no tracking across other apps or websites, no location, contacts or photos.</li>
+    <li>{{if:adsOn}}Ads only in the Android app, only after level 100, and only with your permission where the law asks for it (see <a href="#ads">Ads</a>). Never in grandma mode, with a Family pass, or on iPhone and the web.{{else}}No advertising ID, no tracking across other apps or websites.{{end}} No location, contacts or photos.</li>
     <li>Your progress is kept on your phone. Once you choose a player name, your scores and how you play go to our database, so the ranking, circles and hearts work.</li>
     <li>The people you share a circle with see your player name, level and points.</li>
     <li>You can always ask us to delete everything: <a href="{{link:delete}}">Delete my data</a>.</li>
@@ -33,7 +33,7 @@
     <tr><td>Hearts and messages you send, with your name</td><td>Delivering them</td><td>The recipient, and us</td></tr>
     <tr><td>Circles: the circle's name, who is in it, invite codes, whom you blocked or reported</td><td>Making circles work, stopping abuse</td><td>Members of that circle (reports and blocks only us)</td></tr>
   </table></div>
-  <p>We don't sell data and don't share anything with advertisers.</p>
+  <p>We don't sell data.{{if:adsOn}} About ads: see <a href="#ads">Ads</a>.{{else}} We don't share anything with advertisers.{{end}}</p>
 
   <h2>If you buy a Family Pass</h2>
   <ul>
@@ -50,6 +50,8 @@
     <li><b>Google Firebase</b> (Google Ireland Ltd.): the database is in the EU (Belgium). Also the sign-in (a random ID per device) and <mark class="todo">[the website and the game, if Firebase Hosting is chosen]</mark>. See <a href="https://firebase.google.com/support/privacy">Firebase and privacy</a>.</li>
     <li><b>Mollie B.V.</b> for payments on the website.</li>
     <li><b>Google Play</b> for the app and purchases on Android.</li>
+{{if:adsOn}}    <li><b>Google AdMob</b> (Google Ireland Ltd.) for ads in the Android app.</li>
+{{end}}
     <li><b>{{cfg:mailProvider}}</b> for our e-mail, if you write to us.</li>
   </ul>
   <p>Google may also process data outside the EU. That then happens under the arrangements the EU approved for it (the EU-US Data Privacy Framework and standard contractual clauses).</p>
@@ -69,8 +71,13 @@
   <h2>Age</h2>
   <p>Omajong is made for adults and families, for players aged 16 and over. Please don't use your full real name as player name.</p>
 
-  <h2>Ads</h2>
-  <p>The game has no ads now. If that changes, we update this page first and the game asks your permission first.</p>
+  <h2 id="ads">Ads</h2>
+{{if:adsOn}}  <p>In the Android app a short ad may come now and then after level 100: one after every three levels you win, when you tap on to the next level yourself. No ads in grandma mode, for anyone in a circle with a Family pass, on iPhone or in the browser.</p>
+  <p>The ads come from <b>Google AdMob</b> (Google Ireland Ltd.). Before the first ad, the app asks your permission if the law in your country asks for it. If you say yes, Google may pick ads that suit you; if you say no, you get ads that are not tailored to you. You can change your choice at any time: <b>Settings, Privacy choices for ads</b>.</p>
+  <p>For this Google receives from your phone: your device's advertising ID (you can reset or delete it in Android's settings), your IP address (and with it roughly where you are), the kind of device, and which ads you saw or tapped. We only get totals, nothing about you. See <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from apps that use its services</a>.</p>
+  <p>We ask Google not to show ads about gambling, dating or miracle cures.</p>
+{{else}}  <p>The game has no ads now. If that changes, we update this page first and the game asks your permission first.</p>
+{{end}}
 
   <h2>Changes</h2>
   <p>If we change anything, it will be here, with a new date at the top.</p>

@@ -24,6 +24,8 @@
             android:value="false" />
         <property android:name="android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_FULLSCREEN_OVERRIDE"
             android:value="false" />
+        <!-- AdMob app id (build.gradle.kts fills it in: the test id until the real one is in gradle.properties) -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobAppId}" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

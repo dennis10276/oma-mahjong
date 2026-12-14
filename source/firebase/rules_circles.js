@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Database rules for circles, invites, the first-500 counter, blocks, reports and private heart messages.
+/* Database rules for circles, invites, the first-500 counter, blocks, reports, private heart messages and ad gifts.
    The rules are long expressions, so they are written here with small helpers and merged into rules.json:
 
      node source/firebase/rules_circles.js          rewrite these top-level nodes in rules.json
@@ -21,7 +21,7 @@ const or = (...a) => a.map(x => `(${x})`).join(' || ');
 const and = (...a) => a.map(x => `(${x})`).join(' && ');
 const str = (max, min = 0) => `newData.isString() && newData.val().length >= ${min} && newData.val().length <= ${max}`;
 const num = (lo, hi) => `newData.isNumber() && newData.val() >= ${lo} && newData.val() <= ${hi}`;
-const CIRCLE_NAME = 24, CAP = 8, BONUS = 2, MAX_CAP = 20, FOUNDERS = 500, SEAT_LEVEL = 10;
+const CIRCLE_NAME = 24, CAP = 8, BONUS = 2, MAX_CAP = 20, FOUNDERS = 500, SEAT_LEVEL = 10, GIFT_LEVEL = 85;
 
 // inside circles/$cid/<field>: the circle before and after this write
 const OLD = "data.parent()", NEW = "newData.parent()";
@@ -254,6 +254,25 @@ const NODES = {
         c: { '.validate': 'newData.isString()' },
         name: { '.validate': str(24) },
         $piece: { '.validate': "($piece.matches(/^m[0-9]$/) && newData.isString() && newData.val().length <= 40) || ($piece.matches(/^(gid|pc|day)$/) && newData.isString() && newData.val().length <= 40)" },
+      },
+    },
+  },
+  // ads (www/js/features/ads): a month without ads for both, once a player invited by $to (or who invited $to) wins level 85.
+  // Only the invited player writes, in their own name, both entries in one PATCH; the value is the invite code that
+  // links them: it must be the code the invited player joined with, made by the other one.
+  adGifts: {
+    $to: {
+      '.read': or(ADMIN, own('$to')),
+      $from: {
+        '.write': or(ADMIN, and('!data.exists()', SIGNED, or(
+          // the gift to the inviter: I am $from, the invite is $to's
+          and(`$from === ${ME}`, "root.child('invites/' + newData.val() + '/by').val() === $to"),
+          // my own half: I am $to, the invite is $from's
+          and(`$to === ${ME}`, "root.child('invites/' + newData.val() + '/by').val() === $from")),
+          // the invited player (me) joined with this code and has won level ${GIFT_LEVEL}
+          `root.child('circles/' + root.child('invites/' + newData.val() + '/cid').val() + '/members/' + ${ME} + '/via').val() === newData.val()`,
+          `root.child('scores/' + ${ME} + '/level').val() > ${GIFT_LEVEL}`)),
+        '.validate': "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{8}$/)",
       },
     },
   },

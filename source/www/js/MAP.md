@@ -57,3 +57,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `circles.js` circles: private rankings of up to 8, invites, the first-500 counter, the free week (plain logic and every database write; also loaded by the dashboard and Node tests)
 - `screen.js` circles on screen: circle buttons on the ranking, start/join/leave, invite links, a player's card (block, report), the terms, "delete my data" (off until `RULES.circles.on`)
 - `pass.js` the Familiepas: Play Billing in the Android app (window.Android, PassBilling.java), the website (Mollie) in a browser; the server (source/functions) checks every payment and writes circles/<cid>/pass
+
+## features/ads/
+- `ads.js` who sees an ad and when: after 500 players, past level 100, one per 3 wins, never grandma or a Familiepas circle, a friend's month without ads (plain logic; Node tests load it)
+- `screen.js` the Android app's ad bridge (AdsBridge.java), Google's consent question, the ad on the win screen's "next level" tap, the privacy button in the settings (off until `RULES.ads.on`)

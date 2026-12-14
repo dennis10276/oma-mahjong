@@ -6,6 +6,7 @@
 const assert = require('assert/strict'), fs = require('fs'), path = require('path'), net = require('net');
 const { spawn } = require('child_process');
 const C = require('../www/js/features/circles/circles.js');
+const AdPlan = require('../www/js/features/ads/ads.js');
 const root = path.resolve(__dirname, '..');
 
 const tok = uid => {
@@ -41,7 +42,7 @@ async function main() {
     const rules = JSON.parse(fs.readFileSync(path.join(root, 'firebase/rules.json'), 'utf8'));
     await ok('rules', '.settings/rules', 'PUT', rules, 'OWNER');
     // the lock's part, seeded: each player owns their pid; Dennis's dashboard is admin
-    const players = { ann: 12, bob: 5, cas: 3, dan: 30, eve: 8 };
+    const players = { ann: 12, bob: 5, cas: 3, dan: 30, eve: 8, fay: 80, gus: 86 };
     const seed = { admins: { 'u-admin': true }, owners: {}, pidOf: {}, scores: {} };
     for (const [p, lv] of Object.entries(players)) { seed.owners[p] = { uid: 'u-' + p, t: 1 }; seed.pidOf['u-' + p] = p; seed.scores[p] = { ...score(p, lv), t: 1 }; }
     for (const [k, v] of Object.entries(seed)) await ok('seed ' + k, k, 'PUT', v, 'OWNER');
@@ -146,10 +147,26 @@ async function main() {
     await okW('admin puts bob in', { [`circles/${L}/members/bob`]: { ...score('bob', 6), j: 6, t: now }, [`circles/${L}/n`]: 3 }, 'admin');
     await okW('eve leaves herself (delete my data)', C.leaveWrite({ cid: L, c: await get('circles/' + L), pid: 'eve' }), 'eve');
 
+    // ---- ads: a friend's month without ads (fay was invited by ann, wins level 85) ----
+    await ok('seed the gift circle', 'circles/cgift', 'PUT', { name: 'Vrienden', owner: 'ann', kind: 'extra', cap: 8, n: 3, t: now,
+      members: { ann: { ...score('ann', 120), j: 100, t: now }, fay: { ...score('fay', 86), j: 1, t: now, via: 'GFTKADE2' }, gus: { ...score('gus', 86), j: 1, t: now } } }, 'OWNER');
+    await ok('seed the invite', 'invites/GFTKADE2', 'PUT', { cid: 'cgift', by: 'ann', t: now }, 'OWNER');
+    await ok('seed fay at 84', 'scores/fay/level', 'PUT', 85, 'OWNER');
+    const gift = AdPlan.giftWrite({ me: 'fay', by: 'ann', code: 'GFTKADE2' });
+    await noW('fay before winning 85', gift, 'fay');
+    await ok('fay wins 85', 'scores/fay/level', 'PUT', 86, 'fay');
+    await noW('ann writes the gift for herself', gift, 'ann');
+    await noW('gus (not invited with that code) claims it', AdPlan.giftWrite({ me: 'gus', by: 'ann', code: 'GFTKADE2' }), 'gus');
+    await noW('fay names someone else as inviter', AdPlan.giftWrite({ me: 'fay', by: 'bob', code: 'GFTKADE2' }), 'fay');
+    await okW('fay gives both a month', gift, 'fay');
+    await noW('only once', gift, 'fay');
+    assert.equal(await ok('ann reads her gifts', 'adGifts/ann/fay', 'GET', undefined, 'ann'), 'GFTKADE2');
+    await no('bob reads ann\'s gifts', 'adGifts/ann', 'GET', undefined, 'bob');
+
     // ---- delete my data: the queue for the nightly job ----
     await ok('cas asks for deletion', 'deletions/cas', 'PUT', { '.sv': 'timestamp' }, 'cas');
     await no('cas asks for deletion of bob', 'deletions/bob', 'PUT', { '.sv': 'timestamp' }, 'cas');
-    console.log('PASS: circle rules hold on the Firebase emulator (counter, circles, invites, bonus, free week, messages, blocks, reports, legacy circle, deletion queue).');
+    console.log('PASS: circle rules hold on the Firebase emulator (counter, circles, invites, bonus, free week, messages, blocks, reports, legacy circle, ad gifts, deletion queue).');
   } finally { proc.kill(); }
 }
 main().catch(e => { console.error('FAIL:', e.message); process.exit(1); });

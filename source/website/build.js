@@ -13,6 +13,7 @@
      {{alt}}          the address of this page in the other language
      {{root}}         the way back to the site root (for /assets, /img)
      {{cfg:<name>}}   a value from config.json
+     {{if:<name>}}...{{else}}...{{end}}   the first part when config.json's <name> is true, else the second (no nesting)
      <mark class="todo">...</mark>   something Dennis still has to fill in (--live refuses these)
    No dependencies: plain Node. */
 'use strict';
@@ -66,6 +67,10 @@ function readPage(lang, key) {
 function fill(text, lang, key, addr, file) {
   const other = LANGS.find(l => l !== lang);
   return text
+    .replace(/\{\{if:(\w+)\}\}([\s\S]*?)(?:\{\{else\}\}([\s\S]*?))?\{\{end\}\}/g, (_, n, yes, no = '') => {
+      if (!(n in CFG)) throw new Error(`${file}: unknown setting {{if:${n}}}`);
+      return CFG[n] === true ? yes : no;
+    })
     .replace(/\{\{link:([a-z]+)(#[\w-]+)?\}\}/g, (_, k, hash) => {
       if (!PAGES[k]) throw new Error(`${file}: unknown page {{link:${k}}}`);
       return rel(addr, PAGES[k][lang]) + (hash || '');
@@ -179,6 +184,11 @@ function build() {
   copyDir(path.join(SOURCE, 'www', 'fonts'), path.join(OUT, 'assets', 'fonts'), f => /^nunito-latin-(700|800|900)-normal\.woff2$/.test(f));
   copyDir(path.join(SOURCE, 'site', 'img'), path.join(OUT, 'img'), f => !/^qr\.svg$/.test(f));
   fs.copyFileSync(path.join(SOURCE, 'site', 'favicon.png'), path.join(OUT, 'favicon.png'));
+  // app-ads.txt: AdMob checks that the ads in the app are sold for its developer's own site (the Play listing's website)
+  if (CFG.admobPublisherId) {
+    if (!/^pub-\d{10,20}$/.test(CFG.admobPublisherId)) throw new Error('config.json: admobPublisherId must look like pub-1234567890123456');
+    fs.writeFileSync(path.join(OUT, 'app-ads.txt'), `google.com, ${CFG.admobPublisherId}, DIRECT, f08c47fec0942fa0\n`);
+  }
   fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${CFG.site}/sitemap.xml\n`);
   const urls = written.filter(w => w.key !== '404' && w.key !== 'invite' && w.key !== 'passDone').map(w => `  <url><loc>${CFG.site}/${w.addr}</loc></url>`);
   fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);

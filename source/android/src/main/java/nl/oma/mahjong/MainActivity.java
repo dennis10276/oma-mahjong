@@ -24,6 +24,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private WebView web;
     private PassBilling pass;
+    private AdsBridge ads;   // made only when the game first asks about ads
 
     @Override
     protected void onCreate(Bundle state) {
@@ -104,6 +105,24 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void passOwned() { runOnUiThread(() -> pass.owned()); }
+
+        // Ads (AdsBridge.java): the game decides when; answers come back as window.adEvent(json)
+        @JavascriptInterface
+        public void adConsent() { runOnUiThread(() -> adsBridge().askConsent()); }
+
+        @JavascriptInterface
+        public void adLoad() { runOnUiThread(() -> adsBridge().load()); }
+
+        @JavascriptInterface
+        public void adShow() { runOnUiThread(() -> adsBridge().show()); }
+
+        @JavascriptInterface
+        public void adPrivacy() { runOnUiThread(() -> adsBridge().privacy()); }
+    }
+
+    private AdsBridge adsBridge() {
+        if (ads == null) ads = new AdsBridge(this, web);
+        return ads;
     }
 
     @Override
