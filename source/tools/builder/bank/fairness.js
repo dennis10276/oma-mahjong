@@ -7,18 +7,22 @@ const clone = x => JSON.parse(JSON.stringify(x));
 const hidden = (g, alive, j) => !!alive[j] && !!g.down[j] && g.nb.above[j].some(k => alive[k]);
 const tallies = (g, s) => Array.from(s.alive).join('') + '|' + s.tray.map(t => g.faces[t]).sort((a, b) => a - b).join(',');
 
-// Can the clock still be taken in time from here (nothing asked about after it)?
+// Can the clock still be taken in time from here (nothing asked about after it)? 'yes', 'no' (proved) or 'unknown'
+// (out of steps). g.lb is the engine's lower bound on the moves the clock still needs.
 function reachesClock(g, s, budget) {
   const seen = new Set();
+  let out = false;
   const dfs = st => {
     if (st.clockTaken) return true;
+    if (st.moves + g.lb(st.alive) > g.clock.n) return false;
     const key = tallies(g, st);
-    if (seen.has(key) || --budget.n < 0) return false;
+    if (seen.has(key)) return false;
+    if (--budget.n < 0) { out = true; return false; }
     seen.add(key);
     for (const a of E.legal(g, st)) { const nx = E.step(g, st, a); if (nx && dfs(nx)) return true; }
     return false;
   };
-  return dfs(s);
+  return dfs(s) ? 'yes' : out ? 'unknown' : 'no';
 }
 
 // The route bets on a hidden tile when, the moment digging uncovers it, the clock can no longer be reached if
@@ -34,7 +38,8 @@ function betsOnHidden(g, before, after, design) {
     if (g.faces[t] === g.faces[u]) continue;
     const faces = g.faces.slice(); [faces[t], faces[u]] = [faces[u], faces[t]];
     const h = E.game({ ...clone(design), faces });
-    if (!reachesClock(h, after, { n: 20000 })) return true;
+    // Only a proof counts: running out of steps is not a guess (Dennis 2026-12-14 on 341).
+    if (reachesClock(h, after, { n: 20000 }) === 'no') return true;
   }
   return false;
 }

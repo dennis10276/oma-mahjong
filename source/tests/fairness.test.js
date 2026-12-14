@@ -13,6 +13,10 @@ test('live 320 parks a tile whose partner is hidden, but bets on nothing: no gue
   assert.equal(guessFree(require('./fixtures/live-320.json').design).result, 'yes');
 });
 
+test('live 341: a search that runs out of steps is no proof of a guess', () => {
+  assert.equal(guessFree(require('./fixtures/live-341.json').design).result, 'yes');
+});
+
 // Keys 1 and 2 (picture 5) with lock 3; key 2 sits on key 1.
 const keyed = (k2) => ({
   tiles: [[0, 0, 0], [8, 0, 0], k2, [24, 0, 0], [32, 0, 0], [40, 0, 0]],
