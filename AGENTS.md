@@ -263,6 +263,12 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
 
 - The database rules are `source/firebase/rules.json`. Dennis publishes them in the Firebase
   console (Realtime Database, Rules); agents cannot. A release that needs new rules must say so.
+- Downloads (Dennis, 2026-12-07; the free plan allows 1 GB stored and 10 GB downloaded a month, and going over turns the
+  database off): the dashboard keeps the play history in the browser (`site/dash/plays-cache.js`, IndexedDB `oma-dash`) and
+  asks only for newer keys; it used to download all of `plays/` (5.6 MB and growing) at every open or reconnect. The player
+  on screen is streamed; the others are fetched when their `scores/` line changes, after a reconnect and every 10 minutes;
+  everything is downloaded again once a week. Never read or stream all of `plays/` from the dashboard again. Numbers:
+  `source/analysis/firebase-usage-2026-12-07.md`. Test: `t_dash_cache.js`.
 - The published rules match `source/firebase/rules.json` (checked by Codex 2026-10-15, including the
   `online` field for the online dots).
 - Recorded tries (`replays/`) stay readable by anyone with the database address (option 1 in
@@ -351,10 +357,20 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
 - Family list lined up (Dennis, 2026-12-06, release 1.94: "it looks bad if it's not lined up properly and it goes over the
   number"; "(you) can be dropped entirely"): on the win screen (`.compact .win-family`) the rank column fits #10-#99 and the
   avatar column is 40px (28px avatar + the widest frame ring, 6px each side), so a frame never covers the rank and every name
-  starts at the same place. `famHTML` rows have no "(you)" tag: the lighter `.fam-row.me` row shows it (the ranking screen's
-  `rowHTML` still has the tag). A new frame wider than 6px needs a wider avatar column.
+  starts at the same place. `famHTML` rows have no "(you)" tag: the lighter `.fam-row.me` row shows it. A new frame wider
+  than 6px needs a wider avatar column.
 - Frame rings (Dennis, 2026-12-07, release 1.95): every frame's ring is a box-shadow OUTSIDE the avatar, at most 6px, never a
   border (a border shrinks the picture's room, and Blind's rocket lay over the Royal Velvet ring). With a frame on, the profile
   button at the top of the ranking has no cream button under it (`#rankName.framed`). Test: `t_family_ranking.js`.
+- Ranking screen without "(you)" (Dennis, 2026-12-07, release 1.96: "Remove you from full ranking screen too"): `rowHTML` and the ranking
+  page rows have no tag (the `youTag` text is gone); your own row is marked by `.rrow.me`. Same alignment as the win screen:
+  `#ranking .rrow.tight` has a fixed 31px place column (17px digits, #10-#99 fit; before, `max-content` made a #10 row shift
+  its picture and name), the climb popup's avatar column is 42px (30px avatar + 6px ring each side). The long-name check in
+  `t_family_ranking.js` (Elisabeth-Marie + PERFECT) sets how narrow the place column can be.
+- Every pop-up fits on a phone (Dennis, 2026-12-07, release 1.97: "Every popup should fit on a phone. No scroll to get the full page"): `fitBox` in
+  `core/screens.js`. `openModal` first tries the normal look, then `.snug` (less air, letters a little smaller), then makes the
+  whole box smaller (`--fit`, at least 0.5). It also refits when the text grows or the screen turns, not while someone types
+  (the keyboard). Do not add lists that scroll inside a pop-up. The profile shows its frames six in a row; the line under them
+  has the name of the tapped one, or how to get it. A new pop-up goes in the list in `tests/t_popups.js`.
 - DennisTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.

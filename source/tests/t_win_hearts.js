@@ -11,7 +11,8 @@ const near = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b
 const keepsSize = (b, win, fits) => Math.abs(b[0] - win[0]) <= 1 && b[1] >= win[1] - 1 && (b[1] <= win[1] + 1 || fits);
 const fitsBox = p => p.locator('#modalBox').evaluate(el => el.scrollHeight <= el.clientHeight + 1);
 // the win popup is still settling for a moment after it opens (508-513 seen on the same build): measure once it holds still
-const settled = async p => { let a = await bounds(p); for (let k = 0; k < 20; k++) { await new Promise(r => setTimeout(r, 150)); const b = await bounds(p); if (b[0] === a[0] && b[1] === a[1]) return b; a = b; } return a; };
+// (three times the same: PERFECT grows past its height and back, so twice the same can still be on its way, 554 ... 556 ... 554, then 551)
+const settled = async p => { let a = await bounds(p), same = 0; for (let k = 0; k < 30; k++) { await new Promise(r => setTimeout(r, 150)); const b = await bounds(p); same = b[0] === a[0] && b[1] === a[1] ? same + 1 : 0; if (same === 3) return b; a = b; } return a; };
 
 module.exports = [
   {

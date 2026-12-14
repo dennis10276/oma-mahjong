@@ -271,6 +271,7 @@ function heartPop(list) {
   el.innerHTML = `<div class="hp-card">${oneCard ? '' : '<div class="hp-heart">💛</div>'}<b>${names.join(' ' + tx('and') + ' ')}</b>
     <span>${oneCard ? tx('heartCardSendsYou') : tx('sendsYou', names.length)}</span>${msgHTML(list)}<small>${tx('tapToPlay')}</small></div>`;
   el.className = 'on';
+  fitBox(el.firstElementChild);
   Sound.trophy(); buzz([20, 40, 20, 40, 60]); heartRain(); setTimeout(heartRain, 900);
   markHeartsSeen(list); logHeartIn(list, 'level');
   const close = () => { el.className = ''; clearTimeout(el._t); };
