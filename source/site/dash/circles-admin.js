@@ -1,6 +1,6 @@
-/* Family dashboard: circles and reports (Dennis only; these reads and writes need the dashboard's admin sign-in).
+/* Family dashboard: circles and reports (admin only; these reads and writes need the dashboard's admin sign-in).
    - Kringen: every circle with its owner, players and places; how many new players each player brought in (the
-     "oil stain" number from the money plan); the family circle (today's players), where Dennis puts players in and out.
+     "oil stain" number from the money plan); the family circle (today's players), where the admin puts players in and out.
    - Meldingen: reports from players (features/circles/screen.js openReport), newest first, with what was shown.
    Uses the game's own logic for every write (play/js/features/circles/circles.js) and dbGet/dbSend from rules.js.
    Shown when circles are on in the game (RULES.circles.on) or with ?kringen=1. */
@@ -60,7 +60,7 @@ const CirclesAdmin = (() => {
 
   // the family circle: once, with every current player; seats 1..N by first game
   async function makeFamily() {
-    const owner = prompt('Wie is eigenaar van de familiekring? Typ de naam precies zoals in de ranglijst.', 'Dennisisdebeste');
+    const owner = prompt('Wie is eigenaar van de familiekring? Typ de naam precies zoals in de ranglijst.', '');
     const ownerPid = Object.keys(SCORES).find(pid => SCORES[pid]?.name === owner);
     if (!ownerPid) { alert('Die naam staat niet in de ranglijst.'); return; }
     const pids = Object.keys(SCORES).filter(pid => !pid.startsWith('test-') && SCORES[pid]?.name && !hiddenFromRanking(pid, SCORES[pid].name));

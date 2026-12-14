@@ -1,10 +1,10 @@
-/* Oma's Mahjong — circles: private rankings of up to 8 players (plan: Dennis's money plan of 2026-12-07).
+/* Oma's Mahjong — circles: private rankings of up to 8 players (plan: the money plan of 2026-12-07).
    Plain logic only, no page and no database calls, so Node tests and the dashboard can load it too.
 
    Data (firebase/rules_circles.js checks every write):
      circles/<cid>  = { name, owner, kind, cap, n, t, from?, trial?: { start }, pass?: { until },
                        bonus?: { <pid>: <cid they started> }, lastBonus?, members: { <pid>: card } }
-       kind  'legacy'  today's family ranking, made once by Dennis's script (no cap, closed while 8+)
+       kind  'legacy'  today's family ranking, made once from the dashboard (no cap, closed while 8+)
              'founder' the free-forever circle of one of the first 500 players
              'extra'   any other circle: open until its free week starts, then it needs the Familiepas
        card  = the player's score line ({ name, avatar, level, points, ... } as in scores/) plus
@@ -19,7 +19,7 @@
   const CIRCLES = {
     cap: 8,               // places in a new circle
     bonus: 2,             // extra places when someone invited from this circle starts their own
-    maxCap: 20,           // [guess, Dennis's plan names no limit] a ranking must still fit a phone
+    maxCap: 20,           // [guess, the plan names no limit] a ranking must still fit a phone
     founders: 500,        // the first 500 players get one circle free forever
     seatLevel: 10,        // a place among the 500 counts once level 10 is won (level 11 open)
     trialDays: 7,         // the free week of a circle that needs the pass
@@ -59,7 +59,7 @@
   const members = c => Object.entries((c && c.members) || {}).map(([pid, m]) => ({ pid, ...m }));
   const count = c => (c && typeof c.n === 'number') ? c.n : members(c).length;
   const capOf = c => !c ? CIRCLES.cap : c.kind === 'legacy' ? Infinity : Math.min(CIRCLES.maxCap, Number(c.cap) || CIRCLES.cap);
-  // the legacy family circle (today's players) has no cap; only Dennis puts players in or out (dashboard)
+  // the legacy family circle (today's players) has no cap; only the admin puts players in or out (dashboard)
   const isFull = c => c.kind === 'legacy' || count(c) >= capOf(c);
   const isMember = (c, pid) => !!(c && c.members && c.members[pid]);
 

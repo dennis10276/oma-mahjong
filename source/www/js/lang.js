@@ -159,7 +159,7 @@ const TEXT = {
   // taking over your old progress on a new phone, with a code from the family dashboard (js/features/restore)
   restoreBtn: ['📱 Nieuwe telefoon? Voortgang terugzetten', '📱 New phone? Get your progress back'],
   rcTitle: ['Voortgang terugzetten', 'Get your progress back'],
-  rcText: ['Vraag Dennis om een herstelcode en vul die hier in. Je krijgt je levels, sterren en punten terug.', 'Ask Dennis for a restore code and type it here. You get your levels, stars and points back.'],
+  rcText: ['Mail support@omajong.nl voor een herstelcode en vul die hier in. Je krijgt je levels, sterren en punten terug.', 'E-mail support@omajong.nl for a restore code and type it here. You get your levels, stars and points back.'],
   rcGo: ['Terugzetten', 'Restore'],
   rcShort: ['De code heeft 6 tekens.', 'The code has 6 characters.'],
   rcBusy: ['Even zoeken…', 'Looking…'],
@@ -522,7 +522,7 @@ const TEXT = {
   foundersFull: ['De 500 gratis plekken zijn op. Een kring begin je nu met de Familiepas.', 'The 500 free places are gone. You now start a circle with the Family pass.'],
   seatTitle: [n => `Jij bent speler ${n}!`, n => `You are player ${n}!`],
   seatText: ['Je hoort bij de eerste 500. Je mag één eigen kring beginnen, voor altijd gratis, met wie jij wilt.', 'You are one of the first 500. You may start one circle of your own, free forever, with whoever you like.'],
-  inviteText: [(c, n) => `${n} nodigt je uit voor de kring ${c} in Omahjong. Versla oma in haar eigen spel!`, (c, n) => `${n} invites you to the circle ${c} in Omahjong. Beat grandma at her own game!`],
+  inviteText: [(c, n) => `${n} nodigt je uit voor de kring ${c} in Omajong. Versla oma in haar eigen spel!`, (c, n) => `${n} invites you to the circle ${c} in Omajong. Beat grandma at her own game!`],
   inviteFrom: [(n, c) => `${n} nodigt je uit voor ${c}`, (n, c) => `${n} invites you to ${c}`],
   inviteJoinText: ['Dan zie je elkaar in een eigen ranglijst en kun je elkaar hartjes sturen. Meedoen is gratis.', 'You will see each other in a ranking of your own and can send each other hearts. Joining is free.'],
   inviteCopy: ['Stuur deze link, bijvoorbeeld via WhatsApp:', 'Send this link, for example on WhatsApp:'],

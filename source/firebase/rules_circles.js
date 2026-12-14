@@ -8,7 +8,7 @@
    Only the nodes listed in NODES are touched; everything else in rules.json (scores, hearts, plays, replays,
    owners, admins ... from the database lock) is left as it is.
    Who is who (from the lock): owners/<pid>/uid = the signed-in phone of player <pid>, pidOf/<uid> = pid,
-   admins/<uid> = true for Dennis's dashboard. The game's logic for these writes is www/js/features/circles/circles.js.
+   admins/<uid> = true for the admin's dashboard. The game's logic for these writes is www/js/features/circles/circles.js.
    Tests: tests/circles_rules_emulator.js (the real Firebase emulator). */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -39,7 +39,7 @@ const card = {
   '.write': or(ADMIN,
     // my own card: update it any time, leave any time, create it only by starting or joining (not the legacy circle)
     and(own('$pid'), or("data.exists()", "!newData.exists()", "data.parent().parent().child('kind').val() !== 'legacy' && newData.parent().parent().child('kind').val() !== 'legacy'")),
-    // the owner removes a member (not from the legacy circle: only Dennis does that)
+    // the owner removes a member (not from the legacy circle: only the admin does that)
     and("!newData.exists()", `data.parent().parent().child('owner').val() === ${ME}`, SIGNED, "data.parent().parent().child('kind').val() !== 'legacy'")),
   '.validate': and(
     "newData.hasChildren(['name', 'avatar', 'points', 'level', 'j', 't'])",
@@ -209,7 +209,7 @@ const NODES = {
       $other: { '.validate': 'newData.isNumber()' },
     },
   },
-  // reports go to Dennis's dashboard; a player can add one, never read or change them
+  // reports go to the admin dashboard; a player can add one, never read or change them
   reports: {
     '.read': ADMIN,
     $id: {

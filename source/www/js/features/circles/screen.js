@@ -180,7 +180,7 @@ async function shareInvite(cid, c) {
   const link = Circles.inviteLink(RULES.circles.inviteBase || location.href, code);
   const text = tx('inviteText', c?.name || '', S.name || '');
   logEvt('invite', { cid });
-  if (navigator.share) { try { await navigator.share({ title: 'Omahjong', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  if (navigator.share) { try { await navigator.share({ title: 'Omajong', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   openModal(`<h2>${tx('circleInvite')}</h2><p>${tx('inviteCopy')}</p>
     <p class="invite-link"><b>${esc(link)}</b></p><p class="note">${tx('inviteCodeIs', code)}</p>
     <button class="big-btn play" id="ivCopy"><span class="bb-text"><b>${tx('inviteCopyBtn')}</b></span></button>
@@ -272,7 +272,7 @@ async function setBlocked(pid, on) {
   save(); logEvt(on ? 'block' : 'unblock', { who: pid });
   if (circlesOn()) await dbSend(`blocks/${S.pid}/${pid}`, on ? S.blocked[pid] : null, on ? 'PUT' : 'DELETE').catch(() => { });
 }
-/* A report goes to Dennis's dashboard with a copy of what was shown. The other player is not told. */
+/* A report goes to the admin dashboard with a copy of what was shown. The other player is not told. */
 function openReport(pid, name, text) {
   const reasons = ['name', 'avatar', 'message', 'other'];
   openModal(`<h2>${tx('reportQ', esc(name))}</h2><p class="note">${tx('reportText')}</p>
