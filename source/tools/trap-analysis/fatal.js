@@ -21,7 +21,8 @@ for (const j of jobs) {
   if (only && !only.has(j.lv)) continue;
   const p = parse(j.aid); if (!p) { out.push({ ...j, err: 'no replay' }); continue; }
   const sig = j.lv + ':' + JSON.stringify(p.init.tiles).length + ':' + p.init.state.f.join(',');
-  if (!boards.has(sig)) { const B = board(p.init); boards.set(sig, { B, S: solver(B, { limit: 400000 }) }); }
+  // keep only the current level's solver: its memo can grow to hundreds of MB, and jobs come level by level
+  if (!boards.has(sig)) { for (const k of boards.keys()) if (!k.startsWith(j.lv + ':')) boards.delete(k); const B = board(p.init); boards.set(sig, { B, S: solver(B, { limit: 400000 }) }); }
   const { B, S } = boards.get(sig);
   let alive = B.alive0.slice(), tray = (p.init.state.tr || []).slice();
   const steps = [];   // position before each move, and the move
