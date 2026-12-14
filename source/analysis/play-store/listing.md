@@ -1,7 +1,7 @@
 # Google Play store listing: draft (2026-12-14)
 
 Draft texts for the Play Console, Dutch (main language, nl-NL) and English (en-US). Facts come from the
-game as it is in 1.97 and the download page. **[GUESS]** marks wording or claims Dennis should check.
+game as it is in 1.97 and the download page. **[GUESS]** marks wording or claims the owner should check.
 Limits: title 30, short description 80, full description 4,000 characters. Play bans "free", "best",
 "#1", emoji, ALL CAPS and calls to action ("download now") in the title and short description.
 
@@ -65,7 +65,7 @@ WHAT'S INSIDE
 Oma's Mahjong was made in the family, for Oma and everyone who plays along with her. There are no ads.
 ```
 
-Checks for Dennis **[GUESS]**: "extra duidelijke kleuren" / "extra-clear colour option" is taken from the
+Checks for the owner **[GUESS]**: "extra duidelijke kleuren" / "extra-clear colour option" is taken from the
 download page, check it is still in Instellingen. The last line ("made in the family", "no ads") is a
 guess at the story you want to tell, and "no ads" must go if the monetization thread adds ads. The
 family lines depend on README section 3, blocker 1.
@@ -77,9 +77,9 @@ family lines depend on README section 3, blocker 1.
 | App or game | Game |
 | Category | Puzzle **[GUESS: "Board" also fits; Puzzle is where tile-match games sit]** |
 | Tags (up to 5) | Mahjong, Tile matching, Puzzle, Relaxing, Offline **[GUESS: pick from Play's list]** |
-| Contact e-mail | ikben094@gmail.com (shown publicly on the listing; until the Zoho address works) |
-| Website | https://dennis10276.github.io/oma-mahjong/ |
-| Privacy policy | https://dennis10276.github.io/oma-mahjong/privacy.html (after the next release publishes it) |
+| Contact e-mail | support@omajong.nl (shown publicly on the listing) |
+| Website | https://omajong.nl (after the move in January) |
+| Privacy policy | https://omajong.nl/privacy (until the move: the GitHub Pages copy that release.py publishes) |
 | Contains ads | No (until the monetization thread decides) |
 | In-app purchases | No real-money purchases today; coins are earned only **[update when billing lands]** |
 | Developer name | Omajong (the KvK trade name, once registered) |
