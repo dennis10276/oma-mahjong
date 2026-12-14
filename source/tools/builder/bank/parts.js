@@ -36,6 +36,13 @@ function cut(design, f, { level = null } = {}) {
   };
 }
 
+// Quarters of tile i that no higher tile covers (a tile is 2x2; Dennis wants a corner of a buried clock to show).
+function seen(tiles, i) {
+  const [x, y, z] = tiles[i];
+  return [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].filter(([cx, cy]) =>
+    !tiles.some((u, j) => j !== i && u[2] > z && cx >= u[0] && cx < u[0] + 2 && cy >= u[1] && cy < u[1] + 2)).length;
+}
+
 const geometry = tiles => E.game({ tiles, faces: tiles.map((_, i) => i >> 1), down: tiles.map(() => 0), clock: { i: 0, n: 99 }, obst: {} });
 const rel = (g, a, b) => (g.nb.above[b].includes(a) ? 1 : 0) | ((g.nb.left[b] || []).includes(a) ? 2 : 0);
 
@@ -94,4 +101,4 @@ function bites(design, partSlots, choiceSlots, { route = null } = {}) {
   return { bites: false };
 }
 
-module.exports = { cut, places, fits, bites, geometry };
+module.exports = { cut, places, fits, bites, geometry, seen };

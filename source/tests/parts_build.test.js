@@ -22,3 +22,12 @@ test('a built board keeps every placed part, pairs every picture and names each 
   assert.equal(typeof placed.bites, 'boolean');
   assert.equal(r.layout, 307);
 });
+
+test('the clock always shows a corner and no face-down tile has ice', () => {
+  const { seen } = require('../tools/builder/bank/parts.js');
+  const p = cut(src.design, src.fatal[0], { level: 272 });
+  const r = build({ layout: { level: 307, tiles: layout.design.tiles }, parts: [p], seed: 5, iters: 4, accept: false });
+  assert.ok(r.design, r.fail);
+  assert.ok(seen(r.design.tiles, r.design.clock.i) >= 1);
+  for (const i of Object.keys(r.design.obst.ice)) assert.ok(!r.design.down[i], 'ice on face-down ' + i);
+});

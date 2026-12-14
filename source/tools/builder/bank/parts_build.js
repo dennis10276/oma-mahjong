@@ -13,7 +13,8 @@ const pick = (xs, r) => xs[Math.floor(r() * xs.length)];
 // tiles with the most tiles on top of them (any depth): where a clock 15-30 moves away can sit
 function deep(tiles, n = 0.25) {
   const g = P.geometry(tiles), size = tiles.map((_, i) => { const seen = new Set(), st = [i]; while (st.length) for (const j of g.nb.above[st.pop()]) if (!seen.has(j)) { seen.add(j); st.push(j); } return seen.size; });
-  return [...tiles.keys()].sort((a, b) => size[b] - size[a]).slice(0, Math.max(4, Math.ceil(tiles.length * n)));
+  // a corner must show (Dennis 2026-12-14 on 376: "I want to see a little corner"; 28 of the 30 hardest live levels)
+  return [...tiles.keys()].filter(i => P.seen(tiles, i) >= 1).sort((a, b) => size[b] - size[a]).slice(0, Math.max(4, Math.ceil(tiles.length * n)));
 }
 
 function lay(tiles, parts, r) {
@@ -37,7 +38,7 @@ function dress(tiles, placed, r) {
     const pic = new Map();
     p.labels.forEach((l, k) => { if (!pic.has(l)) pic.set(l, next++ % PICTURES); faces[slots[k]] = pic.get(l); });
     p.tray.forEach(l => { if (!pic.has(l)) pic.set(l, next++ % PICTURES); });
-    slots.forEach((s, k) => { if (p.down[k]) down[s] = 1; if (p.ice[k]) ice[s] = p.ice[k]; if (p.key[k]) keys.push(s); if (p.lock[k]) locks.push(s); if (p.clock[k] && clock < 0) clock = s; });
+    slots.forEach((s, k) => { if (p.down[k] && !p.ice[k]) down[s] = 1; if (p.ice[k]) ice[s] = p.ice[k]; if (p.key[k]) keys.push(s); if (p.lock[k]) locks.push(s); if (p.clock[k] && clock < 0) clock = s; });
     // the tray the part had: one tile of each tray picture elsewhere, then one more if a picture is still odd
     for (const l of p.tray) { const s = pick(outside(), r); faces[s] = pic.get(l); }
     for (const f of new Set(pic.values())) if (faces.filter(x => x === f).length % 2) { const s = pick(outside(), r); faces[s] = f; }
@@ -54,6 +55,7 @@ function dress(tiles, placed, r) {
 }
 
 function judge(d, placed) {
+  if (P.seen(d.tiles, d.clock.i) < 1) return null;   // the clock shows a corner
   const c = E.clockShortest(E.game(clone(d)), { nodes: 200000, ms: 5000 });
   if (!c || c.unsure) return null;
   const board = { ...clone(d), clock: { ...d.clock, n: Math.min(Math.max(c.k, MIN_CLOCK), CAP) } };
@@ -70,7 +72,7 @@ function mutate(d, placed, r) {
   const o = clone(d), fixed = new Set(placed.flatMap(q => q.slots)), filler = [...Array(o.tiles.length).keys()].filter(i => !fixed.has(i));
   const kind = r();
   if (kind < 0.6) { const a = pick(filler, r), b = pick(filler, r); [o.faces[a], o.faces[b]] = [o.faces[b], o.faces[a]]; }
-  else if (kind < 0.75) { const a = pick(filler, r); o.down[a] = o.down[a] ? 0 : 1; }
+  else if (kind < 0.75) { const a = pick(filler, r); if (!o.obst.ice[a]) o.down[a] = o.down[a] ? 0 : 1; }   // no ice on face-down tiles
   else if (kind < 0.88 && !fixed.has(o.clock.i)) { const a = pick(deep(o.tiles, 0.4).filter(i => !fixed.has(i) && !o.obst.keys.includes(i)), r); if (a === undefined) return o; o.obst.locks = o.obst.locks.map(l => l === o.clock.i ? a : l); o.clock.i = a; }
   else { const k = Math.floor(r() * 2); if (!fixed.has(o.obst.keys[k])) o.obst.keys[k] = pick(filler.filter(i => i !== o.clock.i && !o.obst.locks.includes(i) && !o.obst.keys.includes(i)), r); }
   return o;

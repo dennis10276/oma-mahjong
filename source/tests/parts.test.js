@@ -42,3 +42,14 @@ test('the hardest 272 choice bites on 272: open on the way, it loses while the b
   const r = bites(src.design, p.source, p.choice);
   assert.equal(r.bites, true);
 });
+
+// Dennis 2026-12-14 on parts trial 376: "WE want a part of the clock to be visible with buried clocks ... I want to see
+// a little corner." In 28 of the 30 hardest live levels part of the clock shows.
+test('seen counts the quarters of a tile no higher tile covers', () => {
+  const { seen } = require('../tools/builder/bank/parts.js');
+  const tiles = [[0, 0, 0], [1, 1, 1], [0, 0, 1], [4, 0, 0]];
+  assert.equal(seen(tiles, 0), 0);
+  assert.equal(seen(tiles, 1), 4);
+  assert.equal(seen(tiles.slice(0, 2), 0), 3);
+  assert.equal(seen(tiles, 3), 4);
+});

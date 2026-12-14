@@ -60,3 +60,10 @@ test('a keep check the caller gives must hold for every edit', () => {
   assert.equal(r.design, undefined);
   assert.ok(r.failures.kept > 0);
 });
+
+// Dennis 2026-12-14 on parts trial 377: "Face down ice tiles seem pointless?"
+test('hardening never puts ice on a face-down tile', () => {
+  const { candidates } = require('../tools/builder/bank/harden.js');
+  const d = { ...source.design, down: source.design.tiles.map((_, i) => i % 2) };
+  assert.ok(candidates(d).filter(c => c.more > 0 && !c.lock).every(c => !d.down[c.i]));
+});

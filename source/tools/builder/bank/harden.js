@@ -38,7 +38,8 @@ function candidates(d, moveKeys = false) {
   d.tiles.forEach((_, i) => {
     const has = d.obst?.ice?.[i] || 0;
     if (d.faces[i] === 101) return;
-    for (let more = 1; more <= 2 && has + more <= MAX_ICE; more++) out.push({ i, more });
+    // no ice on face-down tiles (Dennis 2026-12-14: "Face down ice tiles seem pointless?")
+    if (!d.down?.[i]) for (let more = 1; more <= 2 && has + more <= MAX_ICE; more++) out.push({ i, more });
     if (keys.length === 2 && !taken.has(i)) out.push({ i, more: 1, lock: true });
     if (moveKeys && keys.length === 2 && !taken.has(i) && !free.has(i) && i !== d.clock.i) for (const key of [0, 1]) out.push({ key, to: i, more: 0 });
   });
