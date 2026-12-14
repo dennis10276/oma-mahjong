@@ -8,17 +8,19 @@
 
   --no-apk                           skip the APK (only for quick tests)
 
-The APK is built with Gradle (android/) and signed by GitHub right after the push (workflow "APK",
-tools/apk.yml, with the key in the repository secrets OMA_KEYSTORE and OMA_KEYSTORE_PASSWORD); it is on
-the download page a few minutes later. The Play bundle comes from the workflow "AAB" (tools/aab.yml).
-No release builds an APK on the computer any more (since the move to Gradle, December 2026).
+The APK is built with Gradle (android/). With the key in android/keystore/ (never in git) and Android
+Studio installed, release.py builds and signs it here and checks the certificate. Otherwise (a fresh
+Claude or Codex session, no Android Studio, or the local build fails) GitHub builds and signs it right
+after the push (workflow "APK", tools/apk.yml, key in the repository secrets OMA_KEYSTORE and
+OMA_KEYSTORE_PASSWORD); it is on the download page a few minutes later. The Play bundle comes from the
+workflow "AAB" (tools/aab.yml).
   --no-tests                         skip the test suite (tests/run.js), which otherwise must pass first
 
 What it does:
   - sets the version in www/js/core/save.js (APP_VERSION) and www/index.html (the boot loader)
   - writes site/play/ (the game in the browser, scripts in play/v/<version>/) + site/play/bundle.json
     (what the app downloads)
-  - bumps versionCode/versionName (unless --no-apk); GitHub then builds and publishes the APK
+  - bumps versionCode/versionName, builds the APK here or leaves it to GitHub (unless --no-apk)
 """
 import json, os, re, shutil, subprocess, sys
 
@@ -57,6 +59,58 @@ def sub(path, pattern, repl, count=1):
     if n == 0:
         sys.exit(f'pattern not found in {path}: {pattern}')
     open(path, 'w', encoding='utf-8').write(s2)
+
+
+# The certificate every Oma's Mahjong APK has carried: another key would make updates fail on the phones.
+APK_CERT = '91771ed348fb7795c6a2afa1eb43d8d7bdc3d583e39e85f060519efe58907476'
+
+
+def build_apk_here():
+    """Build and sign the APK on this computer with Gradle, when the key and the Android tools are here.
+    Returns the APK path, or None (then GitHub builds it after the push, workflow "APK").
+    Needs: android/keystore/oma-mahjong.jks + password.txt, a JDK 17+ (JAVA_HOME, or Android Studio's
+    own) and the Android SDK (ANDROID_HOME, or Android Studio's default place)."""
+    android = os.path.join(ROOT, 'android')
+    ks, pw = (os.path.join(android, 'keystore', f) for f in ('oma-mahjong.jks', 'password.txt'))
+    if not (os.path.exists(ks) and os.path.exists(pw)):
+        print('no signing key here: GitHub builds the APK')
+        return None
+    env = dict(os.environ)
+    home = os.path.expanduser('~')
+    local = os.environ.get('LOCALAPPDATA', '')
+    if not env.get('ANDROID_HOME'):
+        for d in [os.path.join(local, 'Android', 'Sdk'), os.path.join(home, 'Library', 'Android', 'sdk'),
+                  os.path.join(home, 'Android', 'Sdk')]:
+            if os.path.isdir(os.path.join(d, 'platforms')):
+                env['ANDROID_HOME'] = d
+                break
+    if not env.get('JAVA_HOME'):
+        for d in [r'C:\Program Files\Android\Android Studio\jbr', '/Applications/Android Studio.app/Contents/jbr/Contents/Home',
+                  os.path.join(home, 'android-studio', 'jbr')]:
+            if os.path.isdir(d):
+                env['JAVA_HOME'] = d
+                break
+    sdk = env.get('ANDROID_HOME')
+    if not sdk or not (env.get('JAVA_HOME') or shutil.which('java')):
+        print('Android Studio (JDK + Android SDK) not found here: GitHub builds the APK')
+        return None
+    env['OMA_SIGN_STORE'] = ks
+    env['OMA_SIGN_ALIAS'] = 'oma'
+    env['OMA_SIGN_PASSWORD'] = open(pw, encoding='utf-8').read().strip()
+    gradlew = os.path.join(android, 'gradlew.bat' if os.name == 'nt' else 'gradlew')
+    try:
+        subprocess.run([gradlew, '--no-daemon', 'assembleRelease'], cwd=android, env=env, check=True)
+    except (subprocess.CalledProcessError, OSError) as e:
+        print(f'local APK build failed ({e}): GitHub builds the APK')
+        return None
+    apk = os.path.join(android, 'build', 'outputs', 'apk', 'release', 'OmasMahjong-release.apk')
+    tools = os.path.join(sdk, 'build-tools')
+    newest = sorted(os.listdir(tools), key=lambda v: [int(x) if x.isdigit() else 0 for x in re.split(r'[.-]', v)])[-1]
+    signer = os.path.join(tools, newest, 'apksigner.bat' if os.name == 'nt' else 'apksigner')
+    out = subprocess.run([signer, 'verify', '--print-certs', apk], env=env, capture_output=True, text=True).stdout
+    if f'SHA-256 digest: {APK_CERT}' not in out:
+        sys.exit('the APK is signed with the WRONG key: not published (check android/keystore/)')
+    return apk
 
 
 def dashboard_only(deploy):
@@ -156,8 +210,14 @@ def main():
         sub(man, r'android:versionCode="\d+"', f'android:versionCode="{code}"')
         sub(man, r'android:versionName="[^"]*"', f'android:versionName="{v}"')
         sub(os.path.join(SITE, 'index.html'), r'Versie [0-9.]+ ·', f'Versie {v} ·')
-        print(f'GitHub builds and signs APK {v} (code {code}) right after the push '
-              '(workflow "APK"); it is on the download page a few minutes later')
+        made = build_apk_here()
+        if made:
+            shutil.copy(made, os.path.join(SITE, 'OmasMahjong.apk'))
+            built = True
+            print(f'APK built here: version {v} (code {code})')
+        else:
+            print(f'GitHub builds and signs APK {v} (code {code}) right after the push '
+                  '(workflow "APK"); it is on the download page a few minutes later')
 
     if deploy:
         for f in ['index.html', 'privacy.html', 'favicon.png', 'sw-home.js'] + (['OmasMahjong.apk'] if built else []):

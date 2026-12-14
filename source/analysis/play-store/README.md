@@ -25,7 +25,10 @@ Sources: [target API requirement](https://support.google.com/googleplay/android-
 minSdk 24, package `nl.oma.mahjong`). The game (`source/www/`) is copied in as `assets/www` at build
 time; the version still comes from `src/main/AndroidManifest.xml`, which `release.py` raises.
 The old hand-made scripts (`build.sh`, `build_aab.sh`, `tools/build_apk.py`, `tools/android_sdk.sh`) are
-gone: GitHub builds everything, nobody builds on their own computer.
+gone. `release.py` builds and signs the website APK on Dennis's PC when the key is in
+`android/keystore/` and Android Studio is installed (it finds Android Studio's JDK and SDK in their
+default places, or uses JAVA_HOME / ANDROID_HOME), and checks the certificate. Otherwise, or when the
+local build fails, GitHub builds it after the push as before.
 
 - Workflow "APK" (main, after each release): `./gradlew assembleRelease`, signed with the existing app
   key from `OMA_KEYSTORE` / `OMA_KEYSTORE_PASSWORD` (alias `oma`), refused unless the certificate is the

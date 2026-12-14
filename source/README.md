@@ -31,14 +31,14 @@ Ad-free Mahjong solitaire for Android (and the web / iPhone), in Dutch or Englis
   size/CPU with a fake database. `tools/prune_replays.js` and `tools/replay-retention.yml` prepare
   daily cleanup after 30 days, shipped with the replay database rules in version 1.50.
 - `android/`: the small Android wrapper (WebView), a Gradle project: `./gradlew assembleRelease` (APK) or
-  `./gradlew bundleRelease` (Play bundle); GitHub builds and signs both (`tools/apk.yml`, `tools/aab.yml`).
+  `./gradlew bundleRelease` (Play bundle); GitHub builds and signs both (`tools/apk.yml`, `tools/aab.yml`); `release.py` can build the APK here too.
   The signing key is never in git. KEEP IT SAFE: updates must be signed with this same key or Android
   refuses to install them over the old version (and grandma would lose her progress).
 - `site/`: the public download page (GitHub Pages)
 
 To make an update: edit `www/`, then `python3 release.py <version> --deploy` (see below).
-Building the Android app locally needs JDK 17 and an Android SDK with platform 36 (Android Studio has both);
-releases don't need that, GitHub builds the APK.
+`release.py` builds and signs the APK on this computer when the key is in `android/keystore/` and
+Android Studio is installed (it brings the JDK and the Android SDK); otherwise GitHub builds it.
 
 ## Changing the rules (`www/js/rules.js`)
 

@@ -28,15 +28,16 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
 2. Small commits with a clear message. Never force-push `main`.
 3. Release: `python3 source/release.py <version> --deploy` from the checkout. The full test suite
    must pass (`node source/tests/run.js`).
-4. The APK signing key is never committed. Keep the same key, or installed apps cannot update. The
-   Android shell is a Gradle project (`source/android/`, since December 2026); nobody builds an APK on
-   their own computer. `release.py` publishes the game and raises the version in
-   `source/android/src/main/AndroidManifest.xml`; GitHub then builds and signs the APK (workflow "APK",
-   `source/tools/apk.yml`, key in the repository secrets `OMA_KEYSTORE` and `OMA_KEYSTORE_PASSWORD`,
-   added by Dennis; it refuses any other certificate). The Google Play bundle comes from the workflow
-   "AAB" (`source/tools/aab.yml`, Play upload key in `OMA_UPLOAD_KEYSTORE` and
-   `OMA_UPLOAD_KEYSTORE_PASSWORD`). Never copy a key into a session. Play notes:
-   `source/analysis/play-store/README.md`.
+4. The APK signing key (`source/android/keystore/`) is never committed. Keep the same key, or installed
+   apps cannot update. The Android shell is a Gradle project (`source/android/`, since December 2026).
+   `release.py` raises the version in `source/android/src/main/AndroidManifest.xml`; with the key and
+   Android Studio on the computer (Dennis's PC) it builds and signs the APK there and checks the
+   certificate. Without them (a fresh Claude or Codex session) just release as usual: GitHub builds and
+   signs the APK right after the push (workflow "APK", `source/tools/apk.yml`, key in the repository
+   secrets `OMA_KEYSTORE` and `OMA_KEYSTORE_PASSWORD`, added by Dennis; it refuses any other
+   certificate). The Google Play bundle comes from the workflow "AAB" (`source/tools/aab.yml`, Play
+   upload key in `OMA_UPLOAD_KEYSTORE` and `OMA_UPLOAD_KEYSTORE_PASSWORD`). Never copy a key into a
+   session. Play notes: `source/analysis/play-store/README.md`.
 5. Write findings and plans to `source/analysis/`. Raw player exports go to
    `source/analysis/archive/` (ignored by git). Player data from the app is not secret: reading it
    from Firebase for analysis is fine.
