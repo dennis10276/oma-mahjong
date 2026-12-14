@@ -1,13 +1,13 @@
-# The APK on the download page, built and signed by GitHub after a release that did not have the
-# signing key at hand (release.py in a fresh Claude or Codex session). The key lives in the repository
-# secrets OMA_KEYSTORE (the .jks file, base64) and OMA_KEYSTORE_PASSWORD. A release that built the APK
-# itself (with the key on the computer) already carries it: then this does nothing.
+# The APK on the download page, built with Gradle and signed by GitHub after every release (release.py
+# raises the version in source/android/src/main/AndroidManifest.xml). The key lives in the repository
+# secrets OMA_KEYSTORE (the .jks file, base64) and OMA_KEYSTORE_PASSWORD. The build is refused unless it
+# carries the certificate every Oma's Mahjong APK has carried, or installed apps could not update.
 # Copied to .github/workflows/apk.yml by release.py.
 name: APK
 on:
   push:
     branches: [main]
-    paths: ['source/android/AndroidManifest.xml']     # the version changes with every release
+    paths: ['source/android/src/main/AndroidManifest.xml']     # the version changes with every release
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,6 +15,9 @@ permissions:
 concurrency:
   group: apk
   cancel-in-progress: false
+env:
+  BUILD_TOOLS: /usr/local/lib/android/sdk/build-tools/36.0.0
+  CERT: 91771ed348fb7795c6a2afa1eb43d8d7bdc3d583e39e85f060519efe58907476
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -27,9 +30,8 @@ jobs:
       - name: Is the APK on the download page this version already?
         id: need
         run: |
-          bash source/tools/android_sdk.sh
-          want=$(grep -o 'android:versionCode="[0-9]*"' source/android/AndroidManifest.xml | grep -o '[0-9]*')
-          have=$($HOME/sdk/android/build-tools/35.0.0/aapt2 dump badging OmasMahjong.apk 2>/dev/null | grep -o "versionCode='[0-9]*'" | grep -o '[0-9]*' || true)
+          want=$(grep -o 'android:versionCode="[0-9]*"' source/android/src/main/AndroidManifest.xml | grep -o '[0-9]*')
+          have=$($BUILD_TOOLS/aapt2 dump badging OmasMahjong.apk 2>/dev/null | grep -o "versionCode='[0-9]*'" | grep -o '[0-9]*' || true)
           echo "download page: ${have:-none}, release: $want"
           if [ "$have" = "$want" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - name: Signing key from the repository secrets
@@ -42,20 +44,24 @@ jobs:
             echo "::error::The repository secrets OMA_KEYSTORE and OMA_KEYSTORE_PASSWORD are missing (Settings > Secrets and variables > Actions)."
             exit 1
           fi
-          mkdir -p source/android/keystore
-          printf '%s' "$KS" | tr -d ' \r\n' | base64 -d > source/android/keystore/oma-mahjong.jks
-          printf '%s' "$PW" | tr -d '\r\n' > source/android/keystore/password.txt
-      - name: Build and sign (checks it is the same key as always)
+          printf '%s' "$KS" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/oma.jks"
+          echo "::add-mask::$(printf '%s' "$PW" | tr -d '\r\n')"
+          { echo "OMA_SIGN_STORE=$RUNNER_TEMP/oma.jks"; echo "OMA_SIGN_ALIAS=oma"; echo "OMA_SIGN_PASSWORD=$(printf '%s' "$PW" | tr -d '\r\n')"; } >> "$GITHUB_ENV"
+      - name: Build and sign with Gradle (checks it is the same key as always)
         if: steps.need.outputs.skip != '1'
-        run: bash source/android/build.sh
+        working-directory: source/android
+        run: |
+          ./gradlew --no-daemon assembleRelease
+          rm -f "$RUNNER_TEMP/oma.jks"
+          apk=build/outputs/apk/release/OmasMahjong-release.apk
+          $BUILD_TOOLS/apksigner verify --print-certs "$apk" | grep -q "SHA-256 digest: $CERT" || { echo "::error::signed with the WRONG key: not published"; exit 4; }
+          cp "$apk" ../../OmasMahjong.apk
       - name: Put it on the download page
         if: steps.need.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          rm -rf source/android/keystore
-          cp source/android/build/OmasMahjong.apk OmasMahjong.apk
-          v=$(grep -o 'android:versionName="[^"]*"' source/android/AndroidManifest.xml | cut -d'"' -f2)
+          v=$(grep -o 'android:versionName="[^"]*"' source/android/src/main/AndroidManifest.xml | cut -d'"' -f2)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add OmasMahjong.apk

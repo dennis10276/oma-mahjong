@@ -43,12 +43,12 @@ def bg(S, rounded=True):
     return im
 dens = {'mdpi':1,'hdpi':1.5,'xhdpi':2,'xxhdpi':3,'xxxhdpi':4}
 for k,s in dens.items():
-    os.makedirs(f'res/mipmap-{k}', exist_ok=True)
+    os.makedirs(f'src/main/res/mipmap-{k}', exist_ok=True)
     S = int(48*s); big = 512
     icon = bg(big); icon.alpha_composite(tile_layer(big, 1.05))
-    icon.resize((S,S), Image.LANCZOS).save(f'res/mipmap-{k}/ic_launcher.png')
+    icon.resize((S,S), Image.LANCZOS).save(f'src/main/res/mipmap-{k}/ic_launcher.png')
     F = int(108*s)
     fg = tile_layer(432, 0.62)  # stays inside 66dp safe zone
-    fg.resize((F,F), Image.LANCZOS).save(f'res/mipmap-{k}/ic_fg.png')
-    bgi = bg(432, rounded=False); bgi.resize((F,F), Image.LANCZOS).save(f'res/mipmap-{k}/ic_bg.png')
+    fg.resize((F,F), Image.LANCZOS).save(f'src/main/res/mipmap-{k}/ic_fg.png')
+    bgi = bg(432, rounded=False); bgi.resize((F,F), Image.LANCZOS).save(f'src/main/res/mipmap-{k}/ic_bg.png')
 big = bg(512); big.alpha_composite(tile_layer(512,1.05)); big.save('icon512.png')

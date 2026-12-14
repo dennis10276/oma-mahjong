@@ -1,8 +1,9 @@
-# The Google Play bundle (AAB, targetSdk 36). Built by GitHub on every change under source/android/ (any
-# branch) and on demand (Actions > AAB > Run workflow). It does not publish anything: the .aab is a
-# download under the run's Artifacts, which Dennis uploads in the Play Console.
-# Signed with the Play upload key from the repository secrets OMA_UPLOAD_KEYSTORE (the .jks file, base64)
-# and OMA_UPLOAD_KEYSTORE_PASSWORD (alias "upload"). Without them it only checks that the bundle builds.
+# The Google Play bundle (AAB, targetSdk 36), built with Gradle on every change under source/android/ or
+# source/www/ (any branch) and on demand (Actions > AAB > Run workflow). It publishes nothing: the .aab is
+# a download under the run's Artifacts, which Dennis uploads in the Play Console. It also builds an
+# unsigned APK, so a branch shows that the website APK still builds before it reaches main.
+# The bundle is signed with the Play upload key from the repository secrets OMA_UPLOAD_KEYSTORE (the .jks
+# file, base64) and OMA_UPLOAD_KEYSTORE_PASSWORD (alias "upload"). Without them it is a build check only.
 # Copied to .github/workflows/aab.yml by release.py.
 name: AAB
 on:
@@ -20,31 +21,34 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Unsigned APK (build check for the website APK)
+        working-directory: source/android
+        run: ./gradlew --no-daemon assembleRelease
       - name: Upload key from the repository secrets (if there)
-        id: key
         env:
           KS: ${{ secrets.OMA_UPLOAD_KEYSTORE }}
           PW: ${{ secrets.OMA_UPLOAD_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KS" ] || [ -z "$PW" ]; then
-            echo "::warning::No upload key (secrets OMA_UPLOAD_KEYSTORE / OMA_UPLOAD_KEYSTORE_PASSWORD): building an unsigned bundle as a check only."
-            echo "unsigned=1" >> "$GITHUB_OUTPUT"
+            echo "::warning::No upload key (secrets OMA_UPLOAD_KEYSTORE / OMA_UPLOAD_KEYSTORE_PASSWORD): the bundle is unsigned, a build check only."
+            echo "AAB_SUFFIX=-unsigned" >> "$GITHUB_ENV"
             exit 0
           fi
-          mkdir -p source/android/keystore
-          printf '%s' "$KS" | tr -d ' \r\n' | base64 -d > source/android/keystore/upload.jks
-          printf '%s' "$PW" | tr -d '\r\n' > source/android/keystore/upload-password.txt
-      - name: Build the bundle (Android 16 / API 36)
-        env:
-          UNSIGNED: ${{ steps.key.outputs.unsigned }}
+          printf '%s' "$KS" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "::add-mask::$(printf '%s' "$PW" | tr -d '\r\n')"
+          { echo "OMA_SIGN_STORE=$RUNNER_TEMP/upload.jks"; echo "OMA_SIGN_ALIAS=upload"; echo "OMA_SIGN_PASSWORD=$(printf '%s' "$PW" | tr -d '\r\n')"; } >> "$GITHUB_ENV"
+      - name: Bundle (Android 16 / API 36)
+        working-directory: source/android
         run: |
-          bash source/android/build_aab.sh
-          rm -rf source/android/keystore
-          v=$(grep -o 'android:versionName="[^"]*"' source/android/AndroidManifest.xml | cut -d'"' -f2)
-          c=$(grep -o 'android:versionCode="[0-9]*"' source/android/AndroidManifest.xml | grep -o '[0-9]*')
-          echo "AAB_NAME=OmasMahjong-$v-code$c${UNSIGNED:+-unsigned}" >> "$GITHUB_ENV"
+          ./gradlew --no-daemon bundleRelease
+          rm -f "$RUNNER_TEMP/upload.jks"
+          m=src/main/AndroidManifest.xml
+          v=$(grep -o 'android:versionName="[^"]*"' $m | cut -d'"' -f2)
+          c=$(grep -o 'android:versionCode="[0-9]*"' $m | grep -o '[0-9]*')
+          echo "AAB_NAME=OmasMahjong-$v-code$c$AAB_SUFFIX" >> "$GITHUB_ENV"
+          ls -la build/outputs/bundle/release/ build/outputs/apk/release/
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.AAB_NAME }}
-          path: source/android/build-aab/OmasMahjong.aab
+          path: source/android/build/outputs/bundle/release/OmasMahjong-release.aab
           retention-days: 30

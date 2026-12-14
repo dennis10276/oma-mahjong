@@ -8,17 +8,17 @@
 
   --no-apk                           skip the APK (only for quick tests)
 
-The APK is signed with the key in android/keystore/ (never in git). Where that key is not present
-(a fresh Claude or Codex session), the release still goes out, and GitHub builds and signs the APK
-right after the push (workflow "APK", tools/apk.yml, with the key in the repository secrets
-OMA_KEYSTORE and OMA_KEYSTORE_PASSWORD); it is on the download page a few minutes later.
+The APK is built with Gradle (android/) and signed by GitHub right after the push (workflow "APK",
+tools/apk.yml, with the key in the repository secrets OMA_KEYSTORE and OMA_KEYSTORE_PASSWORD); it is on
+the download page a few minutes later. The Play bundle comes from the workflow "AAB" (tools/aab.yml).
+No release builds an APK on the computer any more (since the move to Gradle, December 2026).
   --no-tests                         skip the test suite (tests/run.js), which otherwise must pass first
 
 What it does:
   - sets the version in www/js/core/save.js (APP_VERSION) and www/index.html (the boot loader)
   - writes site/play/ (the game in the browser, scripts in play/v/<version>/) + site/play/bundle.json
     (what the app downloads)
-  - bumps versionCode/versionName, builds the APK, puts it on the download page (unless --no-apk)
+  - bumps versionCode/versionName (unless --no-apk); GitHub then builds and publishes the APK
 """
 import json, os, re, shutil, subprocess, sys
 
@@ -151,23 +151,13 @@ def main():
 
     built = False
     if apk:
-        man = os.path.join(ROOT, 'android', 'AndroidManifest.xml')
+        man = os.path.join(ROOT, 'android', 'src', 'main', 'AndroidManifest.xml')
         code = int(re.search(r'android:versionCode="(\d+)"', open(man).read()).group(1)) + 1
         sub(man, r'android:versionCode="\d+"', f'android:versionCode="{code}"')
         sub(man, r'android:versionName="[^"]*"', f'android:versionName="{v}"')
         sub(os.path.join(SITE, 'index.html'), r'Versie [0-9.]+ ·', f'Versie {v} ·')
-        keys = [os.path.join(ROOT, 'android', 'keystore', f) for f in ('oma-mahjong.jks', 'password.txt')]
-        if all(os.path.exists(k) for k in keys):
-            if os.name == 'nt':
-                subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'build_apk.py')], check=True)
-            else:
-                subprocess.run(['bash', os.path.join(ROOT, 'android', 'build.sh')], check=True)
-            shutil.copy(os.path.join(ROOT, 'android', 'build', 'OmasMahjong.apk'), os.path.join(SITE, 'OmasMahjong.apk'))
-            built = True
-            print(f'APK built: version {v} (code {code})')
-        else:
-            print(f'no signing key here: GitHub builds and signs APK {v} (code {code}) right after the push '
-                  '(workflow "APK"); it is on the download page a few minutes later')
+        print(f'GitHub builds and signs APK {v} (code {code}) right after the push '
+              '(workflow "APK"); it is on the download page a few minutes later')
 
     if deploy:
         for f in ['index.html', 'privacy.html', 'favicon.png', 'sw-home.js'] + (['OmasMahjong.apk'] if built else []):
@@ -178,7 +168,7 @@ def main():
         shutil.rmtree(os.path.join(REPO, 'dash'), ignore_errors=True)
         shutil.copytree(os.path.join(SITE, 'dash'), os.path.join(REPO, 'dash'))
         if not IN_REPO:     # (an old-style separate source folder: copy the source into the checkout)
-            shutil.copy(os.path.join(ROOT, 'android', 'AndroidManifest.xml'), os.path.join(REPO, 'source', 'android', 'AndroidManifest.xml'))
+            shutil.copy(os.path.join(ROOT, 'android', 'src', 'main', 'AndroidManifest.xml'), os.path.join(REPO, 'source', 'android', 'src', 'main', 'AndroidManifest.xml'))
             for f in ['README.md', 'release.py']:
                 shutil.copy(os.path.join(ROOT, f), os.path.join(REPO, 'source', f))
         # the tools, and the GitHub workflows that stay

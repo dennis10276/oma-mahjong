@@ -8,8 +8,8 @@ anything not checked against a source or still Dennis's call.
 
 | Play requirement | Now (1.97) | This branch |
 | --- | --- | --- |
-| Android App Bundle (.aab) for new apps | APK only (`android/build.sh`) | `android/build_aab.sh` + workflow "AAB" (`tools/aab.yml`) |
-| targetSdk 36 (new apps and updates since 31 Aug 2026) | 34 | 36 in the bundle; the sideload APK stays at 34 for now |
+| Android App Bundle (.aab) for new apps | APK only (hand-made build) | Gradle `bundleRelease` + workflow "AAB" (`tools/aab.yml`) |
+| targetSdk 36 (new apps and updates since 31 Aug 2026) | 34 | 36 for both the bundle and the website APK |
 | Privacy policy URL | none | `site/privacy.html` (draft, TODOs), published as `/oma-mahjong/privacy.html` by `release.py` |
 | Store listing, graphics | none | `listing.md` (texts + asset list) |
 | Data safety form | none | section 4 below |
@@ -19,23 +19,29 @@ Sources: [target API requirement](https://support.google.com/googleplay/android-
 [Android 16 behaviour changes](https://developer.android.com/about/versions/16/behavior-changes-16),
 [testing requirement for new personal accounts](https://support.google.com/googleplay/android-developer/answer/14151465).
 
-## 2. The bundle build
+## 2. The build (Gradle since 14 December)
 
-`bash source/android/build_aab.sh` does what `build.sh` does, but with aapt2 in protobuf format, then
-bundletool (1.18.1, pinned by SHA-256, fetched from GitHub) and jarsigner. It needs platform
-`android-36` and build-tools 36: GitHub's `ubuntu-latest` runners already have both in `$ANDROID_HOME`,
-so the workflow "AAB" builds on every change under `source/android/` or `source/www/` (any branch) and
-on demand, and leaves the .aab as a run artifact (30 days). It publishes nothing.
+`source/android/` is a Gradle project (AGP 9.5.3, Gradle 9.6.1 wrapper, compileSdk/targetSdk 36,
+minSdk 24, package `nl.oma.mahjong`). The game (`source/www/`) is copied in as `assets/www` at build
+time; the version still comes from `src/main/AndroidManifest.xml`, which `release.py` raises.
+The old hand-made scripts (`build.sh`, `build_aab.sh`, `tools/build_apk.py`, `tools/android_sdk.sh`) are
+gone: GitHub builds everything, nobody builds on their own computer.
 
-- Signed with an **upload key** from the secrets `OMA_UPLOAD_KEYSTORE` (base64 .jks, alias `upload`)
-  and `OMA_UPLOAD_KEYSTORE_PASSWORD`. Without them it builds unsigned as a check only.
-- **Not tested yet**: this cloud session cannot reach `dl.google.com` for the SDK. The first push of the
-  branch runs the workflow and is the test. **[GUESS]** that `build-tools/36.0.0` is the right folder
-  on the runner (the runner list shows 36.0.0 and 36.1.0).
-- The version code comes from `AndroidManifest.xml` (113 now). Play only needs it to go up, which
-  `release.py` already does.
+- Workflow "APK" (main, after each release): `./gradlew assembleRelease`, signed with the existing app
+  key from `OMA_KEYSTORE` / `OMA_KEYSTORE_PASSWORD` (alias `oma`), refused unless the certificate is the
+  same as always, then put on the download page. Same as before, only built by Gradle.
+- Workflow "AAB" (any branch touching `source/android/` or `source/www/`, or on demand): an unsigned APK
+  as a check, then `./gradlew bundleRelease` signed with the Play upload key from
+  `OMA_UPLOAD_KEYSTORE` / `OMA_UPLOAD_KEYSTORE_PASSWORD` (alias `upload`), or unsigned without them.
+  The .aab is a run artifact for 30 days. It publishes nothing.
+- Signing in Gradle comes only from environment variables (`OMA_SIGN_STORE`, `OMA_SIGN_ALIAS`,
+  `OMA_SIGN_PASSWORD`), never from a file in git.
+- Play Billing: one line in `build.gradle.kts` (`com.android.billingclient:billing`, version 8 or later)
+  when the Familiepas is built. Not added yet: an unused billing library would add the BILLING
+  permission and Play would ask about products.
 
-Java changes needed for targetSdk 36 (in `MainActivity.java`, used by both APK and bundle):
+Java changes needed for targetSdk 36 (in `MainActivity.java`, used by both APK and bundle; the website
+APK now also targets 36):
 
 - **Edge to edge**: from Android 15 the app draws under the status and navigation bars, and at
   targetSdk 36 that can no longer be switched off. The WebView now sits in a green frame padded by

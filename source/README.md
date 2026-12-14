@@ -30,15 +30,15 @@ Ad-free Mahjong solitaire for Android (and the web / iPhone), in Dutch or Englis
   `tools/replays.js` reconstructs exported attempts offline; `tools/measure_replays.js` measures
   size/CPU with a fake database. `tools/prune_replays.js` and `tools/replay-retention.yml` prepare
   daily cleanup after 30 days, shipped with the replay database rules in version 1.50.
-- `android/`: the small Android wrapper (WebView) + `build.sh` (aapt2/javac/d8/apksigner, no Gradle needed)
-- `android/keystore/`: the signing key + password. KEEP THESE SAFE: updates must be signed with this
-  same key or Android refuses to install them over the old version (and grandma would lose her progress).
+- `android/`: the small Android wrapper (WebView), a Gradle project: `./gradlew assembleRelease` (APK) or
+  `./gradlew bundleRelease` (Play bundle); GitHub builds and signs both (`tools/apk.yml`, `tools/aab.yml`).
+  The signing key is never in git. KEEP IT SAFE: updates must be signed with this same key or Android
+  refuses to install them over the old version (and grandma would lose her progress).
 - `site/`: the public download page (GitHub Pages)
 
 To make an update: edit `www/`, then `python3 release.py <version> --deploy` (see below).
-Building the APK needs Android SDK build-tools 35 + platform 34 (set ANDROID_SDK).
-On Windows, `python tools/build_apk.py` uses the verified archives listed in
-`build/toolchain/packages.json`. It checks the signing certificate and packaged game assets.
+Building the Android app locally needs JDK 17 and an Android SDK with platform 36 (Android Studio has both);
+releases don't need that, GitHub builds the APK.
 
 ## Changing the rules (`www/js/rules.js`)
 
