@@ -271,6 +271,7 @@ function heartPop(list) {
   el.innerHTML = `<div class="hp-card">${oneCard ? '' : '<div class="hp-heart">💛</div>'}<b>${names.join(' ' + tx('and') + ' ')}</b>
     <span>${oneCard ? tx('heartCardSendsYou') : tx('sendsYou', names.length)}</span>${msgHTML(list)}<small>${tx('tapToPlay')}</small></div>`;
   el.className = 'on';
+  fitBox(el.firstElementChild);
   Sound.trophy(); buzz([20, 40, 20, 40, 60]); heartRain(); setTimeout(heartRain, 900);
   markHeartsSeen(list); logHeartIn(list, 'level');
   const close = () => { el.className = ''; clearTimeout(el._t); };
@@ -291,9 +292,19 @@ function deliverHearts(fresh) {
   else { S.pendingHearts = S.pendingHearts.concat(fresh); save(); }
 }
 // live: the database tells us the moment someone sends a heart
-let heartStreams = [];
-function startHeartStream() {
+let heartStreams = [], heartRestartAt = 0;
+// the sign-in token ran out (auth_revoked) or the database refused (cancel): reopen with a fresh token, at most once a minute
+function restartHeartStream() {
+  heartStreams.forEach(s => { try { s.close(); } catch (e) { } });
+  heartStreams = [];
+  const wait = Math.max(0, heartRestartAt + 60000 - Date.now());
+  heartRestartAt = Date.now() + wait;
+  setTimeout(() => dbAuthReady().then(startHeartStream), wait);
+}
+async function startHeartStream() {
   if (heartStreams.length || !DB_URL || !S.pid || typeof EventSource === 'undefined') return;
+  await dbAuthReady();
+  if (heartStreams.length) return;
   let t = 0;
   const ping = () => { clearTimeout(t); t = setTimeout(checkHearts, 400); };
   for (const path of [`hearts/${S.pid}`, `plays/${msgKey(S.pid)}`]) {
@@ -301,6 +312,8 @@ function startHeartStream() {
       const stream = new EventSource(dbUrl(path));
       stream.addEventListener('put', ping);
       stream.addEventListener('patch', ping);
+      stream.addEventListener('auth_revoked', restartHeartStream);
+      stream.addEventListener('cancel', restartHeartStream);
       heartStreams.push(stream);
     } catch (e) { }
   }

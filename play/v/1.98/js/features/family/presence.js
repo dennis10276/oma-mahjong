@@ -31,6 +31,7 @@ function ensureId() { if (!S.pid) { S.pid = 'p' + Date.now().toString(36) + Math
 async function fetchOnline() {
   if (!DB_URL) return false;
   try {
+    await dbAuthReady();
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 6000);
     const res = await fetch(dbUrl('scores'), { signal: ctl.signal, cache: 'no-store' });
     clearTimeout(to);
@@ -86,6 +87,7 @@ function updatePresence(active = !document.hidden) {
   const path = `scores/${S.pid}`, t = Date.now(), online = active ? t : 0;
   // pushScore creates the record. A visit only edits activity on an existing score.
   return queueScoreWrite(async () => {
+    await dbAuthReady();
     const ctl = new AbortController(), timeout = setTimeout(() => ctl.abort(), 6000);
     try {
       await fetch(dbUrl(path), {

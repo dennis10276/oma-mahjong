@@ -39,8 +39,12 @@ function loadReplays(arg) {
   return JSON.parse(fs.readFileSync(arg, 'utf8'));
 }
 
+// after the database lock only the admin may read recordings: set FIREBASE_DB_SECRET (Firebase console, Project settings,
+// Service accounts, Database secrets) in the environment; it never goes into a file
+const SECRET = process.env.FIREBASE_DB_SECRET || '';
 async function get(p, query = '') {
-  const res = await fetch(`${DB}/${p}.json${query}`);
+  const q = SECRET ? (query ? query + '&' : '?') + 'auth=' + encodeURIComponent(SECRET) : query;
+  const res = await fetch(`${DB}/${p}.json${q}`);
   if (!res.ok) throw new Error(`Firebase ${p}: HTTP ${res.status}`);
   const text = await res.text();
   return { value: JSON.parse(text), bytes: text.length };
