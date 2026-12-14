@@ -1,0 +1,150 @@
+/* The circle rules (firebase/rules_circles.js) on the real Firebase database emulator, localhost only.
+   EMULATOR_JAR=/path/firebase-database-emulator-v4.11.2.jar node source/tests/circles_rules_emulator.js
+   (the jar: https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar; needs java)
+   The writes come from www/js/features/circles/circles.js, so this tests the game's own writes against the rules. */
+'use strict';
+const assert = require('assert/strict'), fs = require('fs'), path = require('path'), net = require('net');
+const { spawn } = require('child_process');
+const C = require('../www/js/features/circles/circles.js');
+const root = path.resolve(__dirname, '..');
+
+const tok = uid => {
+  const b = o => Buffer.from(JSON.stringify(o)).toString('base64url'), now = Math.floor(Date.now() / 1000);
+  return b({ alg: 'none', typ: 'JWT' }) + '.' + b({ sub: uid, user_id: uid, iat: now, exp: now + 3600, aud: 'demo', iss: 'https://securetoken.google.com/demo', auth_time: now, firebase: { sign_in_provider: 'anonymous' } }) + '.';
+};
+
+async function main() {
+  const jar = process.env.EMULATOR_JAR || path.join(root, 'build/toolchain/firebase-database-emulator-v4.11.2.jar');
+  const port = await new Promise(r => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+  const base = `http://127.0.0.1:${port}`, ns = 'demo-circles';
+  const proc = spawn(process.env.JAVA || 'java', ['-Duser.language=en', '-jar', jar, '--host', '127.0.0.1', '--port', String(port)], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let log = ''; proc.stdout.on('data', b => { log += b; }); proc.stderr.on('data', b => { log += b; });
+  // who: 'OWNER' = emulator owner (seeding), a pid = that player's phone, 'admin' = Dennis's dashboard
+  const call = async (p, method, body, who) => {
+    const u = new URL(`${base}/${p}.json`); u.searchParams.set('ns', ns);
+    const headers = {};
+    if (who === 'OWNER') headers.Authorization = 'Bearer owner'; else if (who) u.searchParams.set('auth', tok('u-' + who));
+    const r = await fetch(u, { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(10000) });
+    return { status: r.status, text: await r.text() };
+  };
+  const ok = async (what, p, m, b, who) => { const r = await call(p, m, b, who); assert.equal(r.status, 200, `${what}: ${r.text}`); return r.text ? JSON.parse(r.text) : null; };
+  const no = async (what, p, m, b, who) => { const r = await call(p, m, b, who); assert.notEqual(r.status, 200, `${what} should be refused`); };
+  const patch = (w, who) => call('', 'PATCH', w, who);
+  const okW = async (what, w, who) => { const r = await patch(w, who); assert.equal(r.status, 200, `${what}: ${r.text}`); };
+  const noW = async (what, w, who) => { const r = await patch(w, who); assert.notEqual(r.status, 200, `${what} should be refused`); };
+  const get = async p => JSON.parse((await call(p, 'GET', undefined, 'OWNER')).text);
+  const score = (name, level) => ({ name, avatar: '🙂', points: level * 100, level, stars: 0 });
+  try {
+    let ready = false;
+    for (let i = 0; i < 80; i++) { try { if ((await call('.settings/rules', 'GET', undefined, 'OWNER')).status === 200) { ready = true; break; } } catch (_) { } await new Promise(r => setTimeout(r, 150)); }
+    assert.ok(ready, 'emulator did not start: ' + log.slice(-800));
+    const rules = JSON.parse(fs.readFileSync(path.join(root, 'firebase/rules.json'), 'utf8'));
+    await ok('rules', '.settings/rules', 'PUT', rules, 'OWNER');
+    // the lock's part, seeded: each player owns their pid; Dennis's dashboard is admin
+    const players = { ann: 12, bob: 5, cas: 3, dan: 30, eve: 8 };
+    const seed = { admins: { 'u-admin': true }, owners: {}, pidOf: {}, scores: {} };
+    for (const [p, lv] of Object.entries(players)) { seed.owners[p] = { uid: 'u-' + p, t: 1 }; seed.pidOf['u-' + p] = p; seed.scores[p] = { ...score(p, lv), t: 1 }; }
+    for (const [k, v] of Object.entries(seed)) await ok('seed ' + k, k, 'PUT', v, 'OWNER');
+
+    // ---- the counter to 500 ----
+    await noW('bob below level 10 takes a seat', C.seatWrite({ count: 0 }, 'bob'), 'bob');
+    await noW('ann takes seat 2 while 1 is free', { 'founders/count': 2, 'founders/seats/2': 'ann', 'founders/of/ann': 2 }, 'ann');
+    await noW('ann takes a seat for dan', C.seatWrite({ count: 0 }, 'dan'), 'ann');
+    await okW('ann takes seat 1', C.seatWrite({ count: 0 }, 'ann'), 'ann');
+    await noW('ann takes a second seat', C.seatWrite({ count: 1 }, 'ann'), 'ann');
+    await okW('dan takes seat 2', C.seatWrite({ count: 1 }, 'dan'), 'dan');
+    assert.equal(await ok('count is public', 'founders/count', 'GET', undefined, 'bob'), 2);
+    await no('seats are not public', 'founders/seats', 'GET', undefined, 'bob');
+    await no('a seat cannot be taken over', 'founders/seats/1', 'PUT', 'bob', 'bob');
+
+    // ---- starting circles ----
+    const now = Date.now();
+    const A = 'cann', codeA = 'ANNKADE2';
+    await noW('bob starts a founder circle without a seat', C.createWrite({ cid: 'cbob', name: 'Bob', pid: 'bob', score: score('bob', 5), kind: 'founder', code: 'BBBKADE2', now }), 'bob');
+    await noW('ann starts a circle in dan\'s name', C.createWrite({ cid: A, name: 'Familie', pid: 'dan', score: score('dan', 30), kind: 'extra', code: codeA, now }), 'ann');
+    await okW('ann starts her free circle', C.createWrite({ cid: A, name: 'Familie', pid: 'ann', score: score('ann', 12), kind: 'founder', code: codeA, now }), 'ann');
+    await noW('ann starts a second free circle', C.createWrite({ cid: 'cann2', name: 'Werk', pid: 'ann', score: score('ann', 12), kind: 'founder', code: 'ANNKADE3', now }), 'ann');
+    await okW('ann starts an extra circle (Familiepas later)', C.createWrite({ cid: 'cann2', name: 'Werk', pid: 'ann', score: score('ann', 12), kind: 'extra', code: 'ANNKADE3', now }), 'ann');
+    await no('a phone cannot set the pass', `circles/cann2/pass`, 'PUT', { until: now + 1e10, by: 'x' }, 'ann');
+    await ok('the server (admin) sets the pass', `circles/cann2/pass`, 'PUT', { until: now + 1e10, by: 'play' }, 'admin');
+
+    // ---- invites and joining ----
+    const c = () => get('circles/' + A);
+    await okW('bob joins with the invite', C.joinWrite({ cid: A, c: await c(), pid: 'bob', score: score('bob', 5), code: codeA, now }), 'bob');
+    await no('eve cannot read the circle', 'circles/' + A, 'GET', undefined, 'eve');
+    assert.ok((await ok('bob reads the circle', 'circles/' + A, 'GET', undefined, 'bob')).members.ann, 'ann in bob\'s circle');
+    await noW('cas joins with a wrong code', C.joinWrite({ cid: A, c: await c(), pid: 'cas', score: score('cas', 3), code: 'WRANGCD2', now }), 'cas');
+    await noW('cas joins without raising n', { ...C.joinWrite({ cid: A, c: await c(), pid: 'cas', score: score('cas', 3), code: codeA, now }), [`circles/${A}/n`]: 2 }, 'cas');
+    await noW('cas puts eve in', C.joinWrite({ cid: A, c: await c(), pid: 'eve', score: score('eve', 8), code: codeA, now }), 'cas');
+    await okW('cas joins', C.joinWrite({ cid: A, c: await c(), pid: 'cas', score: score('cas', 3), code: codeA, now }), 'cas');
+    await no('eve makes an invite for ann\'s circle', 'invites/EVEKADE2', 'PUT', { cid: A, by: 'eve', t: now }, 'eve');
+    await ok('bob makes an invite for his circle', 'invites/BBBKADE3', 'PUT', { cid: A, by: 'bob', t: now }, 'bob');
+    await okW('bob updates his card', C.cardWrite([A], 'bob', { level: 6, points: 650 }), 'bob');
+    await noW('bob updates cas\'s card', C.cardWrite([A], 'cas', { level: 99 }), 'bob');
+    await noW('bob changes when he joined', { [`circles/${A}/members/bob/j`]: 1 }, 'bob');
+    // full: admin shrinks the cap to the member count
+    await ok('admin sets cap 3', `circles/${A}/cap`, 'PUT', 3, 'admin');
+    await noW('eve joins a full circle', C.joinWrite({ cid: A, c: await c(), pid: 'eve', score: score('eve', 8), code: codeA, now }), 'eve');
+    await ok('admin sets cap 8', `circles/${A}/cap`, 'PUT', 8, 'admin');
+    await no('bob raises the cap', `circles/${A}/cap`, 'PUT', 10, 'bob');
+
+    // ---- the inviter's bonus: cas (invited) starts his own circle ----
+    const B = 'ccas', fromA = await c();
+    const start = { ...C.createWrite({ cid: B, name: 'Cas', pid: 'cas', score: score('cas', 3), kind: 'extra', from: A, code: 'CASKADE2', now }),
+      ...C.bonusWrite({ from: fromA, fromCid: A, pid: 'cas', cid: B }) };
+    await okW('cas starts a circle, ann\'s circle gets 2 places', start, 'cas');
+    assert.equal((await c()).cap, 10);
+    const B2 = 'ccas2';
+    await noW('the bonus only once', { ...C.createWrite({ cid: B2, name: 'Cas 2', pid: 'cas', score: score('cas', 3), kind: 'extra', from: A, code: 'CASKADE3', now }),
+      [`circles/${A}/bonus/cas`]: B2, [`circles/${A}/lastBonus`]: 'cas', [`circles/${A}/cap`]: 12 }, 'cas');
+    await noW('ann gives her own circle a bonus', { [`circles/${A}/bonus/ann`]: 'cann2', [`circles/${A}/lastBonus`]: 'ann', [`circles/${A}/cap`]: 12 }, 'ann');
+
+    // ---- the free week ----
+    await ok('a member starts the free week', `circles/${B}/trial/start`, 'PUT', { '.sv': 'timestamp' }, 'cas');
+    await no('nobody restarts it', `circles/${B}/trial/start`, 'PUT', { '.sv': 'timestamp' }, 'cas');
+
+    // ---- hearts messages, blocks, reports ----
+    const msg = (from, cc) => ({ k: 'msg', t: now, from, name: from, c: cc, m0: 'Goed bezig!' });
+    await ok('bob sends ann a message', 'msgs/ann/m1', 'PUT', msg('bob', A), 'bob');
+    await no('bob sends as cas', 'msgs/ann/m2', 'PUT', msg('cas', A), 'bob');
+    await no('eve (no shared circle) sends ann a message', 'msgs/ann/m3', 'PUT', msg('eve', A), 'eve');
+    await no('bob reads ann\'s messages', 'msgs/ann', 'GET', undefined, 'bob');
+    assert.ok((await ok('ann reads her messages', 'msgs/ann', 'GET', undefined, 'ann')).m1);
+    await ok('ann blocks bob', 'blocks/ann/bob', 'PUT', now, 'ann');
+    await no('blocked bob cannot send', 'msgs/ann/m4', 'PUT', msg('bob', A), 'bob');
+    await no('bob reads ann\'s blocks', 'blocks/ann', 'GET', undefined, 'bob');
+    await ok('ann deletes a message', 'msgs/ann/m1', 'DELETE', undefined, 'ann');
+    await ok('ann reports bob', 'reports/r1', 'PUT', { by: 'ann', about: 'bob', what: 'message', text: 'rude', cid: A, t: now }, 'ann');
+    await no('a report in someone else\'s name', 'reports/r2', 'PUT', { by: 'cas', about: 'bob', what: 'name', t: now }, 'ann');
+    await no('ann reads reports', 'reports', 'GET', undefined, 'ann');
+    await no('ann changes her report', 'reports/r1/text', 'PUT', 'x', 'ann');
+    assert.ok((await ok('the dashboard reads reports', 'reports', 'GET', undefined, 'admin')).r1);
+
+    // ---- leaving, removing, handing over ----
+    await noW('bob removes cas (not the owner)', C.leaveWrite({ cid: A, c: await c(), pid: 'cas', by: 'bob' }), 'bob');
+    await okW('ann removes cas', C.leaveWrite({ cid: A, c: await c(), pid: 'cas', by: 'ann' }), 'ann');
+    assert.equal((await c()).n, 2);
+    await okW('ann leaves, bob becomes owner', C.leaveWrite({ cid: A, c: await c(), pid: 'ann' }), 'ann');
+    assert.equal((await c()).owner, 'bob');
+    await okW('bob leaves last, the circle closes', C.leaveWrite({ cid: A, c: await c(), pid: 'bob' }), 'bob');
+    assert.equal(await c(), null);
+
+    // ---- today's players: the legacy circle, only Dennis puts players in and out ----
+    const L = 'cfamily';
+    await ok('admin makes the family circle', 'circles/' + L, 'PUT', { name: 'Familie', owner: 'dan', kind: 'legacy', cap: 8, n: 2, t: now,
+      members: { dan: { ...score('dan', 30), j: 30, t: now }, eve: { ...score('eve', 8), j: 8, t: now } } }, 'admin');
+    await okW('eve updates her card in the family circle', C.cardWrite([L], 'eve', { level: 9 }), 'eve');
+    await no('dan makes an invite for the family circle', 'invites/DANKADE2', 'PUT', { cid: L, by: 'dan', t: now }, 'dan');
+    await ok('admin makes an invite (never used by phones)', 'invites/DANKADE3', 'PUT', { cid: L, by: 'dan', t: now }, 'admin');
+    await noW('bob joins the family circle even with a code', C.joinWrite({ cid: L, c: await get('circles/' + L), pid: 'bob', score: score('bob', 6), code: 'DANKADE3', now }), 'bob');
+    await noW('dan (owner) removes eve', C.leaveWrite({ cid: L, c: await get('circles/' + L), pid: 'eve', by: 'dan' }), 'dan');
+    await okW('admin puts bob in', { [`circles/${L}/members/bob`]: { ...score('bob', 6), j: 6, t: now }, [`circles/${L}/n`]: 3 }, 'admin');
+    await okW('eve leaves herself (delete my data)', C.leaveWrite({ cid: L, c: await get('circles/' + L), pid: 'eve' }), 'eve');
+
+    // ---- delete my data: the queue for the nightly job ----
+    await ok('cas asks for deletion', 'deletions/cas', 'PUT', { '.sv': 'timestamp' }, 'cas');
+    await no('cas asks for deletion of bob', 'deletions/bob', 'PUT', { '.sv': 'timestamp' }, 'cas');
+    console.log('PASS: circle rules hold on the Firebase emulator (counter, circles, invites, bonus, free week, messages, blocks, reports, legacy circle, deletion queue).');
+  } finally { proc.kill(); }
+}
+main().catch(e => { console.error('FAIL:', e.message); process.exit(1); });
