@@ -26,11 +26,13 @@ test('a built board keeps every placed part, pairs every picture and names each 
 test('the clock always shows a corner and no face-down tile has ice', () => {
   const { seen } = require('../tools/builder/bank/parts.js');
   const p = cut(src.design, src.fatal[0], { level: 272 });
-  const r = build({ layout: { level: 307, tiles: layout.design.tiles }, parts: [p], seed: 5, iters: 4, accept: false });
+  const r = build({ layout: { level: 307, tiles: layout.design.tiles }, parts: [p], seed: 5, iters: 30, accept: false });
   assert.ok(r.design, r.fail);
   assert.ok(seen(r.design.tiles, r.design.clock.i) >= 1);
   const { stays } = require('../tools/builder/bank/parts.js');
   assert.ok(stays(r.design, r.design.solution).s2 < 0.6, 'a second picture waits most of the way');
+  const pr = require('../tools/builder/bank/parts.js').pairs(r.design, r.design.solution);
+  assert.ok(pr.open <= 1 && pr.easy <= 0.4, 'easy pairs ' + JSON.stringify(pr));
   const n = r.design.tiles.length;
   assert.ok(r.design.down.every(i => Number.isInteger(i) && i >= 0 && i < n), 'down is a list of tile indices');
   assert.equal(new Set(r.design.down).size, r.design.down.length);

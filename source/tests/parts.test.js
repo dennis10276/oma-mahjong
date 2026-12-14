@@ -65,6 +65,18 @@ test('stays gives the longest and second-longest tray waits as shares of the rou
   assert.ok(r.s1 >= r.s2 && r.s2 >= 0 && r.s1 <= 1);
 });
 
+// Dennis 2026-12-14 on 383/384: "the pairs at the start seem too easy and close to eachother... Make them harder to get
+// to or to see." On the solver route ~55% of their picks found the partner already free (379, rated right: 31%; hardest
+// live levels: median 38%), and 2-3 pairs were free at the start (live median 1).
+test('pairs counts the pairs free at the start and the share of route picks whose partner is already free', () => {
+  const { pairs } = require('../tools/builder/bank/parts.js');
+  const d = require('./fixtures/remix-307.json').design;
+  const r = pairs(d, d.solution);
+  assert.ok(Number.isInteger(r.open) && r.open >= 0);
+  assert.ok(r.easy >= 0 && r.easy <= 1);
+  assert.deepEqual(pairs(d, d.solution), r);
+});
+
 // design.down is a list of face-down tile indices (engine.js game(): for (const i of d.down) down[i] = 1)
 test('a part carries the face-down tiles of its source level', () => {
   const p = cut(src.design, src.fatal[0], { level: 272 });

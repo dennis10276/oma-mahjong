@@ -124,4 +124,27 @@ function bites(design, partSlots, choiceSlots, { route = null } = {}) {
   return { bites: false };
 }
 
-module.exports = { cut, places, fits, bites, geometry, seen, stays };
+// pairs: how easy the pairs are on the solver route to the clock. open = pictures with both tiles free at the start;
+// easy = share of route picks (a picture not yet in the tray) whose partner is already free (Dennis on 383/384).
+function pairs(design, route) {
+  const g = E.game(JSON.parse(JSON.stringify(design)));
+  let s = E.start(g);
+  if (!route) { const w = E.winnable(g, s, { nodes: 300000, ms: 8000 }); if (w.result !== 'win') return null; route = E.flatten(w.path); }
+  const free = st => E.legal(g, st).filter(a => typeof a === 'number');
+  const count = {};
+  for (const i of free(s)) count[g.faces[i]] = (count[g.faces[i]] || 0) + 1;
+  const open = Object.values(count).filter(c => c >= 2).length;
+  let picks = 0, easy = 0;
+  for (const a of route) {
+    if (s.clockTaken) break;
+    if (typeof a === 'number' && !s.tray.some(i => g.faces[i] === g.faces[a])) {
+      picks++;
+      if (free(s).some(j => j !== a && g.faces[j] === g.faces[a])) easy++;
+    }
+    s = E.step(g, s, a);
+    if (!s) return null;
+  }
+  return { open, easy: picks ? +(easy / picks).toFixed(2) : 0 };
+}
+
+module.exports = { cut, places, fits, bites, geometry, seen, stays, pairs };
