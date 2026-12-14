@@ -12,10 +12,12 @@ const clone = x => JSON.parse(JSON.stringify(x));
 const BUDGET = { nodes: 200000, ms: 5000 };
 const MAX_ICE = 3;
 
-function withIce(design, i, n, more = 1, lock = false) {
+// One edit: { i, more } adds ice, { i, lock } locks a tile, { key, to } moves key number `key` to tile `to`.
+function edited(design, e, n) {
   const d = clone(design);
-  if (lock) d.obst = { ...(d.obst || {}), locks: [...(d.obst?.locks || []), i] };
-  else d.obst = { ...(d.obst || {}), ice: { ...(d.obst?.ice || {}), [i]: (d.obst?.ice?.[i] || 0) + more } };
+  if (e.key !== undefined) { const keys = d.obst.keys.slice(); keys[e.key] = e.to; d.obst = { ...d.obst, keys }; }
+  else if (e.lock) d.obst = { ...(d.obst || {}), locks: [...(d.obst?.locks || []), e.i] };
+  else d.obst = { ...(d.obst || {}), ice: { ...(d.obst?.ice || {}), [e.i]: (d.obst?.ice?.[e.i] || 0) + e.more } };
   d.clock = { ...d.clock, n };
   delete d.solution;
   return d;
@@ -28,13 +30,17 @@ function freeAtStart(d) {
 
 // Every tile can take one or two more ice (a clock check costs ~15 ms), up to MAX_ICE; with a gold key pair on the
 // board, any tile that is not a key or lock yet can take a lock (locks follow trap minutes too, Spearman 0.26).
-function candidates(d) {
+// With moveKeys, a key may move to any tile that is not free at the start (for a free key that ice cannot hold, or
+// keys that lie together).
+function candidates(d, moveKeys = false) {
   const out = [], keys = d.obst?.keys || [], taken = new Set([...keys, ...(d.obst?.locks || [])]);
+  const g = E.game(clone(d)), free = new Set(E.legal(g, E.start(g)).filter(a => typeof a !== 'object'));
   d.tiles.forEach((_, i) => {
     const has = d.obst?.ice?.[i] || 0;
     if (d.faces[i] === 101) return;
     for (let more = 1; more <= 2 && has + more <= MAX_ICE; more++) out.push({ i, more });
     if (keys.length === 2 && !taken.has(i)) out.push({ i, more: 1, lock: true });
+    if (moveKeys && keys.length === 2 && !taken.has(i) && !free.has(i) && i !== d.clock.i) for (const key of [0, 1]) out.push({ key, to: i, more: 0 });
   });
   return out;
 }
@@ -48,32 +54,35 @@ function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 6, noF
   let cur = clone(design), k = first.k, free = freeAtStart(cur), solution = null;
   const added = [];
   for (let step = 0; step < steps; step++) {
-    const scored = [];
-    for (const { i, more, lock } of candidates(cur)) {
+    const scored = [], apart = FAIR.keysApart(cur).ok;
+    for (const e of candidates(cur, noFree || !apart)) {
       if (Date.now() - start > wallMs) break;
-      const d = withIce(cur, i, cur.clock.n, more, lock), c = E.clockShortest(E.game(clone(d)), BUDGET);
+      const d = edited(cur, e, cur.clock.n), c = E.clockShortest(E.game(clone(d)), BUDGET);
       if (!c) { fail('dead'); continue; }
       if (c.unsure) { fail('clockUnproven'); continue; }
       if (c.k + spare > cap) { fail('overCap'); continue; }
-      const f = freeAtStart(d), w = noFree ? 100 : 1, gain = (c.k - k) * 10 + (free.clock - f.clock) * 5 * w + (free.keys - f.keys) * 3 * w - more;
-      if (gain > 0 && c.k >= k) scored.push({ i, more, lock, k: c.k, f, gain });
+      const f = freeAtStart(d), w = noFree ? 100 : 1, nowApart = FAIR.keysApart(d).ok;
+      if (apart && !nowApart) { fail('keysTogether'); continue; }
+      const gain = (c.k - k) * 10 + (free.clock - f.clock) * 5 * w + (free.keys - f.keys) * 3 * w + (nowApart && !apart ? 1000 : 0) - e.more;
+      if (gain > 0 && c.k >= k) scored.push({ e, k: c.k, f, gain });
     }
     let took = null;
-    for (const s of scored.sort((a, b) => b.gain - a.gain || a.i - b.i)) {
-      const d = withIce(cur, s.i, s.k + spare, s.more, s.lock);
+    for (const s of scored.sort((a, b) => b.gain - a.gain)) {
+      const d = edited(cur, s.e, s.k + spare);
       if (fatal.filter(x => stillLoses(d, x)).length < need) { fail('trapLost'); continue; }
       const g = E.game(clone(d)), w = E.winnable(g, E.start(g), { nodes: 400000, ms: 10000 });
       if (w.result !== 'win') { fail('notWinnable'); continue; }
-      if (!FAIR.keysApart(d).ok) { fail('keysTogether'); continue; }
       if (FAIR.guessFree(d, { ms: 30000 }).result !== 'yes') { fail('guess'); continue; }
       took = { ...s, d, solution: E.flatten(w.path) };
       break;
     }
     if (!took) break;
     cur = took.d; k = took.k; free = took.f; solution = took.solution;
-    added.push(took.lock ? { tile: took.i, lock: true, clock: k } : { tile: took.i, ice: cur.obst.ice[took.i], clock: k });
+    const e = took.e;
+    added.push(e.key !== undefined ? { key: e.key, to: e.to, clock: k } : e.lock ? { tile: e.i, lock: true, clock: k } : { tile: e.i, ice: cur.obst.ice[e.i], clock: k });
   }
   if (noFree && (free.clock || free.keys)) return { fail: 'freeAtStart', failures };
+  if (!FAIR.keysApart(cur).ok) return { fail: 'keysTogether', failures };
   if (!added.length) return { fail: 'noGain', failures };
   return { design: { ...cur, solution }, clock: { min: k, n: k + spare }, added, failures };
 }

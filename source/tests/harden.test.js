@@ -45,8 +45,12 @@ test('with gold keys on the board, a lock on any other unlocked tile is a candid
   assert.equal(candidates({ ...d, obst: { ...d.obst, keys: [] } }).some(c => c.lock), false);
 });
 
-test('with noFree, a board whose free key can never be frozen is refused (307: ice on key 75 never melts)', () => {
+test('with noFree, a free key that ice cannot hold is moved: nothing free at the start, keys apart', () => {
   const r = harden(source.design, { fatal: source.fatal, spare: 0, noFree: true, cap: 40 });
-  assert.equal(r.design, undefined);
-  assert.equal(r.fail, 'freeAtStart');
+  assert.ok(r.design, r.fail + ' ' + JSON.stringify(r.failures));
+  const g = E.game(clone(r.design)), free = new Set(E.legal(g, E.start(g)).filter(a => typeof a !== 'object'));
+  assert.equal(free.has(r.design.clock.i), false);
+  for (const k of r.design.obst.keys) assert.equal(free.has(k), false, 'key ' + k);
+  assert.equal(keysApart(r.design).ok, true);
+  assert.ok(r.added.some(a => a.key !== undefined));
 });

@@ -63,14 +63,14 @@ function mix(base, donors, { spare = 0, cap = CAP, seed = 1, wallMs = 900000 } =
   const first = E.clockShortest(E.game(clone(base.design)), BUDGET);
   if (!first || first.unsure) return { fail: 'clockUnproven', failures };
   let cur = clone(base.design);
-  const kept = [];
+  const kept = [], apart0 = FAIR.keysApart(cur).ok;   // keys that lie together are left for harden.js to move
   for (const p of parts(base, donors)) {
     if (Date.now() - start > wallMs) break;
     const d = withPart(cur, p), c = E.clockShortest(E.game(clone(d)), BUDGET);
     if (!c || c.unsure) { fail('clockUnproven'); continue; }
     if (c.k + spare > cap) { fail('overCap'); continue; }
     d.clock = { ...d.clock, n: c.k + spare };
-    if (!FAIR.keysApart(d).ok) { fail('keysTogether'); continue; }
+    if (apart0 && !FAIR.keysApart(d).ok) { fail('keysTogether'); continue; }
     const g = E.game(clone(d));
     if (E.winnable(g, E.start(g), WIN).result !== 'win') { fail('notWinnable'); continue; }
     if (fatal.filter(f => stillLoses(d, f)).length < need) { fail('trapLost'); continue; }
