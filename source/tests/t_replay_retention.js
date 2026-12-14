@@ -105,9 +105,10 @@ module.exports = [
       t.ok(!write(snap({ createdAt: cutoff }), snap({ createdAt: cutoff }), NOW), 'expiry permission cannot authorize an overwrite');
       const birth = new Function('data', 'newData', 'return ' + rules.$attempt.createdAt['.write']);
       t.ok(!birth(snap(NOW), snap(cutoff)), 'existing birth date cannot be rewritten to force early deletion');
-      const workflow = read('tools/replay-retention.yml');
-      t.ok(workflow.includes("cron: '41 3 * * *'") && workflow.includes('node source/tools/prune_replays.js --apply'), 'daily job calls bounded cleanup');
-      t.ok(read('release.py').includes("'replay-retention.yml'"), 'future releases install the workflow');
+      // the daily job lives in the private oma-mahjong-hub (.github/workflows/replay-archive.yml), so the recordings
+      // never land in this public repository; releases remove the old public workflow
+      t.ok(!fs.existsSync(path.join(root, 'tools', 'replay-retention.yml')), 'no public copy of the archive workflow');
+      t.ok(/os\.remove\(old_wf\)/.test(read('release.py')) && !/shutil\.copy\([^\n]*replay-retention\.yml/.test(read('release.py')), 'releases remove the public workflow');
     },
   },
   {

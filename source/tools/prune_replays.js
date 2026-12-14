@@ -1,7 +1,8 @@
 /* 30-day replay cleanup. Dry run by default; --apply deletes only expired attempts.
    Uses indexed Firebase queries and expiry-only delete rules; no admin key or paid Function.
    --archive <dir> writes expired attempts to <dir>/replays/<pid>/<aid>.json before deletion.
-   node tools/prune_replays.js [--apply] [--archive <dir>] */
+   node tools/prune_replays.js [--apply] [--archive <dir>]
+   Run nightly by the private oma-mahjong-hub (.github/workflows/replay-archive.yml), which keeps the archive. */
 'use strict';
 const fs = require('fs'), path = require('path');
 const config = require('./replay-retention.json');
