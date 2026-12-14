@@ -32,8 +32,10 @@ Pages are fragments in `pages/<lang>/<key>.html`; `build.js` wraps them in the s
 `{{link:<key>}}`, `{{alt}}`, `{{root}}` and `{{cfg:<name>}}` (from `config.json`). A new page needs both languages
 and a line in `PAGES` in `build.js`. Fonts come from `source/www/fonts`, pictures from `source/site/img`.
 
-The links to the game (`data-game`) take the invite code along as `?kring=<code>`. The game does not read it yet:
-the circles work (`claude/project-thread-8lg8kz`) decides the real invite format; change `site.js` to match.
+The links to the game (`data-game`) take the invite code along as `?kring=<code>`, which the circles work
+(`claude/project-thread-8lg8kz`) reads at boot. After the game move, the game shares
+`omajong.nl/uitnodiging/?c=CODE&van=NAME` (`/en/invite/` for English players): keep the `c` and `van` names.
+Codes are 8 characters from ABCDEFGHJKLMNPQRSTUVWXYZ23456789.
 
 ## Hosting (recommended: Firebase Hosting in the existing `oma-mahjong` project)
 
