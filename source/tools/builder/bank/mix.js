@@ -8,7 +8,10 @@
 // at most `cap` moves, at least half the layout level's recorded losing choices still lose, and the keys stay apart.
 // Last, the way to the clock must need no guess; parts come off again from the last one until it does.
 const E = require('../engine.js'), FAIR = require('./fairness.js');
-const { stillLoses, permutePictures, rng } = require('./remix.js'), { MAX_CLOCK } = require('../clock_limit.js');
+const { stillLoses, permutePictures, rng } = require('./remix.js');
+// Dennis 2026-12-14 lifted the 25-move clock limit for mixes (it was there against plain digging levels; half the
+// recorded losing choices must still lose, so the way stays full of choices). 40 = 272, the level with the most minutes.
+const CAP = 40;
 
 const clone = x => JSON.parse(JSON.stringify(x));
 const BUDGET = { nodes: 200000, ms: 5000 }, WIN = { nodes: 400000, ms: 10000 };
@@ -22,29 +25,39 @@ function spotOf(design, [x, y, z]) {   // nearest tile up to one tile away (layo
   return best;
 }
 
-function parts(base, { ice, locks }) {
-  const d = base.design, keys = new Set(d.obst?.keys || []), out = [], seen = new Set();
+function parts(base, { ice, locks, keys }) {
+  const d = base.design, out = [], seen = new Set(), lockFrom = keys || locks;
+  let keyAt = new Set(d.obst?.keys || []);
   if (ice) for (const [j, h] of Object.entries(ice.design.obst?.ice || {})) {
     const i = spotOf(d, ice.design.tiles[j]);
     if (i >= 0 && !seen.has('i' + i) && !(i in (d.obst?.ice || {}))) { seen.add('i' + i); out.push({ kind: 'ice', i, h: Math.min(3, h) }); }
   }
-  if (locks && keys.size === 2) for (const j of locks.design.obst?.locks || []) {
-    const i = spotOf(d, locks.design.tiles[j]);
-    if (i >= 0 && !seen.has('l' + i) && !keys.has(i) && !(d.obst?.locks || []).includes(i)) { seen.add('l' + i); out.push({ kind: 'lock', i }); }
+  if (keys && keyAt.size === 2 && (keys.design.obst?.keys || []).length === 2) {
+    const to = keys.design.obst.keys.map(j => spotOf(d, keys.design.tiles[j]));
+    if (to.every(i => i >= 0 && i !== d.clock.i && !(d.obst?.locks || []).includes(i)) && to[0] !== to[1]) {
+      out.unshift({ kind: 'keys', to });
+      keyAt = new Set([...keyAt, ...to]);
+    }
   }
-  const g = E.game(clone(d));
-  return out.sort((a, b) => (g.toClock[b.i] || b.i === d.clock.i) - (g.toClock[a.i] || a.i === d.clock.i));
+  if (lockFrom && keyAt.size >= 2) for (const j of lockFrom.design.obst?.locks || []) {
+    const i = spotOf(d, lockFrom.design.tiles[j]);
+    if (i >= 0 && !seen.has('l' + i) && !keyAt.has(i) && !(d.obst?.locks || []).includes(i)) { seen.add('l' + i); out.push({ kind: 'lock', i }); }
+  }
+  const g = E.game(clone(d)), first = p => p.kind === 'keys' ? 2 : (g.toClock[p.i] || p.i === d.clock.i ? 1 : 0);
+  return out.sort((a, b) => first(b) - first(a));
 }
 
 function withPart(d, p) {
   const o = clone(d);
   if (p.kind === 'ice') o.obst = { ...o.obst, ice: { ...(o.obst?.ice || {}), [p.i]: p.h } };
+  else if (p.kind === 'keys') o.obst = { ...o.obst, keys: p.to.slice() };
+  else if ((o.obst?.keys || []).includes(p.i)) return o;
   else o.obst = { ...o.obst, locks: [...(o.obst?.locks || []), p.i] };
   delete o.solution;
   return o;
 }
 
-function mix(base, donors, { spare = 0, cap = MAX_CLOCK, seed = 1, wallMs = 900000 } = {}) {
+function mix(base, donors, { spare = 0, cap = CAP, seed = 1, wallMs = 900000 } = {}) {
   const start = Date.now(), failures = {}, fail = w => { failures[w] = (failures[w] || 0) + 1; };
   const fatal = (base.fatal || []).filter(f => f.before), need = Math.ceil(fatal.length / 2);
   const first = E.clockShortest(E.game(clone(base.design)), BUDGET);
@@ -76,8 +89,8 @@ function mix(base, donors, { spare = 0, cap = MAX_CLOCK, seed = 1, wallMs = 9000
   const k = cur.clock.n - spare;
   // new pictures (a pure swap of picture names) so the layout level is not recognised
   return { design: permutePictures({ ...cur, solution: E.flatten(w.path) }, rng(seed)), clock: { min: k, n: cur.clock.n },
-    from: { layout: base.lv, ice: donors.ice?.lv ?? null, locks: donors.locks?.lv ?? null },
-    added: { ice: kept.filter(p => p.kind === 'ice').length, locks: kept.filter(p => p.kind === 'lock').length }, failures };
+    from: { layout: base.lv, ice: donors.ice?.lv ?? null, keys: (donors.keys || donors.locks)?.lv ?? null },
+    added: { ice: kept.filter(p => p.kind === 'ice').length, locks: kept.filter(p => p.kind === 'lock').length, keys: kept.some(p => p.kind === 'keys') ? 1 : 0 }, failures };
 }
 
-module.exports = { mix, parts };
+module.exports = { mix, parts, CAP };

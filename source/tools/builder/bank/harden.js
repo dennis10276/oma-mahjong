@@ -39,7 +39,8 @@ function candidates(d) {
   return out;
 }
 
-function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 4, wallMs = 600000 } = {}) {
+// noFree (Dennis 2026-12-14, on 375: "still has a free key"): no key and no clock may be free at the start.
+function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 6, noFree = false, wallMs = 600000 } = {}) {
   const start = Date.now(), failures = {}, fail = why => { failures[why] = (failures[why] || 0) + 1; };
   const need = Math.ceil(fatal.length / 2);   // as in mix.js: a deeper clock brings new losing choices; half the old ones must stay
   const first = E.clockShortest(E.game(clone(design)), BUDGET);
@@ -54,7 +55,7 @@ function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 4, wal
       if (!c) { fail('dead'); continue; }
       if (c.unsure) { fail('clockUnproven'); continue; }
       if (c.k + spare > cap) { fail('overCap'); continue; }
-      const f = freeAtStart(d), gain = (c.k - k) * 10 + (free.clock - f.clock) * 5 + (free.keys - f.keys) * 3 - more;
+      const f = freeAtStart(d), w = noFree ? 100 : 1, gain = (c.k - k) * 10 + (free.clock - f.clock) * 5 * w + (free.keys - f.keys) * 3 * w - more;
       if (gain > 0 && c.k >= k) scored.push({ i, more, lock, k: c.k, f, gain });
     }
     let took = null;
@@ -72,6 +73,7 @@ function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 4, wal
     cur = took.d; k = took.k; free = took.f; solution = took.solution;
     added.push(took.lock ? { tile: took.i, lock: true, clock: k } : { tile: took.i, ice: cur.obst.ice[took.i], clock: k });
   }
+  if (noFree && (free.clock || free.keys)) return { fail: 'freeAtStart', failures };
   if (!added.length) return { fail: 'noGain', failures };
   return { design: { ...cur, solution }, clock: { min: k, n: k + spare }, added, failures };
 }

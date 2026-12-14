@@ -12,9 +12,9 @@ const clone = x => JSON.parse(JSON.stringify(x));
 const near = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 <= 4;   // up to one tile away, any layer
 
 test('a mix takes ice and locks from another level onto the same spots and says where each part came from', () => {
-  const r = mix({ lv: 307, ...base }, { ice: { lv: 273, design: donor.design }, locks: { lv: 273, design: donor.design } });
+  const r = mix({ lv: 307, ...base }, { ice: { lv: 273, design: donor.design }, keys: { lv: 273, design: donor.design } });
   assert.ok(r.design, JSON.stringify(r.failures));
-  assert.deepEqual(r.from, { layout: 307, ice: 273, locks: 273 });
+  assert.deepEqual(r.from, { layout: 307, ice: 273, keys: 273 });
   const iceSpots = Object.keys(donor.design.obst.ice).map(i => donor.design.tiles[i]);
   const lockSpots = donor.design.obst.locks.map(i => donor.design.tiles[i]);
   assert.ok(r.added.ice > 0 && r.added.locks > 0, JSON.stringify(r.added));
@@ -30,4 +30,12 @@ test('a mix takes ice and locks from another level onto the same spots and says 
   assert.ok(base.fatal.filter(f => stillLoses(r.design, f)).length * 2 >= base.fatal.length);
   assert.equal(keysApart(r.design).ok, true);
   assert.equal(guessFree(r.design).result, 'yes');
+});
+
+test('a keys part moves both keys near the key spots of the keys level and brings its locks', () => {
+  const r = mix({ lv: 307, ...base }, { keys: { lv: 273, design: donor.design } });
+  assert.ok(r.design, JSON.stringify(r.failures));
+  assert.deepEqual(r.from, { layout: 307, ice: null, keys: 273 });
+  const spots = donor.design.obst.keys.map(i => donor.design.tiles[i]);
+  if (r.added.keys) for (const k of r.design.obst.keys) assert.ok(spots.some(t => near(t, r.design.tiles[k])));
 });

@@ -44,3 +44,9 @@ test('with gold keys on the board, a lock on any other unlocked tile is a candid
   assert.ok(lockC.every(i => !locks.has(i)));
   assert.equal(candidates({ ...d, obst: { ...d.obst, keys: [] } }).some(c => c.lock), false);
 });
+
+test('with noFree, a board whose free key can never be frozen is refused (307: ice on key 75 never melts)', () => {
+  const r = harden(source.design, { fatal: source.fatal, spare: 0, noFree: true, cap: 40 });
+  assert.equal(r.design, undefined);
+  assert.equal(r.fail, 'freeAtStart');
+});
