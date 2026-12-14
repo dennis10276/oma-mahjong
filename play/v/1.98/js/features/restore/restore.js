@@ -54,6 +54,14 @@ function buildRestoredSave(pid, score, events, cfg = {}, keep = {}, now = new Da
 
 // find the player whose code this is (null when nobody's)
 async function findRestoreCode(code) {
+  // from the database lock on: restoreCodes/<code> = { pid, t } (written by the dashboard, readable one code at a time)
+  const rc = await dbGet(`restoreCodes/${code}`).catch(() => null);
+  if (rc && typeof rc.pid === 'string' && Date.now() - (Number(rc.t) || 0) < RESTORE.hours * 3600000) {
+    const ev = Object.values(await dbGet(`plays/${cfgKey(rc.pid)}`).catch(() => null) || {});
+    const score = await dbGet(`scores/${rc.pid}`).catch(() => null);
+    if (score) return { pid: rc.pid, score, ev, code };
+  }
+  // before the lock: the code is in the player's settings events
   const scores = await dbGet('scores') || {};
   const pids = Object.keys(scores).filter(id => !id.startsWith('test-') || id === 'test-restore');
   const found = await Promise.all(pids.map(async pid => {
@@ -78,6 +86,8 @@ function askRestore(back = null) {
     try {
       const hit = await findRestoreCode(code);
       if (!hit) { btn.disabled = false; msg.style.color = '#a33'; msg.textContent = tx('rcNone'); return; }
+      // take over the player id first: once the database is locked only its owner may read its play log
+      if (hit.code && !(await Auth.claimWithCode(hit.pid, code)) && Auth.on()) { btn.disabled = false; msg.style.color = '#a33'; msg.textContent = tx('rcFail'); return; }
       const events = Object.values(await dbGet(`plays/${hit.pid}`) || {});
       const keep = { sfx: S.sfx, music: S.music, musicShuffle: !!S.musicShuffle, vibrate: S.vibrate, highlight: S.highlight, nums: S.nums, lang: S.lang, seenSp: S.seenSp, seenTray: S.seenTray, seenDown: S.seenDown };
       const next = buildRestoredSave(hit.pid, hit.score, events, playerCfg(hit.ev), keep);
@@ -102,6 +112,7 @@ function confirmRestore(next, code, back = null) {
     clearCur(); G = null;
     if (!save()) { toast(tx('rcFail')); return; }
     try { await dbSend(`plays/${cfgKey(S.pid)}`, { k: 'cfg', t: Date.now(), restore: '' }, 'POST'); } catch (e) { }   // the code is used up
+    try { await dbSend(`restoreCodes/${code}`, null, 'DELETE'); } catch (e) { }
     try { logEvt('restore', { lv: S.level }); } catch (e) { }
     try { await pushScore(); } catch (e) { }
     location.reload();

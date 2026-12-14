@@ -182,7 +182,7 @@ function buyPopup(cat, id) {
 const giftHooks = () => ({
   send: dbSend, log: logEvt,
   save,
-  read: async path => { try { const r = await fetch(dbUrl(path), { cache: 'no-store' }); return r.ok ? { ok: true, value: await r.json() } : { ok: false }; } catch (e) { return { ok: false }; } },
+  read: async path => { try { await dbAuthReady(); const r = await fetch(dbUrl(path), { cache: 'no-store' }); return r.ok ? { ok: true, value: await r.json() } : { ok: false }; } catch (e) { return { ok: false }; } },
 });
 function giftPicker(cat, id) {
   const it = findCatalogItem(cat, id);

@@ -38,6 +38,8 @@ const avatarHTML = (e, cls = 'ra', online = false) => `<span class="${cls} fr-${
 // (the play log waits on the phone until there is a name, core/telemetry.js)
 const needsName = () => !S.name && S.level >= 2;
 const AVATARS = ['👵', '👴', '😊', '🌻', '🐱', '🐶', '🌷', '⭐', '🦋', '🍀', '🎩', '🚀'];
+// the line under the frames: the name of the one you tapped, or how to get it
+const frameNote = id => { const f = FRAMES.find(x => x.id === id) || FRAMES[0]; return f.ok() ? f.name : `🔒 ${f.name}: ${f.how()}`; };
 function askName(then) {
   const cur = S.name || '';
   let av = S.avatar || '👵', fr = frameOk(S.frame || 'none') ? (S.frame || 'none') : 'none';
@@ -47,7 +49,8 @@ function askName(then) {
     <div class="quick-names fit-row">${tx('quickNames').map(n => `<button class="qn">${n}</button>`).join('')}</div>
     <div class="avatars">${AVATARS.map(a => `<button class="av${av === a ? ' on' : ''}">${a}</button>`).join('')}</div>
     ${cur ? `<h3 class="fr-title">${fx('frameTitle')}</h3>
-    <div class="frames">${FRAMES.map(f => `<button class="frm${fr === f.id ? ' on' : ''}${f.ok() ? '' : ' locked'}" data-f="${f.id}"><span class="ra fr-${f.id}">${av}</span><small>${f.ok() ? f.name : '🔒 ' + f.how()}</small></button>`).join('')}</div>` : ''}
+    <div class="frames">${FRAMES.map(f => `<button class="frm${fr === f.id ? ' on' : ''}${f.ok() ? '' : ' locked'}" data-f="${f.id}" aria-label="${esc(f.name)}"><span class="ra fr-${f.id}">${av}</span>${f.ok() ? '' : '<i aria-hidden="true">🔒</i>'}</button>`).join('')}</div>
+    <div class="fr-note" id="frNote">${frameNote(fr)}</div>` : ''}
     <button class="big-btn play" id="nmOk"><span class="bb-text"><b>${tx('save')}</b></span></button>
     ${cur ? '' : `<button class="link-btn" id="nmRestore">${tx('nameRestore')}</button>`}`, false);
   // a new player who already plays on another phone takes over that player instead (features/restore)
@@ -56,6 +59,7 @@ function askName(then) {
   document.querySelectorAll('.av').forEach(b => b.onclick = () => { av = b.textContent; document.querySelectorAll('.av').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.frm .ra').forEach(x => x.textContent = av); });
   document.querySelectorAll('.frm').forEach(b => b.onclick = () => {
     const f = FRAMES.find(x => x.id === b.dataset.f);
+    $('#frNote').textContent = frameNote(f.id);
     if (!f.ok()) { toast(tx('frameHow', f.how())); Sound.blocked(); return; }
     fr = f.id; document.querySelectorAll('.frm').forEach(x => x.classList.toggle('on', x === b));
   });
