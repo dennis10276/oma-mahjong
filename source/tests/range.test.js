@@ -47,3 +47,18 @@ test('a slot without a usable trap is reported as a shortage, not thrown', () =>
   assert.equal(rows.filter(r => r.shortage).length, 2);
   assert.equal(rows[0].shortage, 'no 96-tile trap left');
 });
+
+test('with a hardener, every draft is hardened and a source that cannot be hardened is skipped', () => {
+  const calls = [];
+  const harden = (design, opts) => {
+    calls.push(opts);
+    return design.tiles.length === 96 || opts.fatal === 'skip' ? { fail: 'noGain' }
+      : { design: { ...design, clock: { i: 0, n: 12 + opts.spare } }, clock: { min: 12, n: 12 + opts.spare }, added: [{ tile: 3, ice: 2, clock: 12 }] };
+  };
+  const rows = fill({ from: 351, to: 352, ranked: ranked(), remix: fake([]), harden });
+  assert.deepEqual(rows.map(r => r.clock.min), [12, 12]);
+  assert.deepEqual(rows[0].hardened, [{ tile: 3, ice: 2, clock: 12 }]);
+  assert.equal(calls[0].spare, 0);
+  const tens = fill({ from: 360, to: 360, ranked: ranked(), remix: fake([]), harden });
+  assert.equal(tens[0].shortage, 'no 96-tile trap left');
+});

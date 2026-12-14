@@ -12,9 +12,10 @@ const clone = x => JSON.parse(JSON.stringify(x));
 const BUDGET = { nodes: 200000, ms: 5000 };
 const MAX_ICE = 3;
 
-function withIce(design, i, n, more = 1) {
+function withIce(design, i, n, more = 1, lock = false) {
   const d = clone(design);
-  d.obst = { ...(d.obst || {}), ice: { ...(d.obst?.ice || {}), [i]: (d.obst?.ice?.[i] || 0) + more } };
+  if (lock) d.obst = { ...(d.obst || {}), locks: [...(d.obst?.locks || []), i] };
+  else d.obst = { ...(d.obst || {}), ice: { ...(d.obst?.ice || {}), [i]: (d.obst?.ice?.[i] || 0) + more } };
   d.clock = { ...d.clock, n };
   delete d.solution;
   return d;
@@ -25,13 +26,15 @@ function freeAtStart(d) {
   return { clock: free.has(d.clock.i) ? 1 : 0, keys: (d.obst?.keys || []).filter(k => free.has(k)).length };
 }
 
-// Every tile can take one or two more ice (a clock check costs ~15 ms), up to MAX_ICE.
+// Every tile can take one or two more ice (a clock check costs ~15 ms), up to MAX_ICE; with a gold key pair on the
+// board, any tile that is not a key or lock yet can take a lock (locks follow trap minutes too, Spearman 0.26).
 function candidates(d) {
-  const out = [];
+  const out = [], keys = d.obst?.keys || [], taken = new Set([...keys, ...(d.obst?.locks || [])]);
   d.tiles.forEach((_, i) => {
     const has = d.obst?.ice?.[i] || 0;
     if (d.faces[i] === 101) return;
     for (let more = 1; more <= 2 && has + more <= MAX_ICE; more++) out.push({ i, more });
+    if (keys.length === 2 && !taken.has(i)) out.push({ i, more: 1, lock: true });
   });
   return out;
 }
@@ -44,18 +47,18 @@ function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 4, wal
   const added = [];
   for (let step = 0; step < steps; step++) {
     const scored = [];
-    for (const { i, more } of candidates(cur)) {
+    for (const { i, more, lock } of candidates(cur)) {
       if (Date.now() - start > wallMs) break;
-      const d = withIce(cur, i, cur.clock.n, more), c = E.clockShortest(E.game(clone(d)), BUDGET);
+      const d = withIce(cur, i, cur.clock.n, more, lock), c = E.clockShortest(E.game(clone(d)), BUDGET);
       if (!c) { fail('dead'); continue; }
       if (c.unsure) { fail('clockUnproven'); continue; }
       if (c.k + spare > cap) { fail('overCap'); continue; }
       const f = freeAtStart(d), gain = (c.k - k) * 10 + (free.clock - f.clock) * 5 + (free.keys - f.keys) * 3 - more;
-      if (gain > 0 && c.k >= k) scored.push({ i, more, k: c.k, f, gain });
+      if (gain > 0 && c.k >= k) scored.push({ i, more, lock, k: c.k, f, gain });
     }
     let took = null;
     for (const s of scored.sort((a, b) => b.gain - a.gain || a.i - b.i)) {
-      const d = withIce(cur, s.i, s.k + spare, s.more);
+      const d = withIce(cur, s.i, s.k + spare, s.more, s.lock);
       if (!fatal.every(x => stillLoses(d, x))) { fail('trapLost'); continue; }
       const g = E.game(clone(d)), w = E.winnable(g, E.start(g), { nodes: 400000, ms: 10000 });
       if (w.result !== 'win') { fail('notWinnable'); continue; }
@@ -67,7 +70,7 @@ function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 4, wal
     }
     if (!took) break;
     cur = took.d; k = took.k; free = took.f; solution = took.solution;
-    added.push({ tile: took.i, ice: cur.obst.ice[took.i], clock: k });
+    added.push(took.lock ? { tile: took.i, lock: true, clock: k } : { tile: took.i, ice: cur.obst.ice[took.i], clock: k });
   }
   if (!added.length) return { fail: 'noGain', failures };
   return { design: { ...cur, solution }, clock: { min: k, n: k + spare }, added, failures };

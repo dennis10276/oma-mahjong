@@ -35,3 +35,12 @@ test('hardening never takes the clock past the cap', () => {
   assert.equal(r.design, undefined);
   assert.equal(r.fail, 'noGain');
 });
+
+test('with gold keys on the board, a lock on any other unlocked tile is a candidate too', () => {
+  const { candidates } = require('../tools/builder/bank/harden.js');
+  const d = source.design, locks = new Set([...(d.obst.locks || []), ...(d.obst.keys || [])]);
+  const lockC = candidates(d).filter(c => c.lock).map(c => c.i);
+  assert.ok(lockC.includes(d.clock.i) || locks.has(d.clock.i));
+  assert.ok(lockC.every(i => !locks.has(i)));
+  assert.equal(candidates({ ...d, obst: { ...d.obst, keys: [] } }).some(c => c.lock), false);
+});
