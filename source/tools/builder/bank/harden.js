@@ -3,7 +3,7 @@
 // and clock] also cost something to get to the level already gets harder"). Live data, 94 levels: the clock's depth
 // (fewest moves to take it) and ice follow trap minutes most (Spearman 0.44 and 0.29); a free clock is rarer on
 // hard levels. Each step keeps the ice that buries the clock deepest, or else makes a free clock or key cost
-// something. The geometry and pictures stay; every recorded losing choice must still lose; the board must stay
+// something. The geometry and pictures stay; at least half the recorded losing choices must still lose; the board must stay
 // winnable and fair (fairness.js); clock at most `cap` moves. No sun check: Dennis takes the sun out of the game.
 const E = require('../engine.js'), FAIR = require('./fairness.js');
 const { stillLoses } = require('./remix.js'), { MAX_CLOCK } = require('../clock_limit.js');
@@ -41,6 +41,7 @@ function candidates(d) {
 
 function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 4, wallMs = 600000 } = {}) {
   const start = Date.now(), failures = {}, fail = why => { failures[why] = (failures[why] || 0) + 1; };
+  const need = Math.ceil(fatal.length / 2);   // as in mix.js: a deeper clock brings new losing choices; half the old ones must stay
   const first = E.clockShortest(E.game(clone(design)), BUDGET);
   if (!first || first.unsure) return { fail: 'clockUnproven', failures };
   let cur = clone(design), k = first.k, free = freeAtStart(cur), solution = null;
@@ -59,7 +60,7 @@ function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 4, wal
     let took = null;
     for (const s of scored.sort((a, b) => b.gain - a.gain || a.i - b.i)) {
       const d = withIce(cur, s.i, s.k + spare, s.more, s.lock);
-      if (!fatal.every(x => stillLoses(d, x))) { fail('trapLost'); continue; }
+      if (fatal.filter(x => stillLoses(d, x)).length < need) { fail('trapLost'); continue; }
       const g = E.game(clone(d)), w = E.winnable(g, E.start(g), { nodes: 400000, ms: 10000 });
       if (w.result !== 'win') { fail('notWinnable'); continue; }
       if (!FAIR.keysApart(d).ok) { fail('keysTogether'); continue; }
