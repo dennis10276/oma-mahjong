@@ -30,23 +30,26 @@ This change ties every player to the phone that plays it, so only that phone (an
 | `forecasts/` (old prediction test) | admin | admin |
 | `owners/<pid>` | any signed-in phone | first claim, a valid restore code, admin; owner may delete |
 | `pidOf/<uid>`, `restoreCodes/`, `admins/` | own entry / one code / admin | see above; `admins/` only in the console |
+| `handover/<code>` (moving the web game to omajong.nl) | one code | owner of its pid creates it; claim within 1 hour; owner deletes |
 
 Players who are not signed in get nothing. `test-` players stay open to signed-in testers. The owner may delete
-everything of its own (for "delete my data", built in the circles thread). Checked with 85 cases in the emulator:
+everything of its own (for "delete my data", built in the circles thread). Checked with 94 cases in the emulator:
 `EMULATOR_JAR=... node source/tests/lock_rules_emulator.js`.
 
 ## Rollout
 
 1. Console step 1 (Dennis): Authentication, sign-in methods Anonymous and Google on; `dennis10276.github.io` in
    the authorized domains.
-2. Put the Web API key in `FIREBASE_KEY` (`www/js/rules.js`) and release the game and dashboard (Dennis approves).
+2. Put the Web API key in `FIREBASE_KEY` (`www/js/rules.js`; done 2026-12-14, tests keep sign-in off unless they
+   set `window.__fbKey`) and release the game and dashboard (Dennis approves).
 3. Publish `firebase/rules-transition.json` (Dennis): today's open rules plus the new nodes, so new apps can claim
    while old apps keep working.
 4. Dashboard: "Inloggen met Google", copy the uid it shows, set `admins/<uid> = true` in the console (Data tab).
 5. Wait until the dashboard line "Telefoons aangemeld" shows every player of the last 30 days. An app updates
    itself the next time it opens.
 6. Make a database secret (Project settings, Service accounts, Database secrets) and store it as the GitHub secret
-   `FIREBASE_DB_SECRET`, so the nightly replay archive keeps working.
+   `FIREBASE_DB_SECRET` in the **oma-mahjong-hub** repository (the nightly replay archive job runs there), so it keeps
+   working.
 7. Publish `firebase/rules.json` (Dennis). Undo: publish `rules-transition.json` again.
 
 A player whose app was still old at step 7 is not lost: its writes are refused until the app updates itself on the

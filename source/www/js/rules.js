@@ -96,7 +96,7 @@ const DB_URL = 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.a
 /* Sign-in (Firebase Authentication). FIREBASE_KEY is the project's Web API key: public by design, it only
    names the project; the database rules (source/firebase/rules.json) decide who may read or write what.
    '' = no sign-in, every request goes without a token (the game as it was before the lock). */
-const FIREBASE_KEY = (typeof window !== 'undefined' && window.__fbKey) || '';   // (__fbKey: tests only)
+const FIREBASE_KEY = typeof window !== 'undefined' && typeof window.__fbKey === 'string' ? window.__fbKey : 'AIzaSyAndhOmsRQf9dFTNII0MuUo6d0_lCpvQvo';   // (__fbKey: tests only; '' = no sign-in)
 /* DB_AUTH: the current sign-in token, kept fresh by js/core/auth.js (game) or the dashboard's sign-in.
    dbAuthReady(): resolves once the token is fresh (or sign-in is not possible right now). */
 let DB_AUTH = '';

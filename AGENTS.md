@@ -313,7 +313,8 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   archive moves to the private `oma-mahjong-hub` (Firebase lock plan), move this rule with it.
 - Recorded tries (`replays/`): readable by anyone until the strict lock rules go live; then only by the admin
   (dashboard login, option 2 in `source/analysis/replay-access.md`) and the player's own account. The daily cleanup
-  then reads them with a key stored as the GitHub secret `FIREBASE_DB_SECRET`. The key never goes
+  then reads them with a key stored as the GitHub secret `FIREBASE_DB_SECRET` (in the oma-mahjong-hub repository, where
+  the nightly archive job runs). The key never goes
   into code, the game or the dashboard.
 
 ## Players

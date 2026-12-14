@@ -131,6 +131,9 @@ async function phone(opts = {}) {
   // sign-in (js/core/auth.js) never reaches Google from a test: a fake that hands out numbered accounts
   if (!opts.realDb) await ctx.route(/^https:\/\/(identitytoolkit|securetoken)\.googleapis\.com\//, r => fakeAuth(r, db));   // a pattern, not a function: the browser then only asks this (sometimes busy) process about database requests
   if (opts.routes) for (const [pat, fn] of opts.routes) await ctx.route(pat, fn);
+  // sign-in (js/core/auth.js) is off in tests unless a test turns it on (t_auth.js sets window.__fbKey itself):
+  // many tests match database addresses exactly, without the ?auth= token
+  await ctx.addInitScript(() => { if (typeof window.__fbKey !== 'string') window.__fbKey = ''; });
   if (opts.init) await ctx.addInitScript(opts.init, opts.initArg);   // runs before every page script, on every page of the context
   const page = await ctx.newPage();
   page.errors = [];
