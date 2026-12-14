@@ -262,6 +262,24 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   records, not a deliberate copy of a known device.
 - Rules check without production access: `EMULATOR_JAR=... node source/tests/forecast_rules_emulator.js`.
 
+## Circles and safety tools (Dennis, 2026-12-14; not live yet)
+
+- Plan: https://claude.ai/artifact/8pptWQuPWxFvFSfvgjbtU2 (money model of 2026-12-07). Private rankings of up to 8
+  (`features/circles/`), invite links (`?kring=CODE`, joining always free), the first 500 players who win level 10 get one
+  circle free forever (`founders/`), the inviter's circle +2 places when an invitee starts a circle (at most 20 places),
+  an extra circle gets a free week and then needs the Familiepas (`familyPass` in `circles/screen.js` is the hook; only the
+  server writes `circles/<cid>/pass`). Block, report (dashboard "Meldingen"), terms before the first typed message, private
+  heart messages in `msgs/<pid>` (no longer the public `plays/msg-*`), and Settings -> "Mijn gegevens wissen"
+  (`deletions/<pid>`, finished nightly by `tools/process_deletions.js`, which needs the `FIREBASE_DB_SECRET` secret).
+- Today's players stay in one ranking: the legacy circle `cfamily` (no cap). Dennis: "This first circle I want to be able to
+  put players in and out still" -> only the dashboard (admin) adds or removes its players; it never gets an invite link.
+  New players count toward the 500 and follow the normal rules. The dashboard's "Familiekring maken" makes it once, with
+  seats 1..N by first game.
+- Off until `RULES.circles.on`: it needs the database lock's sign-in (`owners/<pid>/uid`, `pidOf/<uid>`, `admins/<uid>`)
+  and the circle rules published. The rules are generated: edit `firebase/rules_circles.js`, run
+  `node source/firebase/rules_circles.js`; test on the emulator with
+  `EMULATOR_JAR=... node source/tests/circles_rules_emulator.js`. Game tests: `tests/t_circles.js`.
+
 ## Firebase
 
 - The database rules are `source/firebase/rules.json`. Dennis publishes them in the Firebase

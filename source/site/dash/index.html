@@ -277,6 +277,13 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .game-watch { min-height: 0; }
 }
 .foot { color: var(--ink-3); font-size: 12px; margin-top: 18px; text-align: center; }
+.circles-admin .ca-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.circles-admin .ca-tbl td, .circles-admin .ca-tbl th { border-top: 1px solid #eee; padding: 4px 6px; text-align: left; vertical-align: top; }
+.circles-admin .ca-m { display: inline-block; margin: 0 6px 2px 0; white-space: nowrap; }
+.circles-admin .ca-x { border: 0; background: none; color: #a33; cursor: pointer; }
+.circles-admin .ca-done { opacity: .5; }
+.circles-admin .ca-badge { background: #e33; color: #fff; border-radius: 999px; padding: 0 8px; font-size: 14px; }
+.circles-admin .ca-row { margin: 8px 0; }
 </style>
 <link rel="stylesheet" href="layout.css?v=c070f6b2d968">
 </head>
@@ -345,6 +352,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     </section>
     <div id="alerts"></div>
     <div id="heartTop" class="wide"></div>
+    <section class="card wide circles-admin" id="circlesAdmin" hidden></section>
     <section class="card wide" aria-labelledby="predTitle"><h2 id="predTitle">Voorspelling</h2><div id="pred"></div></section>
     <section class="card wide"><h2>Alle levels</h2><div class="tbl-wrap" id="tbl"></div></section>
   </aside>
@@ -361,6 +369,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="playback.js?v=be7a4b9233a7"></script>
 <script src="watch.js?v=c3237bc494bc"></script>
 <script src="plays-cache.js?v=6ea42db7b34a"></script>
+<script src="../play/js/features/circles/circles.js"></script>
+<script src="circles-admin.js"></script>
 <script>
 /* Predictions are off (the owner, 2026-10-22: not good enough). Codex and Gemini are making better ones,
    to show in the live game and the level cards. dash/?pred=1 still shows the old Voorspelling card for
@@ -1058,7 +1068,7 @@ function renderPred(levels, curLv) {
 }
 
 // ---------- live connection ----------
-async function loadScores() { try { SCORES = await dbGet('scores') || SCORES; } catch (e) { } }
+async function loadScores() { try { SCORES = await dbGet('scores') || SCORES; } catch (e) { } if (!loadScores.circles) { loadScores.circles = true; CirclesAdmin.render(); } }
 // The history is kept in this browser; the database is only asked for what is new (plays-cache.js).
 const cache = DashCache.create({
   url: dbUrl, onChange: showPlays,

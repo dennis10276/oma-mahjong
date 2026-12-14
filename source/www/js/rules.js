@@ -30,6 +30,10 @@ const RULES = {
   },
   winStreak: { first: 3, every: 5 },           // levels won in a row: a bonus star at 3, then every 5
   specials: { goldFrom: 20, jokerFrom: 30, jokerChance: 0.6 },
+  // circles (features/circles): private rankings. Off until the database lock (sign-in) and the circle rules are
+  // published; until then the ranking reads scores/ as before. pass: the Familiepas can be bought (Play Billing later).
+  // extraBeforePass: allow circles that need the pass before it is on sale (tests). inviteBase: the address in invite links.
+  circles: { on: false, pass: false, extraBeforePass: false, inviteBase: 'https://dennis10276.github.io/oma-mahjong/play/', termsUrl: 'https://dennis10276.github.io/oma-mahjong/terms.html#voorwaarden' },
   hearts: {
     showDays: 7,                               // "hartje onderweg / gezien" next to a name
     popupMs: 6500, popupWithMsgMs: 11000,      // a heart during a level (ready-made messages: quickMsgs in lang.js)
