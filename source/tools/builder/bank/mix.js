@@ -9,9 +9,10 @@
 // Last, the way to the clock must need no guess; parts come off again from the last one until it does.
 const E = require('../engine.js'), FAIR = require('./fairness.js');
 const { stillLoses, permutePictures, rng } = require('./remix.js');
-// Dennis 2026-12-14 lifted the 25-move clock limit for mixes (it was there against plain digging levels; half the
-// recorded losing choices must still lose, so the way stays full of choices). 40 = 272, the level with the most minutes.
-const CAP = 40;
+// Dennis 2026-12-14 lifted the 25-move clock limit when it holds a mix back ("mainly there to not have a just digging
+// for a clock level"); half the recorded losing choices must still lose, so the way stays full of choices. He called
+// 272's 41 moves "way too much", so mixes stop at 30.
+const CAP = 30;
 
 const clone = x => JSON.parse(JSON.stringify(x));
 const BUDGET = { nodes: 200000, ms: 5000 }, WIN = { nodes: 400000, ms: 10000 };
