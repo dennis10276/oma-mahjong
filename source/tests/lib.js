@@ -99,6 +99,23 @@ function fakeAuth(route, db) {
   if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
   if (a.fail) return route.fulfill({ status: 503, headers: { ...cors, 'Content-Type': 'application/json' }, body: '{"error":{"message":"UNAVAILABLE"}}' });
   const json = o => route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
+  // Google login (Auth.google): a fake Google ID token is a JWT whose payload has { sub, email, nonce }; a.links = { sub: uid }
+  if (req.url().includes('accounts:signInWithIdp')) {
+    const b = JSON.parse(req.postData() || '{}'), gt = new URLSearchParams(b.postBody || '').get('id_token') || '';
+    let g = {}; try { g = JSON.parse(Buffer.from(gt.split('.')[1], 'base64url').toString()); } catch (e) { }
+    a.links = a.links || {}; a.idp = (a.idp || 0) + 1;
+    const bad = msg => route.fulfill({ status: 400, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify({ error: { message: msg } }) });
+    if (!g.sub) return bad('INVALID_IDP_RESPONSE');
+    const me = b.idToken ? String(b.idToken).replace(/^tok-/, '').replace(/-[^-]+$/, '') : '';
+    if (me && a.links[g.sub] && a.links[g.sub] !== me) return bad('FEDERATED_USER_ID_ALREADY_LINKED');
+    const uid = me || a.links[g.sub] || 'u' + (++a.n);
+    a.links[g.sub] = uid;
+    return json({ idToken: 'tok-' + uid + '-g' + a.idp, refreshToken: 'ref-' + uid, expiresIn: '3600', localId: uid, email: g.email || '', federatedId: 'https://accounts.google.com/' + g.sub, providerId: 'google.com' });
+  }
+  if (req.url().includes('accounts:delete')) {
+    const b = JSON.parse(req.postData() || '{}'); a.deleted = (a.deleted || []).concat(String(b.idToken || '').replace(/^tok-/, '').replace(/-[^-]+$/, ''));
+    return json({});
+  }
   if (req.url().includes('accounts:signUp')) {
     const uid = 'u' + (++a.n); a.signUps++;
     return json({ idToken: 'tok-' + uid + '-1', refreshToken: 'ref-' + uid, expiresIn: '3600', localId: uid });

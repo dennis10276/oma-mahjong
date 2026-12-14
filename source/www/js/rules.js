@@ -100,6 +100,15 @@ const DB_URL = 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.a
    names the project; the database rules (source/firebase/rules.json) decide who may read or write what.
    '' = no sign-in, every request goes without a token (the game as it was before the lock). */
 const FIREBASE_KEY = typeof window !== 'undefined' && typeof window.__fbKey === 'string' ? window.__fbKey : 'AIzaSyAndhOmsRQf9dFTNII0MuUo6d0_lCpvQvo';   // (__fbKey: tests only; '' = no sign-in)
+/* Google login on top of the invisible sign-in (js/core/auth.js, features/account/account.js). GOOGLE_CLIENT_ID is
+   the project's OAuth "Web client" id (Firebase console > Authentication > Google > Web SDK configuration): public
+   by design, like the key above. '' = no Google login anywhere (the game as before).
+   ACCOUNT.need: 'optional' (offered once, a button in settings), 'circles' (Android app: circles and the Familiepas
+   ask for Google first) or 'play' (Android app: no level before Google). The iPhone/web version never needs Google:
+   there the player's name and the invisible sign-in are the account (owner, 2026-12-14).
+   ACCOUNT.web: Google login also in a browser (a full-page redirect to Google and back, no popup). */
+const GOOGLE_CLIENT_ID = typeof window !== 'undefined' && typeof window.__gClient === 'string' ? window.__gClient : '';   // (__gClient: tests only)
+const ACCOUNT = { need: 'optional', web: true, offerFrom: 3 };   // offerFrom: the Android app offers Google once, from this level
 /* DB_AUTH: the current sign-in token, kept fresh by js/core/auth.js (game) or the dashboard's sign-in.
    dbAuthReady(): resolves once the token is fresh (or sign-in is not possible right now). */
 let DB_AUTH = '';

@@ -24,6 +24,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private WebView web;
     private PassBilling pass;
+    private GoogleLogin google;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -52,6 +53,7 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new Bridge(), "Android");
         pass = new PassBilling(this, web);
+        google = new GoogleLogin(this, web);
         // Android 15+ draws every app edge to edge (and from targetSdk 36 that cannot be switched off):
         // keep the game out from under the status bar, the navigation bar, a camera cutout and the keyboard
         // by padding a green frame around the WebView. Older Android already does this itself.
@@ -104,6 +106,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void passOwned() { runOnUiThread(() -> pass.owned()); }
+
+        // Google login (GoogleLogin.java): the answer comes back as window.googleEvent(json)
+        @JavascriptInterface
+        public void googleSignIn(String clientId, String mode) { runOnUiThread(() -> google.signIn(clientId, mode)); }
     }
 
     @Override

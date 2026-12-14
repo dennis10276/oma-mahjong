@@ -68,8 +68,12 @@ android {
 }
 
 // Play Billing for the Familiepas (PassBilling.java). Play requires Billing Library 8 or later.
+// Google login (GoogleLogin.java): Credential Manager plus Google's ID token option (newest stable, December 2026).
 dependencies {
     implementation("com.android.billingclient:billing:8.3.0")
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
 }
 
 // ../www (the game) -> assets/www in the app
