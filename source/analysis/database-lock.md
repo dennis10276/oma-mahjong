@@ -46,7 +46,8 @@ everything of its own (for "delete my data", built in the circles thread). Check
 5. Wait until the dashboard line "Telefoons aangemeld" shows every player of the last 30 days. An app updates
    itself the next time it opens.
 6. Make a database secret (Project settings, Service accounts, Database secrets) and store it as the GitHub secret
-   `FIREBASE_DB_SECRET`, so the nightly replay archive keeps working.
+   `FIREBASE_DB_SECRET` in the **oma-mahjong-hub** repository (the nightly replay archive job runs there), so it keeps
+   working.
 7. Publish `firebase/rules.json` (Dennis). Undo: publish `rules-transition.json` again.
 
 A player whose app was still old at step 7 is not lost: its writes are refused until the app updates itself on the
