@@ -1,9 +1,10 @@
 'use strict';
 // Remix a live trap for a new level: mirrored (and where possible restacked) geometry, new pictures and a
 // fresh exact clock. Accepted only when the clock count is unchanged and every choice that caught a real
-// player (its recorded position and tiles) still turns a winnable position into a lost one.
+// player (its recorded position and tiles) still turns a winnable position into a lost one, the two keys are not
+// easy together, and the clock can be reached without guessing where a hidden partner lies (fairness.js).
 const E = require('../engine.js'), G = require('./compact_geometry.js'), F = require('../footprint.js');
-const DT = require('./detower.js'), { MAX_CLOCK } = require('../clock_limit.js');
+const DT = require('./detower.js'), FAIR = require('./fairness.js'), { MAX_CLOCK } = require('../clock_limit.js');
 
 const clone = x => JSON.parse(JSON.stringify(x));
 const BUDGET = { nodes: 400000, ms: 10000 };
@@ -75,12 +76,15 @@ function remix(source, { seed = 1, spare = 0, avoid = [], wallMs = 60000 } = {})
     if (avoid.includes(key)) { fail('avoidedOutline'); continue; }
     if (!F.measureForBuild(d, { targets: { ordinaryTileFloor: true, bigTileFloor: true } }).ok) { fail('phoneSize'); continue; }
     if (d.tiles.some((t, i) => !DT.supportedAt(d.tiles, t, i))) { fail('unsupported'); continue; }
+    if (!FAIR.keysApart(d).ok) { fail('keysTogether'); continue; }      // Dennis 2026-12-14: keys not easy together
     const k = E.clockShortest(E.game(clone(d)), BUDGET);
     if (!k || k.unsure || k.k !== min.k) { fail('clockCountChanged'); continue; }
     if (!(source.fatal || []).every(f => stillLoses(d, f))) { fail('trapLost'); continue; }
     const out = permutePictures({ ...d, clock: { ...d.clock, n: min.k + spare } }, r);
     const g = E.game(clone(out)), w = E.winnable(g, E.start(g), BUDGET);
     if (w.result !== 'win') { fail('notWinnable'); continue; }
+    const gf = FAIR.guessFree(out).result;                              // Dennis 2026-12-14: thinking, not guessing
+    if (gf !== 'yes') { fail(gf === 'no' ? 'guess' : 'guessUnproven'); continue; }
     return { design: { ...out, solution: E.flatten(w.path) }, outline: key, clock: { min: min.k, n: min.k + spare },
       restacked: c.restacked, failures };
   }

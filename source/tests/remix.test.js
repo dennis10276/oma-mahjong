@@ -41,3 +41,17 @@ test('a choice that no longer loses is detected', () => {
   assert.equal(stillLoses(source.design, f), true);
   assert.equal(stillLoses(source.design, { ...f, tiles: [] }), false);
 });
+
+const { keysApart, guessFree } = require('../tools/builder/bank/fairness.js');
+
+test('a remix has keys apart and a route to the clock without a guess', () => {
+  const r = remix(source, { seed: 1, spare: 0 });
+  assert.equal(keysApart(r.design).ok, true);
+  assert.equal(guessFree(r.design).result, 'yes');
+});
+
+test('live 273 (key on key, a hidden partner on the way) gives no remix', () => {
+  const r = remix(require('./fixtures/remix-273.json'), { seed: 1, spare: 0, wallMs: 120000 });
+  assert.equal(r.design, undefined);
+  assert.ok((r.failures.keysTogether || 0) + (r.failures.guess || 0) > 0, JSON.stringify(r.failures));
+});
