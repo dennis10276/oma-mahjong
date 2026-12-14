@@ -42,8 +42,13 @@ Codes are 8 characters from ABCDEFGHJKLMNPQRSTUVWXYZ23456789.
 - `firebase.json` / `.firebaserc`: site `omajong` in project `oma-mahjong` (create the site once in the Firebase
   console, Hosting > Add another site; check the project id there).
 - `.github/workflows/website.yml` (source: `source/tools/website.yml`, copied by `release.py`): checks every push
-  that touches the website; with the secret `FIREBASE_SERVICE_ACCOUNT_OMAJONG` it also puts the branch on a private
-  preview address for 7 days. Going live is only by hand: Actions > Website > Run workflow > `live = yes`.
+  that touches the website and puts the branch on a private preview address for 7 days. Going live is only by hand:
+  Actions > Website > Run workflow > `live = yes`.
+- No key or secret anywhere: the workflow signs in keyless (Workload Identity Federation). Google project
+  `oma-mahjong` (number 397009585733) has pool `github` with OIDC provider `oma-mahjong-repo` (issuer
+  `https://token.actions.githubusercontent.com`, condition `assertion.repository=='dennis10276/oma-mahjong'`). Only
+  that repository may act as service account `github-website@oma-mahjong.iam.gserviceaccount.com` (role Workload
+  Identity User on the account), which holds Firebase Hosting Admin, Cloud Run Viewer and API Keys Viewer.
 - Domain: in Firebase, Hosting > Add custom domain `omajong.nl` (and `www` redirecting to it). It gives one TXT and
   the A records to enter at TransIP. Point omajong.com, omajong.eu and omahjong.nl at the same site as redirects.
 

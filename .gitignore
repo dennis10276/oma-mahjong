@@ -12,3 +12,4 @@ source/analysis/archive/
 __pycache__/
 source/website/dist/
 source/website/.firebase/
+source/website/deploy.json
