@@ -6,7 +6,7 @@
 // clock 15-30 moves away. Last, harden.js (noFree, keep: the same parts still bite) and the fairness checks.
 const E = require('../engine.js'), P = require('./parts.js'), FAIR = require('./fairness.js'), { harden } = require('./harden.js');
 const clone = x => JSON.parse(JSON.stringify(x));
-const PICTURES = 36, MIN_CLOCK = 15, CAP = 30;
+const PICTURES = 36, MIN_CLOCK = 15, CAP = 30, MAX_SECOND_WAIT = 0.6;   // 17 hardest live levels: never 0.6; 381 was 0.7
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296); }
 const pick = (xs, r) => xs[Math.floor(r() * xs.length)];
@@ -62,6 +62,8 @@ function judge(d, placed) {
   const g = E.game(clone(board)), w = E.winnable(g, E.start(g), { nodes: 300000, ms: 8000 });
   if (w.result !== 'win') return null;
   board.solution = E.flatten(w.path);
+  const st = P.stays(board, board.solution);
+  if (!st || st.s2 >= MAX_SECOND_WAIT) return null;   // the tray must keep switching (Dennis on 381)
   const res = placed.map(q => P.bites(board, q.slots, q.part.choice.map(k => q.slots[k]), { route: board.solution }));
   const inRange = c.k >= MIN_CLOCK && c.k <= CAP;
   const score = res.reduce((s, x, i) => s + (x.bites ? placed[i].part.minutes * (x.long ? 1.5 : 1) : 0), 0) - (inRange ? 0 : Math.abs(c.k - (c.k < MIN_CLOCK ? MIN_CLOCK : CAP)) * 2);
@@ -98,7 +100,7 @@ function build({ layout, parts, seed = 1, iters = 120, accept = true, wallMs = 1
   const biting = q => P.bites(q.d, q.slots, q.choice).bites;
   const keepers = placed.filter((q, i) => best.res[i].bites).map(q => ({ slots: q.slots, choice: q.part.choice.map(k => q.slots[k]) }));
   if (keepers.length < 2) return { fail: 'fewBite', ...out() };
-  const h = harden(best.board, { fatal: [], spare: 0, cap: CAP, noFree: true, keep: d => keepers.every(q => biting({ d, ...q })) });
+  const h = harden(best.board, { fatal: [], spare: 0, cap: CAP, noFree: true, keep: d => keepers.every(q => biting({ d, ...q })) && (P.stays(d)?.s2 ?? 1) < MAX_SECOND_WAIT });
   if (!h.design) return { fail: 'harden:' + h.fail, ...out() };
   best = { ...best, board: h.design, k: h.clock.min, res: placed.map(q => P.bites(h.design, q.slots, q.part.choice.map(k => q.slots[k]))) };
   if (!FAIR.keysApart(h.design).ok) return { fail: 'keysTogether', ...out() };

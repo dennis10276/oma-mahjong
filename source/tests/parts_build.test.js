@@ -29,5 +29,7 @@ test('the clock always shows a corner and no face-down tile has ice', () => {
   const r = build({ layout: { level: 307, tiles: layout.design.tiles }, parts: [p], seed: 5, iters: 4, accept: false });
   assert.ok(r.design, r.fail);
   assert.ok(seen(r.design.tiles, r.design.clock.i) >= 1);
+  const { stays } = require('../tools/builder/bank/parts.js');
+  assert.ok(stays(r.design, r.design.solution).s2 < 0.6, 'a second picture waits most of the way');
   for (const i of Object.keys(r.design.obst.ice)) assert.ok(!r.design.down[i], 'ice on face-down ' + i);
 });

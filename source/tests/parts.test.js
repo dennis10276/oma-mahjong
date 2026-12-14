@@ -53,3 +53,14 @@ test('seen counts the quarters of a tile no higher tile covers', () => {
   assert.equal(seen(tiles.slice(0, 2), 0), 3);
   assert.equal(seen(tiles, 3), 4);
 });
+
+// Dennis 2026-12-14 on parts trial 381: "Having the same 2 tiles in the tray the whole way to the trap is not very hard.
+// Switching those a lot is what makes it hard". On the solver route 381 kept a second picture waiting 70% of the way;
+// the 17 hardest live levels never reach 60%.
+test('stays gives the longest and second-longest tray waits as shares of the route to the clock', () => {
+  const { stays } = require('../tools/builder/bank/parts.js');
+  const d = require('./fixtures/remix-307.json').design;
+  const r = stays(d);
+  assert.ok(r.k > 0);
+  assert.ok(r.s1 >= r.s2 && r.s2 >= 0 && r.s1 <= 1);
+});

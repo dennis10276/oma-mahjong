@@ -43,6 +43,29 @@ function seen(tiles, i) {
     !tiles.some((u, j) => j !== i && u[2] > z && cx >= u[0] && cx < u[0] + 2 && cy >= u[1] && cy < u[1] + 2)).length;
 }
 
+// Tray waits on a winnable route to the clock (the design's solution, else the solver's): the longest and second-longest
+// time a picture waits in the tray, as shares of the moves to the clock. Dennis 2026-12-14 on 381: the same 2 tiles in the
+// tray the whole way is not hard; switching them a lot is.
+function stays(design, route) {
+  const g = E.game(JSON.parse(JSON.stringify(design)));
+  let s = E.start(g);
+  if (!route) { const w = E.winnable(g, s, { nodes: 300000, ms: 8000 }); if (w.result !== 'win') return null; route = E.flatten(w.path); }
+  const since = {}, done = [];
+  for (const a of route) {
+    if (s.clockTaken) break;
+    const before = s.tray.map(i => g.faces[i]);
+    s = E.step(g, s, a);
+    if (!s) return null;
+    const now = s.tray.map(i => g.faces[i]);
+    for (const f of now) if (!(f in since)) since[f] = s.moves;
+    for (const f of before) if (!now.includes(f)) { done.push(s.moves - since[f]); delete since[f]; }
+  }
+  for (const f in since) done.push(s.moves - since[f]);
+  done.sort((a, b) => b - a);
+  const share = x => +((x || 0) / Math.max(1, s.moves)).toFixed(2);
+  return { k: s.moves, s1: share(done[0]), s2: share(done[1]) };
+}
+
 const geometry = tiles => E.game({ tiles, faces: tiles.map((_, i) => i >> 1), down: tiles.map(() => 0), clock: { i: 0, n: 99 }, obst: {} });
 const rel = (g, a, b) => (g.nb.above[b].includes(a) ? 1 : 0) | ((g.nb.left[b] || []).includes(a) ? 2 : 0);
 
@@ -101,4 +124,4 @@ function bites(design, partSlots, choiceSlots, { route = null } = {}) {
   return { bites: false };
 }
 
-module.exports = { cut, places, fits, bites, geometry, seen };
+module.exports = { cut, places, fits, bites, geometry, seen, stays };
