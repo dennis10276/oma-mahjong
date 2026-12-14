@@ -4,7 +4,7 @@
 // so a board cannot be cut into pieces; what carries over is a level's ice pattern and its lock pattern. Thaw choices
 // cost players the most minutes, and the hardest levels (272 273 280 255) have 3-6 locks where most have 1.
 // One level gives the layout, pictures and keys; another its ice, another its locks, laid on the same spots
-// (same x,y; nearest layer). Parts go on one at a time and stay only while the board stays winnable with the clock
+// (nearest spot up to one tile away, nearest layer). Parts go on one at a time and stay only while the board stays winnable with the clock
 // at most `cap` moves, at least half the layout level's recorded losing choices still lose, and the keys stay apart.
 // Last, the way to the clock must need no guess; parts come off again from the last one until it does.
 const E = require('../engine.js'), FAIR = require('./fairness.js');
@@ -13,9 +13,12 @@ const { stillLoses } = require('./remix.js'), { MAX_CLOCK } = require('../clock_
 const clone = x => JSON.parse(JSON.stringify(x));
 const BUDGET = { nodes: 200000, ms: 5000 }, WIN = { nodes: 400000, ms: 10000 };
 
-function spotOf(design, [x, y, z]) {
+function spotOf(design, [x, y, z]) {   // nearest tile up to one tile away (layouts sit on different grids), then nearest layer
   let best = -1, gap = Infinity;
-  design.tiles.forEach(([a, b, c], i) => { if (a === x && b === y && Math.abs(c - z) < gap) { gap = Math.abs(c - z); best = i; } });
+  design.tiles.forEach(([a, b, c], i) => {
+    const flat = (a - x) ** 2 + (b - y) ** 2, g = flat * 100 + Math.abs(c - z);
+    if (flat <= 4 && g < gap) { gap = g; best = i; }
+  });
   return best;
 }
 
