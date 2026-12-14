@@ -1,0 +1,189 @@
+/* Live dashboard (dash/live/): the numbers, worked out from what the database holds. No fetching and no HTML
+   here, so the tests can feed it data directly (tests/t_dash_live.js); live.js fetches and draws.
+
+   summarize(d, now) takes
+     d.liveV      the version on the website (play/version.json): what every phone should be on
+     d.scores     scores/<pid>  { name, t, online, level }          (t: last score upload, online: heartbeat)
+     d.owners     owners/<pid>  { uid, t }                          (phones signed in since the database lock)
+     d.last       { <pid>: newest plays/<pid> event }               (only players seen in the last 7 days)
+     d.recent     { <pid>: { <key>: event } } of the last 24 hours (only players seen today)
+     d.founders   { count, seats }
+     d.circles, d.reports, d.blocks, d.deletions, d.passOrders, d.passPending, d.passCheckout, d.ops
+     d.passApi    { up: true|false|null, ms }                       (null: not asked)
+   and gives back one object with a part per panel and a list of things to look at ("todo"). */
+'use strict';
+
+const LiveStats = (() => {
+  const MIN = 60e3, HOUR = 36e5, DAY = 864e5;
+  const PRICE = 19.99;            // the Familiepas, incl. btw (website config.json passPriceNl; Play shows its own price per country)
+  const ONLINE_MS = 90e3;         // the game's own "online" (features/family/presence.js)
+  const FOUNDERS = 500;
+  const ARCHIVE_LATE = 36 * HOUR; // the archive runs every night at 03:41 UTC
+  const PENDING_LATE = DAY;       // a Play purchase not given to a circle within a day needs a look (Google refunds it after 3)
+
+  const verParts = v => String(v || '').split('.').map(x => +x || 0);
+  const verCmp = (a, b) => { a = verParts(a); b = verParts(b); for (let i = 0; i < Math.max(a.length, b.length); i++) { const x = a[i] || 0, y = b[i] || 0; if (x !== y) return x - y; } return 0; };
+  const startOfDay = now => { const d = new Date(now); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const hidden = (pid, name) => pid.startsWith('test-') || (typeof hiddenFromRanking === 'function' && hiddenFromRanking(pid, name));
+  const lastSeen = s => Math.max(Number(s && s.t) || 0, Number(s && s.online) || 0);
+  const vals = o => Object.values(o || {}).filter(x => x && typeof x === 'object');
+
+  function players(d, now) {
+    const list = Object.entries(d.scores || {}).filter(([pid, s]) => s && s.name && !hidden(pid, s.name));
+    const today = startOfDay(now), seen = list.map(([pid, s]) => ({ pid, name: String(s.name), level: Number(s.level) || 1, at: lastSeen(s) }));
+    const within = ms => seen.filter(p => now - p.at < ms);
+    const activeWeek = within(7 * DAY);
+    const owners = d.owners || {};
+    const signedWeek = activeWeek.filter(p => owners[p.pid] && owners[p.pid].uid).length;
+    const count = Number(d.founders && d.founders.count) || 0;
+    return {
+      total: seen.length,
+      online: within(ONLINE_MS).length,
+      today: seen.filter(p => p.at >= today).length,
+      week: activeWeek.length,
+      month: within(30 * DAY).length,
+      // the database lock: strict rules can go live once every active phone is signed in
+      signedWeek, unsignedWeek: activeWeek.filter(p => !(owners[p.pid] && owners[p.pid].uid)).map(p => p.name).sort(),
+      founders: { count, of: FOUNDERS, left: Math.max(0, FOUNDERS - count) },
+      recent: [...seen].sort((a, b) => b.at - a.at).slice(0, 12),
+    };
+  }
+
+  // which version the players run, and whether the phones follow the website's version
+  function app(d, now) {
+    const live = String(d.liveV || '');
+    const names = Object.fromEntries(Object.entries(d.scores || {}).map(([pid, s]) => [pid, s && s.name]));
+    const byV = {}, byDev = {}, behind = [];
+    for (const [pid, e] of Object.entries(d.last || {})) {
+      if (!e || !e.v || hidden(pid, names[pid]) || now - (Number(e.t) || 0) > 7 * DAY) continue;
+      byV[e.v] = (byV[e.v] || 0) + 1;
+      const dev = e.dev || '?', g = byDev[dev] || (byDev[dev] = { n: 0, current: 0 });
+      g.n++;
+      if (live && verCmp(e.v, live) >= 0) g.current++;
+      else if (live) behind.push({ pid, name: names[pid] || pid, v: e.v, dev, t: Number(e.t) || 0 });
+    }
+    const n = Object.values(byV).reduce((a, b) => a + b, 0);
+    const current = Object.values(byDev).reduce((a, g) => a + g.current, 0);
+    // the last 24 hours: errors and starts per version (a new version that throws errors shows here first)
+    const day = { opens: 0, ends: 0, errors: 0, passErrors: 0, byV: {} };
+    const errs = [];
+    for (const [pid, evs] of Object.entries(d.recent || {})) {
+      if (hidden(pid, names[pid])) continue;
+      for (const e of vals(evs)) {
+        if (now - (Number(e.t) || 0) > DAY) continue;
+        const v = e.v || '?', row = day.byV[v] || (day.byV[v] = { opens: 0, errors: 0 });
+        if (e.k === 'open') { day.opens++; row.opens++; }
+        else if (e.k === 'end') day.ends++;
+        else if (e.k === 'err') { day.errors++; row.errors++; errs.push({ name: names[pid] || pid, v, dev: e.dev || '?', t: Number(e.t) || 0, msg: String(e.msg || e.m || e.e || '') }); }
+        else if (e.k === 'pass_error') day.passErrors++;
+      }
+    }
+    errs.sort((a, b) => b.t - a.t);
+    return {
+      live, n, current, share: n ? current / n : null,
+      versions: Object.entries(byV).sort(([a], [b]) => verCmp(b, a)).map(([v, k]) => ({ v, n: k, live: v === live })),
+      devices: Object.entries(byDev).sort(([, a], [, b]) => b.n - a.n).map(([dev, g]) => ({ dev, ...g })),
+      behind: behind.sort((a, b) => b.t - a.t),
+      day, errors: errs.slice(0, 8),
+    };
+  }
+
+  function circles(d, now) {
+    const kinds = { legacy: 0, founder: 0, extra: 0 }, states = { free: 0, pass: 0, trial: 0, open: 0, sleeping: 0 };
+    let members = 0, full = 0, biggest = 0;
+    const expiring = [], list = [];
+    for (const [cid, c] of Object.entries(d.circles || {})) {
+      if (!c || !c.owner) continue;
+      const n = Object.keys(c.members || {}).length, cap = Number(c.cap) || 8;
+      kinds[c.kind] = (kinds[c.kind] || 0) + 1;
+      if (c.kind !== 'legacy') { members += n; biggest = Math.max(biggest, n); if (n >= cap) full++; }
+      const st = stateOf(c, now);
+      states[st] = (states[st] || 0) + 1;
+      const until = Number(c.pass && c.pass.until) || 0;
+      if (until > now && until - now < 30 * DAY) expiring.push({ cid, name: String(c.name || cid), until });
+      list.push({ cid, name: String(c.name || cid), kind: c.kind, n, cap, state: st, until, t: Number(c.t) || 0 });
+    }
+    const counted = kinds.founder + kinds.extra;
+    return {
+      total: list.length, kinds, states, members, full, biggest,
+      avg: counted ? members / counted : 0,
+      expiring: expiring.sort((a, b) => a.until - b.until),
+      newest: list.filter(c => c.kind !== 'legacy').sort((a, b) => b.t - a.t).slice(0, 8),
+    };
+  }
+  // the same states as the game (features/circles/circles.js state()), named for the dashboard
+  function stateOf(c, now) {
+    if (c.kind === 'legacy' || c.kind === 'founder') return 'free';
+    if ((Number(c.pass && c.pass.until) || 0) > now) return 'pass';
+    const start = Number(c.trial && c.trial.start) || 0;
+    if (!start) return 'open';
+    return start + 7 * DAY > now ? 'trial' : 'sleeping';
+  }
+
+  function payments(d, now) {
+    const orders = vals(d.passOrders);
+    const src = { play: { paid: 0, refunded: 0 }, mollie: { paid: 0, refunded: 0 } };
+    let week = 0, month = 0, stuck = 0, orphan = 0;
+    for (const o of orders) {
+      const s = src[o.src] || (src[o.src] = { paid: 0, refunded: 0 });
+      if (o.state === 'refunded') s.refunded++;
+      else if (o.state === 'granted' || o.state === 'orphan') {
+        s.paid++;
+        if (now - (Number(o.t) || 0) < 7 * DAY) week++;
+        if (now - (Number(o.t) || 0) < 30 * DAY) month++;
+        if (o.state === 'orphan') orphan++;
+      } else if (now - (Number(o.t) || 0) > HOUR) stuck++;   // 'granting' for an hour: the server stopped halfway
+    }
+    const paid = Object.values(src).reduce((a, s) => a + s.paid, 0), refunded = Object.values(src).reduce((a, s) => a + s.refunded, 0);
+    const pending = vals(d.passPending), late = pending.filter(p => now - (Number(p.t) || 0) > PENDING_LATE).length;
+    // the website's checkouts: paid ones turn up in passOrders; the confirmation e-mail is legally needed
+    const checkouts = vals(d.passCheckout);
+    const molliePays = new Set(orders.filter(o => o.src === 'mollie' && o.state !== 'refunded').map(o => String(o.order)));
+    const paidCo = checkouts.filter(c => molliePays.has(String(c.pay)));
+    const unmailed = paidCo.filter(c => !c.mailed && now - (Number(c.t) || 0) > HOUR).length;
+    const open = checkouts.filter(c => !molliePays.has(String(c.pay))).length;
+    return {
+      paid, refunded, week, month, stuck, orphan, src,
+      gross: Math.round(paid * PRICE * 100) / 100, price: PRICE,
+      pending: pending.length, pendingLate: late,
+      checkouts: checkouts.length, open, unmailed,
+      api: d.passApi || { up: null },
+    };
+  }
+
+  function care(d, now) {
+    const reports = Object.entries(d.reports || {}).filter(([, r]) => r && !r.done).map(([id, r]) => ({ id, ...r })).sort((a, b) => (b.t || 0) - (a.t || 0));
+    let blockPairs = 0, blockers = 0;
+    for (const list of Object.values(d.blocks || {})) { const n = Object.keys(list || {}).length; if (n) { blockers++; blockPairs += n; } }
+    const del = Object.entries(d.deletions || {}).map(([pid, t]) => ({ pid, t: Number(t) || 0 })).sort((a, b) => a.t - b.t);
+    return { reports, blockPairs, blockers, deletions: del, oldestDeletion: del.length ? now - del[0].t : 0 };
+  }
+
+  function archive(d, now) {
+    const a = d.ops && d.ops.archive;
+    if (!a || !a.t) return { known: false };
+    const age = now - Number(a.t);
+    return { known: true, t: Number(a.t), age, ok: a.ok === true, late: age > ARCHIVE_LATE, n: Number(a.n) || 0, run: String(a.run || ''), total: Number(a.total) || 0 };
+  }
+
+  function summarize(d, now = Date.now()) {
+    const out = { now, players: players(d, now), app: app(d, now), circles: circles(d, now), payments: payments(d, now), care: care(d, now), archive: archive(d, now) };
+    // what needs a look, most urgent first: [level, text]  level: 'bad' | 'warn'
+    const todo = [], P = out.payments, C = out.care, A = out.archive, X = out.app;
+    if (P.api.up === false) todo.push(['bad', 'De betaalserver (passApi) antwoordt niet.']);
+    if (P.stuck) todo.push(['bad', `${P.stuck} betaling(en) half verwerkt (staat "granting" langer dan een uur).`]);
+    if (P.pendingLate) todo.push(['bad', `${P.pendingLate} Play-aankoop(en) na een dag nog niet bij een kring (Google betaalt na 3 dagen terug).`]);
+    if (P.unmailed) todo.push(['warn', `${P.unmailed} websitebetaling(en) zonder bevestigingsmail.`]);
+    if (P.orphan) todo.push(['warn', `${P.orphan} betaalde pas(sen) bij een kring die niet meer bestaat.`]);
+    if (C.reports.length) todo.push(['warn', `${C.reports.length} open melding(en) van spelers.`]);
+    if (C.deletions.length && C.oldestDeletion > 3 * DAY) todo.push(['warn', `${C.deletions.length} verzoek(en) om gegevens te wissen, de oudste ${Math.floor(C.oldestDeletion / DAY)} dagen oud.`]);
+    if (A.known && (!A.ok || A.late)) todo.push(['bad', A.ok ? 'Het replay-archief heeft al meer dan een dag niet gedraaid.' : 'De laatste run van het replay-archief is mislukt.']);
+    if (X.day.errors) todo.push(['warn', `${X.day.errors} foutmelding(en) uit de app in de laatste 24 uur.`]);
+    if (X.share !== null && X.share < 0.8 && X.n >= 3) todo.push(['warn', `Pas ${Math.round(X.share * 100)}% van de spelers van deze week draait ${X.live}.`]);
+    out.todo = todo.sort((a, b) => (a[0] === 'bad' ? 0 : 1) - (b[0] === 'bad' ? 0 : 1));
+    return out;
+  }
+
+  return { summarize, verCmp, stateOf, startOfDay, PRICE, FOUNDERS };
+})();
+if (typeof module !== 'undefined') module.exports = LiveStats;

@@ -223,6 +223,10 @@
         }
       }
     },
+    "ops": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+      ".write": false
+    },
     "passOrders": {
       ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
       ".write": false
@@ -236,6 +240,7 @@
       ".write": false
     },
     "circles": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
       "$cid": {
         ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || ((auth != null && root.child('pidOf/' + auth.uid).exists()) && (data.child('members/' + root.child('pidOf/' + auth.uid).val()).exists()))",
         ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true) || ((!newData.exists()) && (data.child('n').val() === 1) && (data.child('kind').val() !== 'legacy') && (auth != null && root.child('pidOf/' + auth.uid).exists()) && (data.child('members/' + root.child('pidOf/' + auth.uid).val()).exists()))",
@@ -445,6 +450,7 @@
       }
     },
     "blocks": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
       "$pid": {
         ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || ((auth != null && root.child('owners/' + $pid + '/uid').val() === auth.uid))",
         ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true) || ((auth != null && root.child('owners/' + $pid + '/uid').val() === auth.uid))",

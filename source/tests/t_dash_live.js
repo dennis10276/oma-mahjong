@@ -1,0 +1,134 @@
+/* The live dashboard (dash/live/): its numbers (site/dash/live/stats.js) and the page itself (admin only). */
+'use strict';
+const path = require('path');
+const fs = require('fs'), vm = require('vm');
+// the game's rules (who is hidden from rankings), as the page loads them before stats.js
+global.hiddenFromRanking = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../www/js/rules.js'), 'utf8') + ';hiddenFromRanking', { window: {} });
+const LiveStats = require('../site/dash/live/stats.js');
+
+const H = 36e5, D = 864e5;
+function sample(now) {
+  return {
+    liveV: '1.99',
+    scores: {
+      pA: { name: 'Ann', level: 40, t: now - 20e3, online: now - 30e3 },     // online now
+      pB: { name: 'Bob', level: 12, t: now - 3 * H },                       // today (unless just after midnight)
+      pC: { name: 'Cas', level: 7, t: now - 3 * D },                        // this week
+      pD: { name: 'Dirk', level: 3, t: now - 20 * D },                      // this month
+      pE: { name: 'Eve', level: 2, t: now - 90 * D },
+      'test-x': { name: 'Test', level: 1, t: now },
+      pmuxw2uqkzcnbgx: { name: 'DennisTEST', level: 9, t: now },            // hidden test account
+    },
+    owners: { pA: { uid: 'uA', t: 1 }, pB: { uid: 'uB', t: 1 } },
+    last: {
+      pA: { k: 'end', v: '1.99', dev: 'android', t: now - 60e3 },
+      pB: { k: 'open', v: '1.98', dev: 'ios', t: now - 3 * H },
+      pC: { k: 'open', v: '1.99', dev: 'web', t: now - 3 * D },
+      pmuxw2uqkzcnbgx: { k: 'open', v: '1.90', dev: 'web', t: now },
+    },
+    recent: {
+      pA: { a: { k: 'open', v: '1.99', t: now - 2 * H }, b: { k: 'end', v: '1.99', t: now - H }, c: { k: 'err', v: '1.99', dev: 'android', msg: 'x is undefined', t: now - 50 * 60e3 }, old: { k: 'err', v: '1.98', t: now - 2 * D } },
+      pB: { a: { k: 'open', v: '1.98', t: now - 3 * H }, b: { k: 'pass_error', v: '1.98', t: now - 3 * H } },
+    },
+    founders: { count: 123 },
+    circles: {
+      cfamily: { name: 'Familie', owner: 'pA', kind: 'legacy', cap: 8, t: 1, members: { pA: {}, pB: {}, pC: {} } },
+      c1: { name: 'Oma club', owner: 'pA', kind: 'founder', cap: 8, t: now - 5 * D, members: { pA: {}, pB: {}, x1: {}, x2: {}, x3: {}, x4: {}, x5: {}, x6: {} } },
+      c2: { name: 'Buren', owner: 'pB', kind: 'extra', cap: 8, t: now - 2 * D, members: { pB: {}, pC: {} }, pass: { until: now + 10 * D } },
+      c3: { name: 'Tennis', owner: 'pC', kind: 'extra', cap: 8, t: now - D, members: { pC: {} }, trial: { start: now - 2 * D } },
+      c4: { name: 'Slaap', owner: 'pD', kind: 'extra', cap: 8, t: now - 30 * D, members: { pD: {} }, trial: { start: now - 20 * D } },
+    },
+    reports: { r1: { by: 'pA', about: 'pB', what: 'name', t: now - H }, r2: { by: 'pA', about: 'pC', what: 'avatar', t: now - 2 * H, done: true } },
+    blocks: { pA: { pB: 1, pC: 2 }, pB: { pC: 3 } },
+    deletions: { pZ: now - 5 * D },
+    passOrders: {
+      o1: { cid: 'c2', src: 'play', order: 'GPA.1', state: 'granted', t: now - 2 * D },
+      o2: { cid: 'c2', src: 'mollie', order: 'tr_1', state: 'granted', t: now - 40 * D },
+      o3: { cid: 'c3', src: 'mollie', order: 'tr_2', state: 'refunded', t: now - 10 * D },
+      o4: { cid: 'c3', src: 'play', order: 'GPA.2', state: 'granting', t: now - 2 * H },
+      o5: { cid: 'gone', src: 'play', order: 'GPA.3', state: 'orphan', t: now - 3 * D },
+    },
+    passPending: { k1: { token: 't', t: now - 2 * D }, k2: { token: 't', t: now - H } },
+    passCheckout: { r1: { cid: 'c2', pay: 'tr_1', t: now - 2 * H }, r2: { cid: 'c3', pay: 'tr_9', t: now - H } },
+    ops: { archive: { t: now - 40 * H, ok: true, n: 12, run: '123' } },
+    passApi: { up: false, ms: 8000 },
+  };
+}
+
+module.exports = [
+  {
+    name: 'live dashboard: players, versions, circles, payments, reports and archive add up',
+    async run(t) {
+      const now = new Date(2026, 11, 14, 20, 0).getTime();   // 20:00, so "3 hours ago" is still today
+      const s = LiveStats.summarize(sample(now), now);
+      const P = s.players;
+      t.eq([P.total, P.online, P.today, P.week, P.month], [5, 1, 2, 3, 4], 'players: total, online, today, 7 and 30 days (test accounts left out)');
+      t.eq([P.signedWeek, P.unsignedWeek], [2, ['Cas']], 'phones signed in this week, and who is missing');
+      t.eq(P.founders, { count: 123, of: 500, left: 377 }, 'the first-500 counter');
+      const A = s.app;
+      t.eq([A.live, A.n, A.current], ['1.99', 3, 2], 'two of three players this week run the live version');
+      t.eq(A.versions.map(v => [v.v, v.n, v.live]), [['1.99', 2, true], ['1.98', 1, false]], 'versions, newest first');
+      t.eq(A.behind.map(b => b.name), ['Bob'], 'who is behind');
+      t.eq([A.day.opens, A.day.ends, A.day.errors, A.day.passErrors], [2, 1, 1, 1], 'the last 24 hours (an older error is left out)');
+      t.eq(A.errors[0].msg, 'x is undefined', 'the error text');
+      t.eq(LiveStats.verCmp('1.100', '1.99') > 0, true, 'versions compare as numbers');
+      const C = s.circles;
+      t.eq([C.total, C.kinds.legacy, C.kinds.founder, C.kinds.extra], [5, 1, 1, 3], 'circles per kind');
+      t.eq([C.members, C.full, C.biggest], [12, 1, 8], 'members outside the family circle, full circles, the biggest');
+      t.eq([C.states.free, C.states.pass, C.states.trial, C.states.sleeping], [2, 1, 1, 1], 'circle states as in the game');
+      t.eq(C.expiring.map(c => c.name), ['Buren'], 'a pass that ends within 30 days');
+      const M = s.payments;
+      t.eq([M.paid, M.refunded, M.week, M.month, M.stuck, M.orphan], [3, 1, 2, 2, 1, 1], 'payments: paid, refunded, this week, 30 days, stuck, orphan');
+      t.eq([M.src.play.paid, M.src.mollie.paid, M.src.mollie.refunded], [2, 1, 1], 'per payment route');
+      t.eq(M.gross, 59.97, 'gross: paid passes times the price');
+      t.eq([M.pending, M.pendingLate, M.checkouts, M.open, M.unmailed], [2, 1, 2, 1, 1], 'Play purchases waiting, website checkouts, missing confirmation mail');
+      const K = s.care;
+      t.eq([K.reports.length, K.blockPairs, K.blockers, K.deletions.length], [1, 3, 2, 1], 'open reports, blocks, deletion requests');
+      t.eq([s.archive.known, s.archive.ok, s.archive.late, s.archive.n], [true, true, true, 12], 'the archive ran, but too long ago');
+      const todo = s.todo.map(([lv, txt]) => lv + ': ' + txt).join('\n');
+      for (const want of ['passApi', 'granting', 'Play-aankoop', 'bevestigingsmail', 'niet meer bestaat', 'melding', 'wissen', 'replay-archief', 'foutmelding'])
+        t.ok(todo.includes(want), 'the to-do list names: ' + want, todo);
+      t.eq(s.todo[0][0], 'bad', 'the urgent things come first');
+      const empty = LiveStats.summarize({}, now);
+      t.eq([empty.players.total, empty.circles.total, empty.payments.paid, empty.archive.known, empty.todo.length], [0, 0, 0, false, 0], 'an empty database gives zeros, not errors');
+    },
+  },
+  {
+    name: 'live dashboard: a visitor sees only the sign-in; the admin sees every panel',
+    async run(t, { serve, FakeDB, browser, WWW, sleep }) {
+      const site = await serve(path.join(__dirname, '..', 'site'), { '/play/': WWW });
+      const now = Date.now(), d = sample(now);
+      const plays = {};
+      for (const [pid, e] of Object.entries(d.last)) plays[pid] = { ...(d.recent[pid] || {}), '~last': e };
+      const db = new FakeDB({ scores: d.scores, owners: d.owners, plays, founders: d.founders, circles: d.circles, reports: d.reports, blocks: d.blocks,
+        deletions: d.deletions, passOrders: d.passOrders, passPending: d.passPending, passCheckout: d.passCheckout, ops: d.ops });
+      const ctx = await browser.newContext({ viewport: { width: 1300, height: 1000 } });
+      await ctx.route(u => u.hostname.endsWith('firebasedatabase.app'), r => db.handle(r));
+      await ctx.route(u => u.hostname === 'www.gstatic.com', r => r.abort());   // no Google sign-in in a test
+      await ctx.route(u => u.hostname === 'api.github.com', r => r.fulfill({ status: 200, contentType: 'application/json',
+        body: JSON.stringify({ workflow_runs: [{ name: 'APK', status: 'completed', conclusion: 'success', head_branch: 'main', updated_at: new Date(now - H).toISOString(), html_url: 'https://github.com/x' },
+          { name: 'Website', status: 'completed', conclusion: 'failure', head_branch: 'main', updated_at: new Date(now - 2 * H).toISOString(), html_url: 'https://github.com/y' }] }) }));
+      await ctx.route(/\/play\/version\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"v":"1.99"}' }));
+      await ctx.addInitScript(() => { window.__fbKey = 'test-key'; });
+      const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+      try {
+        await p.goto(site.url + 'dash/live/'); await sleep(1200);
+        t.ok(await p.isVisible('#gate'), 'not signed in: only the sign-in note');
+        t.ok(!(await p.isVisible('#players')), 'no panels');
+        t.eq(db.log.filter(e => e.m === 'GET').length, 0, 'and nothing is read from the database');
+        await p.evaluate(() => { DashAuth.admin = () => true; Live.start(); });   // (as if the admin signed in with Google)
+        await p.waitForFunction(() => document.querySelector('#players .tile'));
+        await sleep(300);
+        const text = await p.locator('main').innerText();
+        for (const want of ['1.99', 'Nu online', '123', 'Familiepas', '€ 59,97', 'Open meldingen', 'Laatste run', 'x is undefined', 'gelukt', 'failure', 'Cas'])
+          t.ok(text.includes(want), 'the page shows ' + want);
+        t.ok(!(await p.isVisible('#gate')), 'the sign-in note is gone');
+        const reads = db.log.filter(e => e.m === 'GET').map(e => e.p);
+        t.ok(!reads.includes('/plays'), 'never all of plays/', reads);
+        t.ok(!reads.some(p => /plays\/(pD|pE)$/.test(p)), 'no history of players not seen this week', reads);
+        t.eq(db.log.filter(e => e.m !== 'GET').length, 0, 'the live dashboard writes nothing');
+        t.eq(errs, [], 'no errors on the page');
+      } finally { await ctx.close(); site.close(); }
+    },
+  },
+];

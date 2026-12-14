@@ -150,11 +150,18 @@ const circle = {
 // (Cloud Functions, as admin) writes them; the dashboard (admin) may read them for support questions.
 const serverOnly = { '.read': ADMIN, '.write': false };
 
+// Health notes for the live dashboard (dash/live/), e.g. ops/archive from the hub's nightly replay archive.
+// Written only with the database secret (that bypasses the rules) or by the admin by hand.
+const opsNode = { '.read': ADMIN, '.write': false };
+
 const NODES = {
+  ops: opsNode,
   passOrders: serverOnly,
   passPending: serverOnly,
   passCheckout: serverOnly,
-  circles: { $cid: circle },
+  // the admin dashboards list every circle at once (a read at circles/ needs its own rule: the $cid rule only
+  // covers one circle at a time); a phone still reads only the circles it is in
+  circles: { '.read': ADMIN, $cid: circle },
   myCircles: {
     $pid: {
       '.read': or(ADMIN, own('$pid')),
@@ -214,6 +221,7 @@ const NODES = {
     $other: { '.validate': false },
   },
   blocks: {
+    '.read': ADMIN,   // the live dashboard counts blocks; a phone reads only its own list
     $pid: {
       '.read': or(ADMIN, own('$pid')),
       '.write': or(ADMIN, own('$pid')),

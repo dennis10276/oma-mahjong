@@ -280,6 +280,13 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   `node source/firebase/rules_circles.js`; test on the emulator with
   `EMULATOR_JAR=... node source/tests/circles_rules_emulator.js`. Game tests: `tests/t_circles.js`.
 
+## Live dashboard (`dash/live/`, 2026-12-14; not live yet)
+
+- Admin-only overview of the app, players, circles, Familiepas payments, reports and the replay archive:
+  `source/site/dash/live/` (`stats.js` the numbers, `live.js` fetch and draw), notes in `source/analysis/live-dashboard.md`.
+  It only reads. Never make it read all of `plays/`. A new private node it reads needs an admin `.read` on that node
+  and a line in `tests/dash_rules_emulator.js`. Tests: `t_dash_live.js`.
+
 ## Firebase
 
 - The database rules are `source/firebase/rules.json`. Dennis publishes them in the Firebase
