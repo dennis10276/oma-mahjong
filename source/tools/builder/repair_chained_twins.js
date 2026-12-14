@@ -1,4 +1,5 @@
 'use strict';
+const { MAX_CLOCK } = require('./clock_limit');
 // Last-twin repair may change the strict winning order, rather than requiring
 // the old order to survive every picture swap. The full trap is re-proved after
 // a new minimum and witness have been found. No shared builder file is edited.
@@ -28,7 +29,7 @@ function repair(d,roles,name,spare,opts={}){
       if(Date.now()>=until)break;tested++;
       const cs=M.shortest({...cd.d,clock:{...cd.d.clock,n:99}},{strict:true,nodes:120000,totalNodes:200000,ms:800});if(!cs)continue;
       const proposal={...cd.d,clock:{...cd.d.clock,n:cs.k+spare},solution:E.flatten(cs.path)};
-      if(proposal.clock.n>19)continue;
+      if(proposal.clock.n>MAX_CLOCK)continue;
       const rt=M.retime(proposal,spare,{nodes:120000,totalNodes:200000,ms:800});if(!rt.ok)continue;
       const context = { k: rt.k, spare, allowCoveredSpecials: opts.allowCoveredSpecials, obviousnessDial: opts.obviousnessDial };
       const p=M.prove(name,rt.design,roles,context,{skipOpening:true,skipEffects:true,skipControl:true});if(!p.ok)continue;

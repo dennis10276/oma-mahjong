@@ -1,4 +1,5 @@
 'use strict';
+const { MAX_CLOCK, priceHorizon } = require('./clock_limit');
 // Deliberately does NOT require trap_mixes.js or trap_stories.js. This verifier
 // consumes a board and factual card, using independent E.winnable calls rather
 // than story.prove, clockShortest or D.priceMove.
@@ -24,7 +25,7 @@ function oracle(d,n,take=[],opts={}){
 }
 function reprice(d,k,take,opts={}){
   let exact=true;
-  for(let n=k;n<=Math.min(k+3,19);n++){
+  for(let n=k;n<=priceHorizon(k,d.clock.n);n++){
     const result=oracle(d,n,take,opts);
     if(result==='illegal')return {tiles:take,result:'illegal',exact:false};
     if(result==='unknown')exact=false;
@@ -103,7 +104,7 @@ function verify(example,opts={}){
   const t=card.trap,k=card.clock.fewestMoves,spare=card.clock.spare;
   if(example.roles?.bait?.pairs?.some(([a,b])=>d.faces[a]!==d.faces[b]))fail('authoredBaitPair');
   const shape=structure(d,t);if(shape)fail('structure:'+shape);
-  if(!Number.isInteger(k)||spare<1||spare>3||d.clock.n!==k+spare||d.clock.n>19||t.priceHorizon!==Math.min(19,k+3))fail('clockNumber');
+  if(!Number.isInteger(k)||spare<1||spare>3||d.clock.n!==k+spare||d.clock.n>MAX_CLOCK||t.priceHorizon!==priceHorizon(k,d.clock.n))fail('clockNumber');
   if(!Hard.validSolution(E.game(d,{strict:true}),d.solution)||!E.replay(d,d.solution,{strict:true}).ok||!E.replay(d,d.solution).ok)fail('strictReplay');else checks.push('strictReplay');
   if(d.solution.indexOf(d.clock.i)+1!==k)fail('witnessNotShortest');
   const atK={...d,clock:{...d.clock,n:k}};
@@ -115,7 +116,7 @@ function verify(example,opts={}){
   for(const i of specials.filter(i=>d.obst.ice[i]&&(d.obst.keys.includes(i)||d.obst.locks.includes(i)))){
     if(!combinedMarkerClear(d,i)&&!revealed(i,s=>combinedMarkerClear(d,i,s.alive),true))fail('combinedBadgeCovered:'+i);
   }
-  const costValue=p=>p.result==='lose'?Math.min(3,19-k)+1:p.cost;
+  const costValue=p=>p.result==='lose'?priceHorizon(k,d.clock.n)-k+1:p.cost;
   for(const p of t.baits||[]){
     const actual=reprice(d,k,p.tiles,opts);
     if(!actual.exact||actual.result!==p.result||actual.cost!==p.cost)fail('baitPrice:'+p.tiles);

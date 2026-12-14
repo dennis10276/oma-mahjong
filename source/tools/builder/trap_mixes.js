@@ -1,4 +1,5 @@
 'use strict';
+const { MAX_CLOCK, priceHorizon } = require('./clock_limit');
 /* TASK 14. Experimental stories only; never edits level tables.
  * Uses the established geometry and picture planner, but proves the resulting
  * design directly. In particular a post-clock obstacle must have a measured
@@ -177,11 +178,11 @@ function price(d, take, k, opts = {}) {
   const C = opts.C || D.clockGames(d), w = opts.w || D.work(1e6, opts.wallMs ?? 12000);
   const g = C.at(d.clock.n), legal = E.legal(g,E.start(g));
   if (!take.every(i=>legal.includes(i))) return null;
-  let p;try{p = D.priceMove(C, E.start(g), { take }, { base:k, nShipMax: Math.min(19,k+3), nodes:opts.nodes ?? 180000, w });}catch{return null;}
+  let p;try{p = D.priceMove(C, E.start(g), { take }, { base:k, nShipMax: priceHorizon(k,d.clock.n), nodes:opts.nodes ?? 180000, w });}catch{return null;}
   return { tiles: take.slice(), result:p.result, cost:p.cost, exact:p.exact, need:p.need ?? null };
 }
 const costly = (p, spare) => p && p.exact && (p.result === 'lose' || (p.result === 'win' && p.cost > spare));
-const value = (p, k) => p.result === 'lose' ? Math.min(3,19-k)+1 : p.cost;
+const value = (p, k, displayed) => p.result === 'lose' ? priceHorizon(k,displayed)-k+1 : p.cost;
 function shortest(d, opts = {}) {
   const cs = E.clockShortest(E.game(d,{strict:!!opts.strict}), { nodes:opts.nodes ?? 250000, totalNodes:opts.totalNodes ?? 500000, ms:opts.ms ?? 3000, finishNodes:opts.nodes ?? 250000, finishMs:opts.ms ?? 3000 });
   return cs && !cs.unsure && cs.k != null ? cs : null;
@@ -298,10 +299,10 @@ function prove(name, d, roles, ctx, opts = {}) {
   const mech=mechanismOf(d), controls=D.temptingMoves(g,s0,{singles:true}).filter(m=>!m.peek && m.take.every(i=>!mech.has(i)));
   const rows=opts.skipControl?[]:controls.map(m=>price(d,m.take,k,{C,w}));
   if(rows.some(p=>!p || !p.exact || p.result==='unknown')) return {ok:false,why:'controlUnknown'};
-  const dearest=rows.sort((a,b)=>value(b,k)-value(a,k))[0] || null;
+  const dearest=rows.sort((a,b)=>value(b,k,d.clock.n)-value(a,k,d.clock.n))[0] || null;
   // Report the complete control, not the capped sample used by the older stories.
-  const control={ moves:rows.length,dearest,value:dearest?value(dearest,k):0 };
-  for(const bait of baits)bait.aboveControl=value(bait,k)>control.value;
+  const control={ moves:rows.length,dearest,value:dearest?value(dearest,k,d.clock.n):0 };
+  for(const bait of baits)bait.aboveControl=value(bait,k,d.clock.n)>control.value;
   const first=opts.skipOpening?null:opening(d);
   let subtle=null;
   if(f.chained){
@@ -329,7 +330,7 @@ function prove(name, d, roles, ctx, opts = {}) {
     if(!effect) return {ok:false,why:'idle:'+kind+':'+tile};
     effects.push({kind,tile,...effect});
   }
-  const card={type:name,trapType:f.trapType,see:f.see,recipe:f.recipe,dials:f.dials,k,spare,priceHorizon:Math.min(19,k+3),baits,control,effects,firstMoves:first,mechanism:{...roles.bait.mix,repeat:roles.bait.repeat||null,relay:roles.bait.relay||null},
+  const card={type:name,trapType:f.trapType,see:f.see,recipe:f.recipe,dials:f.dials,k,spare,priceHorizon:priceHorizon(k,d.clock.n),baits,control,effects,firstMoves:first,mechanism:{...roles.bait.mix,repeat:roles.bait.repeat||null,relay:roles.bait.relay||null},
     ...(f.chained?{signature:f.signature,baseSignature:f.baseSignature,links:f.links,obviousness:subtle,twoTraps:f.sixIdea?{kind:newLinks.length>1||['earlyClock','repeatKeys','roofKey'].includes(f.mode)?'composedWrongIdeas':'singleHardChain',hardLinks:f.links,ideas:[...newLinks.map(q=>q.kind),...({earlyClock:['waitForTwin'],repeatKeys:['lookalikeChoice'],roofKey:['clockRoof']}[f.mode]||[])],baits:newLinks.map(q=>q.take),note:'Every authored new decision is separately proven lost; no additive sequential-cost claim.'}:{kind:'hardChainAndMediumBait',hardLinks:f.links,mediumLinks:2,mediumEvidence:require('./chained_facts.js').mediumEvidence(d,roles,baits),baits:baits.map(p=>p.tiles),note:'Two separately priced bad decisions on one connected chain; no claim of additive sequential costs.'}}:{}),
     ...(newLink?{newLink}:{}),...(newLinks.length?{newLinks}:{}),...(keyRoof?{keyRoofReadability:{...keyRoof,minimum:roles.bait.keyRoofShownMin??0,roofMinimum:roles.bait.keyRoofTopMin??0}}:{}),combinedBadges:combined,needsUi:combined.length?'TASK-13':null};
   if (f.chained && first) card.openingPlans = D.openingPlans(d);
@@ -426,7 +427,7 @@ function build(name, brief = {}, opts = {}) {
     }
     const cs=shortest(d); if(!cs || cs.k>18){fails.clockShortest=(fails.clockShortest||0)+1;continue;}
     let k=cs.k;const spare=used.frame.spare;d.clock.n=k+spare;
-    if(d.clock.n>19){fails.clockNumber=(fails.clockNumber||0)+1;continue;}
+    if(d.clock.n>MAX_CLOCK){fails.clockNumber=(fails.clockNumber||0)+1;continue;}
     if(d.solution.indexOf(d.clock.i)+1!==k||!E.replay(d,d.solution,{strict:true}).ok){
       const strict=shortest({...d,clock:{...d.clock,n:99}},{strict:true});
       if(!strict||strict.k!==k){fails.strictMinimum=(fails.strictMinimum||0)+1;continue;}
@@ -462,7 +463,7 @@ function build(name, brief = {}, opts = {}) {
 function retime(d,spare,opts={}){
   if(!E.replay(d,d.solution,{strict:true}).ok)return {ok:false,why:'strictReplay'};
   const free={...d,clock:{...d.clock,n:99}},cs=shortest(free,opts);
-  if(!cs||cs.k+spare>19)return {ok:false,why:'clockUnproven'};
+  if(!cs||cs.k+spare>MAX_CLOCK)return {ok:false,why:'clockUnproven'};
   let solution=d.solution;
   if(solution.indexOf(d.clock.i)+1!==cs.k){const strict=shortest(free,{...opts,strict:true});if(!strict||strict.k!==cs.k)return {ok:false,why:'strictMinimum'};solution=E.flatten(strict.path);}
   const design={...d,clock:{...d.clock,n:cs.k+spare},solution};
