@@ -10,6 +10,11 @@ const PICTURES = 36, MIN_CLOCK = 15, CAP = 30;
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296); }
 const pick = (xs, r) => xs[Math.floor(r() * xs.length)];
+// tiles with the most tiles on top of them (any depth): where a clock 15-30 moves away can sit
+function deep(tiles, n = 0.25) {
+  const g = P.geometry(tiles), size = tiles.map((_, i) => { const seen = new Set(), st = [i]; while (st.length) for (const j of g.nb.above[st.pop()]) if (!seen.has(j)) { seen.add(j); st.push(j); } return seen.size; });
+  return [...tiles.keys()].sort((a, b) => size[b] - size[a]).slice(0, Math.max(4, Math.ceil(tiles.length * n)));
+}
 
 function lay(tiles, parts, r) {
   const used = new Set(), placed = [];
@@ -41,7 +46,7 @@ function dress(tiles, placed, r) {
   for (let i = 0; i + 1 < rest.length; i += 2) { const f = (next + Math.floor(r() * (PICTURES - Math.min(next, PICTURES - 6)))) % PICTURES; faces[rest[i]] = f; faces[rest[i + 1]] = f; }
   const covered = [...Array(n).keys()].filter(i => !free.has(i));
   for (const i of covered) if (faces[i] >= 0 && !placed.some(q => q.slots.includes(i)) && r() < 0.2) down[i] = 1;
-  if (clock < 0) clock = pick(covered.filter(i => !placed.some(q => q.slots.includes(i))), r);
+  if (clock < 0) clock = pick(deep(tiles).filter(i => !placed.some(q => q.slots.includes(i))), r);
   const notFree = covered.filter(i => i !== clock && !keys.includes(i) && !locks.includes(i));
   while (keys.length < 2) keys.push(pick(notFree.filter(i => !keys.includes(i)), r));
   if (!locks.length) locks.push(clock);
@@ -57,7 +62,7 @@ function judge(d, placed) {
   board.solution = E.flatten(w.path);
   const res = placed.map(q => P.bites(board, q.slots, q.part.choice.map(k => q.slots[k]), { route: board.solution }));
   const inRange = c.k >= MIN_CLOCK && c.k <= CAP;
-  const score = res.reduce((s, x, i) => s + (x.bites ? placed[i].part.minutes * (x.long ? 1.5 : 1) : 0), 0) - (inRange ? 0 : Math.abs(c.k - (c.k < MIN_CLOCK ? MIN_CLOCK : CAP)) * 0.2);
+  const score = res.reduce((s, x, i) => s + (x.bites ? placed[i].part.minutes * (x.long ? 1.5 : 1) : 0), 0) - (inRange ? 0 : Math.abs(c.k - (c.k < MIN_CLOCK ? MIN_CLOCK : CAP)) * 2);
   return { board, k: c.k, res, score, inRange };
 }
 
@@ -66,7 +71,7 @@ function mutate(d, placed, r) {
   const kind = r();
   if (kind < 0.6) { const a = pick(filler, r), b = pick(filler, r); [o.faces[a], o.faces[b]] = [o.faces[b], o.faces[a]]; }
   else if (kind < 0.75) { const a = pick(filler, r); o.down[a] = o.down[a] ? 0 : 1; }
-  else if (kind < 0.88 && !fixed.has(o.clock.i)) { const a = pick(filler.filter(i => !o.obst.keys.includes(i)), r); o.obst.locks = o.obst.locks.map(l => l === o.clock.i ? a : l); o.clock.i = a; }
+  else if (kind < 0.88 && !fixed.has(o.clock.i)) { const a = pick(deep(o.tiles, 0.4).filter(i => !fixed.has(i) && !o.obst.keys.includes(i)), r); if (a === undefined) return o; o.obst.locks = o.obst.locks.map(l => l === o.clock.i ? a : l); o.clock.i = a; }
   else { const k = Math.floor(r() * 2); if (!fixed.has(o.obst.keys[k])) o.obst.keys[k] = pick(filler.filter(i => i !== o.clock.i && !o.obst.locks.includes(i) && !o.obst.keys.includes(i)), r); }
   return o;
 }
