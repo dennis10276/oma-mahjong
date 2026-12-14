@@ -41,6 +41,15 @@ const RULES = {
     showDays: 7,                               // "hartje onderweg / gezien" next to a name
     popupMs: 6500, popupWithMsgMs: 11000,      // a heart during a level (ready-made messages: quickMsgs in lang.js)
   },
+  /* The move to omajong.nl (features/move/move.js, source/website/README.md "Moving the game"). One switch:
+     on = true in the release that moves. Then the Android app takes its updates from home, invite links point
+     at the website, and the old web address shows "Omajong verhuist" with a one-time handover code
+     (handover/<CODE> = { pid, t, save }, valid codeMin minutes; the database rules accept it for an hour).
+     home: where the game lives after the move; old: where it lived before (GitHub Pages, keeps working as a
+     signpost). (window.__move: tests only, e.g. { on: true, home: <the test server> }) */
+  move: Object.assign({ on: false, home: 'https://omajong.nl/play/', site: 'https://omajong.nl/',
+    old: 'https://dennis10276.github.io/oma-mahjong/play/', codeLen: 8, codeMin: 50 },
+    typeof window !== 'undefined' && window.__move || {}),
 };
 
 const levelBlocked = level => RULES.levels.blockedFrom != null && level >= RULES.levels.blockedFrom;

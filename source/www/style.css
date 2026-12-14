@@ -1191,3 +1191,9 @@ span.fx { font-size: inherit; }
 .invite-link { word-break: break-all; font-size: 16px; }
 .msg-report { font-size: 14px; padding: 0 4px; opacity: .7; }
 .link-btn.small { font-size: 15px; margin-top: 6px; }
+/* the move to omajong.nl (features/move/move.js) */
+.mv-code-box { margin: 10px 0; padding: 10px; border-radius: 14px; background: #fff8e6; border: 3px dashed var(--gold); }
+.mv-code { display: inline-block; margin: 4px 0; font-size: 34px; letter-spacing: 5px; font-weight: 900; color: var(--ink); user-select: all; -webkit-user-select: all; }
+.mv-steps { text-align: left; margin: 8px 0 12px; padding-left: 26px; font-size: 18px; }
+.mv-steps li { margin: 5px 0; }
+a.big-btn { text-decoration: none; }

@@ -44,6 +44,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `grandma/grandma.js` Super-omamodus: `careMode`, `part`, `help`, settings from the dashboard
 - `redo/redo.js` "redo from level n", set on the dashboard
 - `restore/restore.js` take over an existing player on a new phone with a code from the dashboard
+- `move/move.js` the move to omajong.nl (`RULES.move`): "Omajong verhuist" with a handover code on the old web address, taking the progress in on the new one, website links after the move
 
 ## features/family/
 - `week.js` the week, my points, result of last week

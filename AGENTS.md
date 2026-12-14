@@ -280,6 +280,16 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   `node source/firebase/rules_circles.js`; test on the emulator with
   `EMULATOR_JAR=... node source/tests/circles_rules_emulator.js`. Game tests: `tests/t_circles.js`.
 
+## The move to omajong.nl (built 2026-12-14, switched on in January; Dennis decides)
+
+- One switch: `RULES.move.on` in `www/js/rules.js` (`features/move/move.js`), together with `"gameOnSite": true` in
+  `source/website/config.json`. Then Android takes its updates from `omajong.nl/play/`, the old web address shows
+  "Omajong verhuist" with a one-time handover code (`handover/<8 chars> = { pid, t, save }`, an hour), invite links go
+  to `omajong.nl/uitnodiging/`, and `release.py` publishes `site/moved.html` as the GitHub Pages front page.
+  `release.py` refuses to release with the switch on while `omajong.nl/play/version.json` does not answer.
+- The website carries the game at `/play/` (`release.py --web-only`); previews also carry `/play-old/` to try the move.
+  Steps and console clicks: `source/website/README.md`, "Moving the game". Tests: `tests/t_move.js`.
+
 ## Firebase
 
 - The database rules are `source/firebase/rules.json`. Dennis publishes them in the Firebase
