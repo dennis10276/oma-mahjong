@@ -1,0 +1,24 @@
+'use strict';
+// Parts from different live levels on one new layout (hub updates/level-builder/parts-design.md).
+const test = require('node:test'), assert = require('node:assert/strict');
+const { cut, fits } = require('../tools/builder/bank/parts.js');
+const { build } = require('../tools/builder/bank/parts_build.js');
+const src = require('./fixtures/part-272.json'), layout = require('./fixtures/remix-307.json');
+
+test('a built board keeps every placed part, pairs every picture and names each part', () => {
+  const p = cut(src.design, src.fatal[0], { level: 272 });
+  const r = build({ layout: { level: 307, tiles: layout.design.tiles }, parts: [p], seed: 3, iters: 2, accept: false });
+  assert.ok(r.design, r.fail);
+  assert.deepEqual(r.design.tiles, layout.design.tiles);
+  const count = {};
+  for (const f of r.design.faces) count[f] = (count[f] || 0) + 1;
+  for (const [f, c] of Object.entries(count)) assert.equal(c % 2, 0, 'picture ' + f);
+  const [placed] = r.parts;
+  assert.equal(placed.level, 272);
+  assert.equal(placed.minutes, 3.73);
+  assert.equal(fits(r.design.tiles, p, placed.slots), true);
+  for (let a = 0; a < p.labels.length; a++) for (let b = 0; b < p.labels.length; b++)
+    assert.equal(r.design.faces[placed.slots[a]] === r.design.faces[placed.slots[b]], p.labels[a] === p.labels[b]);
+  assert.equal(typeof placed.bites, 'boolean');
+  assert.equal(r.layout, 307);
+});

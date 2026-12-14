@@ -54,3 +54,9 @@ test('with noFree, a free key that ice cannot hold is moved: nothing free at the
   assert.equal(keysApart(r.design).ok, true);
   assert.ok(r.added.some(a => a.key !== undefined));
 });
+
+test('a keep check the caller gives must hold for every edit', () => {
+  const r = harden(source.design, { fatal: source.fatal, spare: 0, keep: () => false });
+  assert.equal(r.design, undefined);
+  assert.ok(r.failures.kept > 0);
+});

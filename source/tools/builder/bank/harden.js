@@ -46,7 +46,7 @@ function candidates(d, moveKeys = false) {
 }
 
 // noFree (Dennis 2026-12-14, on 375: "still has a free key"): no key and no clock may be free at the start.
-function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 6, noFree = false, wallMs = 600000 } = {}) {
+function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 6, noFree = false, keep = null, wallMs = 600000 } = {}) {
   const start = Date.now(), failures = {}, fail = why => { failures[why] = (failures[why] || 0) + 1; };
   const need = Math.ceil(fatal.length / 2);   // as in mix.js: a deeper clock brings new losing choices; half the old ones must stay
   const first = E.clockShortest(E.game(clone(design)), BUDGET);
@@ -70,6 +70,7 @@ function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 6, noF
     for (const s of scored.sort((a, b) => b.gain - a.gain)) {
       const d = edited(cur, s.e, s.k + spare);
       if (fatal.filter(x => stillLoses(d, x)).length < need) { fail('trapLost'); continue; }
+      if (keep && !keep(d)) { fail('kept'); continue; }
       const g = E.game(clone(d)), w = E.winnable(g, E.start(g), { nodes: 400000, ms: 10000 });
       if (w.result !== 'win') { fail('notWinnable'); continue; }
       if (FAIR.guessFree(d, { ms: 30000 }).result !== 'yes') { fail('guess'); continue; }
