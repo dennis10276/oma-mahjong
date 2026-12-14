@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+'use strict';
+// Fill a range of new levels from the live traps ranked by minutes on the trap (trap_minutes.js).
+// Drafts only: nothing here touches the game's level table.
+// node range.js --from 350 --to 374 --minutes trap-minutes.json --out DIR [--wall 60000]
+const fs = require('node:fs'), path = require('node:path');
+
+const USES = 2, APART = 40, TOP = 10, RECENT = 8;
+const spareFor = level => (level - 350) % 3 === 0 ? 1 : 0;
+const PERMANENT = new Set(['clockOver25', 'sourceClockUnproven']);
+
+function fill({ from, to, ranked, remix, wallMs }) {
+  const usable = ranked.filter(r => r.score !== null && r.design?.clock).sort((a, b) => b.score - a.score);
+  const top = new Set(usable.slice(0, TOP).map(r => r.lv)), used = new Map(), dead = new Set(), rows = [];
+  for (let level = from; level <= to; level++) {
+    const spare = spareFor(level), tenth = level % 10 === 0, prev = rows.at(-1);
+    const avoid = rows.slice(-RECENT).map(r => r.outline).filter(Boolean);
+    let row = null;
+    for (const s of usable) {
+      const uses = used.get(s.lv) || [];
+      if (dead.has(s.lv) || (s.design.tiles.length === 96) !== tenth || uses.length >= USES) continue;
+      if (uses.length && level - uses.at(-1) < APART) continue;
+      if (top.has(s.lv) && prev?.top10) continue;
+      const r = remix({ level: s.lv, design: s.design, fatal: (s.fatal || []).filter(f => f.before) },
+        { seed: uses.length + 1, spare, avoid, wallMs });
+      if (!r.design) { if (PERMANENT.has(r.fail)) dead.add(s.lv); continue; }
+      used.set(s.lv, [...uses, level]);
+      row = { level, spare, source: s.lv, score: s.score, flag: s.flag || null, top10: top.has(s.lv),
+        tiles: r.design.tiles.length, clock: r.clock, outline: r.outline, restacked: r.restacked, design: r.design };
+      break;
+    }
+    rows.push(row || { level, spare, shortage: tenth ? 'no 96-tile trap left' : 'no trap left' });
+  }
+  return rows;
+}
+
+module.exports = { fill, spareFor };
+
+if (require.main === module) {
+  const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
+  const from = +arg('--from'), to = +arg('--to'), out = arg('--out'), minutes = arg('--minutes');
+  if (!from || !to || !out || !minutes) { console.error('Usage: range.js --from N --to M --minutes ranked.json --out DIR'); process.exit(64); }
+  const { remix } = require('./remix.js');
+  const rows = fill({ from, to, ranked: JSON.parse(fs.readFileSync(minutes, 'utf8')), remix, wallMs: +arg('--wall', 60000) });
+  fs.mkdirSync(out, { recursive: true });
+  for (const r of rows) if (r.design) fs.writeFileSync(path.join(out, `level-${r.level}.json`), JSON.stringify(r));
+  const report = rows.map(({ design, outline, ...r }) => r);
+  fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
+  console.log(JSON.stringify({ levels: rows.length, built: rows.filter(r => r.design).length, shortages: rows.filter(r => r.shortage).length }));
+}
