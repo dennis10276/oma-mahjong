@@ -121,12 +121,15 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.se
 // home screen opens the saved copy at once instead of asking the internet first (see sw.js)
 if (/[?&]v=/.test(location.search) && history.replaceState) try { history.replaceState(null, '', location.pathname); } catch (e) { }
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-if (IS_IOS && !standalone && location.protocol === 'https:' && !S.iosTip) setTimeout(() => {
+// iPhone in Safari: Safari may erase a site's saved progress after 7 days without a visit, and a home-screen
+// game keeps its own storage, apart from Safari. So: ask at every start while the loss is small (level 5 or
+// lower), once more after that, and tell later players how to take their progress along.
+if (IS_IOS && !standalone && location.protocol === 'https:' && (S.level <= 5 || !S.iosTip)) setTimeout(() => {
   if (curScreen !== 'home' || !modalFree()) return;
   S.iosTip = true; save();
   openModal(`<div class="sun-big">📱</div><h2>${tx('iosTitle')}</h2>
     <p style="text-align:left;font-size:19px">${tx('iosSteps')}</p>
-    <p class="note small">${tx('iosNote')}</p>
+    <p class="note small" style="color:#a33">${tx('iosNote')}</p>${S.level > 5 ? `<p class="note small">${tx('iosMove')}</p>` : ''}
     <button class="big-btn play" id="iosOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`, false);
   $('#iosOk').onclick = closeModal;
 }, 1500);
