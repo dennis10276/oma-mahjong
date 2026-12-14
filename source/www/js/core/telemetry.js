@@ -1,5 +1,5 @@
 // uses: hard, rules, lang, core/*, board, specials, family/presence
-/* Oma's Mahjong — play log for the family dashboard (dash/). */
+/* Omajong — play log for the family dashboard (dash/). */
 'use strict';
 
 // ---------- play log for the family dashboard ----------
@@ -14,7 +14,7 @@ function logEvt(k, data = {}) {
   try {
     const q = readQ();
     const e = { k, t: Date.now(), v: String(window.__mjCode || APP_VERSION), dev: DEV, ses: SES };
-    // the coin balance on every event: the dashboard draws it over time (Dennis 2026-12-03; scores/ has no coins field)
+    // the coin balance on every event: the dashboard draws it over time (owner, 2026-12-03; scores/ has no coins field)
     if (typeof S !== 'undefined' && S && Number.isFinite(S.coins)) e.co = Math.max(0, Math.floor(S.coins));
     for (const [key, val] of Object.entries(data)) if (val !== undefined && val !== null && val !== '') e[key] = typeof val === 'string' ? val.slice(0, 40) : val;
     q.push(e);

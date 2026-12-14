@@ -1,7 +1,7 @@
 # omajong.nl — the public website
 
 Dutch at the root, English under `/en/`. Plain HTML pages, one stylesheet, one small script, no dependencies.
-Started 2026-12-14 on branch `claude/project-thread-9ezrd1`. Not live yet: Dennis approves hosting, DNS and going live.
+Started 2026-12-14 on branch `claude/project-thread-9ezrd1`. Not live yet: the owner approves hosting, DNS and going live.
 
 ## Pages
 
@@ -17,7 +17,7 @@ Started 2026-12-14 on branch `claude/project-thread-9ezrd1`. Not live yet: Denni
 | contact | `/contact/` | `/en/contact/` | e-mail and the business details a seller must show |
 | | `/404.html` | | both languages |
 
-Yellow `[TODO]` marks are things only Dennis can fill in (name, address, KvK, dates) or that wait for other work
+Yellow `[TODO]` marks are things only the owner can fill in (name, address, KvK, dates) or that wait for other work
 (circles, Mollie, Play link). `build.js --live` refuses while any is left.
 
 ## Build and check
@@ -72,4 +72,4 @@ Why: GitHub Pages may not host an online business, and the pass is for sale from
    `{ pid, t }` (owner only, create-only, 6-12 of A-Z0-9, server time); the new address calls
    `Auth.claimWithCode(pid, code)` (`js/core/auth.js`, accepted for 1 hour) before reading `plays/<pid>`, then
    deletes `handover/<CODE>`. Add `omajong.nl` to Firebase Auth's authorized domains before the move.
-4. The dashboard (`dash/`) is for Dennis only and can stay where it is until the hub takes it.
+4. The dashboard (`dash/`) is for the owner only and can stay where it is until the hub takes it.

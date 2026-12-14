@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Oma's Mahjong · Volgen</title>
+<title>Omajong · Volgen</title>
 <link rel="icon" href="../favicon.png">
 <style>
 :root {
@@ -360,15 +360,15 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 <div id="tip"></div>
 <!-- the game's rules: grandma's id, the database, message format, difficulty steps (shared with the app) -->
 <script src="../play/js/rules.js"></script>
-<script src="auth.js?v=b2bd18846919"></script>
+<script src="auth.js?v=add18520281d"></script>
 <script src="../play/tiles.js"></script>
 <script src="../play/js/features/shop/catalog.js"></script>
-<script src="coin.js?v=c3c6f06c103c"></script>
-<script src="shop-stats.js?v=b8152e8b8682"></script>
+<script src="coin.js?v=f5e171ba2f2a"></script>
+<script src="shop-stats.js?v=f0cea2e7967f"></script>
 <script src="replay-state.js?v=537f6d4c1bc1"></script>
 <script src="playback.js?v=be7a4b9233a7"></script>
 <script src="watch.js?v=c3237bc494bc"></script>
-<script src="plays-cache.js?v=6ea42db7b34a"></script>
+<script src="plays-cache.js?v=7078f7d3bc9c"></script>
 <script src="../play/js/features/circles/circles.js"></script>
 <script src="circles-admin.js"></script>
 <script>
@@ -825,7 +825,7 @@ function renderAlerts() {
   }).join('');
   const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('#alerts');
   if ($('#alerts').dataset.html !== html && !typing) { $('#alerts').innerHTML = html; $('#alerts').dataset.html = html; }
-  document.title = (list.length ? '😟 ' : '') + "Oma's Mahjong · Volgen";
+  document.title = (list.length ? '😟 ' : '') + "Omajong · Volgen";
   // a desktop notification for a new alert (only when allowed, once per alert)
   if (alertsBaseline && 'Notification' in window && Notification.permission === 'granted') {
     const done = new Set(lsGet('dash.notified', []));

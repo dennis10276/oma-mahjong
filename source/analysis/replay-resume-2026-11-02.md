@@ -61,10 +61,10 @@ No replay schema or Firebase rule changes are required. Existing historical dupl
 records are left intact; this fix prevents new ones. The original level-158 loss and
 win are already available as complete recordings.
 
-## Follow-up: Dennis, level 161
+## Follow-up: the owner, level 161
 
-Read-only inspection of Dennisisdebeste's five attempts found a different case.
-Raw exports are in ignored `analysis/archive/replay-dennis-161/`.
+Read-only inspection of Topspeler's five attempts found a different case.
+Raw exports are in ignored `analysis/archive/replay-owner-161/`.
 
 - Attempts 1, 3 and 4 have complete losses; attempt 5 has a complete win.
 - Attempt 2 (`23cc69be-0d5c-4229-ae5e-214c8e4e5a3d`) has all ten chunks,

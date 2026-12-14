@@ -1,6 +1,6 @@
 // uses: core/* (S, save, toast, esc, openModal, closeModal, $, logEvt, DB_AUTH), core/auth, rules, lang,
 //       grandma (careMode), circles/circles, circles/screen (circleData, syncCircles, fetchCircleRanking, inviteCode, dateText)
-/* Oma's Mahjong — the Familiepas: one year of ranking for a circle that needs it (an 'extra' circle after its
+/* Omajong — the Familiepas: one year of ranking for a circle that needs it (an 'extra' circle after its
    free week). EUR 19.99, paid once, stops by itself. It belongs to the circle, not to the buyer's phone, so
    everyone in the circle has it on Android, iPhone and the computer.
 

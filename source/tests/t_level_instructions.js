@@ -6,7 +6,7 @@ const finish = async p => {
 };
 module.exports = [
   { name: 'level instructions: required ice and lock examples run in order, block play and back, survive reopening and persist only after acknowledgment', async run(t, { click, modal }) {
-    const p = await t.phone({ size: [360, 640], state: { name: 'Dennis', level: 45, sunSeen: true, seenSp: { ...seen, ice: 0, lock: 0 } } });
+    const p = await t.phone({ size: [360, 640], state: { name: 'Daan', level: 45, sunSeen: true, seenSp: { ...seen, ice: 0, lock: 0 } } });
     await p.evaluate(() => startLevel(45));
     t.eq(await p.locator('#introPanel').getAttribute('data-kind'), 'lock', 'introduce a present lock first (the lock film)');
     t.ok(await p.locator('#ntGo').isDisabled(), 'cannot acknowledge an unfinished example');
@@ -33,7 +33,7 @@ module.exports = [
     t.eq(p.errors, [], 'no browser errors');
   }},
   { name: 'level instructions: with reduced motion the intro film still plays before the button works; manual help remains immediately dismissible', async run(t, { click, startLevel, sleep }) {
-    const p = await t.phone({ size: [360, 640], state: { name: 'Dennis', level: 35, sunSeen: true, lang: 'en', seenSp: { ...seen, ice: 0 } } });
+    const p = await t.phone({ size: [360, 640], state: { name: 'Daan', level: 35, sunSeen: true, lang: 'en', seenSp: { ...seen, ice: 0 } } });
     await p.emulateMedia({ reducedMotion: 'reduce' });
     await p.evaluate(() => startLevel(35));
     t.ok(await p.locator('#ntGo').isDisabled(), 'English introduction starts locked');
@@ -47,7 +47,7 @@ module.exports = [
     t.eq(p.errors, [], 'no browser errors');
   }},
   { name: 'level instructions: face-down tiles cannot be dismissed with back', async run(t, { click, modal }) {
-    const p = await t.phone({ state: { name: 'Dennis', level: 45, sunSeen: true, seenSp: seen } });
+    const p = await t.phone({ state: { name: 'Daan', level: 45, sunSeen: true, seenSp: seen } });
     await p.evaluate(() => { S.seenDown = false; startLevel(35); });
     t.ok((await modal(p)).buttons.includes('mGo'), 'face-down instructions appear before play');
     await p.evaluate(() => handleBack());
@@ -56,7 +56,7 @@ module.exports = [
     t.eq(await p.evaluate(() => [modalFree(), S.seenDown, G.introducing]), [true, true, false], 'confirmation starts the level');
   }},
   { name: 'level instructions: no automatic tips after losses or restarts at any old reminder threshold', async run(t, { startLevel, click, modal, sleep }) {
-    const p = await t.phone({ state: { name: 'Dennis', level: 100, sunSeen: true, seenSp: seen } });
+    const p = await t.phone({ state: { name: 'Daan', level: 100, sunSeen: true, seenSp: seen } });
     for (const lv of [55, 100]) for (const losses of [3, 9, 21]) {
       await p.evaluate(([lv, losses]) => { S.fails['L' + lv] = losses; }, [lv, losses]);
       await startLevel(p, lv);

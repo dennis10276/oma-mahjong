@@ -1,6 +1,6 @@
 // uses: core/*, rules, lang, features/shop/shop, family/presence, grandma/grandma
-/* Oma's Mahjong — restore/restore: take over an existing player on a new phone (or after iOS wiped
-   the save) with a code from the family dashboard (Dennis, 2026-11-27, Rashmi lost her progress).
+/* Omajong — restore/restore: take over an existing player on a new phone (or after iOS wiped
+   the save) with a code from the family dashboard (owner, 2026-11-27, Rashmi lost her progress).
 
    The dashboard writes { k: 'cfg', t, restore: '<CODE>' } into plays/cfg-<pid> (valid 24 hours).
    Here the player types the code; the app finds the player whose newest restore code it is, rebuilds

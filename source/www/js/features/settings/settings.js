@@ -1,9 +1,9 @@
 // uses: core/*, rules, lang, tiles, screens (setLang, showIntro)
-/* Oma's Mahjong — settings/settings: the settings pop-up and wiping all progress. */
+/* Omajong — settings/settings: the settings pop-up and wiping all progress. */
 'use strict';
 
 function openSettings() {
-  const rows = ['sfx', 'music', 'musicShuffle', 'vibrate', 'highlight'];   // no corner-numbers row: the classic tiles never show them (Dennis 2026-11-26)
+  const rows = ['sfx', 'music', 'musicShuffle', 'vibrate', 'highlight'];   // no corner-numbers row: the classic tiles never show them (owner, 2026-11-26)
   const cur = langOf(S);
   openModal(`<h2>${tx('settings')}</h2>
     <div class="set-row">${fx('set_lang')}<span class="lang-pick">${Object.entries(LANGS).map(([c, n]) => `<button class="lp${c === cur ? ' on' : ''}" data-lang="${c}">${n}</button>`).join('')}</span></div>

@@ -3,7 +3,7 @@
 Built 14 December 2026 on branch `claude/project-thread-ip0yzz` (main + the Gradle/Play branch + circles + the
 website, merged). Nothing of it is live: it stays on the branch until the one combined release.
 
-Plan it follows: the money model ("Making money with Oma's Mahjong", 7 Dec) and its Play Store check (14 Dec).
+Plan it follows: the money model ("Making money with Omajong", 7 Dec) and its Play Store check (14 Dec).
 EUR 19.99 for one year, paid once, stops by itself. It belongs to a circle: one person pays, all 8 have it, on
 Android, iPhone and the computer. Only "extra" circles need it (not the legacy family circle, not a founder's free
 circle), after their free week.

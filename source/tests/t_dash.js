@@ -17,7 +17,7 @@ function fixture() {
     ev('pOma', 40, { k: 'start', lv: 12, at: 2, n: 72, ez: 1.5, ad: 1 }),
     ev('pOma', 30, { k: 'err', msg: 'test error', w: 'board.js:12', lv: 12 }),
     ev('pOma', 20, { k: 'end', r: 'stuck', lv: 12, at: 2, n: 72, left: 20, dur: 300, tp: 60, tm: 4 }),
-    ev('pDen', 100, { k: 'open', lv: 26, name: 'Dennis' }),
+    ev('pDen', 100, { k: 'open', lv: 26, name: 'Daan' }),
     ev('pDen', 99, { k: 'start', lv: 26, at: 1, n: 80 }),
     ev('pDen', 90, { k: 'end', r: 'win', lv: 26, at: 1, n: 80, left: 0, dur: 170, tp: 100, st: 3, sc: 1500 }),
     ev('pDen', 600, { k: 'start', lv: 27, at: 1, n: 84 }),                 // started in the morning, paused,
@@ -26,7 +26,7 @@ function fixture() {
   ];
   const plays = {};
   for (const [pid, id, e] of rows) (plays[pid] = plays[pid] || {})[id] = e;
-  return { plays, scores: { pOma: { name: 'OmaHanny', avatar: '👵', level: 12, points: 12000, t: now }, pDen: { name: 'Dennis', avatar: '😊', level: 27, points: 40000, t: now } } };
+  return { plays, scores: { pOma: { name: 'OmaHanny', avatar: '👵', level: 12, points: 12000, t: now }, pDen: { name: 'Daan', avatar: '😊', level: 27, points: 40000, t: now } } };
 }
 
 module.exports = [
@@ -90,7 +90,7 @@ module.exports = [
       f.scores.pAnna = { name: 'Anna <3', avatar: '🌷', level: 27, points: 1 };
       f.scores['test-hidden'] = { name: 'Test', level: 999, points: 9999999 };
       f.scores.pmuxw2uqkzcnbgx = { name: 'Renamed test account', level: 999, points: 9999999 };
-      f.scores.pNamedTest = { name: 'dennisTest', level: 999, points: 9999999 };
+      f.scores.pNamedTest = { name: 'omajongTest', level: 999, points: 9999999 };
       f.plays.pLog = { a: { k: 'open', name: 'Logspeler', lv: 15, t: Date.now() }, b: { k: 'start', m: 'd', lv: 999, t: Date.now() + 1 } };
       f.plays.pPreview = { a: { k: 'open', name: 'X', lv: 999, t: Date.now() } };
       f.plays['msg-pOma'] = { a: { k: 'msg', name: 'Message', lv: 999, t: Date.now() } };
@@ -109,7 +109,7 @@ module.exports = [
         t.eq(db.log.filter(e => e.p === 'forecasts').length, 0, 'dashboard does not request the retired scorecard feed');
         t.eq(await p.locator('#who option[value="pPreview"]').count(), 0, 'leaked X preview is hidden from the picker');
         t.eq(await p.locator('#who option[value="gift-pOma"], #who option[value="test-gift-pOma"]').count(), 0, 'gift queues are excluded from the picker');
-        t.eq(await rows(), [['1', '🌷 Anna <3', '27'], ['1', '😊 Dennis', '27'], ['3', '🙂 Logspeler', '15'], ['4', '👵 OmaHanny', '12']], 'levels rank above points, ties share places, logs work without scores and daily/message/settings/gift/test entries are excluded');
+        t.eq(await rows(), [['1', '🌷 Anna <3', '27'], ['1', '😊 Daan', '27'], ['3', '🙂 Logspeler', '15'], ['4', '👵 OmaHanny', '12']], 'levels rank above points, ties share places, logs work without scores and daily/message/settings/gift/test entries are excluded');
         await p.locator('#ranking a').filter({ hasText: 'Anna <3' }).click();
         t.eq(await p.locator('#name').textContent(), 'Anna <3', 'click opens that player');
         t.eq(await p.locator('#who').inputValue(), 'pAnna', 'picker follows the clicked player');
@@ -146,7 +146,7 @@ module.exports = [
         const alert = await txt('#alerts');
         t.ok(/OmaHanny/.test(alert) && /level 12/.test(alert) && /2× niet gelukt/.test(alert) && /6 stenen over/.test(alert), 'stuck alert', alert);
         t.ok(!/makkelijker/.test(alert), 'no promise of an easier next try any more', alert);
-        t.ok(!/Dennis zit vast/.test(alert), 'no alert for Dennis');
+        t.ok(!/Daan zit vast/.test(alert), 'no alert for Daan');
         t.ok((await p.evaluate(() => document.title)).startsWith('😟'), 'tab title shows it');
         t.eq(await p.evaluate(() => window.__notes.length), 0, 'no notification for what was already there');
         const kpi = await txt('#kpis');
@@ -164,15 +164,15 @@ module.exports = [
         await p.evaluate(() => { const s = document.querySelector('#alerts select'); s.value = 'pDen'; s.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('#alerts .hmsg').value = 'Goed bezig oma, wie haalt level 13 eerst? 😉'; document.querySelector('#alerts [data-heart]').click(); });
         await sleep(800);
         const h = db.get('hearts/pOma/pDen');
-        t.ok(h && h.name === 'Dennis' && h.t > 0, 'heart written to the database', h);
+        t.ok(h && h.name === 'Daan' && h.t > 0, 'heart written to the database', h);
         t.ok(/verstuurd/.test(await txt('#alerts')), 'shows it was sent');
         const msgs = Object.values(db.get('plays/msg-pOma') || {});
         t.ok(msgs.length === 1 && msgs[0].from === 'pDen' && msgs[0].t === h.t && [msgs[0].m0, msgs[0].m1, msgs[0].m2].join('') === 'Goed bezig oma, wie haalt level 13 eerst? 😉' && [msgs[0].m0, msgs[0].m1].every(x => x.length <= 40), 'message stored in pieces of at most 40', msgs);
         t.ok(/met berichtje/.test(await txt('#alerts')), 'says it went with a message');
         await sleep(5000);
-        t.ok(/Bericht van Dennis: “Goed bezig oma/.test(await txt('#feed')), 'message in her feed');
+        t.ok(/Bericht van Daan: “Goed bezig oma/.test(await txt('#feed')), 'message in her feed');
         t.ok(!(await p.evaluate(() => [...document.querySelectorAll('#who option')].map(o => o.value))).some(v => v.startsWith('msg-')), 'the messages are not a player in the list');
-        db.set('hearts/pOma/pDen', { name: 'Dennis', t: -h.t });       // Oma's app marks it seen
+        db.set('hearts/pOma/pDen', { name: 'Daan', t: -h.t });       // Oma's app marks it seen
         await p.evaluate(() => checkHeartsSeen()); await sleep(500);
         t.ok(/gezien/.test(await txt('#alerts')), 'shows it was seen');
         // that player fails twice too: a new alert, with a notification
@@ -183,8 +183,8 @@ module.exports = [
         db.set('plays/pOma/-x3', { k: 'end', r: 'win', lv: 12, at: 3, n: 72, left: 0, dur: 250, tp: 70, st: 3, sc: 1100, t: now + 2, v: '1.14' });
         await sleep(5000);   // the live stream reconnects and brings the new data
         const a2 = await txt('#alerts');
-        t.ok(/Dennis zit vast op level 27/.test(a2) && !/OmaHanny zit vast/.test(a2), 'alerts follow the live data', a2);
-        t.ok((await p.evaluate(() => window.__notes)).some(n => /Dennis zit vast/.test(n)), 'notification for the new alert');
+        t.ok(/Daan zit vast op level 27/.test(a2) && !/OmaHanny zit vast/.test(a2), 'alerts follow the live data', a2);
+        t.ok((await p.evaluate(() => window.__notes)).some(n => /Daan zit vast/.test(n)), 'notification for the new alert');
         t.eq(errs, [], 'no errors on the dashboard');
       } finally { await ctx.close(); site.close(); }
     },
@@ -199,7 +199,7 @@ module.exports = [
       const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
       await ctx.route(u => u.hostname.endsWith('firebasedatabase.app'), r => db.handle(r));
       const levels = {}; for (let lv = 26; lv < 46; lv++) levels[lv] = [lv === 26 ? 80 : 40, 70, lv === 30 ? 50 : 90, lv >= 30 ? 9 : 0];
-      const pred = { made: '2026-10-16', version: '1.53', players: { pDen: { name: 'Dennis', from: 26, fit: { firstTries: 74, retries: 21, levels: [42, 105], memory: [75, 75, 75], blunder: 15 }, levels } } };
+      const pred = { made: '2026-10-16', version: '1.53', players: { pDen: { name: 'Daan', from: 26, fit: { firstTries: 74, retries: 21, levels: [42, 105], memory: [75, 75, 75], blunder: 15 }, levels } } };
       await ctx.route(u => /\/dash\/predict\.json/.test(u.pathname), r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(pred) }));
       const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
       try {
@@ -209,7 +209,7 @@ module.exports = [
         t.ok(/8\+ pogingen verwacht[\s\S]*Level 30/i.test(txt), '8+ attempt levels are highlighted in the summary', txt.slice(0, 300));
         t.ok(/26[^\n]*1e poging[^\n]*gehaald in 1 poging/.test(txt), 'a level played since the prediction shows the projected attempt and real result', txt);
         t.ok(/27[^\n]*nog bezig|27[^\n]*begonnen/.test(txt), 'the level being played');
-        t.ok(/Eigen persoonlijke bot van Dennis/.test(txt), 'explains the personal attempt-predicting bot', txt.slice(-300));
+        t.ok(/Eigen persoonlijke bot van Daan/.test(txt), 'explains the personal attempt-predicting bot', txt.slice(-300));
         t.eq(await p.evaluate(() => [...document.querySelectorAll('#pred tr.hard td:first-child')].map(td => td.textContent)), ['30'], '8+ / trap level marked');
         await p.evaluate(() => selectPlayer('pOma')); await sleep(300);
         t.ok(/Nog geen eigen testspeler voor OmaHanny/.test(await p.evaluate(() => document.querySelector('#pred').innerText)), 'a player without a test player');
@@ -240,7 +240,7 @@ module.exports = [
         const post = db.log.find(l => l.m === 'POST' && /plays\/cfg-pOma/.test(l.p));
         t.ok(post && post.body.k === 'cfg' && post.body.levels === false && Object.keys(post.body).length === 3, 'switched off for her: only that is saved', post);
         await p.evaluate(() => { document.querySelector('#who').value = 'pDen'; document.querySelector('#who').dispatchEvent(new Event('change')); }); await sleep(400);
-        t.eq(await sw(), { levels: 'Uit' }, 'Dennis: old part settings are ignored, one switch, off');
+        t.eq(await sw(), { levels: 'Uit' }, 'Daan: old part settings are ignored, one switch, off');
         // someone with nothing switched on: collapsed, with a one-line summary; opening it is remembered
         await p.evaluate(() => { document.querySelector('#who').value = 'pRash'; document.querySelector('#who').dispatchEvent(new Event('change')); }); await sleep(400);
         t.eq(await p.evaluate(() => [document.querySelector('#cfgBox details').open, document.querySelector('#cfgBox summary').innerText.includes('alles uit')]), [false, true], 'nothing switched on: collapsed');
@@ -292,9 +292,9 @@ module.exports = [
         '-g15': { k: 'peek_use', lv: 12, stock: 0, t: now - 1 * min, v: '1.80' },
       });
       f.plays['msg-pOma'] = {
-        '-m01': { k: 'msg', from: 'pDen', name: 'Dennis', m0: 'Veel plezier!', t: now - 14.5 * min },
-        '-m02': { k: 'msg', from: 'pDen', name: 'Dennis', pc: 'pc_sun', t: now - 1.5 * min },
-        '-m03': { k: 'msg', from: 'pDen', name: 'Dennis', pc: 'pc_coffee', m0: 'Even pauze!', t: now - 0.5 * min },
+        '-m01': { k: 'msg', from: 'pDen', name: 'Daan', m0: 'Veel plezier!', t: now - 14.5 * min },
+        '-m02': { k: 'msg', from: 'pDen', name: 'Daan', pc: 'pc_sun', t: now - 1.5 * min },
+        '-m03': { k: 'msg', from: 'pDen', name: 'Daan', pc: 'pc_coffee', m0: 'Even pauze!', t: now - 0.5 * min },
       };
       f.plays['gift-pOma'] = {
         '-gf01': { k: 'shop_gift', from: 'pDen', name: 'GiftQueue', cat: 'tiles', item: 'tiles_dutch', lv: 999, t: now },
@@ -321,11 +321,11 @@ module.exports = [
         t.ok(!summaryValues.senders.includes('gift-pOma') && !summaryValues.senders.includes('test-gift-pOma'), 'gift queues skipped in heart sender list');
         const feed = await p.locator('#feed').innerText();
         t.ok(!feed.includes('undefined'), 'no undefined units in feed', feed);
-        t.ok(feed.includes('1500 punten') && feed.includes('Schatkist geopend (+400 punten)') && feed.includes('Dagcadeau geopend: +2 ⭐') && feed.includes('Bericht van Dennis: “Veel plezier!”'), 'legacy reward and message events keep legacy units');
+        t.ok(feed.includes('1500 punten') && feed.includes('Schatkist geopend (+400 punten)') && feed.includes('Dagcadeau geopend: +2 ⭐') && feed.includes('Bericht van Daan: “Veel plezier!”'), 'legacy reward and message events keep legacy units');
         t.ok(feed.includes('6 🪙 · 25 pt') && feed.includes('Schatkist geopend (+15 🪙)') && feed.includes('Dagcadeau geopend: +8 🪙') && feed.includes('Bijna-bloem vol (+15 🪙)'), 'Prep A reward events render coin and point units');
-        t.ok(feed.includes('Gekocht in winkel: stenen: tiles_dutch (480 🪙)') && feed.includes('Gekocht in winkel: Steen terugleggen (600 🪙)') && feed.includes('Cadeau gestuurd naar Dennis: tafel: surf_linen (340 🪙)') && feed.includes('Cadeau ontvangen van Dennis: lijstje: frm_velvet'), 'shop and gift events render cleanly');
+        t.ok(feed.includes('Gekocht in winkel: stenen: tiles_dutch (480 🪙)') && feed.includes('Gekocht in winkel: Steen terugleggen (600 🪙)') && feed.includes('Cadeau gestuurd naar Daan: tafel: surf_linen (340 🪙)') && feed.includes('Cadeau ontvangen van Daan: lijstje: frm_velvet'), 'shop and gift events render cleanly');
         t.ok(feed.includes('Gratis steen terugleggen gepakt (voorraad 1)') && feed.includes('Steen teruggelegd in level 12 (nog 0 op voorraad)') && feed.includes('Gratis spieken gepakt (voorraad 1)') && feed.includes('Spieken gebruikt in level 12 (nog 0 op voorraad)'), 'helper events render cleanly');
-        t.ok(feed.includes('Hartjeskaart van Dennis (🌻 Zonnebloem)') && !feed.includes('(🌻 Zonnebloem): “”') && feed.includes('Hartjeskaart van Dennis (☕ Kopje koffie): “Even pauze!”'), 'textless and text postcards render cleanly');
+        t.ok(feed.includes('Hartjeskaart van Daan (🌻 Zonnebloem)') && !feed.includes('(🌻 Zonnebloem): “”') && feed.includes('Hartjeskaart van Daan (☕ Kopje koffie): “Even pauze!”'), 'textless and text postcards render cleanly');
         t.eq(errs, [], 'no page errors');
       } finally { await ctx.close(); site.close(); }
     },

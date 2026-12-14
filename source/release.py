@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release a new version of Oma's Mahjong.
+"""Release a new version of Omajong.
 
   python3 release.py 1.6 --deploy    the usual way: new game files (phones update themselves)
                                      AND a fresh APK on the download page, so new installs
@@ -61,7 +61,7 @@ def sub(path, pattern, repl, count=1):
     open(path, 'w', encoding='utf-8').write(s2)
 
 
-# The certificate every Oma's Mahjong APK has carried: another key would make updates fail on the phones.
+# The certificate every Omajong APK has carried: another key would make updates fail on the phones.
 APK_CERT = '91771ed348fb7795c6a2afa1eb43d8d7bdc3d583e39e85f060519efe58907476'
 
 

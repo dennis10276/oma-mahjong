@@ -3,7 +3,7 @@
 #    branch on a private preview address (Firebase Hosting preview channel, gone after 7 days).
 #    The address is printed at the end of the run's log and in the run summary.
 #  - Going live only by hand: Actions > Website > Run workflow > live = yes. That refuses while any page
-#    still has a yellow [TODO]. Dennis decides when (AGENTS.md: ask before going live).
+#    still has a yellow [TODO]. The owner decides when (AGENTS.md: ask before going live).
 #  - No key or secret: GitHub proves to Google that this run comes from dennis10276/oma-mahjong
 #    (Workload Identity Federation, pool "github", provider "oma-mahjong-repo" in project oma-mahjong),
 #    and Google lets it act as github-website@oma-mahjong.iam.gserviceaccount.com for a few minutes.

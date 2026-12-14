@@ -1,12 +1,12 @@
 # Real-player rankings and home layout — 2026-11-09
 
-Dennis approved removal of fake players, a single family leaderboard, inline win rank celebrations, and a home screen that fits without scrolling. Use All-time as the tab label; preserve the existing win styling.
+The owner approved removal of fake players, a single family leaderboard, inline win rank celebrations, and a home screen that fits without scrolling. Use All-time as the tab label; preserve the existing win styling.
 
 Implemented on wip/real-player-rankings. All-time still sorts by level then points; weekly still sorts by points. Fictional village stories retain their characters independently of rankings. Existing progress and earned rewards are preserved.
 
 Historical weekly standings are not stored: scores only contain each player's latest week. The rollover popup therefore reports recorded personal points without awarding an unverifiable weekly victory. Existing week victories and trophies remain. Reliable future week-winner awards need historical weekly score storage; this change introduces no database writes or rule changes for that purpose.
 
-Released as 1.66 on 9 November 2026 after Dennis requested release. Release commit: `97891f2c`.
+Released as 1.66 on 9 November 2026 after the owner requested release. Release commit: `97891f2c`.
 
 ## Verification
 

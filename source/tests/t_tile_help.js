@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 const seen = { gold: 1, joker2: 1, ice: 1, lock: 1, clockMoves: 1, trayPair: 1 };
 module.exports = [
   { name: 'tile help: face-down first clears a different pair with three tray tiles; taking a fourth unrelated tile loses', async run(t, { startLevel, sleep }) {
-    const p = await t.phone({ state: { name: 'Dennis', level: 20, seenSp: seen } });
+    const p = await t.phone({ state: { name: 'Daan', level: 20, seenSp: seen } });
     await startLevel(p, 20);
     const result = await p.evaluate(() => {
       const fr = G.tiles.map((_, i) => i).filter(canTake);

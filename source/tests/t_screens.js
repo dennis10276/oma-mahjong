@@ -1,6 +1,6 @@
 /* Screens: everything opens without errors, and fits on small phones. */
 'use strict';
-const FAM = { pfam1: { name: 'Dennis', avatar: '😊', frame: 'rainbow', level: 18, points: 28080, t: 1, wk: '2026-10-05', wkPts: 15000 }, pfam2: { name: 'Rashmi', avatar: '🌷', frame: 'none', level: 7, points: 8140, t: 1, wk: '2026-10-05', wkPts: 8000 } };
+const FAM = { pfam1: { name: 'Daan', avatar: '😊', frame: 'rainbow', level: 18, points: 28080, t: 1, wk: '2026-10-05', wkPts: 15000 }, pfam2: { name: 'Rashmi', avatar: '🌷', frame: 'none', level: 7, points: 8140, t: 1, wk: '2026-10-05', wkPts: 8000 } };
 const PLAYER = { winStreak: 4, level: 12, name: 'Oma', pid: 'test-shot', avatar: '👵', stars: { 1: 3, 2: 3, 3: 2 }, lvlPts: { 1: 900, 2: 1000 }, wk: { id: '2026-10-05', pts: 5000 }, lvlHist: { '2026-10-05': 6, '2026-10-06': 9, '2026-10-07': 12 } };
 
 module.exports = [
@@ -14,7 +14,7 @@ module.exports = [
       }
       await p.evaluate(() => __mj.show('ranking')); await sleep(300);
       const fam = await p.evaluate(() => document.querySelector('#rankList').innerText);
-      t.ok(fam.includes('Dennis') && fam.includes('Rashmi'), 'the week page shows the family names', fam);
+      t.ok(fam.includes('Daan') && fam.includes('Rashmi'), 'the week page shows the family names', fam);
       await p.evaluate(() => document.querySelector('#rkAll').click()); await sleep(900);
       const all = await p.evaluate(() => document.querySelector('#rankList').innerText);
       t.ok(/level\s*18/.test(all), 'the all-time page shows levels', all);

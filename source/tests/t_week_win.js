@@ -14,7 +14,7 @@ function refused(rec) {
   }
   return bad;
 }
-const ME = { name: 'Dennis', pid: 'test-weekwin', level: 5 };
+const ME = { name: 'Daan', pid: 'test-weekwin', level: 5 };
 
 module.exports = [
   {
@@ -74,7 +74,7 @@ module.exports = [
       const nw = lb.find(e => e.id === 'pNew');
       t.eq([nw.wkV, nw.title, nw.perfect], [2, 'ti_gardener', true], 'wkV, title and perfect are cached');
       const week = await p.evaluate(() => ranking(undefined, 'week').map(e => [e.name, e.points]));
-      t.eq(week, [['Nieuw', 50], ['Dennis', 40], ['Oud', 0]], 'old version rows show 0 and sort last');
+      t.eq(week, [['Nieuw', 50], ['Daan', 40], ['Oud', 0]], 'old version rows show 0 and sort last');
     },
   },
   {

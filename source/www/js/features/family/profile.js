@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, family/presence, family/hearts, restore/restore
-/* Oma's Mahjong — family/profile: avatar frames, avatars, asking for the name. */
+/* Omajong — family/profile: avatar frames, avatars, asking for the name. */
 'use strict';
 
 // ---- avatar frames, earned through prizes ----
@@ -14,7 +14,7 @@ const FRAMES = [
   { id: 'rainbow', earned: () => !!S.trophies.c5, how: () => tx('how_combo') },
   { id: 'crown', earned: () => S.weekWins >= 1, how: () => tx('how_week') },
 ];
-// the old frames are also in the shop (Dennis, 2026-12-06): earned for free, or bought
+// the old frames are also in the shop (owner, 2026-12-06): earned for free, or bought
 const owns = id => ShopEconomy.ownsItem(S, 'frame', id);
 for (const f of FRAMES) {
   const how = f.how;

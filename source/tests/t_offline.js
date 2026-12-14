@@ -1,4 +1,4 @@
-/* Offline on the iPhone (Dennis, 2026-11-30: the home-screen game did not open without internet).
+/* Offline on the iPhone (owner, 2026-11-30: the home-screen game did not open without internet).
    The service worker (www/sw.js) must save every file of its version when it installs, so the game
    opens offline after a single online start, also after an update, and with a hanging connection. */
 'use strict';
@@ -64,7 +64,7 @@ module.exports = [
         await ctx.setOffline(false);
 
         // weak internet: the page request never answers. A normal start opens the saved page at once
-        // (Dennis 2026-12-03: right away on the iPhone); an update reload (?v=) waits a few seconds first.
+        // (owner, 2026-12-03: right away on the iPhone); an update reload (?v=) waits a few seconds first.
         await ctx.route(u => /\/play\/(\?.*)?$/.test(u.pathname + u.search), () => { });
         try { r = await open(url, 12000); t.ok(r.ms < 2500, 'a normal start opens the saved page at once, even with a hanging connection', r.ms); await r.p.close(); }
         catch (e) { t.ok(false, 'opens with a hanging connection', e.message.split('\n')[0]); }

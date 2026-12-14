@@ -71,7 +71,7 @@ module.exports = [
     name: 'lang: Dutch and English have exactly the same layout (home, settings, prizes, how-to-play, tasks), on small and big phones',
     async run(t, { sleep }) {
       const measure = async (lang, size) => {
-        const p = await t.phone({ state: { name: 'Dennis', pid: 'test-dennis', level: 12, lang }, size });
+        const p = await t.phone({ state: { name: 'Daan', pid: 'test-daan', level: 12, lang }, size });
         await p.evaluate(() => __mj.show('home')); await sleep(400);
         const home = await p.evaluate(() => ['#btnPlay', '#btnDaily', '#btnLevels', '#btnShop', '#btnTrophies', '#btnRanking', '#nextUnlock'].map(s => { const e = document.querySelector(s); return [e.offsetTop, e.offsetHeight, e.offsetWidth]; }));   // (offset*: not moved by the pulse animation)
         const fits = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.row2 .mid-btn b')].every(b => b.scrollWidth <= b.clientWidth + 1));

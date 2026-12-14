@@ -1,6 +1,6 @@
 /* The rules table (www/js/rules.js): changing a value there really changes the game. */
 'use strict';
-const DENNIS = { name: 'Dennis', pid: 'test-dennis', level: 12 };
+const DAAN = { name: 'Daan', pid: 'test-daan', level: 12 };
 // two free tiles with the same picture, both face up
 const freePair = () => { const G = __mj.G, L = __mj.Layouts; const fr = G.tiles.map((t, i) => i).filter(i => G.alive[i] && !G.down[i] && L.isFree(i, G.alive, G.nb)); for (const a of fr) for (const b of fr) if (a < b && G.tiles[a].face === G.tiles[b].face) return [a, b]; return null; };
 
@@ -9,7 +9,7 @@ module.exports = [
     name: 'rules: grandma is known by her id or an "Oma" name; with no saved settings she gets her own levels and no gentler deal',
     async run(t, { startLevel, fillTray, modal }) {
       const p = await t.phone({ state: { name: 'OmaRiet', pid: 'test-oma-new', level: 12 } });
-      t.ok(await p.evaluate(() => isCarePlayer('pmuy4wmdp17hbws', 'x') && isCarePlayer('p1', 'Oma Riet') && !isCarePlayer('p1', 'Dennis')), 'grandma is known by her id or an "Oma" name');
+      t.ok(await p.evaluate(() => isCarePlayer('pmuy4wmdp17hbws', 'x') && isCarePlayer('p1', 'Oma Riet') && !isCarePlayer('p1', 'Daan')), 'grandma is known by her id or an "Oma" name');
       await startLevel(p, 12);
       t.eq(await p.evaluate(() => [__mj.G.o.track, __mj.G.ez]), ['care', 0], 'her own levels, no gentler deal on top');
       await fillTray(p);
@@ -20,7 +20,7 @@ module.exports = [
   {
     name: 'rules: points, tools and the prize level follow the rules table',
     async run(t, { startLevel, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 6 }, tune: { RULES: { score: { pair: 100 }, tools: { fromLevel: 5 }, sunflower: { level: 5 } } } });
+      const p = await t.phone({ state: { ...DAAN, level: 6 }, tune: { RULES: { score: { pair: 100 }, tools: { fromLevel: 5 }, sunflower: { level: 5 } } } });
       await startLevel(p, 6);
       t.ok(await p.evaluate(() => !document.querySelector('#btnPeek').classList.contains('gone')), 'the helpers show');
       const pair = await p.evaluate(freePair);
@@ -39,7 +39,7 @@ module.exports = [
       // the pile area measured with the ordinary bars (a tall pile narrows them, board.js fitGeo)
       const room = p => p.evaluate(() => { const g = document.querySelector('#game'), c = g.classList.contains('compact'); g.classList.remove('compact'); const h = document.querySelector('#boardWrap').clientHeight; g.classList.toggle('compact', c); return h; });
       // every level 3 stars: the buttons are there in 50-54, and the pile leaves room for them
-      const p = await t.phone({ state: { name: 'Dennis', pid: 'test-dennis', level: 56, stars: stars(49, 3, { 50: 3, 51: 2, 52: 3, 53: 3, 54: 3, 55: 3 }) } });
+      const p = await t.phone({ state: { name: 'Daan', pid: 'test-daan', level: 56, stars: stars(49, 3, { 50: 3, 51: 2, 52: 3, 53: 3, 54: 3, 55: 3 }) } });
       await startLevel(p, 49);
       t.eq(await bar(p), { shown: true, open: true }, 'level 49: there as always');
       await startLevel(p, 50);
@@ -57,7 +57,7 @@ module.exports = [
       t.eq(await bar(p), { shown: true, open: true }, 'level 51 played again for 3 stars: back');
 
       // no popup about Hint or Schudden any more: winning level 49 (level 12 has 2 stars) and then level 50 shows none of them
-      const q = await t.phone({ state: { name: 'Dennis', pid: 'test-dennis', level: 49, stars: stars(48, 3, { 12: 2 }) } });
+      const q = await t.phone({ state: { name: 'Daan', pid: 'test-daan', level: 49, stars: stars(48, 3, { 12: 2 }) } });
       const winAndRead = async lv => {
         await startLevel(q, lv);
         t.ok(await solve(q), `level ${lv} won`);
@@ -93,7 +93,7 @@ module.exports = [
       t.eq(await look(puk), { sup: false, track: '', ...normal }, 'PUK: old switches of deleted parts change nothing');
       const oma = await t.phone({ state: { name: 'OmaHanny', pid: 'test-oma', level: 13 }, db });
       t.eq(await look(oma), { sup: true, track: 'care', ...normal }, 'grandma: her own levels, the help everyone gets');
-      const den = await t.phone({ state: { name: 'Dennis', pid: 'test-den', level: 13 }, db });
+      const den = await t.phone({ state: { name: 'Daan', pid: 'test-den', level: 13 }, db });
       t.eq(await look(den), { sup: true, track: 'care', ...normal }, 'Super-omamodus from an old setting: her own levels');
       const lev = await t.phone({ state: { name: 'Lev', pid: 'test-lev', level: 13 }, db });
       t.eq((await look(lev)).track, 'care', 'the levels part on its own');
@@ -107,8 +107,8 @@ module.exports = [
     name: 'rules: "redo from level 75" from the database sends a player back once (stars, points and tries from there wiped)',
     async run(t, { FakeDB, sleep }) {
       const stars = Object.fromEntries(Array.from({ length: 79 }, (_, i) => [i + 1, 3]));
-      const db = new FakeDB({ scores: {}, plays: { 'test-cfg-dennis': { a: { k: 'cfg', t: 1, redo: 75, redoId: 'r1' } } } });
-      const p = await t.phone({ db, state: { name: 'Dennis', pid: 'test-dennis', level: 80, stars, lvlPts: { 74: 900, 75: 800, 79: 700 }, att: { L75: 3, L74: 1 } } });
+      const db = new FakeDB({ scores: {}, plays: { 'test-cfg-daan': { a: { k: 'cfg', t: 1, redo: 75, redoId: 'r1' } } } });
+      const p = await t.phone({ db, state: { name: 'Daan', pid: 'test-daan', level: 80, stars, lvlPts: { 74: 900, 75: 800, 79: 700 }, att: { L75: 3, L74: 1 } } });
       await p.evaluate(() => loadCfg()); await sleep(300);
       t.eq(await p.evaluate(() => [__mj.S.level, __mj.S.stars[74], __mj.S.stars[75], __mj.S.stars[79], __mj.S.lvlPts[75], __mj.S.lvlPts[74], __mj.S.att.L75, __mj.S.att.L74]), [75, 3, undefined, undefined, undefined, 900, undefined, 1], 'back to 75, everything from 75 wiped, before kept');
       await p.evaluate(() => { __mj.S.level = 77; save(); }); await p.reload(); await p.waitForFunction(() => window.__mjReady); await p.evaluate(() => loadCfg()); await sleep(300);

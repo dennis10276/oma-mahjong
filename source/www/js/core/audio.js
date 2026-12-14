@@ -143,7 +143,7 @@ const Sound = (() => {
     }
   }
   // ---- tile sound packs (SHOP_CATALOG.sfx), redesigned in 1.90 ----
-  // sfx_ivory (the free starter) keeps its own sounds below, unchanged (Dennis: only the buyable ones).
+  // sfx_ivory (the free starter) keeps its own sounds below, unchanged (owner: only the buyable ones).
   // Until 1.89 the nineteen buyable packs shared one recipe (a short beep for a tap, the same 2-3 note chime for a match;
   // only pitch and wave differed), so they sounded alike. Now every pack has its own tap (hit) and its own match
   // moment. hit(f, t, v, d): f the pack's pitch, stepping up 6% per tray slot; v 1 for a tap, 0.7 for a landing.

@@ -4,7 +4,7 @@
 const seen = { gold: 1, joker2: 1, ice: 1, lock: 1, clock: 1, clockMoves: 1, trayPair: 1 };
 module.exports = [
   { name: 'smooth: the pile is pictures in a few layer groups; glowing tiles rise above it; sparkles leave the canvas alone', async run(t, { startLevel, sleep }) {
-    const p = await t.phone({ state: { name: 'Dennis', level: 30, theme: 'classic', seenSp: seen } });
+    const p = await t.phone({ state: { name: 'Daan', level: 30, theme: 'classic', seenSp: seen } });
     await startLevel(p, 30);
     const b = await p.evaluate(() => {
       const board = $('#board'), tiles = [...board.querySelectorAll('.tile')];
@@ -24,7 +24,7 @@ module.exports = [
     t.ok(b.nodes <= b.n * 4 + b.layers, 'a few elements per tile', b);
     t.ok(b.placed, 'tiles are put in place when they are made');
     // the corner numbers are part of the picture; the game always shows the picture without them (body.nonum,
-    // Dennis 2026-11-26), so z below is the picture with them
+    // owner 2026-11-26), so z below is the picture with them
     const pics = await p.evaluate(() => { const f = $('#board .fi'), a = getComputedStyle(f).backgroundImage; document.body.classList.remove('nonum'); const z = getComputedStyle(f).backgroundImage; document.body.classList.add('nonum'); return [a.length, z.length, a === z, f.dataset.f]; });
     t.ok(+pics[3] >= 31 || !pics[2], 'numbers off: another picture for faces with a number', pics);
     // a glowing tile leaves its group (above the whole pile) and goes back afterwards

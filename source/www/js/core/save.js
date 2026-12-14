@@ -1,5 +1,5 @@
 // uses: features/shop/shop, rules, core/*, board, family/week, family/presence, rewards/*
-/* Oma's Mahjong — core/save: the saved progress (S) and its counters. */
+/* Omajong — core/save: the saved progress (S) and its counters. */
 'use strict';
 
 const STORE = 'omamj.v1', CUR = 'omamj.cur';

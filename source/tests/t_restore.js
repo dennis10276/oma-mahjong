@@ -114,7 +114,7 @@ module.exports = [
       const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
       try {
         await p.goto(site.url + 'dash/#pRash'); await sleep(1800);
-        await p.evaluate(() => { DashAuth.admin = () => true; });   // (as if Dennis signed in with Google)
+        await p.evaluate(() => { DashAuth.admin = () => true; });   // (as if Daan signed in with Google)
         await p.evaluate(() => document.querySelector('#cfgBox [data-restore]').click()); await sleep(600);
         const codes = db.get('restoreCodes') || {}, code = Object.keys(codes)[0];
         t.ok(/^[A-HJ-NP-Z2-9]{6}$/.test(code || '') && codes[code].pid === 'pRash', 'restoreCodes/<code> = { pid }', codes);

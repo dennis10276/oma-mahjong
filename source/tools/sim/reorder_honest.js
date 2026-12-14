@@ -5,7 +5,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const ROOT = path.resolve(__dirname, '../..'), MODEL = path.join(__dirname, 'honest');
 const H = require(path.join(MODEL, 'hard')), L = require(path.join(MODEL, 'layouts'));
 const profiles = require(path.join(MODEL, 'players.json')).bots;
-const NAMES = ['Dennisisdebeste', 'Mrs. Doubtfire'];
+const NAMES = ['Topspeler', 'Mrs. Doubtfire'];
 const BASE = path.join(ROOT, 'analysis/levels-before-reorder-92.js');
 const DATA = path.join(ROOT, 'analysis/reorder-92-measurements.json');
 const REPORT = path.join(ROOT, 'analysis/reorder-92.json');
@@ -165,24 +165,24 @@ function writeReview(report) {
     'Status: **unpublished**. Branch: `wip/reorder-levels-92`. Levels 1–91 and the live website are unchanged.', '',
     '## What changed', '',
     'All 178 boards from 92–269 occur exactly once in the new order. Their pictures, geometry, face-down tiles, specials, clocks, complete solutions and legacy rating fields are preserved. Large boards stay at every tenth level; levels beyond 269 repeat the same final range as before.', '',
-    'The order uses the calibrated honest observer at `316f3b1`, with equal weight for Dennisisdebeste and Mrs. Doubtfire. Each person contributes 50% first-try success, 25% success within two tries, and 25% within four. Five-point ease bands avoid pretending that tiny differences are exact. Within a size/band group, deterministic swaps reduce the sum of both people\'s difficulty jumps, with extra weight on harder jumps over eight points. Only primary samples drive that smoothing; original order breaks exact ties. Large and regular boards are ordered separately.', '',
+    'The order uses the calibrated honest observer at `316f3b1`, with equal weight for Topspeler and Mrs. Doubtfire. Each person contributes 50% first-try success, 25% success within two tries, and 25% within four. Five-point ease bands avoid pretending that tiny differences are exact. Within a size/band group, deterministic swaps reduce the sum of both people\'s difficulty jumps, with extra weight on harder jumps over eight points. Only primary samples drive that smoothing; original order breaks exact ties. Large and regular boards are ordered separately.', '',
     'Each board/persona was measured with 1,200 four-attempt chains for ordering and 600 additional chains with another seed for validation (644,400 chains including the level-91 reference). Validation simulations were not used to choose the order. This checks simulation stability; it is not validation on new human attempts.', '',
     '## Independent validation', '',
     `Combined ease variation between successive levels, including the fixed level-91 boundary: **${val.before.totalVariation} → ${val.after.totalVariation}**. Easier jumps over ten percentage points: **${val.before.easierJumpsOver10pp} → ${val.after.easierJumpsOver10pp}**. Harder jumps over ten points: **${val.before.harderJumpsOver10pp} → ${val.after.harderJumpsOver10pp}**.`, '',
     '| Personal score | Variation before → after | Harder jumps over ten points before → after |', '|---|---|---|',
     ...NAMES.map(n => { const p = report.perPlayerComparison[n]; return `| ${n} | ${p.before.totalVariation} → ${p.after.totalVariation} | ${p.before.harderJumpsOver10pp} → ${p.after.harderJumpsOver10pp} |`; }), '',
     'Expected success: first attempt / within two / within four, averaged over each band. These are model estimates, not real win rates.', '',
-    '| New levels | Dennisisdebeste | Mrs. Doubtfire |', '|---|---|---|', ...rows, '',
+    '| New levels | Topspeler | Mrs. Doubtfire |', '|---|---|---|', ...rows, '',
     '## First twelve placements', '', '| New level | Former level | Large board |', '|---|---|---|',
     ...report.moves.slice(0, 12).map(m => `| ${m.lv} | ${m.was} | ${m.big ? 'yes' : 'no'} |`), '',
     '## Remaining difficult boards', '',
     'Reordering does not make the existing hardest boards easier. The lowest predicted within-four success rates for Mrs. Doubtfire are:', '',
-    '| New level | Former level | Mrs. Doubtfire within four | Dennis within four |', '|---|---|---|---|',
-    ...hardest.map(m => `| ${m.lv} | ${m.was} | ${pct(m.validation['Mrs. Doubtfire'].four)} | ${pct(m.validation.Dennisisdebeste.four)} |`), '',
+    '| New level | Former level | Mrs. Doubtfire within four | The owner within four |', '|---|---|---|---|',
+    ...hardest.map(m => `| ${m.lv} | ${m.was} | ${pct(m.validation['Mrs. Doubtfire'].four)} | ${pct(m.validation.Topspeler.four)} |`), '',
     'The fixed level 91 remains difficult. New 92 intentionally starts the reordered progression with an easier board. The two fitted people can disagree on difficulty, and separate large-board slots introduce local rises and falls. Small remaining differences should not be interpreted as precise human rankings.', '',
     '## Compatibility and release', '',
     'Unchanged levels through 91 keep generation-7 saves and recordings. The reordered range uses generation 8, so an old saved board cannot resume under a different level number. Existing stars, player progress, telemetry and recordings are not rewritten. Legacy packed chances retain their original model labels after moving.', '',
-    'Current 1.53 dashboard predictions and published files remain unchanged. A separate `reorder-92-predictions.json` draft covers all four people for the new numbering. Before a later release, bind that draft to the actual release version (refresh fits if needed), distinguish old-client predictions by app version, and publish only after Dennis asks. No database writes or publication occurred.', '',
+    'Current 1.53 dashboard predictions and published files remain unchanged. A separate `reorder-92-predictions.json` draft covers all four people for the new numbering. Before a later release, bind that draft to the actual release version (refresh fits if needed), distinguish old-client predictions by app version, and publish only after the owner asks. No database writes or publication occurred.', '',
     'See `reorder-92-plan.md`, `reorder-92.json`, `reorder-92-measurements.json`, and `reorder-92-mapping.csv` for the plan, source mapping, measurements and machine-readable checks.', ''];
   fs.writeFileSync(path.join(ROOT, 'analysis/reorder-92-review.md'), text.join('\n'));
 }

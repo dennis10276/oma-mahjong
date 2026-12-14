@@ -1,4 +1,4 @@
-/* Test helpers for Oma's Mahjong: a small web server for www/, a fake database (so tests never
+/* Test helpers for Omajong: a small web server for www/, a fake database (so tests never
    touch the real one), and shortcuts for setting up a player and playing a level. */
 'use strict';
 const fs = require('fs'), path = require('path');

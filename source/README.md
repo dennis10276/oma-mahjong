@@ -1,4 +1,4 @@
-# Oma's Mahjong
+# Omajong
 
 > This folder is the complete source; it lives in git (`source/` of the site repository). Read `AGENTS.md` at the repository root before changing anything: branches, releases, the level rules and the Firebase rules.
 
@@ -58,7 +58,7 @@ Android Studio is installed (it brings the JDK and the Android SDK); otherwise G
   star, one that finishes the level does not; the stars are counted in one place (`starsFor` in
   `win.js`) for that.
 - `GRANDMA`: grandma's player id (or a name starting with "Oma"); `like` = players who always get
-  exactly what she gets (DennisTEST, to see what she sees).
+  exactly what she gets (OmajongTEST, to see what she sees).
 - `CARE`: who else has Super-omamodus by default (nobody now; Mama is not in grandma mode).
 - `START_ENGLISH`: player ids that start in English (Mama). Anyone can switch in the settings
   (🌐 Language); that choice is saved in `S.lang` and always wins.
@@ -107,13 +107,13 @@ A level saved from the other set of levels is not resumed (it starts fresh). The
   tray gets, how deep the twins of the waiting tiles lie, how much is free afterwards). It makes
   human mistakes (`temp`) and plans the last tiles exactly when it can see them all (`end`).
 - **Fitted to real players** (`tools/sim/calibrate.js`, data in `tools/sim/real.json`): their levels
-  50-74 were made again as their phones made them. `strong` plays like Dennisisdebeste (won 89% of
+  50-74 were made again as their phones made them. `strong` plays like Topspeler (won 89% of
   his tries, the test player 87%), `average` like Mrs. Doubtfire (43%; test player 33%, and it finds
   the same levels hard). `sensible` sits between and is the yardstick.
 - **From `measureFrom` (70)** every level is designed (`Hard.make`) so the sensible test player wins
   about `sense` (0.69, what it wins on the old levels 65-74) of first tries.
 - **Historical 1.47 calibration**: the sensible player (42% at reference level 75 to 22% at 120) and the strong player, who
-  plays like Dennisisdebeste (the 1.47 `strongCurve`: 70% at reference level 75, 60% at 85, 45% at 100, 35% at 120 and 30% from 150). A level that only suits the
+  plays like Topspeler (the 1.47 `strongCurve`: 70% at reference level 75, 60% at 85, 45% at 100, 35% at 120 and 30% from 150). A level that only suits the
   middle player can be a coin flip or a walk-over for a good one, so both count. Every level is
   measured on fresh games while it is built; one that misses by more than 0.1 is made again
   (a failed candidate is regenerated; no closest miss is silently published).
@@ -143,7 +143,7 @@ A level saved from the other set of levels is not resumed (it starts fresh). The
   `analysis/difficulty-1.47.md` and `analysis/validation-1.47.json` record the final results.
   Historical 1.46 clock-only results are retained in `analysis/clock-changes.md`.
 - **1.48 calibrates 80+ to the clock-focused player** (`Hard.REF.focused`: `temp: 0.7`, `end: 20`,
-  `clockFocus: 4`), chosen by Dennis as the closer model of his play. The approved strong curve
+  `clockFocus: 4`), chosen by the owner as the closer model of his play. The approved strong curve
   stays the same; the middle and average players are now diagnostics. Difficulty is added by
   rearranging faces away from the original clock-removal prefix. Clock counters, positions,
   full solution routes, geometry, hidden tiles, ice, locks, keys and gold positions stay exactly
@@ -213,7 +213,7 @@ settings such as `news` and `pro`); the game ignores them.
 ## Settings per player (family dashboard)
 
 Grandma mode has one part left (`PARTS` in `rules.js`), switchable per player on the dashboard's
-⚙️ card: her own, easier levels (default: only grandma; DennisTEST follows her). The old parts (a gentler
+⚙️ card: her own, easier levels (default: only grandma; OmajongTEST follows her). The old parts (a gentler
 deal, adaptive difficulty, easier retries, putting tiles back, the helper, later shuffling, extra lucky
 moments, keeping Hint / Schudden / jokers after 50) are gone; old settings for them are ignored.
 Each switch is a small event in `plays/cfg-<pid>` (the newest counts; `playerCfg`, `partOn`,

@@ -1,4 +1,4 @@
-/* Coins and the shop on the family dashboard (Dennis 2026-12-03: "how many coins players have, how much time they spend
+/* Coins and the shop on the family dashboard (owner, 2026-12-03: "how many coins players have, how much time they spend
    in the shop and what they buy").
    From app 1.90 every play event carries `co` (the coin balance at that moment); `coin` events say each change
    ({ d: +5 / -120, src }); `shop_open` / `shop_close` frame one visit ({ s seconds, tabs, buy, sp coins spent, short,
@@ -94,7 +94,7 @@
       <div class="shop-tbl"><table class="shop-visits"><thead><tr><th>Wanneer</th><th class="num">Tijd</th><th>Tabbladen</th><th>Resultaat</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
-  // Where a purchase happened (Dennis 2026-12-06: Seb sent a postcard and grandma took a free Spieken without a shop visit).
+  // Where a purchase happened (owner, 2026-12-06: Seb sent a postcard and grandma took a free Spieken without a shop visit).
   // Inside a shop_open ... shop_close window = the shop. Outside it: postcards come from the hearts popup (after a level or at
   // home), free helpers from the "used up" popup during a level. Before app 1.90 visits were not logged, so it is unknown.
   function shopWindows(ev) {

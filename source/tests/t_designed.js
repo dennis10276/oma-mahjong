@@ -3,7 +3,7 @@
    here the real game plays some of them to the end, and an old saved game on such a level starts again. */
 module.exports = [
   { name: 'designed levels: 250, 266, 281, 292 and 300 are won by their stored route in the real game', async run(t, { startLevel, sleep }) {
-    const p = await t.phone({ state: { name: 'Dennis', pid: 'test-designed', level: 301,
+    const p = await t.phone({ state: { name: 'Daan', pid: 'test-designed', level: 301,
       seenSp: { clock: 1, clockMoves: 1, ice: 1, lock: 1, gold: 1, joker: 1, trayPair: 1 } } });
     for (const lv of [250, 266, 281, 292, 300]) {
       await startLevel(p, lv);
@@ -17,7 +17,7 @@ module.exports = [
     }
   } },
   { name: 'designed levels: a game saved on the old board of level 255 starts again, level 249 resumes', async run(t, { startLevel }) {
-    const p = await t.phone({ state: { name: 'Dennis', pid: 'test-designed-save', level: 260, seenSp: { clock: 1, clockMoves: 1, ice: 1, lock: 1, gold: 1, joker: 1, trayPair: 1 } } });
+    const p = await t.phone({ state: { name: 'Daan', pid: 'test-designed-save', level: 260, seenSp: { clock: 1, clockMoves: 1, ice: 1, lock: 1, gold: 1, joker: 1, trayPair: 1 } } });
     await startLevel(p, 255);
     await p.evaluate(() => { G.mv = 2; saveCur(); const c = JSON.parse(localStorage.getItem(CUR)); c.hv = 8; localStorage.setItem(CUR, JSON.stringify(c)); __mj.startLevel(255); });
     t.eq(await p.evaluate(() => G.mv), 0, 'a 1.68 save of level 255 cannot resume on the new board');
@@ -28,14 +28,14 @@ module.exports = [
     t.eq(await p.evaluate(() => [G.mv, JSON.parse(localStorage.getItem(CUR)).hv]), [2, 8], 'level 249 keeps its generation and resumes');
   } },
   { name: 'designed levels: every ordinary 251-299 keeps 58 px and 72-88 tiles; tens keep their approved size', async run(t, { startLevel }) {
-    const p = await t.phone({ size: [392, 730], state: { name: 'Dennis', pid: 'test-designed-size', level: 301, seenSp: { clock: 1, clockMoves: 1, ice: 1, lock: 1, gold: 1, joker: 1, trayPair: 1 } } });
+    const p = await t.phone({ size: [392, 730], state: { name: 'Daan', pid: 'test-designed-size', level: 301, seenSp: { clock: 1, clockMoves: 1, ice: 1, lock: 1, gold: 1, joker: 1, trayPair: 1 } } });
     let compact = 0;
     for (let lv = 250; lv <= 300; lv++) {
       await startLevel(p, lv);
       const m = await p.evaluate(() => ({ tw: G.tw, n: G.tiles.length, compact: document.querySelector('#game').classList.contains('compact'), slot: document.querySelector('#tray .slot').clientWidth, btn: document.querySelector('#game .icon-btn').clientWidth }));
       const manifest = require('../analysis/refit-251-299.json');
       t.ok(m.tw >= (lv % 10 === 0 ? 52 : 58), 'reviewed tile size on level ' + lv, m.tw);
-      t.eq([m.slot >= 48, m.btn], [true, 52], 'tray slots and buttons keep their size on level ' + lv);   // home and restart 52 px (Dennis 2026-11-26; 56 px cost the 58 px tiles)
+      t.eq([m.slot >= 48, m.btn], [true, 52], 'tray slots and buttons keep their size on level ' + lv);   // home and restart 52 px (owner, 2026-11-26; 56 px cost the 58 px tiles)
       if (lv % 10 === 0) t.eq(m.n, require('../analysis/refit-251-299.json').tenthTileCounts[lv], 'approved tenth-level board size ' + lv);
       else {
         t.ok(m.n % 2 === 0 && m.n >= 72 && m.n <= 88, 'reviewed ordinary board size ' + lv, m.n);

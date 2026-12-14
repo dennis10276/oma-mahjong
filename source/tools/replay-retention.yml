@@ -35,7 +35,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git remote add origin "$REPO_URL"
-            echo "# Oma's Mahjong — Replay Archive" > README.md
+            echo "# Omajong — Replay Archive" > README.md
             echo "" >> README.md
             echo "Offline archive of player attempt recordings (Firebase \`replays/\`) preserved before 30-day cleanup." >> README.md
             git add README.md

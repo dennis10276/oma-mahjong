@@ -108,7 +108,7 @@ module.exports = [
     t.eq(hits, [], 'no .at( call in source/www/js');
   }},
   { name: 'intro: a film that throws is not started again: the level stays playable and the film is not saved as seen', async run(t) {
-    const p = await t.phone({ state: { name: 'Dennis', pid: 'test-intro-throw', level: 35, sunSeen: true, theme: 'fruit', seenSp: { ...seen, ice: 0 } } });
+    const p = await t.phone({ state: { name: 'Daan', pid: 'test-intro-throw', level: 35, sunSeen: true, theme: 'fruit', seenSp: { ...seen, ice: 0 } } });
     await p.evaluate(() => { window.__starts = 0; const o = playIntroFilm; playIntroFilm = (k, x) => { window.__starts++; return o(k, x); };
       introLevel = () => { throw new Error('film broke'); }; localStorage.removeItem('omamj.cur'); __mj.startLevel(35); });
     await p.waitForFunction(() => G && !G.film && !G.introducing, null, { timeout: 5000 });
@@ -116,7 +116,7 @@ module.exports = [
     t.eq(await p.evaluate(() => [window.__starts, !!G.film, G.introducing, !!S.seenSp.ice, !!document.querySelector('#introPanel')]), [1, false, false, false, false], 'one start, no film left, the level is playable, ice not saved as seen');
   }},
   { name: 'intro: every film is built like a real pile: a tile in a higher layer rests on 4 tiles or bridges 2, never a tower or on one corner', async run(t) {
-    const p = await t.phone({ state: { name: 'Dennis', level: 40, sunSeen: true, seenSp: seen } });
+    const p = await t.phone({ state: { name: 'Daan', level: 40, sunSeen: true, seenSp: seen } });
     // layouts.js buildOnce: shiftXY (on 4, half a tile both ways), shiftX / shiftY (a bridge over 2); 'stack' (towers) only in some hard levels
     const bad = await p.evaluate(() => Object.entries(INTRO_FILMS).flatMap(([kind, f]) => (f.parts || [f]).flatMap(film => film.tiles.filter(([, , , , z]) => z >= 1).map(([id, , x, y, z]) => {
       const has = (dx, dy) => film.tiles.some(b => b[4] === z - 1 && b[2] === x + dx && b[3] === y + dy);
@@ -127,7 +127,7 @@ module.exports = [
   }},
   { name: 'intro: the first ice film plays in a pop-up over the level, must be watched before the button works, and leaves the level as it was', async run(t) {
     const pid = 'test-intro-ice';
-    const p = await t.phone({ state: { name: 'Dennis', pid, level: 35, sunSeen: true, theme: 'fruit', seenSp: { ...seen, ice: 0 } } });
+    const p = await t.phone({ state: { name: 'Daan', pid, level: 35, sunSeen: true, theme: 'fruit', seenSp: { ...seen, ice: 0 } } });
     const before = await p.evaluate(([levelOf, phoneData]) => {
       localStorage.removeItem('omamj.cur'); __mj.startLevel(35);
       window.__realG = introRun.real; window.__rp = JSON.stringify(introRun.real.rp.events); window.__el = introRun.real.elapsed;
@@ -208,7 +208,7 @@ module.exports = [
     t.eq(p.errors, [], 'no browser errors');
   }},
   { name: 'intro: the ice film from the help menu can be closed at once, plays twice and rests, and leaves the game untouched', async run(t, { startLevel, click }) {
-    const p = await t.phone({ size: [360, 640], state: { name: 'Dennis', level: 40, sunSeen: true, lang: 'en', seenSp: seen } });
+    const p = await t.phone({ size: [360, 640], state: { name: 'Daan', level: 40, sunSeen: true, lang: 'en', seenSp: seen } });
     await startLevel(p, 40);
     const before = await p.evaluate(([levelOf, phoneData]) => [eval(levelOf)(), eval(phoneData)()], [levelOf.toString(), phoneData.toString()]);
     await p.evaluate(() => showLessonMenu());
@@ -258,7 +258,7 @@ module.exports = [
     t.eq(p.errors, [], 'no browser errors');
   }},
   { name: 'intro: the ice film follows the game rules: touching and not touching tiles, every tap does what layouts.js takeable says', async run(t) {
-    const p = await t.phone({ state: { name: 'Dennis', level: 40, sunSeen: true, seenSp: seen } });
+    const p = await t.phone({ state: { name: 'Daan', level: 40, sunSeen: true, seenSp: seen } });
     const r = await p.evaluate(() => {
       const film = INTRO_FILMS.ice, ids = film.tiles.map(x => x[0]), tiles = film.tiles.map(([, , x, y, z]) => ({ x, y, z }));
       const nb = Layouts.neighbors(tiles), inb = Layouts.iceNeighbors(tiles), I = ids.indexOf('ice');
@@ -287,7 +287,7 @@ module.exports = [
       return Layouts.takeable(I, alive, Layouts.neighbors(tiles), { iceNb: Layouts.iceNeighbors(tiles), ice: { [I]: 2 }, locks: null, keys: [] }, alive0); }), 'at the end the frozen tile is thawed and free');
   }},
   { name: 'intro: the ice film waits for a tile in the air, ends a lucky moment that ran out, keeps its texts to itself and survives a failing start', async run(t, { startLevel }) {
-    const p = await t.phone({ state: { name: 'Dennis', level: 40, sunSeen: true, seenSp: seen } });
+    const p = await t.phone({ state: { name: 'Daan', level: 40, sunSeen: true, seenSp: seen } });
     await startLevel(p, 40);
     // a tile of the level is still flying into the tray, and its lucky moment runs out while the film plays
     await p.evaluate(() => {
@@ -323,7 +323,7 @@ module.exports = [
     t.eq(failed, [true, null, false, true, 1, false, true, true], 'a failing start gives the level back and carries on');
   }},
   { name: 'intro: every step of the ice film says what it does: its caption comes with the result and is gone before the next tap', async run(t) {
-    const p = await t.phone({ state: { name: 'Dennis', level: 40, sunSeen: true, seenSp: seen } });
+    const p = await t.phone({ state: { name: 'Daan', level: 40, sunSeen: true, seenSp: seen } });
     t.eq(await p.evaluate(() => INTRO_FILMS.ice.taps.map(x => [x[1], x[2] || null])),
       [['ice', 'ic_tap'], ['far', null], ['corner', 'ic_diagonal'], ['up', 'ic_half'], ['top', 'ic_corner']], 'a caption for every subtle step, none for the obvious');
     t.ok(await p.evaluate(() => INTRO_FILMS.ice.taps.filter(x => x[2]).every(x => TEXT[x[2]] && TEXT[x[2]].every(s => s && s.length <= 32))), 'short captions in Dutch and English');
@@ -359,7 +359,7 @@ module.exports = [
   }},
   { name: 'intro: the lock, tray pair and clock films play by the game rules, say each subtle step and leave the level as it was', async run(t, { startLevel }) {
     const pid = 'test-intro-next';
-    const p = await t.phone({ state: { name: 'Dennis', pid, level: 80, sunSeen: true, seenSp: seen } });
+    const p = await t.phone({ state: { name: 'Daan', pid, level: 80, sunSeen: true, seenSp: seen } });
     for (const [kind, want] of Object.entries(NEXT_FILMS)) {
       await startLevel(p, want.level);
       t.ok(await p.evaluate(kind => !!INTRO_FILMS[kind], kind), `${kind}: a film`);
@@ -405,7 +405,7 @@ module.exports = [
     t.eq(p.errors, [], 'no browser errors');
   }},
   { name: 'intro: a tap in a film that cannot be taken shows the same hint as the same tap in a real level', async run(t, { startLevel }) {
-    const p = await t.phone({ state: { name: 'Dennis', level: 80, sunSeen: true, seenSp: seen } });
+    const p = await t.phone({ state: { name: 'Daan', level: 80, sunSeen: true, seenSp: seen } });
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     // [film, a real level with the same kind of tap, how to find that tile there]
     const said = () => { const s = $('#gameMsg').firstChild; return s && !s.classList.contains('out') ? s.textContent : ''; };
@@ -431,7 +431,7 @@ module.exports = [
   { name: 'intro: the first meeting of lock, tray pair and clock is a required film; a player who has seen the old lesson gets no pop-up', async run(t, { click }) {
     for (const [kind, level, others] of [['lock', 45, { ice: 1, trayPair: 1 }], ['trayPair', 50, { ice: 1, lock: 1 }], ['clock', 80, { ice: 1, lock: 1, trayPair: 1 }]]) {
       const pid = 'test-meet-' + kind;
-      const p = await t.phone({ size: [360, 640], state: { name: 'Dennis', pid, level, sunSeen: true, seenSp: { ...others } } });
+      const p = await t.phone({ size: [360, 640], state: { name: 'Daan', pid, level, sunSeen: true, seenSp: { ...others } } });
       await p.evaluate(l => startLevel(l), level);
       t.eq(await p.evaluate(() => [$('#introPanel') && $('#introPanel').dataset.kind, introRun.real.mv, !!document.querySelector('.lesson-demo')]), [kind, 0, false], kind + ': the film is the first meeting, not the old lesson');
       t.ok(await p.locator('#ntGo').isDisabled(), kind + ': the button waits for one play');
@@ -445,13 +445,13 @@ module.exports = [
       t.eq(await p.evaluate(() => [modalFree(), !!$('#introPanel')]), [true, false], kind + ': not again');
       t.eq(p.errors, [], 'no browser errors');
       // seen the old lesson before: no pop-up at all
-      const q = await t.phone({ state: { name: 'Dennis', level, sunSeen: true, seenSp: { ...others, [kind]: 1, clockMoves: 1 } } });
+      const q = await t.phone({ state: { name: 'Daan', level, sunSeen: true, seenSp: { ...others, [kind]: 1, clockMoves: 1 } } });
       await q.evaluate(l => startLevel(l), level);
       t.eq(await q.evaluate(() => [modalFree(), !!$('#introPanel'), !!document.querySelector('.lesson-demo')]), [true, false, false], kind + ': the old lesson counts as seen');
     }
   }},
   { name: 'intro: How to play lists the met films only, opens each closable at once and comes back to the list; the clock button sets the old moves note', async run(t, { click }) {
-    const p = await t.phone({ size: [360, 640], state: { name: 'Dennis', level: 80, sunSeen: true, seenSp: { ice: 1, clock: 1, gold: 1, joker2: 1 } } });
+    const p = await t.phone({ size: [360, 640], state: { name: 'Daan', level: 80, sunSeen: true, seenSp: { ice: 1, clock: 1, gold: 1, joker2: 1 } } });
     await p.evaluate(() => startLevel(80));
     await p.evaluate(() => showLessonMenu());
     t.eq(await p.evaluate(() => [...document.querySelectorAll('.lesson-pick')].map(b => b.dataset.kind)), ['ice', 'clock'], 'only the met, filmed mechanics');
@@ -463,7 +463,7 @@ module.exports = [
     t.eq(p.errors, [], 'no browser errors');
   }},
   { name: 'intro: the clock film has two parts: the clock is lost first (every tile 1 move), then what is free, and the level is left as it was', async run(t, { startLevel }) {
-    const p = await t.phone({ size: [360, 640], state: { name: 'Dennis', pid: 'test-intro-clock', level: 80, sunSeen: true, seenSp: seen } });
+    const p = await t.phone({ size: [360, 640], state: { name: 'Daan', pid: 'test-intro-clock', level: 80, sunSeen: true, seenSp: seen } });
     await startLevel(p, 80);
     const before = await p.evaluate(([levelOf, phoneData]) => [eval(levelOf)(), eval(phoneData)()], [levelOf.toString(), phoneData.toString()]);
     // the number under each caption, as it shows (before → after the tap), and whether the clock tile was still there at 0

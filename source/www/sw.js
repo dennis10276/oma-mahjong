@@ -59,7 +59,7 @@ self.addEventListener('fetch', e => {
   if (/\/(version|bundle)\.json$/.test(url.pathname)) return;           // update checks are never saved
 
   if (req.mode === 'navigate') {
-    // the saved page opens at once (Dennis 2026-12-03: on the iPhone it should open right away). It is
+    // the saved page opens at once (owner, 2026-12-03: on the iPhone it should open right away). It is
     // always complete: installing a new version saves its page last. Updates still arrive: the game
     // checks version.json and then reloads with ?v=<new>, and that reload goes to the internet first.
     if (!url.searchParams.has('v')) {

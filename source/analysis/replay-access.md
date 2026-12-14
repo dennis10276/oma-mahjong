@@ -1,6 +1,6 @@
 # Who can read the recorded tries (replays)
 
-**Chosen 2026-10-15: option 1, leave them readable** (recommended by Codex, passed on by Dennis).
+**Chosen 2026-10-15: option 1, leave them readable** (recommended by Codex, passed on by the owner).
 Revisit, with option 2, if people outside the family start playing.
 
 Written 2026-10-15. Today anyone who knows the database address can read `replays/`: every tap of
@@ -11,7 +11,7 @@ every named player, with timing. The address is in the public game code. The das
 
 1. **Leave it readable.** Nothing to do. Acceptable for a family app with no sensitive content.
 2. **Lock it, keep the viewer working.** Needs a login on the dashboard (Firebase Authentication,
-   e.g. Google sign-in for Dennis only) and rules like `".read": "auth != null && auth.uid === '<Dennis>'"`.
+   e.g. Google sign-in for the owner only) and rules like `".read": "auth != null && auth.uid === '<the owner>'"`.
    The most work; the right choice if people outside the family ever play.
 3. **Lock it, no viewer.** Rules `replays: { ".read": false }`; the daily cleanup reads with a key.
    The viewer stops working.
