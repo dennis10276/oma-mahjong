@@ -4,7 +4,7 @@
 const path = require('path'), fs = require('fs');
 const [www, repFile, jobsFile] = process.argv.slice(2);
 const L = require(path.resolve(www, 'layouts.js'));
-const rep = JSON.parse(fs.readFileSync(repFile, 'utf8'));
+const rep = require('./replay_store.js').loadReplays(repFile);
 const jobs = JSON.parse(fs.readFileSync(jobsFile, 'utf8'));
 const LIMIT = +(process.env.LIMIT || 400000);
 

@@ -91,4 +91,9 @@ After a trap loss, the next trap loss was the exact same tile about a third of t
 - `catch.js`: every real decision, with catch rates per kind of move.
 - `greedy.js`: the looks-useful player.
 
-Inputs: `plays/<pid>` and `replays/<pid>` from Firebase (public read), plus a jobs list of tries (level, aid, result, whether the clock was reached).
+Inputs (from 14 Dec): the replay archive, not Firebase. Check out the `archive` branch, bring it up to date with `node source/tools/replay_store.js sync <archive> <pid> --push` (downloads only the finished tries the archive lacks), then:
+
+    node source/tools/trap-analysis/make_jobs.js <archive>:<pid> 250 350 > jobs.json
+    node source/tools/trap-analysis/fatal.js source/www <archive>:<pid> jobs.json > fatal.json
+
+Every tool takes `<archive>:<pid>` (or a replays.json file) where it reads replays. `make_jobs.js` gets level, try and result from the recordings themselves, so `plays/` is not downloaded.

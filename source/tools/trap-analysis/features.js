@@ -3,7 +3,7 @@
 const fs = require('fs');
 const [www, repFile, fatalFile] = process.argv.slice(2);
 const { board, solver } = require('./clockfeas.js')(www);
-const rep = JSON.parse(fs.readFileSync(repFile, 'utf8'));
+const rep = require('../replay_store.js').loadReplays(repFile);
 const fatal = JSON.parse(fs.readFileSync(fatalFile, 'utf8')).filter(x => x.lv !== 299);
 
 function parse(aid) {

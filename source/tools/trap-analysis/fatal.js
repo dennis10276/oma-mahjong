@@ -4,7 +4,7 @@
 const fs = require('fs');
 const [www, repFile, jobsFile] = process.argv.slice(2);
 const { board, solver } = require('./clockfeas.js')(www);
-const rep = JSON.parse(fs.readFileSync(repFile, 'utf8'));
+const rep = require('../replay_store.js').loadReplays(repFile);
 const jobs = JSON.parse(fs.readFileSync(jobsFile, 'utf8'));
 const only = process.env.LV ? new Set(process.env.LV.split(',').map(Number)) : null;
 
