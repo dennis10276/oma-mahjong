@@ -96,14 +96,16 @@ module.exports = [
       t.ok(/retentionDays: 30/.test(read('www/js/core/telemetry.js')), 'phone uses the same retention period');
       t.eq(rules['.indexOn'], ['createdAt'], 'queries have a database index');
       // Evaluate the actual write predicate against snapshots: not a substitute for emulator integration.
-      const write = new Function('data', 'newData', 'now', 'return ' + rules.$attempt['.write']);
+      const AUTH = { uid: 'u1' };   // signed in (database lock): the cleanup reads with the admin secret, phones with their account
+      const write = (data, newData, now) => new Function('data', 'newData', 'now', 'auth', 'return ' + rules.$attempt['.write'])(data, newData, now, AUTH);
       const snap = value => ({ exists: () => value != null, isNumber: () => Number.isFinite(value), val: () => value,
         child: k => snap(value && value[k]) });
       t.ok(write(snap({ createdAt: cutoff }), snap(null), NOW), 'server allows exact-boundary cleanup');
       t.ok(!write(snap({ createdAt: cutoff + 1 }), snap(null), NOW), 'server refuses deletion of recent attempts');
       t.ok(!write(snap({}), snap(null), NOW), 'server refuses undated deletion');
       t.ok(!write(snap({ createdAt: cutoff }), snap({ createdAt: cutoff }), NOW), 'expiry permission cannot authorize an overwrite');
-      const birth = new Function('data', 'newData', 'return ' + rules.$attempt.createdAt['.write']);
+      const owners = { owners: { p1: { uid: 'u1' } } };
+      const birth = (data, newData) => new Function('data', 'newData', 'auth', 'root', '$pid', 'return ' + rules.$attempt.createdAt['.write'])(data, newData, AUTH, snap(owners), 'p1');
       t.ok(!birth(snap(NOW), snap(cutoff)), 'existing birth date cannot be rewritten to force early deletion');
       const workflow = read('tools/replay-retention.yml');
       t.ok(workflow.includes("cron: '41 3 * * *'") && workflow.includes('node source/tools/prune_replays.js --apply'), 'daily job calls bounded cleanup');

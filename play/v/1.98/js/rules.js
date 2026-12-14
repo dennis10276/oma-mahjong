@@ -89,11 +89,25 @@ const partOn = (id, pid, name, cfg = {}) => id in cfg ? cfg[id] : isCarePlayer(p
 const helpFor = () => HELP.normal;
 // ---------- the database (Firebase Realtime Database) ----------
 const DB_URL = 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app';
-const dbUrl = path => `${DB_URL}/${path}.json`;
-function dbSend(path, body, method = 'PUT', signal) {
+/* Sign-in (Firebase Authentication). FIREBASE_KEY is the project's Web API key: public by design, it only
+   names the project; the database rules (source/firebase/rules.json) decide who may read or write what.
+   '' = no sign-in, every request goes without a token (the game as it was before the lock). */
+const FIREBASE_KEY = typeof window !== 'undefined' && typeof window.__fbKey === 'string' ? window.__fbKey : 'AIzaSyAndhOmsRQf9dFTNII0MuUo6d0_lCpvQvo';   // (__fbKey: tests only; '' = no sign-in)
+/* DB_AUTH: the current sign-in token, kept fresh by js/core/auth.js (game) or the dashboard's sign-in.
+   dbAuthReady(): resolves once the token is fresh (or sign-in is not possible right now). */
+let DB_AUTH = '';
+let dbAuthReady = () => Promise.resolve();
+// query: '?a=1&b=2' or 'a=1&b=2'; the token is added to it
+const dbUrl = (path, query = '') => {
+  const q = [String(query).replace(/^\?/, ''), DB_AUTH ? 'auth=' + encodeURIComponent(DB_AUTH) : ''].filter(Boolean).join('&');
+  return `${DB_URL}/${path}.json${q ? '?' + q : ''}`;
+};
+async function dbSend(path, body, method = 'PUT', signal) {
+  await dbAuthReady();
   return fetch(dbUrl(path), { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
 }
 async function dbGet(path) {
+  await dbAuthReady();
   const r = await fetch(dbUrl(path), { cache: 'no-store' });
   return r.ok ? r.json() : null;
 }

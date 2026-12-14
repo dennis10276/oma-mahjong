@@ -17,6 +17,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `audio.js` sounds and music (loaded early, before the level data)
 - `util.js` the `$` lookup, dates, small helpers, game messages, floating score, flash, bee
 - `save.js` saved progress `S`, `save()`, `APP_VERSION`, stars, bonus, counters
+- `auth.js` invisible sign-in (anonymous Firebase account per phone, claims `owners/<pid>`); keeps `DB_AUTH` fresh
 - `fx.js` confetti, sparkles, flying emoji
 - `update.js` self-update from the website
 - `screens.js` home, levels, calendar, pop-ups, language, intro

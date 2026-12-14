@@ -197,6 +197,7 @@
     entry.source.addEventListener('put', e => update(entry, 'put', e, token));
     entry.source.addEventListener('patch', e => update(entry, 'patch', e, token));
     entry.source.onerror = () => { if (entry.generation === token) entry.connected = false; };
+    entry.source.addEventListener('auth_revoked', () => { if (entry.generation === token) { close(entry); dbAuthReady().then(() => connect(entry)); } });
     entry.source.addEventListener('cancel', () => { if (entry.generation === token) { entry.error = 'Geen toegang tot spelopnames'; close(entry); } });
   }
   function anchorAt(wall) { return [...context.events].reverse().find(e => (e.k === 'start' || e.k === 'end') && e.t <= wall); }
