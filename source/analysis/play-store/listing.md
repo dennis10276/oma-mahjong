@@ -77,7 +77,7 @@ family lines depend on README section 3, blocker 1.
 | App or game | Game |
 | Category | Puzzle **[GUESS: "Board" also fits; Puzzle is where tile-match games sit]** |
 | Tags (up to 5) | Mahjong, Tile matching, Puzzle, Relaxing, Offline **[GUESS: pick from Play's list]** |
-| Contact e-mail | **[TODO Dennis]** (shown publicly on the listing) |
+| Contact e-mail | ikben094@gmail.com (shown publicly on the listing; until the Zoho address works) |
 | Website | https://dennis10276.github.io/oma-mahjong/ |
 | Privacy policy | https://dennis10276.github.io/oma-mahjong/privacy.html (after the next release publishes it) |
 | Contains ads | No (until the monetization thread decides) |
