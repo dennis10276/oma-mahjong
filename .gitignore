@@ -12,3 +12,6 @@ source/analysis/archive/
 __pycache__/
 source/android/.gradle/
 source/android/local.properties
+source/website/dist/
+source/website/.firebase/
+source/website/deploy.json

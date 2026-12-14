@@ -1,0 +1,14 @@
+{
+  "_comment": "Settings for the omajong.nl website. build.js fills these into the pages. Change gameUrl to /play/ when the game moves to omajong.nl (see README.md, 'Moving the game').",
+  "site": "https://omajong.nl",
+  "gameUrl": "https://dennis10276.github.io/oma-mahjong/play/",
+  "apkUrl": "https://dennis10276.github.io/oma-mahjong/OmasMahjong.apk",
+  "playStoreUrl": "",
+  "supportEmail": "support@omajong.nl",
+  "privacyEmail": "privacy@omajong.nl",
+  "mailProvider": "Zoho",
+  "passPriceNl": "€ 19,99",
+  "passPriceEn": "€19.99",
+  "passOnSale": false,
+  "year": "2026"
+}
