@@ -41,3 +41,9 @@ test('fatal tile sets are the distinct losing choices of all players, with minut
   assert.deepEqual(out[0].fatal, [{ tiles: [1], minutes: { A: 1.5 } }, { tiles: [2, 3], minutes: { B: 2 } }]);
   assert.ok(out[0].design.tiles.length === 4);
 });
+
+test('each fatal tile set keeps the first position it was chosen from', () => {
+  const before = { alive: [1, 1, 1, 1], tray: [], moves: 0, clockTaken: false };
+  const out = rank({ players: { A: [row(300, 5, [{ tiles: [1], ms: 60000, before: null }, { tiles: [1], ms: 1000, before }])] } });
+  assert.deepEqual(out[0].fatal[0].before, before);
+});

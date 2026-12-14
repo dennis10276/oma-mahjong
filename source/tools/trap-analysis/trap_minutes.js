@@ -33,7 +33,9 @@ function rank({ players }) {
     for (const n of names) for (const l of byName[n]?.losses || []) {
       const key = l.tiles.slice().sort((a, b) => a - b).join(',');
       if (!fatal.has(key)) fatal.set(key, { tiles: key.split(',').map(Number), minutes: {} });
-      const f = fatal.get(key).minutes;
+      const entry = fatal.get(key), f = entry.minutes;
+      // The position the choice was made from lets a remix check that the same choice still loses.
+      if (l.before && !entry.before) entry.before = l.before;
       f[n] = round((f[n] || 0) + l.ms / MINUTE);
       const cue = cueOf(byName[n].design, l);
       if (cue) { cues[cue] ??= {}; cues[cue][n] = round((cues[cue][n] || 0) + l.ms / MINUTE); }
