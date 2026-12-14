@@ -1,0 +1,51 @@
+# The omajong.nl website (source/website). Copied to .github/workflows/website.yml by release.py.
+#  - Every push that changes source/website: build it and check every page and link.
+#  - If the secret FIREBASE_SERVICE_ACCOUNT_OMAJONG exists: also put the branch on a private preview
+#    address (Firebase Hosting preview channel, gone after 7 days). The address is in the run's log.
+#  - Going live only by hand: Actions > Website > Run workflow > live = yes. That refuses while any page
+#    still has a yellow [TODO]. Dennis decides when (AGENTS.md: ask before going live).
+name: Website
+on:
+  push:
+    paths: ['source/website/**', 'source/site/img/**', 'source/tools/website.yml']
+  workflow_dispatch:
+    inputs:
+      live:
+        description: 'Put this branch live on omajong.nl? (yes/no)'
+        default: 'no'
+permissions:
+  contents: read
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_OMAJONG != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check every page and link
+        run: node source/website/build.js --check
+      - name: Build
+        run: node source/website/build.js ${{ github.event.inputs.live == 'yes' && '--live' || '' }}
+      - name: Preview address (private, 7 days)
+        if: env.HAS_KEY == 'true' && github.event.inputs.live != 'yes'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_OMAJONG }}
+          projectId: oma-mahjong
+          entryPoint: source/website
+          channelId: ${{ github.ref_name == 'main' && 'main' || format('b-{0}', github.run_number) }}
+          expires: 7d
+      - name: Live on omajong.nl
+        if: env.HAS_KEY == 'true' && github.event.inputs.live == 'yes'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_OMAJONG }}
+          projectId: oma-mahjong
+          entryPoint: source/website
+          channelId: live
