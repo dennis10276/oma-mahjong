@@ -1,0 +1,44 @@
+'use strict';
+// Dennis 2026-12-14: "build something that takes the parts out of certain traps that are hard" and "use the parts in
+// different layouts". A part is cut out by its relations (what lies on what, what sits beside what, which pictures
+// match, the tray at that moment), not by its spots. Design: hub updates/level-builder/parts-design.md.
+const test = require('node:test'), assert = require('node:assert/strict');
+const E = require('../tools/builder/engine.js');
+const { cut, places, fits, bites } = require('../tools/builder/bank/parts.js');
+const src = require('./fixtures/part-272.json'), other = require('./fixtures/remix-307.json');
+const clone = x => JSON.parse(JSON.stringify(x));
+const f = src.fatal[0];
+
+test('a part holds the wrong move, its partners, what covers them and the tray with its partners', () => {
+  const p = cut(src.design, f, { level: 272 });
+  const g = E.game(clone(src.design)), at = new Map(p.source.map((s, k) => [s, k]));
+  assert.equal(p.level, 272);
+  assert.equal(p.minutes, 3.73);
+  assert.deepEqual(p.choice.map(k => p.source[k]), [66]);
+  for (const j of g.nb.above[66]) if (f.before.alive[j]) assert.ok(at.has(j), 'cover ' + j);
+  for (let j = 0; j < g.n; j++) if (f.before.alive[j] && g.faces[j] === g.faces[66]) assert.ok(at.has(j), 'partner ' + j);
+  assert.deepEqual(p.tray.length, 2);
+  for (const t of f.before.tray) for (let j = 0; j < g.n; j++) if (f.before.alive[j] && g.faces[j] === g.faces[t]) assert.ok(at.has(j), 'tray partner ' + j);
+  // relations are the source board's, between part tiles only
+  for (const [a, b] of p.on) assert.ok(g.nb.above[p.source[b]].includes(p.source[a]));
+  assert.ok(p.source.length >= 3 && p.source.length <= 14, 'size ' + p.source.length);
+});
+
+test('a part fits back on its own spots, and every place in another layout keeps its relations', () => {
+  const p = cut(src.design, f, { level: 272 });
+  assert.equal(fits(src.design.tiles, p, p.source), true);
+  const there = places(other.design.tiles, p, 200), g = E.game({ ...clone(other.design) });
+  assert.ok(there.length > 0, 'no place in 307');
+  for (const m of there.slice(0, 20)) {
+    for (let a = 0; a < m.length; a++) for (let b = 0; b < m.length; b++) {
+      const on = p.on.some(([x, y]) => x === a && y === b);
+      assert.equal(g.nb.above[m[b]].includes(m[a]), on, `on ${a} ${b}`);
+    }
+  }
+});
+
+test('the hardest 272 choice bites on 272: open on the way, it loses while the board can still be won', () => {
+  const p = cut(src.design, f, { level: 272 });
+  const r = bites(src.design, p.source, p.choice);
+  assert.equal(r.bites, true);
+});
