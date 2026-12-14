@@ -15,3 +15,4 @@ source/android/local.properties
 source/website/dist/
 source/website/.firebase/
 source/website/deploy.json
+source/functions/node_modules/

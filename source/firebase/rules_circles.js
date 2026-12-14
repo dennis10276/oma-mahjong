@@ -123,7 +123,11 @@ const circle = {
     $other: { '.validate': false },
   },
   // the Familiepas: written only by the purchase check (server, as admin), never by a phone
-  pass: { '.write': ADMIN, until: { '.validate': 'newData.isNumber()' }, by: { '.validate': str(40) }, $other: { '.validate': false } },
+  // (functions/lib/ledger.js: until, who paid, play|mollie, and one entry per payment so a payment counts once)
+  pass: {
+    '.write': ADMIN, until: { '.validate': 'newData.isNumber()' }, by: { '.validate': str(40) }, src: { '.validate': str(8) },
+    orders: { $k: { '.validate': 'newData.isNumber()' } }, $other: { '.validate': false },
+  },
   // the inviter's bonus: bonus/<pid> = the circle <pid> started after being invited from here, once per player
   bonus: {
     $pid: {
@@ -142,7 +146,14 @@ const circle = {
   $other: { '.validate': false },
 };
 
+// The Familiepas ledger, the purchases Google told us about, and the website's orders: only the server
+// (Cloud Functions, as admin) writes them; the dashboard (admin) may read them for support questions.
+const serverOnly = { '.read': ADMIN, '.write': false };
+
 const NODES = {
+  passOrders: serverOnly,
+  passPending: serverOnly,
+  passCheckout: serverOnly,
   circles: { $cid: circle },
   myCircles: {
     $pid: {

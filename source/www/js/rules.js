@@ -33,7 +33,10 @@ const RULES = {
   // circles (features/circles): private rankings. Off until the database lock (sign-in) and the circle rules are
   // published; until then the ranking reads scores/ as before. pass: the Familiepas can be bought (Play Billing later).
   // extraBeforePass: allow circles that need the pass before it is on sale (tests). inviteBase: the address in invite links.
-  circles: { on: false, pass: false, extraBeforePass: false, inviteBase: 'https://dennis10276.github.io/oma-mahjong/play/', termsUrl: 'https://dennis10276.github.io/oma-mahjong/terms.html#voorwaarden' },
+  // passApi: the purchase check (source/functions, needs Firebase Blaze); passUrl: the website's pass page (browsers only,
+  // never shown in the Android app: Play's payments policy).
+  circles: { on: false, pass: false, extraBeforePass: false, inviteBase: 'https://dennis10276.github.io/oma-mahjong/play/', termsUrl: 'https://dennis10276.github.io/oma-mahjong/terms.html#voorwaarden',
+    passApi: 'https://europe-west1-oma-mahjong.cloudfunctions.net/passApi', passUrl: 'https://omajong.nl/familiepas/' },
   hearts: {
     showDays: 7,                               // "hartje onderweg / gezien" next to a name
     popupMs: 6500, popupWithMsgMs: 11000,      // a heart during a level (ready-made messages: quickMsgs in lang.js)

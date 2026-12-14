@@ -26,6 +26,7 @@ const PAGES = {
   home: { nl: '', en: 'en/' },
   invite: { nl: 'uitnodiging/', en: 'en/invite/' },
   pass: { nl: 'familiepas/', en: 'en/family-pass/' },
+  passDone: { nl: 'familiepas/klaar/', en: 'en/family-pass/done/' },   // Mollie sends the buyer back here (functions/lib/mollie.js)
   help: { nl: 'hulp/', en: 'en/help/' },
   privacy: { nl: 'privacy/', en: 'en/privacy/' },
   terms: { nl: 'voorwaarden/', en: 'en/terms/' },
@@ -179,7 +180,7 @@ function build() {
   copyDir(path.join(SOURCE, 'site', 'img'), path.join(OUT, 'img'), f => !/^qr\.svg$/.test(f));
   fs.copyFileSync(path.join(SOURCE, 'site', 'favicon.png'), path.join(OUT, 'favicon.png'));
   fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${CFG.site}/sitemap.xml\n`);
-  const urls = written.filter(w => w.key !== '404' && w.key !== 'invite').map(w => `  <url><loc>${CFG.site}/${w.addr}</loc></url>`);
+  const urls = written.filter(w => w.key !== '404' && w.key !== 'invite' && w.key !== 'passDone').map(w => `  <url><loc>${CFG.site}/${w.addr}</loc></url>`);
   fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
   return written;
 }

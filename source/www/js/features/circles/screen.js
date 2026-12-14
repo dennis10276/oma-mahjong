@@ -86,7 +86,8 @@ function circleBarHTML() {
   const chips = ids.map(cid => `<button class="cb-chip${cid === cur ? ' on' : ''}" data-cid="${esc(cid)}">${esc(circleData.list[cid].name || '?')}</button>`).join('');
   const c = curCircle(), st = c ? Circles.state(c) : null;
   const note = !ids.length ? tx('circleNone')
-    : st.id === 'sleeping' ? tx('circleSleeping') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends)) : '';
+    : st.id === 'sleeping' ? tx('circleSleeping') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends))
+    : st.pass && st.until - Date.now() < 30 * 864e5 && !careMode() ? tx('passEndsSoon', dateText(st.until)) : '';
   return `<div class="circle-bar">${chips}<button class="cb-chip cb-more" id="cbMore" aria-label="${tx('circlesTitle')}">${ids.length ? '⚙️' : '＋'} ${tx('circlesBtn')}</button></div>${note ? `<p class="note small circle-note">${note}</p>` : ''}`;
 }
 function bindCircleBar(root) {
@@ -117,7 +118,7 @@ function openCircles() {
     ${c ? `<p class="note">${places} · ${stateLine}</p>` : `<p>${tx('circlesWhat')}</p>`}
     <p class="note small founders-line">${foundersLine()}</p>
     ${c && c.kind !== 'legacy' ? `<button class="big-btn play" id="ciInvite"><span class="bb-text"><b>${tx('circleInvite')}</b></span></button>` : ''}
-    ${c && st.id === 'sleeping' ? `<button class="big-btn gold" id="ciPass"><span class="bb-text"><b>${tx('passBuy')}</b></span></button>` : ''}
+    ${c && familyPass.on() && c.kind === 'extra' && passOption(c).id !== 'ahead' ? `<button class="big-btn gold" id="ciPass"><span class="bb-text"><b>${tx('passBuy')}</b></span></button>` : ''}
     <div class="btn-row"><button class="btn2" id="ciNew">${tx('circleNew')}</button><button class="btn2" id="ciCode">${tx('circleCode')}</button></div>
     ${c ? `<button class="link-btn" id="ciLeave">${tx(owner && Circles.count(c) > 1 ? 'circleLeaveOwner' : 'circleLeave')}</button>` : ''}
     <button class="link-btn" id="ciClose">${tx('close')}</button>`, true, null, 'circles-panel');
@@ -128,12 +129,7 @@ function openCircles() {
   if ($('#ciPass')) $('#ciPass').onclick = () => familyPass.offer(cid, c);
   if ($('#ciLeave')) $('#ciLeave').onclick = () => confirmLeave(cid, c);
 }
-/* The Familiepas (later, with Play Billing and the website): until then a circle that needs it says so.
-   offer(cid, circle): show the buy screen; available(): can it be bought on this phone now? */
-const familyPass = {
-  available: () => !!(RULES.circles && RULES.circles.pass),
-  offer() { openModal(`<h2>${tx('passTitle')}</h2><p>${tx('passSoon')}</p><button class="big-btn play" id="psOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`); $('#psOk').onclick = closeModal; },
-};
+/* The Familiepas: circles/pass.js (familyPass). */
 
 function startCircle() {
   const opt = Circles.startOption(S, circleData.f);

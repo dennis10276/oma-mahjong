@@ -23,6 +23,7 @@ import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private PassBilling pass;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -50,6 +51,7 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "Android");
+        pass = new PassBilling(this, web);
         // Android 15+ draws every app edge to edge (and from targetSdk 36 that cannot be switched off):
         // keep the game out from under the status bar, the navigation bar, a camera cutout and the keyboard
         // by padding a green frame around the WebView. Older Android already does this itself.
@@ -92,6 +94,16 @@ public class MainActivity extends Activity {
                 else v.vibrate(d);
             } catch (Exception e) { }
         }
+
+        // The Familiepas (PassBilling.java): answers come back as window.passEvent(json)
+        @JavascriptInterface
+        public void passConnect() { runOnUiThread(() -> pass.connect()); }
+
+        @JavascriptInterface
+        public void passBuy(String cid, String account) { runOnUiThread(() -> pass.buy(cid, account)); }
+
+        @JavascriptInterface
+        public void passOwned() { runOnUiThread(() -> pass.owned()); }
     }
 
     @Override
@@ -130,6 +142,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (pass != null) pass.end();
         if (web != null) web.destroy();
         super.onDestroy();
     }

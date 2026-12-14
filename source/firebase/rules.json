@@ -223,6 +223,18 @@
         }
       }
     },
+    "passOrders": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+      ".write": false
+    },
+    "passPending": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+      ".write": false
+    },
+    "passCheckout": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+      ".write": false
+    },
     "circles": {
       "$cid": {
         ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || ((auth != null && root.child('pidOf/' + auth.uid).exists()) && (data.child('members/' + root.child('pidOf/' + auth.uid).val()).exists()))",
@@ -279,6 +291,14 @@
           },
           "by": {
             ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
+          },
+          "src": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 8"
+          },
+          "orders": {
+            "$k": {
+              ".validate": "newData.isNumber()"
+            }
           },
           "$other": {
             ".validate": false

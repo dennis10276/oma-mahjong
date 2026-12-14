@@ -39,3 +39,78 @@
     }
   }
 })();
+
+/* The Familiepas: the pay form (familiepas/?c=<invite code>) and the page Mollie sends the buyer back to
+   (familiepas/klaar/?ref=...). Both talk to the purchase check (Cloud Function passApi, data-api). */
+(function () {
+  'use strict';
+  var box = document.querySelector('[data-pass]');
+  var done = document.querySelector('[data-pass-done]');
+  function show(root, sel, on) { Array.prototype.forEach.call(root.querySelectorAll(sel), function (el) { el.hidden = !on; }); }
+  function dateText(t, lang) { return new Date(t).toLocaleDateString(lang === 'en' ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function getJSON(url) { return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); }); }
+
+  if (box && box.getAttribute('data-on-sale') === 'true' && window.fetch) {
+    var api = box.getAttribute('data-api'), lang = box.getAttribute('data-lang');
+    var form = box.querySelector('[data-pass-form]');
+    show(box, '[data-soon]', false); form.hidden = false;
+    var code = form.elements.code, circle = box.querySelector('[data-circle]');
+    var q = new URLSearchParams(location.search);
+    var clean = function (s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); };
+    var errors = function (why) { show(box, '[data-why]', false); if (why) show(box, '[data-why="' + why + '"]', true); };
+    var lookup = function () {
+      var c = clean(code.value);
+      circle.hidden = true; errors('');
+      if (c.length !== 8) return;
+      getJSON(api + '/circle?code=' + c).then(function (j) {
+        if (clean(code.value) !== c) return;
+        if (!j.found) { errors('code'); return; }
+        circle.textContent = (lang === 'en' ? 'Circle: ' : 'Kring: ') + j.name + ' (' + j.members + (lang === 'en' ? ' players)' : ' spelers)');
+        circle.hidden = false;
+        if (!j.buyable) {
+          errors(j.why === 'ahead' ? 'ahead' : 'free');
+          var u = box.querySelector('[data-until]'); if (u && j.until) u.textContent = dateText(j.until, lang);
+        }
+      }).catch(function () { });
+    };
+    if (q.get('c')) code.value = clean(q.get('c'));
+    code.addEventListener('input', lookup);
+    lookup();
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var c = clean(code.value), email = form.elements.email.value.trim(), ok = form.elements.consent.checked;
+      if (c.length !== 8 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !ok) { errors('form'); return; }
+      var btn = form.querySelector('button[type="submit"]'); btn.disabled = true; errors('');
+      fetch(api + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: c, email: email, consent: true, lang: lang }) })
+        .then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); })
+        .then(function (j) {
+          if (j.url) { location.href = j.url; return; }
+          btn.disabled = false;
+          errors(j.error === 'code' ? 'code' : j.error === 'free' ? 'free' : j.error === 'ahead' ? 'ahead' : j.error === 'email' || j.error === 'consent' ? 'form' : 'server');
+        })
+        .catch(function () { btn.disabled = false; errors('server'); });
+    });
+  }
+
+  if (done && window.fetch) {
+    var dapi = done.getAttribute('data-api'), dlang = done.getAttribute('data-lang');
+    var ref = new URLSearchParams(location.search).get('ref') || '';
+    var tries = 0;
+    var state = function (s) { show(done, '[data-state]', false); show(done, '[data-state="' + s + '"]', true); };
+    var ask = function () {
+      if (!ref) { state('unknown'); return; }
+      getJSON(dapi + '/status?ref=' + encodeURIComponent(ref)).then(function (j) {
+        if (j.state === 'paid') {
+          done.querySelector('[data-name]').textContent = j.name || '';
+          done.querySelector('[data-until]').textContent = j.until ? dateText(j.until, dlang) : '';
+          state('paid');
+        } else if (j.state === 'failed' || j.state === 'refunded') state('failed');
+        else if (j.state === 'unknown' || j.httpStatus === 404) state('unknown');
+        else if (++tries < 20) setTimeout(ask, 3000);
+        else state('slow');
+      }).catch(function () { if (++tries < 20) setTimeout(ask, 3000); else state('slow'); });
+    };
+    ask();
+  }
+})();

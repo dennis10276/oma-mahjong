@@ -67,9 +67,10 @@ android {
     }
 }
 
-// Play Billing (Familiepas) goes here when it is built, e.g.
-//   dependencies { implementation("com.android.billingclient:billing:8.3.0") }
-// Billing Library 8 or later is what Play requires.
+// Play Billing for the Familiepas (PassBilling.java). Play requires Billing Library 8 or later.
+dependencies {
+    implementation("com.android.billingclient:billing:8.3.0")
+}
 
 // ../www (the game) -> assets/www in the app
 abstract class CopyWww : DefaultTask() {
