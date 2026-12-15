@@ -4,6 +4,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {jokerSpend,proveGate}=require('../tools/builder/bank/joker_trial');
 const E=require('../tools/builder/engine');
+const {auditJokerApproach}=require('../tools/builder/bank/joker_approach');
 
 const board={tiles:[[0,0,0],[0,0,1],[4,0,0],[8,0,0],[12,0,0],[16,0,0],[20,0,0],
   [24,0,0],[28,0,0],[32,0,0],[36,0,0],[40,0,0],[44,0,0]],
@@ -25,4 +26,16 @@ test('the lock cycle secures the clock against using the joker on its mate',()=>
   assert.equal(proveGate(board,setup).ok,true);
   assert.equal(proveGate({...board,obst:{...board.obst,locks:[1,3,4]}},setup).ok,false);
   assert.equal(proveGate({...board,clock:{...board.clock,n:10}},setup).ok,false);
+});
+
+test('the approach audit distinguishes a single clock tile set from optional routes',()=>{
+  const gate={key:0,roof:1,joker:12};
+  const exact={...board,clock:{...board.clock,n:5}};
+  const one=auditJokerApproach(exact,gate);
+  assert.equal(one.status,'complete');
+  assert.deepEqual(one.clockSets,[[0,2,4,6,12]]);
+  const withSpare=auditJokerApproach(board,gate);
+  assert.equal(withSpare.status,'complete');
+  assert.ok(withSpare.clockSets.length>1);
+  assert.equal(auditJokerApproach(exact,gate,{nodes:0}).status,'unknown');
 });
