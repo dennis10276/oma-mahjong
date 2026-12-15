@@ -43,6 +43,8 @@ const POPUPS = {
   'buy a background': () => buyPopup('bg', SHOP_CATALOG.bg.find(x => x.price).id),
   'buy a frame': () => buyPopup('frame', SHOP_CATALOG.frame.find(x => x.price).id),
   'restore code': () => askRestore(),
+  'moving (iPhone home screen)': () => Move.oldScreen('K7M2QXAB', true),
+  'moving (browser)': () => Move.oldScreen('K7M2QXAB', false),
   'restore found': () => confirmRestore({ name: 'Elisabeth-Marie', avatar: '🌷', level: 99, stars: {}, daily: {} }, 'ABC123'),
   climb: () => showClimb(3000, 30000, () => {}, 'week'),
   'film ice': () => playIntroFilm('ice'),

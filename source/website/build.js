@@ -21,6 +21,7 @@ const fs = require('fs'), path = require('path'), os = require('os');
 
 const HERE = __dirname, SOURCE = path.join(HERE, '..'), REPO = path.join(SOURCE, '..');
 const CFG = JSON.parse(fs.readFileSync(path.join(HERE, 'config.json'), 'utf8'));
+if (CFG.gameOnSite) CFG.gameUrl = '/play/';   // the game lives on this site (README.md, "Moving the game")
 const LANGS = ['nl', 'en'];
 // key -> address per language ('' = the root of that language)
 const PAGES = {

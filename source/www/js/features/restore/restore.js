@@ -73,7 +73,7 @@ async function findRestoreCode(code) {
 /* back: what to show when the player closes these screens (the name screen asks again) */
 function askRestore(back = null) {
   openModal(`<h2>${tx('rcTitle')}</h2>
-    <p>${tx('rcText')}</p>
+    <p>${tx(RULES.move.on ? 'rcTextMove' : 'rcText')}</p>
     <input id="rcIn" class="name-in" maxlength="8" placeholder="ABC123" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:4px;text-align:center">
     <p id="rcMsg" class="rc-msg" style="min-height:1.4em;color:#a33"></p>
     <button class="big-btn play" id="rcGo"><span class="bb-text"><b>${tx('rcGo')}</b></span></button>
@@ -81,7 +81,8 @@ function askRestore(back = null) {
   $('#rcBack').onclick = closeModal;
   $('#rcGo').onclick = async () => {
     const code = restoreClean($('#rcIn').value), msg = $('#rcMsg'), btn = $('#rcGo');
-    if (code.length !== RESTORE.len) { msg.textContent = tx('rcShort'); $('#rcIn').focus(); return; }
+    if (RULES.move.on && Move.isHandover(code)) return Move.typed(code, msg, btn, back);   // a moving code from the old address
+    if (code.length !== RESTORE.len) { msg.textContent = tx(RULES.move.on ? 'rcShortMove' : 'rcShort'); $('#rcIn').focus(); return; }
     btn.disabled = true; msg.style.color = ''; msg.textContent = tx('rcBusy');
     try {
       const hit = await findRestoreCode(code);

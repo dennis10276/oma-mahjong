@@ -107,6 +107,7 @@ setInterval(() => {
 }, 30000);
 document.body.classList.add('nonum');   // the classic tiles never show corner numbers (Dennis 2026-11-26)
 show('home');
+Move.boot();   // the move to omajong.nl: the old address points on, the new one takes the progress in (features/move)
 window.__mjReady = true;   // the boot script and the load-error banner look at this
 // dashboard: app opened, and how long it stays on screen
 let fgStart = Date.now();

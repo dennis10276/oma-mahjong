@@ -146,6 +146,12 @@ async function strict() {
   await expect('B makes a handover code for A\'s player', put('ub', 'handover/MOVE12', { pid: 'pA', t: TS }), false);
   await expect('B makes a handover code for itself', put('ub', 'handover/MOVE12', { pid: 'pB', t: TS }), true);
   await expect('someone overwrites the code', put('uc', 'handover/MOVE12', { pid: 'pC', t: TS }), false);
+  await expect('the code carries the save itself', put('ub', 'handover/MOVE34', { pid: 'pB', t: TS, save: JSON.stringify({ pid: 'pB', level: 40 }) }), true);
+  await expect('the new address reads the code and its save', get('uw', 'handover/MOVE34/save'), true);
+  await expect('a save that is not text', put('ub', 'handover/MOVE56', { pid: 'pB', t: TS, save: 5 }), false);
+  await expect('a save over 300 000 characters', put('ub', 'handover/MOVE78', { pid: 'pB', t: TS, save: 'x'.repeat(300001) }), false);
+  await expect('anything else in a code', put('ub', 'handover/MOVE90', { pid: 'pB', t: TS, coins: 999 }), false);
+  await expect('the old phone throws its own code away', del('ub', 'handover/MOVE34'), true);
   await expect('the new address claims pB with it', claim('uw', 'pB', { code: 'MOVE12' }), true);
   await expect('the new address throws the code away', del('uw', 'handover/MOVE12'), true);
   await put('owner', 'handover/OLD123', { pid: 'pB', t: Date.now() - 2 * 3600000 });

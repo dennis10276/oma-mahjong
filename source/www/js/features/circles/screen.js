@@ -173,7 +173,7 @@ async function inviteCode(cid) {
 async function shareInvite(cid, c) {
   const code = await inviteCode(cid);
   if (!code) { toast(tx('circleFail')); return; }
-  const link = Circles.inviteLink(RULES.circles.inviteBase || location.href, code);
+  const link = RULES.move.on ? Move.inviteLink(code, S.name) : Circles.inviteLink(RULES.circles.inviteBase || location.href, code);   // after the move: the website's invite page
   const text = tx('inviteText', c?.name || '', S.name || '');
   logEvt('invite', { cid });
   if (navigator.share) { try { await navigator.share({ title: 'Omajong', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -294,7 +294,7 @@ function openReport(pid, name, text) {
 function needTerms(then) {
   if (S.termsOk || !circlesOn()) return then();
   openModal(`<h2>${tx('termsTitle')}</h2><p style="text-align:left">${tx('termsText')}</p>
-    <p class="note small"><a href="${RULES.circles.termsUrl}" target="_blank" rel="noopener">${tx('termsRead')}</a></p>
+    <p class="note small"><a href="${RULES.move.on ? Move.siteUrl('terms') : RULES.circles.termsUrl}" target="_blank" rel="noopener">${tx('termsRead')}</a></p>
     <button class="big-btn play" id="tmOk"><span class="bb-text"><b>${tx('termsAgree')}</b></span></button>
     <button class="link-btn" id="tmNo">${tx('backPlain')}</button>`, true, null, 'circles-panel');
   $('#tmNo').onclick = closeModal;

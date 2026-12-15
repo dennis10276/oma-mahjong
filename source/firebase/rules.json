@@ -201,6 +201,9 @@
         "t": {
           ".validate": "newData.isNumber() && newData.val() === now"
         },
+        "save": {
+          ".validate": "newData.isString() && newData.val().length <= 300000"
+        },
         "$other": {
           ".validate": false
         }
