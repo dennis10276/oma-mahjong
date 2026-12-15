@@ -50,6 +50,16 @@ function extension(design,a,b,face) {
     obst:{...design.obst,ice:{...design.obst?.ice,[start]:a.ice,[start+1]:b.ice}}};
 }
 
+function proveForks(design,forks,until) {
+  if(!forks.length) return [];
+  const choices=P.decisions(design,forks.map(f=>f.wrong),{budget:search,until});
+  const evidence=forks.map((f,i)=>{
+    const proved=choices.find(w=>w.part===i&&w.at===f.at&&w.runway>=3);
+    return proved?{...f,...proved}:null;
+  });
+  return evidence.every(Boolean)?evidence:null;
+}
+
 function expandFinish(input,{target=96,seed=1,wallMs=25000,forks=[]}={}) {
   if(!Number.isInteger(target)||target>96||target<input.tiles.length||(target-input.tiles.length)%2) return {fail:'tileCount'};
   if(input.tiles.some(t=>t[2]>2)) return {fail:'sourceLayers'};
@@ -58,6 +68,9 @@ function expandFinish(input,{target=96,seed=1,wallMs=25000,forks=[]}={}) {
   const step=route.states.findIndex(s=>s.clockTaken), prefix=E.flatten(route.acts.slice(0,step));
   const until=Date.now()+wallMs, random=rng(seed);
   let current=input;
+  let evidence=proveForks(current,forks,until);
+  if(!evidence)return {fail:'lostTrap'};
+  let rejectedForks=0;
   while(current.tiles.length<target) {
     const choices=spots(current,prefix,random);
     const earlyFaces=new Set(prefix.map(i=>input.faces[i]));
@@ -80,25 +93,22 @@ function expandFinish(input,{target=96,seed=1,wallMs=25000,forks=[]}={}) {
         if(!P.seen(d.tiles,d.clock.i))continue;
         const game=E.game(d), shown=E.trace(game,prefix,{complete:false});
         if(!shown.ok||shown.clockStart!==route.clockStart)continue;
-        if(shown.states.some(s=>!s.clockTaken&&E.legal(game,s).some(a=>Number.isInteger(a)&&a>=input.tiles.length)))continue;
+        if(shown.states.some(s=>!s.clockTaken&&E.flatten(E.legal(game,s)).some(i=>i>=input.tiles.length)))continue;
         const tail=E.winnable(game,shown.states.at(-1),search);
         if(tail.result!=='win')continue;
         d.solution=prefix.concat(E.flatten(tail.path));
         if(!E.replay(d,d.solution).ok)continue;
+        const preserved=proveForks(d,forks,until);
+        if(!preserved){rejectedForks++;continue;}
+        evidence=preserved;
         next=d;break;
       }
     }
-    if(!next)return {fail:'noFinishPair',tiles:current.tiles.length};
+    if(!next)return {fail:'noFinishPair',tiles:current.tiles.length,rejectedForks};
     current=next;
   }
   const game=E.game(current), earliest=E.clockShortest(game,{nodes:250000,ms:2500});
   if(!earliest||earliest.unsure||earliest.k!==route.clockStart) return {fail:'clockChanged'};
-  const choices=P.decisions(current,forks.map(f=>f.wrong),{budget:search});
-  const evidence=forks.map((f,i)=>{
-    const proved=choices.find(w=>w.part===i&&w.at===f.at&&w.runway>=3);
-    return proved?{...f,...proved}:null;
-  });
-  if(evidence.some(f=>!f))return {fail:'lostTrap'};
   return {design:current,evidence,clock:{min:earliest.k,n:current.clock.n}};
 }
 module.exports={expandFinish};

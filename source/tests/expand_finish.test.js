@@ -20,3 +20,24 @@ test('extra finish pairs preserve the proved clock action and stay out of reach 
   assert.equal(trace.ok,true);
   assert.ok(trace.states.filter(s=>!s.clockTaken).every(s=>[6,7].every(i=>!E.legal(game,s).includes(i))));
 });
+
+test('growth tries other placements when a locally winnable pair steals an opening trap',()=>{
+  const {mirror}=require('../tools/builder/bank/remix');
+  const d=mirror(require('./fixtures/remix-307.json').design);
+  d.tiles[81]=[4,12,1];
+  d.tiles[82]=[6,12,1];
+  d.tiles[83]=[3,0,2];
+  d.clock.n=12;
+  d.obst.ice[75]=1;
+  [d.faces[76],d.faces[59]]=[d.faces[59],d.faces[76]];
+  const g=E.game(d),prefix=E.trace(g,[28,65],{complete:false});
+  const finish=E.winnable(g,prefix.states.at(-1),{nodes:200000,ms:3000});
+  assert.equal(finish.result,'win');
+  d.solution=[28,65,...E.flatten(finish.path)];
+  const forks=[{at:0,wrong:[61]},{at:1,wrong:[63]},{at:2,wrong:[66]}];
+  const result=expandFinish(d,{target:96,seed:1,wallMs:15000,forks});
+  assert.ok(result.design,result.fail);
+  assert.equal(result.design.tiles.length,96);
+  assert.deepEqual(result.evidence.map(({at,wrong})=>({at,wrong})),forks);
+  assert.ok(result.evidence.every(f=>f.runway>=3));
+});
