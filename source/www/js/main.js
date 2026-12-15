@@ -110,7 +110,7 @@ show('home');
 window.__mjReady = true;   // the boot script and the load-error banner look at this
 // dashboard: app opened, and how long it stays on screen
 let fgStart = Date.now();
-logEvt('open', { lv: S.level, name: S.name || '', vw: innerWidth, vh: innerHeight });
+logEvt('open', { lv: S.level, name: S.name || '', vw: innerWidth, vh: innerHeight, ...lookInfo() });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { logEvt('hide', { fg: Math.round((Date.now() - fgStart) / 1000), scr: curScreen, ...(curScreen === 'game' && G && !G.done ? lvInfo() : {}) }); if (curScreen === 'shop') shopVisitEnd('hide'); }
   else { fgStart = Date.now(); logEvt('show', { scr: curScreen }); if (curScreen === 'shop') shopVisitStart('back'); }

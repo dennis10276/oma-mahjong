@@ -286,6 +286,10 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   `source/site/dash/live/` (`stats.js` the numbers, `live.js` fetch and draw), notes in `source/analysis/live-dashboard.md`.
   It only reads. Never make it read all of `plays/`. A new private node it reads needs an admin `.read` on that node
   and a line in `tests/dash_rules_emulator.js`. Tests: `t_dash_live.js`.
+- What players have on (Dennis, 2026-12-15: "We need to record the background of players"): every `open` and `start`
+  event carries `lookInfo()` (`core/telemetry.js`): `th` tiles, `bg` background, `fin`, `tray`, `fx`, `mu` music track
+  (`off` when music is off, `mx: 1` shuffle), `sx` tile sounds (`off`). Before, only the tile set was recorded (in the
+  recording's view, to draw the board). A new look category goes into `lookInfo()` too. Test: `t_log.js`.
 
 ## Firebase
 

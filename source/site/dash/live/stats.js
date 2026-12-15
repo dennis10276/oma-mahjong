@@ -7,6 +7,7 @@
      d.owners     owners/<pid>  { uid, t }                          (phones signed in since the database lock)
      d.last       { <pid>: newest plays/<pid> event }               (only players seen in the last 7 days)
      d.recent     { <pid>: { <key>: event } } of the last 24 hours (only players seen today)
+     d.look       { <pid>: newest event that carries what they have on (th, bg, mu ...) }
      d.founders   { count, seats }
      d.circles, d.reports, d.blocks, d.deletions, d.passOrders, d.passPending, d.passCheckout, d.ops
      d.passApi    { up: true|false|null, ms }                       (null: not asked)
@@ -88,6 +89,25 @@ const LiveStats = (() => {
     };
   }
 
+  // what each player of this week has on: d.look = { <pid>: newest event with th/bg } (telemetry.js lookInfo)
+  function looks(d, now) {
+    const names = Object.fromEntries(Object.entries(d.scores || {}).map(([pid, s]) => [pid, s && s.name]));
+    const counts = { bg: {}, th: {}, mu: {} }, players = [];
+    let week = 0;
+    for (const [pid, s] of Object.entries(d.scores || {})) {
+      if (!s || !s.name || hidden(pid, s.name) || now - lastSeen(s) >= 7 * DAY) continue;
+      week++;
+      const e = d.look && d.look[pid];
+      if (!e) continue;
+      const p = { pid, name: String(s.name), bg: e.bg || '', th: e.th || '', mu: e.mu || '', mx: !!e.mx, sx: e.sx || '', t: Number(e.t) || 0 };
+      players.push(p);
+      for (const k of ['bg', 'th', 'mu']) if (p[k]) counts[k][p[k]] = (counts[k][p[k]] || 0) + 1;
+    }
+    const sorted = o => Object.entries(o).sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1));
+    return { n: players.length, unknown: week - players.length, players: players.sort((a, b) => a.name.localeCompare(b.name)),
+      counts: { bg: sorted(counts.bg), th: sorted(counts.th), mu: sorted(counts.mu) } };
+  }
+
   function circles(d, now) {
     const kinds = { legacy: 0, founder: 0, extra: 0 }, states = { free: 0, pass: 0, trial: 0, open: 0, sleeping: 0 };
     let members = 0, full = 0, biggest = 0;
@@ -167,7 +187,7 @@ const LiveStats = (() => {
   }
 
   function summarize(d, now = Date.now()) {
-    const out = { now, players: players(d, now), app: app(d, now), circles: circles(d, now), payments: payments(d, now), care: care(d, now), archive: archive(d, now) };
+    const out = { now, players: players(d, now), app: app(d, now), looks: looks(d, now), circles: circles(d, now), payments: payments(d, now), care: care(d, now), archive: archive(d, now) };
     // what needs a look, most urgent first: [level, text]  level: 'bad' | 'warn'
     const todo = [], P = out.payments, C = out.care, A = out.archive, X = out.app;
     if (P.api.up === false) todo.push(['bad', 'De betaalserver (passApi) antwoordt niet.']);

@@ -15,6 +15,7 @@ Built 14 December 2026 on branch `claude/project-thread-90tuh4` (on top of the F
 | Kringen | `circles/` (kinds, members, states as in the game, passes ending within 30 days) | |
 | Betalingen | `passOrders/`, `passPending/`, `passCheckout/` (e-mail addresses are never shown), `passApi/status` once `RULES.circles.pass` is on | server down; an order stuck in `granting` over 1 h; a Play purchase without a circle after 1 day; a paid website order without confirmation mail; a paid pass on a deleted circle |
 | Meldingen en privacy | `reports/`, `blocks/`, `deletions/` | open reports; a deletion request older than 3 days |
+| Wat spelers aan hebben | the newest app or level start per player this week (`th`, `bg`, `mu`, ... from `lookInfo()` in `core/telemetry.js`, from the version after 1.98); names and icons from the shop catalog | |
 | Replay-archief | `ops/archive` written by the hub's nightly job | last run failed or older than 36 h |
 
 Revenue is gross: paid passes times EUR 19.99 incl. btw, before Google's or Mollie's fees. Actions (handling a
@@ -38,8 +39,8 @@ report, the family circle) stay on the family dashboard; this page only reads.
 
 ## Downloads
 
-Never all of `plays/`. Per refresh: `scores`, `owners`, `circles`, the small pass and report nodes, one event per
-player seen this week (`limitToLast=1`) and the last 24 h for players seen today. Refreshes every 10 minutes
+Never all of `plays/`. Per refresh: `scores`, `owners`, `circles`, the small pass and report nodes, the newest 10 events per
+player seen this week (`limitToLast=10`, enough to find their last start) and the last 24 h for players seen today. Refreshes every 10 minutes
 while the tab is visible, or with the button.
 
 ## Open

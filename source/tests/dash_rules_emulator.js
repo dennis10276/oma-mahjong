@@ -72,6 +72,11 @@ async function main() {
     await ok('a phone still reads its own blocks', 'blocks/ann', 'ann');
     await no('a phone reads someone else\'s blocks', 'blocks/ann', 'bob');
 
+    // what a player has on travels in their own play events (telemetry.js lookInfo): the rules must take it
+    const lookEv = { k: 'start', t: now, v: '1.99', dev: 'android', ses: 'x', lv: 12, th: 'sunflower', bg: 'sunfield', fin: 'fin_ivory', tray: 'tray_honey', fx: 'fx_sun', mu: 'mus_sunflower', mx: 1, sx: 'off' };
+    assert.equal((await call('plays/ann', 'POST', lookEv, 'ann')).status, 200, 'a phone sends its look with a level start');
+    assert.notEqual((await call('plays/ann', 'POST', lookEv, 'bob')).status, 200, 'not in someone else\'s name');
+
     // ops/ only through the database secret
     for (const who of ['ann', 'admin', '']) assert.notEqual((await call('ops/archive', 'PUT', { t: now, ok: false }, who)).status, 200, `${who || 'a visitor'} writes ops/`);
     console.log('PASS: the live dashboard reads everything as admin, phones and visitors get none of it, ops/ is server-only.');

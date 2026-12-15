@@ -30,6 +30,7 @@ function sample(now) {
       pA: { a: { k: 'open', v: '1.99', t: now - 2 * H }, b: { k: 'end', v: '1.99', t: now - H }, c: { k: 'err', v: '1.99', dev: 'android', msg: 'x is undefined', t: now - 50 * 60e3 }, old: { k: 'err', v: '1.98', t: now - 2 * D } },
       pB: { a: { k: 'open', v: '1.98', t: now - 3 * H }, b: { k: 'pass_error', v: '1.98', t: now - 3 * H } },
     },
+    look: { pA: { k: 'start', th: 'sunflower', bg: 'sunfield', mu: 'mus_sunflower', mx: 1, t: now - H }, pB: { k: 'open', th: 'classic', bg: 'jade', mu: 'off', t: now - 3 * H } },
     founders: { count: 123 },
     circles: {
       cfamily: { name: 'Familie', owner: 'pA', kind: 'legacy', cap: 8, t: 1, members: { pA: {}, pB: {}, pC: {} } },
@@ -72,6 +73,10 @@ module.exports = [
       t.eq([A.day.opens, A.day.ends, A.day.errors, A.day.passErrors], [2, 1, 1, 1], 'the last 24 hours (an older error is left out)');
       t.eq(A.errors[0].msg, 'x is undefined', 'the error text');
       t.eq(LiveStats.verCmp('1.100', '1.99') > 0, true, 'versions compare as numbers');
+      const L = s.looks;
+      t.eq([L.n, L.unknown], [2, 1], 'what two players of this week have on; one not known yet');
+      t.eq(L.players.map(p => [p.name, p.bg, p.mu, p.mx]), [['Ann', 'sunfield', 'mus_sunflower', true], ['Bob', 'jade', 'off', false]], 'per player');
+      t.eq(L.counts.bg, [['jade', 1], ['sunfield', 1]], 'backgrounds in use');
       const C = s.circles;
       t.eq([C.total, C.kinds.legacy, C.kinds.founder, C.kinds.extra], [5, 1, 1, 3], 'circles per kind');
       t.eq([C.members, C.full, C.biggest], [12, 1, 8], 'members outside the family circle, full circles, the biggest');
@@ -100,6 +105,7 @@ module.exports = [
       const now = Date.now(), d = sample(now);
       const plays = {};
       for (const [pid, e] of Object.entries(d.last)) plays[pid] = { ...(d.recent[pid] || {}), '~last': e };
+      plays.pA['~0look'] = { k: 'start', v: '1.99', dev: 'android', t: now - 2 * 60e3, th: 'sunflower', bg: 'sunfield', mu: 'mus_sunflower' };
       const db = new FakeDB({ scores: d.scores, owners: d.owners, plays, founders: d.founders, circles: d.circles, reports: d.reports, blocks: d.blocks,
         deletions: d.deletions, passOrders: d.passOrders, passPending: d.passPending, passCheckout: d.passCheckout, ops: d.ops });
       const ctx = await browser.newContext({ viewport: { width: 1300, height: 1000 } });
@@ -120,7 +126,7 @@ module.exports = [
         await p.waitForFunction(() => document.querySelector('#players .tile'));
         await sleep(300);
         const text = await p.locator('main').innerText();
-        for (const want of ['1.99', 'Nu online', '123', 'Familiepas', '€ 59,97', 'Open meldingen', 'Laatste run', 'x is undefined', 'gelukt', 'failure', 'Cas'])
+        for (const want of ['1.99', 'Nu online', '123', 'Familiepas', '€ 59,97', 'Open meldingen', 'Laatste run', 'x is undefined', 'gelukt', 'failure', 'Cas', 'Wat spelers aan hebben', 'Zonnebloem'])
           t.ok(text.includes(want), 'the page shows ' + want);
         t.ok(!(await p.isVisible('#gate')), 'the sign-in note is gone');
         const reads = db.log.filter(e => e.m === 'GET').map(e => e.p);

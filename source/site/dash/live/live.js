@@ -15,6 +15,7 @@ const Live = (() => {
   const PASS_API = (typeof RULES !== 'undefined' && RULES.circles && RULES.circles.passApi) || 'https://europe-west1-oma-mahjong.cloudfunctions.net/passApi';
   const ABC = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
   const DAY = 864e5, REFRESH = 10 * 60e3;
+  const LAST_N = 10;   // the newest events per player this week: enough to find their last app or level start (what they have on)
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const timeKey = t => { let k = ''; for (let i = 0; i < 8; i++) { k = ABC[t % 64] + k; t = Math.floor(t / 64); } return k; };
@@ -79,13 +80,19 @@ const Live = (() => {
     const day = seen.filter(([, t]) => now - t < DAY).map(([pid]) => pid);
     const order = encodeURIComponent('"$key"');
     const [lastRaw, recent] = await Promise.all([
-      pool(week, 4, pid => read('plays/' + encodeURIComponent(pid), `orderBy=${order}&limitToLast=1`)),
+      pool(week, 4, pid => read('plays/' + encodeURIComponent(pid), `orderBy=${order}&limitToLast=${LAST_N}`)),
       pool(day, 4, pid => read('plays/' + encodeURIComponent(pid), `orderBy=${order}&startAt=${encodeURIComponent(JSON.stringify(timeKey(now - DAY)))}`)),
     ]);
-    // (the newest key: limitToLast gives one event, but take the highest key in case more come back)
-    const last = Object.fromEntries(Object.entries(lastRaw).map(([pid, o]) => [pid, (Object.entries(o || {}).sort(([a], [b]) => a < b ? -1 : 1).pop() || [])[1]]).filter(([, e]) => e));
+    // per player the newest event, and the newest one that says what they have on (app and level starts carry it)
+    const last = {}, look = {};
+    for (const pid of week) {
+      const evs = Object.entries({ ...(lastRaw[pid] || {}), ...(recent[pid] || {}) }).sort(([a], [b]) => a < b ? -1 : 1).map(([, e]) => e).filter(e => e && typeof e === 'object');
+      if (evs.length) last[pid] = evs[evs.length - 1];
+      const l = [...evs].reverse().find(e => e.bg || e.th);
+      if (l) look[pid] = l;
+    }
     return {
-      data: { liveV, scores, owners, founders: { count }, circles, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, last, recent },
+      data: { liveV, scores, owners, founders: { count }, circles, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, last, look, recent },
       runs, now,
     };
   }
@@ -139,6 +146,23 @@ const Live = (() => {
       </div><div>
         <h3>Laatst gezien</h3><table>${P.recent.map(p => `<tr><td>${esc(p.name)}</td><td class="num">lv ${p.level}</td><td class="muted">${now - p.at < 90e3 ? '<span class="pill good">online</span>' : ago(p.at, now)}</td></tr>`).join('')}</table>
       </div></div>`;
+
+    // what the players have on (open and start events carry it, from the version after 1.98)
+    const L = S.looks, item = (cat, id) => {
+      if (id === 'off') return '<span class="muted">uit</span>';
+      const it = typeof SHOP_CATALOG !== 'undefined' && (SHOP_CATALOG[cat] || []).find(i => i.id === id);
+      return it ? `${it.icon || ''} ${esc(it.nl || id)}` : esc(id || '–');
+    };
+    const top = (cat, list) => list.slice(0, 6).map(([id, n]) => `<tr><td>${item(cat, id)}</td><td class="num">${n}</td><td class="w">${bar(n, L.n)}</td></tr>`).join('');
+    $('looks').innerHTML = L.n ? `<div class="cols"><div>
+        <h3>Achtergrond</h3><table>${top('bg', L.counts.bg)}</table>
+        <h3>Stenen</h3><table>${top('tiles', L.counts.th)}</table>
+        <h3>Muziek</h3><table>${top('music', L.counts.mu)}</table>
+      </div><div>
+        <h3>Per speler (deze week)</h3><table><tr><th>Speler</th><th>Achtergrond</th><th>Stenen</th><th>Muziek</th></tr>${L.players.map(p => `<tr><td>${esc(p.name)}</td><td>${item('bg', p.bg)}</td><td>${item('tiles', p.th)}</td><td>${item('music', p.mu)}${p.mx ? ' <small class="muted">(shuffle)</small>' : ''}</td></tr>`).join('')}</table>
+        ${L.unknown ? `<p class="muted">${L.unknown} speler(s) van deze week nog onbekend: hun app stuurt dit vanaf de volgende versie mee.</p>` : ''}
+      </div></div>`
+      : '<p class="muted">Nog niets bekend. De app stuurt achtergrond, stenen en muziek mee vanaf de volgende versie (bij elke start van de app en van een level).</p>';
 
     // circles
     $('circles').innerHTML = C.total ? `<div class="tiles">
