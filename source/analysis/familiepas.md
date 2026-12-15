@@ -98,8 +98,9 @@ Nothing here costs money until step 1; nothing is sold until step 6.
    (the website thread has these pages). Switch on iDEAL, Bancontact and cards. Give Claude nothing: put the key in
    yourself with `firebase functions:secrets:set MOLLIE_API_KEY` (first the `test_...` key; the `live_...` key once
    Mollie approves). No webhook setting is needed: each payment carries its own webhook address.
-5. **Confirmation e-mail** (choice, see below): Zoho Mail Lite for support@omajong.nl (SMTP), then
-   `firebase functions:secrets:set SMTP_PASSWORD` with a Zoho app password; Claude sets `SMTP_HOST=smtp.zoho.eu`.
+5. **Confirmation e-mail** (decided 15 Dec 2026: Zoho Mail Lite): upgrade the support@omajong.nl mailbox to Mail
+   Lite in Zoho, make an app password for it (Zoho: My Account, Security, App passwords), and put it in yourself with
+   `firebase functions:secrets:set SMTP_PASSWORD`. `SMTP_HOST` is already `smtp.zoho.eu`, sender support@omajong.nl.
 6. **Switch on** (Claude, with the owner's OK, in the combined release): deploy the functions; `RULES.circles.pass =
    true` (with `RULES.circles.on`); website `passOnSale: true`; publish the new rules.json (with the circles rules);
    then the app on Play with Billing.
@@ -108,10 +109,7 @@ Claude can test steps 1-4 end to end with Play license testers and Mollie's test
 
 ## Open choices
 
-- **Confirmation e-mail sender.** Zoho's free plan has no SMTP (Zoho community, Dec 2026), so the functions cannot
-  send as support@omajong.nl on it. Options: Zoho Mail Lite (about EUR 1 a month per mailbox, same mailbox, sent mail
-  shows in Zoho) - recommended; or a free sender such as Brevo (another account and DNS records). Without either, the
-  purchase still works and the thank-you page shows the confirmation, but the legal e-mail confirmation is missing.
+- **Confirmation e-mail sender**: decided 15 Dec 2026, Zoho Mail Lite (Zoho's free plan has no SMTP).
 - **Ad-free in the pass?** The website's pass page promises "no ads for everyone in that circle". Ads are not built
   yet; when they are, the ad code must honour that promise (or the page changes before launch).
 
