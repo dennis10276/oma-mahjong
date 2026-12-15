@@ -42,8 +42,8 @@ $('#btnRestart').onclick = () => {
   $('#rNo').onclick = closeModal;
 };
 $('#btnHome').onclick = () => { saveCur(); if (G && !G.done) logLvl('pause'); show('home'); };
-$('#btnPlay').onclick = () => startRoute(sunFirst());
-$('#btnRoute').onclick = () => startRoute(!sunFirst());
+$('#btnPlay').onclick = () => startRoute(playSun());
+$('#btnRoute').onclick = () => startRoute(!playSun());
 $('#btnDaily').onclick = () => startDaily(todayKey());
 $('#btnCalendar').onclick = () => { selDate = todayKey(); const n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); show('daily'); };
 $('#btnLevels').onclick = () => show('levels');

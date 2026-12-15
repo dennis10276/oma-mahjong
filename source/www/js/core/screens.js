@@ -53,9 +53,9 @@ function renderHome() {
   fitTexts($('#home'));
 }
 /* The two routes on the home screen (grandma/grandma.js): Spelen starts the steep route, the tile beside it the
-   sunny one; in grandma mode the other way round. */
+   sunny one; the other way round in grandma mode or when the sunny level is higher (playSun). */
 function renderRoutes(cur = loadCur()) {
-  const first = sunFirst(), zl = sunLevel();
+  const first = playSun(), zl = sunLevel();
   const label = (sun, n) => sun ? (cur && cur.key === 'Z' + n ? tx('routeContinue', '🌻', n) : tx('routeLevel', '🌻', n))
     : levelBlocked(n) ? fx('levelOnHold', n) : cur && cur.key === 'L' + n ? fx('continueLevel', n) : fx('levelN', n);
   $('#btnPlay').classList.toggle('sun', first);
@@ -84,7 +84,7 @@ function starsStr(n) { return '★'.repeat(n) + `<span class="off">${'★'.repea
 function renderLevels() {
   $('#lvStars').textContent = '⭐ ' + totalStars();
   // two routes: a switch above the grid once the sunny route has been played (grandma/grandma.js)
-  const sun = levelsSun ?? sunFirst(), routes = $('#lvRoute'), both = sunLevel() > 1 || sun;
+  const sun = levelsSun ?? playSun(), routes = $('#lvRoute'), both = sunLevel() > 1 || sun;
   routes.hidden = !both;
   routes.innerHTML = both ? [[false, '⛰️', 'routeSteep'], [true, '🌻', 'routeSun']].map(([z, ico, k]) =>
     `<button type="button" data-sun="${z ? 1 : ''}" class="${z === sun ? 'on' : ''}" aria-pressed="${z === sun}">${ico} ${tx(k)}</button>`).join('') : '';
