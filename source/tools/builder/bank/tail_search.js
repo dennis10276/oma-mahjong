@@ -8,12 +8,12 @@ const E = require('../engine.js');
 function boundary(design) {
   const g = E.game(design), ci = design.solution.indexOf(design.clock.i);
   if (ci < 0) throw new Error('tail: clock missing from solution');
-  let s = E.start(g);
-  for (const t of design.solution.slice(0, ci + 1)) {
-    s = E.step(g, s, t);
-    if (!s) throw new Error('tail: invalid clock prefix');
-  }
-  return { g, s, prefix: design.solution.slice(0, ci + 1) };
+  // The clock may be the first tile of an atomic peek. Read one tile beyond
+  // it to decode that action without relying on the rest of the old finish.
+  const witness = E.trace(g, design.solution.slice(0, ci + 2), {complete:false});
+  const s = witness.states.find(state => state.clockTaken);
+  if (!s) throw new Error('tail: invalid clock prefix');
+  return { g, s, prefix: design.solution.slice(0, s.moves) };
 }
 
 function capped(design, cap, opts = {}) {

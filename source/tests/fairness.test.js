@@ -13,6 +13,19 @@ test('live 320 parks a tile whose partner is hidden, but bets on nothing: no gue
   assert.equal(guessFree(require('./fixtures/live-320.json').design).result, 'yes');
 });
 
+test('a proved hidden-picture gamble identifies exactly which two tiles were swapped', () => {
+  const {firstHiddenBet}=require('../tools/builder/bank/fairness');
+  const E=require('../tools/builder/engine');
+  const d=require('./fixtures/draft-351-whale.json').design;
+  const win=E.winnable(E.game(d),E.start(E.game(d)),{nodes:300000,ms:3000});
+  assert.equal(win.result,'win');
+  const bet=firstHiddenBet({...d,solution:E.flatten(win.path)});
+  assert.ok(d.down.includes(bet.revealed));
+  assert.ok(d.down.includes(bet.alternative));
+  assert.notEqual(d.faces[bet.revealed],d.faces[bet.alternative]);
+  assert.equal(firstHiddenBet({...d,down:[],solution:E.flatten(win.path)}),null);
+});
+
 test('live 341: a search that runs out of steps is no proof of a guess', () => {
   assert.equal(guessFree(require('./fixtures/live-341.json').design).result, 'yes');
 });

@@ -49,3 +49,13 @@ test('a same-position tower is repaired even when its height already fits three 
   assert.notDeepEqual(changed.at(-1),original.at(-1));
   assert.equal(F.layoutFailure({tiles:changed},{targets:{requireSupportedLayout:true}}),null);
 });
+test('key movement can repair two covered keys whose stacks overlap',()=>{
+  const {keyMoves}=require('../tools/builder/bank/replay_compose');
+  const {keysApart}=require('../tools/builder/bank/fairness');
+  const design={tiles:[[0,0,0],[0,0,1],[0,0,2],[6,0,0],[6,0,1],[12,0,0],[18,0,0],[24,0,0]],
+    faces:[0,0,1,1,2,2,3,3],down:[],obst:{keys:[0,1],locks:[7]},clock:{i:6,n:7}};
+  assert.equal(keysApart(design).ok,false);
+  const moves=keyMoves(design,[2,1,4,3,6]);
+  assert.ok(moves.some(move=>move.kind==='key'&&move.at===1&&move.with===3));
+  assert.ok(moves.every(move=>move.with===3));
+});

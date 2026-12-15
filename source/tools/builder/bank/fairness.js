@@ -28,20 +28,32 @@ function reachesClock(g, s, budget) {
 // The route bets on a hidden tile when, the moment digging uncovers it, the clock can no longer be reached if
 // that tile had been any other still-hidden picture. Dennis 2026-12-14 on 351 (the whale under the lollipop):
 // a guess; on 320 (a parked tile whose partner lies hidden, but nothing depends on it): not a guess.
-function betsOnHidden(g, before, after, design) {
+function hiddenBet(g, before, after, design, until=Infinity) {
   const shown = [], still = [];
   for (let j = 0; j < g.n; j++) {
     if (!hidden(g, before.alive, j)) continue;
     (hidden(g, after.alive, j) ? still : shown).push(j);
   }
   for (const t of shown) for (const u of still) {
+    if(Date.now()>=until) return null;
     if (g.faces[t] === g.faces[u]) continue;
     const faces = g.faces.slice(); [faces[t], faces[u]] = [faces[u], faces[t]];
     const h = E.game({ ...clone(design), faces });
     // Only a proof counts: running out of steps is not a guess (Dennis 2026-12-14 on 341).
-    if (reachesClock(h, after, { n: 20000 }) === 'no') return true;
+    if (reachesClock(h, after, { n: 20000 }) === 'no') return {revealed:t,alternative:u,at:before.moves};
   }
-  return false;
+  return null;
+}
+
+function firstHiddenBet(design,{until=Infinity}={}) {
+  const game=E.game(design),trace=E.trace(game,design.solution);
+  if(!trace.ok) return null;
+  for(const [i,state] of trace.states.entries()) {
+    if(state.clockTaken||Date.now()>=until) break;
+    const bet=hiddenBet(game,state,trace.states[i+1],design,until);
+    if(bet) return bet;
+  }
+  return null;
 }
 
 // Is there a route to the clock that never bets on a hidden tile, after which the board can still be won?
@@ -60,7 +72,7 @@ function guessFree(design, { nodes = 300000, ms = 60000, rest = { nodes: 400000,
     if (++count > nodes || Date.now() > until) { gaveUp = true; return false; }
     for (const a of E.legal(g, s)) {
       const next = E.step(g, s, a);
-      if (!next || E.winnable(g, next, rest).result === 'lose' || betsOnHidden(g, s, next, design)) continue;
+      if (!next || E.winnable(g, next, rest).result === 'lose' || hiddenBet(g, s, next, design)) continue;
       route.push(a);
       if (dfs(next)) return true;
       route.pop();
@@ -86,4 +98,4 @@ function keysApart(design) {
   return { ok: true };
 }
 
-module.exports = { guessFree, keysApart };
+module.exports = { guessFree, firstHiddenBet, keysApart };

@@ -112,19 +112,30 @@ function timeDeal(d, spare, maxClock, budget) {
   return {...d,clock:{...d.clock,n:min.k+spare},solution:E.flatten(min.path)};
 }
 
+function keyMoves(base,prefix) {
+  const game=E.game(base),free=new Set(E.legal(game,E.start(game)).filter(Number.isInteger));
+  const apart=FAIR.keysApart(base).ok;
+  const available=prefix.filter(i=>!free.has(i)&&i!==game.clock.i&&!game.lockT[i]&&!game.isKey[i]);
+  const moves=[];
+  for(const [group,keys] of [['keys',game.keys],['keys2',game.keys2]]) for(const key of keys) {
+    if(apart&&!free.has(key)) continue;
+    for(const to of available) {
+      const move={kind:'key',group,at:key,with:to,priority:apart?3:5};
+      if(FAIR.keysApart(edit(base,move)).ok) moves.push(move);
+    }
+    if(free.has(key)&&!base.down.includes(key)&&game.iceH[key]<3) moves.push({kind:'ice',at:key,priority:4});
+  }
+  return moves;
+}
+
 function variations(base, r) {
   const g=E.game(base);
   const trace=E.trace(g,base.solution);
   const clockIndex=trace.states.findIndex(s=>s.clockTaken);
   const prefix=E.flatten(trace.acts.slice(0,clockIndex));
-  const options=[];
+  const options=keyMoves(base,prefix);
   const free=new Set(E.legal(g,E.start(g)).filter(Number.isInteger));
-  for (const key of g.keys.filter(i=>free.has(i))) {
-    for(const to of prefix) if(!free.has(to)&&to!==g.clock.i&&!g.lockT[to]&&!g.isKey[to])
-      options.push({kind:'key',at:key,with:to,priority:3});
-    if(!base.down.includes(key)) options.push({kind:'ice',at:key,priority:4});
-  }
-  for(const [a,b] of P.partnerSwaps(base,new Set([base.clock.i,...base.obst?.keys||[]]))) {
+  for(const [a,b] of P.partnerSwaps(base,new Set([base.clock.i,...g.keys,...g.keys2]))) {
     if(a!==b) options.push({kind:'partners',at:a,with:b,
       priority:free.has(a)&&!free.has(b)&&[...free].some(i=>i!==a&&g.faces[i]===g.faces[a])?2:0});
   }
@@ -141,7 +152,7 @@ function edit(d, edit) {
   if(edit.kind==='partners') [result.faces[edit.at],result.faces[edit.with]]=[result.faces[edit.with],result.faces[edit.at]];
   if(edit.kind==='ice') result.obst.ice[edit.at]=(result.obst.ice[edit.at]||0)+1;
   if(edit.kind==='lock') result.obst.locks.push(edit.at);
-  if(edit.kind==='key') result.obst.keys=d.obst.keys.map(i=>i===edit.at?edit.with:i);
+  if(edit.kind==='key') result.obst[edit.group]=d.obst[edit.group].map(i=>i===edit.at?edit.with:i);
   return result;
 }
 
@@ -185,30 +196,46 @@ function compose(row,{players,spare=0,maxClock=30,seed=1,wallMs=25000,attempts=7
   for(const first of specials.slice(0,4))
     for(const second of options.filter(o=>o.kind==='partners').slice(0,16)) candidates.push([first,second]);
   const shortlisted=candidates.slice(0,Math.floor(attempts/2)).concat(candidates.slice(options.length),candidates.slice(Math.floor(attempts/2)));
+  function verify(d,revealed) {
+    if(!d) return {fail:'route'};
+    const stats=pairStats(d);
+    if(!stats?.pass) return {fail:'tray'};
+    if(!FAIR.keysApart(d).ok) return {fail:'keysTogether'};
+    const g=E.game(d),opening=E.legal(g,E.start(g));
+    const forks=P.decisions(d,choices,{budget:{nodes:18000,ms:250},until:end}).filter(x=>x.runway>=3);
+    const matched=selectEvidence(forks,donors,players);
+    if(!matched) return {fail:'evidence'};
+    const exposed=[d.clock.i,...g.keys,...g.keys2].filter(i=>opening.includes(i));
+    if(exposed.some(i=>!forks.some(f=>f.at===0&&f.wrong.includes(i)))) return {fail:'freeSpecial'};
+    const comparable=revealed.length?{...base,down:base.down.filter(i=>!revealed.includes(i))}:base;
+    const novel=novelChoice(comparable,d,matched,SEARCH);
+    if(!novel) return {fail:'novel'};
+    if(FAIR.guessFree(d,{ms:Math.max(1,Math.min(2000,end-Date.now()))}).result!=='yes') return {fail:'guess'};
+    return {novel,matched,stats};
+  }
   for (const mutation of shortlisted.slice(0,attempts)) {
     if (Date.now()>=end) break;
     const edits=Array.isArray(mutation)?mutation:[mutation];
     const altered=edits.reduce(edit,base);
     if(edits.every(x=>x.kind==='partners')&&!matchingPartners(base.faces,altered.faces).length) continue;
-    const d=timeDeal(altered,spare,maxClock,SEARCH);
-    if(!d) {fail('route');continue;}
-    const stats=pairStats(d);
-    if(!stats?.pass) {fail('tray');continue;}
-    const g=E.game(d), opening=E.legal(g,E.start(g));
-    if(!FAIR.keysApart(d).ok) {fail('keysTogether');continue;}
-    const forks=P.decisions(d,choices,{budget:{nodes:18000,ms:250},until:end}).filter(x=>x.runway>=3);
-    const matched=selectEvidence(forks,donors,players);
-    if(!matched) {fail('evidence');continue;}
-    const exposed=[d.clock.i,...g.keys].filter(i=>opening.includes(i));
-    if(exposed.some(i=>!forks.some(f=>f.at===0&&f.wrong.includes(i)))) {fail('freeSpecial');continue;}
-    const novel=novelChoice(base,d,matched,SEARCH);
-    if(!novel) {fail('novel');continue;}
-    if(FAIR.guessFree(d,{ms:2000}).result!=='yes') {fail('guess');continue;}
+    let d=timeDeal(altered,spare,maxClock,SEARCH);
+    const revealed=[];
+    let check=verify(d,revealed);
+    while(check.fail==='guess'&&Date.now()<end) {
+      const bet=FAIR.firstHiddenBet(d,{until:end});
+      if(!bet||bet.revealed===d.clock.i||E.game(d).isKey[bet.revealed]) break;
+      revealed.push(bet.revealed);
+      const visible={...d,down:d.down.filter(i=>i!==bet.revealed)};
+      d=timeDeal(visible,spare,maxClock,SEARCH);
+      check=verify(d,revealed);
+    }
+    if(check.fail) {fail(check.fail);continue;}
+    const {novel,matched,stats}=check;
     const evidence=matched.map(w=>({...w,sourceMoves:donors[w.part].before.moves,sourceDecision:donors[w.part].sourceDecision,minutes:donors[w.part].minutes}));
     return {design:d,layout:row.lv,outline:key,clock:{min:d.clock.n-spare,n:d.clock.n},
-      mutation,novel,evidence,clockCorners:P.seen(d.tiles,d.clock.i),...stats,failures};
+      mutation,...(revealed.length?{revealed}:{}),novel,evidence,clockCorners:P.seen(d.tiles,d.clock.i),...stats,failures};
   }
   return {fail:'noComposition',failures};
 }
 
-module.exports={anchorRows,changedChoice,compose,matchingPartners,selectEvidence,restack};
+module.exports={anchorRows,changedChoice,compose,keyMoves,matchingPartners,selectEvidence,restack};
