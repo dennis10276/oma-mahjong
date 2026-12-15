@@ -1,0 +1,28 @@
+'use strict';
+
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {jokerSpend,proveGate}=require('../tools/builder/bank/joker_trial');
+const E=require('../tools/builder/engine');
+
+const board={tiles:[[0,0,0],[0,0,1],[4,0,0],[8,0,0],[12,0,0],[16,0,0],[20,0,0],
+  [24,0,0],[28,0,0],[32,0,0],[36,0,0],[40,0,0],[44,0,0]],
+  faces:[0,1,0,1,2,2,3,3,4,4,5,5,101],down:[],obst:{keys:[0,6],locks:[1,3,4,5]},clock:{i:4,n:6}};
+
+test('a joker removes the harder waiting picture and its covered mate',()=>{
+  const game=E.game(board), earliest=E.start(game);
+  const parked=E.step(game,E.step(game,earliest,8),2);
+  const use=jokerSpend(game,parked,12);
+  assert.equal(use.target,2);
+  assert.equal(use.mate,0);
+  assert.equal(use.state.alive[0],0);
+  assert.equal(use.state.alive[12],0);
+  assert.deepEqual(use.state.tray,[8]);
+});
+
+test('the lock cycle secures the clock against using the joker on its mate',()=>{
+  const setup={key:0,roof:1,joker:12};
+  assert.equal(proveGate(board,setup).ok,true);
+  assert.equal(proveGate({...board,obst:{...board.obst,locks:[1,3,4]}},setup).ok,false);
+  assert.equal(proveGate({...board,clock:{...board.clock,n:10}},setup).ok,false);
+});
