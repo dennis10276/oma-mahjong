@@ -142,10 +142,11 @@ function* routeSteps(game, flat) {
 
 // An exact losing choice with play left afterwards. Keep its actual decision
 // point for comparing parts on one winning route, including early-clock traps.
-function decisions(design, choices) {
+function decisions(design, choices, { budget = { nodes: 20000, ms: 2000 }, until = Infinity } = {}) {
   if (!E.replay(design,design.solution).ok) return [];
   const g=E.game(clone(design)), findings=[];
   for (const {state,action} of routeSteps(g,design.solution)) {
+    if (Date.now() >= until) break;
     const legal=E.legal(g,state);
     for (const [part,tiles] of choices.entries()) {
       if (!tiles.length) continue;
@@ -154,7 +155,7 @@ function decisions(design, choices) {
       if (take===undefined) continue;
       const next=E.step(g,state,take);
       if (!next || (!next.clockTaken && next.moves>=g.clock.n)) continue;
-      if (E.winnable(g,next,{nodes:20000,ms:2000}).result!=='lose') continue;
+      if (E.winnable(g,next,budget).result!=='lose') continue;
       const runway=E.longest(g,next,4,300).depth;
       if (runway>0) findings.push({part,at:state.moves,wrong:tiles,right:action,runway,
         waiting:state.tray.length,tookClock:next.clockTaken});

@@ -375,6 +375,35 @@ function clockShortest(g, o = {}) {
 
 // ---------- flat paths (the way levels store `solution`) ----------
 const flatten = p => p.flatMap(a => a && typeof a === 'object' ? a.pair : [a]);
+// Decode a complete stored order into the actual game actions and checkpoints.
+// A peek can save the clock at the action boundary even with room in the tray.
+function trace(g, flat, { complete = true } = {}) {
+  const acts = [], states = [start(g)];
+  const out = { ok: false, acts, states, clockStart: null, clockEnd: null };
+  if (!Array.isArray(flat) || (complete && flat.length !== g.n)) return out;
+  for (let at = 0; at < flat.length; at++) {
+    const state = states.at(-1), i = flat[at], j = flat[at + 1];
+    let move = i, next;
+    try {
+      next = step(g, state, i);
+      const boundary = g.after && !state.clockTaken && j === g.clock.i && state.moves + 1 === g.clock.n;
+      if (g.peek && (!next || boundary) && Number.isInteger(j)) {
+        const pair = legal(g, state).find(a => a.pair?.includes(i) && a.pair.includes(j) && i !== j);
+        if (pair) { move = { pair: [i, j] }; next = step(g, state, move); }
+      }
+    } catch { return { ...out, at }; }
+    if (!next) return { ...out, at };
+    if (!state.clockTaken && next.clockTaken) {
+      out.clockStart = state.moves + (move.pair?.[1] === g.clock.i && !g.after ? 2 : 1);
+      out.clockEnd = next.moves;
+    }
+    acts.push(move);
+    states.push(next);
+    if (move.pair) at++;
+  }
+  out.ok = !complete || won(g, states.at(-1));
+  return out;
+}
 /* replay(design, flat, opts): entries p, p+1 are read as a peek pair when the single at p would be a 4th
    waiting tile and the pair is legal before either is removed (same face, one face-down, both takeable, the picture
    not waiting), or when a pair saves its second tile's clock at the action boundary. Otherwise p is a single.
@@ -414,7 +443,7 @@ function replay(d, flat, o = {}) {
   return { ok: true, pairs };
 }
 
-module.exports = { replay, flatten, game, start, legal, step, won, winnable, clockShortest, classify, traps, longest, clockSearch, kindOf, DEF, SLOTS, _Ctx: Ctx };   // _Ctx: tests only
+module.exports = { replay, trace, flatten, game, start, legal, step, won, winnable, clockShortest, classify, traps, longest, clockSearch, kindOf, DEF, SLOTS, _Ctx: Ctx };   // _Ctx: tests only
 
 // ---------- benchmark: node source/tools/builder/engine.js (cold: a fresh game, empty caches, per timing) ----------
 if (require.main === module) {

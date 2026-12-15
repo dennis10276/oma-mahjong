@@ -73,15 +73,23 @@ function dress(tiles, placed, r, fillerDown = 0, hostFaces = null) {
   const n = tiles.length, faces = new Array(n).fill(-1), down = new Array(n).fill(0), ice = {}, keys = [], locks = [];
   let clock = -1, next = 0;
   const g = P.geometry(tiles), free = new Set(E.legal(g, E.start(g)).filter(a => typeof a !== 'object'));
-  const outside = () => [...Array(n).keys()].filter(i => faces[i] < 0);
+  const reserved = new Set(placed.flatMap(p => p.slots));
+  const outside = () => [...Array(n).keys()].filter(i => faces[i] < 0 && !reserved.has(i));
   for (const { part: p, slots } of placed) {
     const pic = new Map();
     p.labels.forEach((l, k) => { if (!pic.has(l)) pic.set(l, next++ % PICTURES); faces[slots[k]] = pic.get(l); });
     p.tray.forEach(l => { if (!pic.has(l)) pic.set(l, next++ % PICTURES); });
     slots.forEach((s, k) => { if (p.down[k] && !p.ice[k]) down[s] = 1; if (p.ice[k]) ice[s] = p.ice[k]; if (p.key[k]) keys.push(s); if (p.lock[k]) locks.push(s); if (p.clock[k] && clock < 0) clock = s; });
     // the tray the part had: one tile of each tray picture elsewhere, then one more if a picture is still odd
-    for (const l of p.tray) { const s = pick(outside(), r); faces[s] = pic.get(l); }
-    for (const f of new Set(pic.values())) if (faces.filter(x => x === f).length % 2) { const s = pick(outside(), r); faces[s] = f; }
+    const needed = p.tray.map(l => pic.get(l));
+    for (const f of pic.values()) {
+      if ((faces.filter(x => x === f).length + needed.filter(x => x === f).length) % 2) needed.push(f);
+    }
+    for (const f of needed) {
+      const tile = pick(outside(), r);
+      if (tile === undefined) return null;
+      faces[tile] = f;
+    }
   }
   if (hostFaces) fillerPairs(faces,hostFaces,next,r);
   const rest = outside().sort(() => r() - 0.5);
@@ -90,6 +98,7 @@ function dress(tiles, placed, r, fillerDown = 0, hostFaces = null) {
   for (const i of covered) if (faces[i] >= 0 && !placed.some(q => q.slots.includes(i)) && r() < fillerDown) down[i] = 1;
   if (clock < 0) clock = pick(deep(tiles).filter(i => !placed.some(q => q.slots.includes(i))), r);
   const notFree = covered.filter(i => i !== clock && !keys.includes(i) && !locks.includes(i));
+  if (clock == null || keys.length > 2 || notFree.length < 2 - keys.length) return null;
   while (keys.length < 2) keys.push(pick(notFree.filter(i => !keys.includes(i)), r));
   if (!locks.length) locks.push(clock);
   // design.down is the list of face-down tile indices (engine.js game())
@@ -99,7 +108,7 @@ function dress(tiles, placed, r, fillerDown = 0, hostFaces = null) {
 const calm = d => { const pr = P.pairs(d, d.solution); return !!pr && pr.open <= MAX_OPEN && pr.easyPicks <= pr.picks * MAX_EASY; };
 
 function judge(d, placed, minClock, maxClock, spare, multipleDecisions) {
-  if (P.seen(d.tiles, d.clock.i) < 1) return null;   // the clock shows a corner
+  if (!d || P.seen(d.tiles, d.clock.i) < 1) return null;   // the clock shows a corner
   const c = E.clockShortest(E.game(clone(d)), { nodes: 200000, ms: 5000 });
   if (!c || c.unsure) return null;
   const board = { ...clone(d), clock: { ...d.clock, n: Math.min(Math.max(c.k + spare, minClock), CAP) } };
@@ -207,4 +216,4 @@ function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown
   return { ...out(), hardened: h.added, ...(multipleDecisions ? {evidence} : {}) };
 }
 
-module.exports = { build, fillerPairs };
+module.exports = { build, fillerPairs, dress };
