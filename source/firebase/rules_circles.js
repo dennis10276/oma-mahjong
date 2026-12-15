@@ -246,8 +246,11 @@ const NODES = {
   },
   // heart messages and postcards, readable only by the receiver; only from someone who shares circle c and isn't blocked
   msgs: {
+    '.read': ADMIN,   // removing a player looks for the messages they sent (site/dash/remove-player.js)
     $to: {
       '.read': or(ADMIN, own('$to')),
+      // the whole inbox at once: only emptied, by the admin (removing a player) or by its owner (delete my data)
+      '.write': or(ADMIN, and('!newData.exists()', own('$to'))),
       $id: {
         '.write': or(ADMIN,
           and('!data.exists()', own("newData.child('from').val()"),

@@ -3,7 +3,7 @@
     "scores": {
       ".read": true,
       "$id": {
-        ".write": "newData.exists() || $id.beginsWith('test-')",
+        ".write": "newData.exists() || $id.beginsWith('test-') || (auth != null && root.child('admins').child(auth.uid).val() === true)",
         ".validate": "newData.hasChildren(['name', 'avatar', 'points', 'level', 't'])",
         "name": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
@@ -59,6 +59,7 @@
       }
     },
     "hearts": {
+      ".read": true,
       "$to": {
         ".read": true,
         "$from": {
@@ -73,7 +74,8 @@
           "$other": {
             ".validate": false
           }
-        }
+        },
+        ".write": "(auth != null && root.child('admins').child(auth.uid).val() === true)"
       }
     },
     "replays": {
@@ -82,7 +84,7 @@
         ".indexOn": [
           "createdAt"
         ],
-        ".write": "$pid.beginsWith('test-')",
+        ".write": "$pid.beginsWith('test-') || (auth != null && root.child('admins').child(auth.uid).val() === true)",
         "$attempt": {
           ".write": "!newData.exists() && data.child('createdAt').isNumber() && data.child('createdAt').val() <= now - 2592000000",
           ".validate": "newData.hasChildren(['createdAt'])",
@@ -145,7 +147,7 @@
     "plays": {
       ".read": true,
       "$pid": {
-        ".write": "$pid.beginsWith('test-')",
+        ".write": "$pid.beginsWith('test-') || (auth != null && root.child('admins').child(auth.uid).val() === true)",
         "$id": {
           ".write": "!data.exists() && newData.exists()",
           ".validate": "newData.hasChildren(['k', 't'])",
@@ -220,6 +222,13 @@
         "$other": {
           ".validate": false
         }
+      }
+    },
+    "deletions": {
+      ".read": "(auth != null && root.child('admins').child(auth.uid).val() === true)",
+      "$pid": {
+        ".write": "(auth != null && root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "newData.isNumber()"
       }
     }
   }

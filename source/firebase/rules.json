@@ -59,6 +59,7 @@
       }
     },
     "hearts": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
       "$to": {
         ".read": "auth != null",
         "$from": {
@@ -494,8 +495,10 @@
       }
     },
     "msgs": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
       "$to": {
         ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || ((auth != null && root.child('owners/' + $to + '/uid').val() === auth.uid))",
+        ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true) || ((!newData.exists()) && ((auth != null && root.child('owners/' + $to + '/uid').val() === auth.uid)))",
         "$id": {
           ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true) || ((!data.exists()) && ((auth != null && root.child('owners/' + newData.child('from').val() + '/uid').val() === auth.uid)) && (!root.child('blocks/' + $to + '/' + newData.child('from').val()).exists()) && (root.child('circles/' + newData.child('c').val() + '/members/' + $to).exists()) && (root.child('circles/' + newData.child('c').val() + '/members/' + newData.child('from').val()).exists())) || ((!newData.exists()) && (((auth != null && root.child('owners/' + $to + '/uid').val() === auth.uid)) || ((auth != null && root.child('owners/' + data.child('from').val() + '/uid').val() === auth.uid))))",
           ".validate": "newData.hasChildren(['k', 't', 'from', 'c'])",

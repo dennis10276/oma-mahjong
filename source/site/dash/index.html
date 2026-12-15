@@ -368,7 +368,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="replay-state.js?v=537f6d4c1bc1"></script>
 <script src="playback.js?v=be7a4b9233a7"></script>
 <script src="watch.js?v=c3237bc494bc"></script>
-<script src="plays-cache.js?v=4e2b84febf46"></script>
+<script src="plays-cache.js?v=af0f9fece527"></script>
+<script src="remove-player.js"></script>
 <script src="../play/js/features/circles/circles.js"></script>
 <script src="circles-admin.js"></script>
 <script>
@@ -889,6 +890,7 @@ function renderCfg() {
   const html = `<details class="cfg-box"${open ? ' open' : ''}><summary><h2>⚙️ Instellingen voor ${esc(name)}</h2><span class="cfg-sum">${summary}</span></summary>
     ${groups}
     ${follows ? '' : restoreBox(sel)}
+    ${removeBox(sel)}
     <p class="cfg-note">${follows ? `Volgt altijd de instellingen van ${esc(nameOf(GRANDMA.pids[0]))}.` : 'De telefoon neemt een wijziging binnen een halve minuut over; een level dat al bezig is, speelt gewoon verder.'}</p></details>`;
   if (el.dataset.html !== html) {
     el.innerHTML = html; el.dataset.html = html;
@@ -898,6 +900,8 @@ function renderCfg() {
   el.hidden = false;
   const rb = el.querySelector('[data-restore]');
   if (rb) rb.onclick = () => makeRestoreCode(sel, rb);
+  const xb = el.querySelector('[data-remove]');
+  if (xb) xb.onclick = () => removePlayer(sel, xb);
   el.querySelectorAll('.sw').forEach(b => b.onclick = async () => {
     const v = !b.classList.contains('on'), k = b.dataset.k;
     const body = { k: 'cfg', t: Date.now(), [k]: v };
@@ -944,6 +948,41 @@ async function makeRestoreCode(pid, btn) {
     (restoreMade[pid] = restoreMade[pid] || []).push(body);
   } catch (e) { alert(e === 'admin' ? 'Log eerst in met Google (bovenaan) om een herstelcode te maken.' : 'De code opslaan lukte niet. Controleer de internetverbinding.'); }
   const el = $('#cfgBox'); el.dataset.html = ''; renderCfg();
+}
+// Removing a player (owner, 2026-12-15: "I should be able to remove players from the dashboard as beheerder").
+// Admin only. Deletes everything of the player in the database, the same list as "Mijn gegevens wissen" in the app
+// (remove-player.js, shared with the nightly job): score line (so the ranking), play history, recordings, hearts and
+// messages they sent, their place in circles, sign-in link. deletions/<pid> is written first, so the nightly job also
+// removes their recordings from the private archive and finishes anything that was refused here.
+// Cannot be undone. A phone that still has the game would start again under the same name on its next level.
+function removeBox(pid) {
+  if (!DashAuth.admin()) return '';
+  return `<h3 class="cfg-group">🗑️ Speler verwijderen</h3><div class="cfgs"><div class="cfg"><span><b>Alles van ${esc(nameOf(pid))} wissen</b><small>Haalt de speler uit de ranglijst en van dit dashboard: scores, speelgeschiedenis, opnames, verstuurde hartjes en berichten, plekken in kringen en de koppeling met de telefoon. Kan niet ongedaan worden. Speelt deze telefoon nog, dan komt de speler bij het volgende level terug als nieuwe regel.</small></span>
+    <button class="rc-btn" data-remove="1">Verwijderen…</button></div></div>`;
+}
+async function removePlayer(pid, btn) {
+  const name = nameOf(pid);
+  if (!DashAuth.admin()) { alert('Log eerst in met Google als beheerder.'); return; }
+  const typed = prompt(`${name} en alles van deze speler definitief verwijderen?\n\nDit kan niet ongedaan worden. Typ de naam "${name}" om te bevestigen.`, '');
+  if (typed === null) return;
+  if (typed.trim() !== String(name).trim()) { alert('De naam klopt niet: er is niets verwijderd.'); return; }
+  btn.disabled = true; btn.textContent = 'Bezig…';
+  const fail = r => { throw new Error('HTTP ' + (r ? r.status : '?')); };
+  const io = {
+    get: async (p, params = {}) => { await dbAuthReady(); const r = await fetch(dbUrl(p, new URLSearchParams(params).toString()), { cache: 'no-store' }); if (r.status === 401 || r.status === 403) return null; if (!r.ok) fail(r); return r.json(); },
+    del: async p => { const r = await dbSend(p, null, 'DELETE'); if (!r.ok) fail(r); },
+    put: async (p, v) => { const r = await dbSend(p, v); if (!r.ok) fail(r); },
+  };
+  await dbSend(`deletions/${pid}`, { '.sv': 'timestamp' }).catch(() => null);   // (the nightly job finishes the archive; refused under the old rules)
+  const res = await RemovePlayer.remove(pid, io);
+  const key = p => p === `scores/${pid}` || p === `plays/${pid}`;
+  const bad = res.failed.filter(([p]) => key(p));
+  if (bad.length) { alert(`Verwijderen lukte niet helemaal (${bad.map(f => f[0]).join(', ')}). Zijn de nieuwste databaseregels gepubliceerd? De nachtelijke taak probeert het opnieuw.`); btn.disabled = false; btn.textContent = 'Verwijderen…'; return; }
+  delete SCORES[pid];
+  for (const id of [pid, cfgKey(pid), msgKey(pid)]) cache.add(id, Object.fromEntries(Object.keys(cache.plays[id] || {}).map(k => [k, null])));
+  const left = res.failed.length ? ` (${res.failed.length} kleine onderdelen volgen vannacht)` : '';
+  alert(`${name} is verwijderd${left}.`);
+  location.hash = ''; location.reload();
 }
 // a heart can always be sent to the player on screen, not only when she is stuck
 function renderHeartTop() { const el = $('#heartTop'); if (el) el.innerHTML = sel && !stuckStreak(sel) ? heartBox(sel) : ''; }
