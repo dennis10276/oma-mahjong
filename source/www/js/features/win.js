@@ -130,9 +130,10 @@ function win() {
       const box = familyNode.querySelector('.fam-box');
       // set the old places at once (no flash of the new order), play after the stars
       let play = null;
+      familyNode.classList.add('climbing');
       stopClimb = animateFamClimb(box, famClimb, () => {
-        climbing = false; $('#wStanding')?.classList.remove('wait');
-        if (refreshLater) setTimeout(() => winFamilyRefresh && winFamilyRefresh(), 2500);
+        climbing = false; familyNode.classList.remove('climbing'); $('#wStanding')?.classList.remove('wait');
+        if (refreshLater && winFamilyRefresh) setTimeout(winFamilyRefresh, 1200);   // after the glow
       }, go => play = go);
       setTimeout(() => play && play(), 450 + stars * 420 + 350);
     }
