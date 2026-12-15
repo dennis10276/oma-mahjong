@@ -1,5 +1,5 @@
 // uses: tiles, core/*, rules, lang, board, specials, tips, looks, trophies, rewards/*, grandma, family/*, win
-/* Oma's Mahjong — the menu screens (home, levels, calendar), pop-ups and the language switch. */
+/* Omajong — the menu screens (home, levels, calendar), pop-ups and the language switch. */
 'use strict';
 
 // ---------- screens ----------
@@ -148,7 +148,7 @@ function setLang(code) {
 }
 
 // ---------- modal ----------
-/* Every pop-up fits on the screen, nothing scrolls (Dennis, 2026-12-07). One that is too tall first gets less air and
+/* Every pop-up fits on the screen, nothing scrolls (owner, 2026-12-07). One that is too tall first gets less air and
    a little smaller letters (.snug in style.css); if that is not enough the whole box is made smaller (--fit). */
 const FIT_MIN = 0.5;      // smaller cannot be read: only then the pop-up scrolls after all
 const OWN_FIT = /\b(compact|heart-compose|heart-confirm|clock-help)\b/;   // these already have their own tight look

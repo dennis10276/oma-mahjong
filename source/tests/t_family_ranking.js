@@ -276,7 +276,7 @@ module.exports = [
     async run(t, { FakeDB }) {
       const scores = Object.fromEntries(Array.from({ length: 9 }, (_, i) => ['pFam' + i, score('Speler ' + i, 500 + i, 20000 + i, NOW)]));
       scores.pLong = { ...score('rashmiisdebeste', 455, 18000, NOW, NOW - MINUTE), avatar: '🌻', frame: 'crown' };
-      // the widest frame rings (Dennis 2026-11-27: on his phone the sun and rainbow rings ran into the place and the name)
+      // the widest frame rings (owner, 2026-11-27: on his phone the sun and rainbow rings ran into the place and the name)
       scores.pFam1.frame = 'sun'; scores.pFam2.frame = 'rainbow'; scores.pFam3.frame = 'frm_velvet'; scores.pFam4.frame = 'gold';
       const p = await t.phone({ db: new FakeDB({ scores }), size: [392, 730], state: me });
       await p.locator('#btnRanking').click();
@@ -317,7 +317,7 @@ module.exports = [
     },
   },
   {
-    // Dennis 2026-12-07: Blind's rocket lay over the Royal Velvet ring (it was drawn inside the avatar), and the cream button
+    // owner 2026-12-07: Blind's rocket lay over the Royal Velvet ring (it was drawn inside the avatar), and the cream button
     // under the profile picture at the top stuck out below the rainbow ring
     name: 'family ranking: every frame ring lies outside the picture, and no button shows under a framed profile picture',
     async run(t, { FakeDB }) {

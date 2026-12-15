@@ -1,4 +1,4 @@
-// Oma's Mahjong Android shell: one Gradle module (this folder). The game itself is ../www, copied in as
+// Omajong Android shell: one Gradle module (this folder). The game itself is ../www, copied in as
 // assets/www at build time. Build with ./gradlew assembleRelease (APK) or ./gradlew bundleRelease (AAB).
 pluginManagement {
     repositories {

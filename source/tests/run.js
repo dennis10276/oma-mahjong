@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Runs the tests for Oma's Mahjong.
+/* Runs the tests for Omajong.
 
      node tests/run.js              all offline tests (a fake database, nothing is sent anywhere)
      node tests/run.js rescue       only tests whose name (or file name) contains "rescue"

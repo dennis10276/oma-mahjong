@@ -6,7 +6,7 @@ module.exports = [
   {
     name: 'level gate: when switched on (75), 75 and above stay locked, including saved games, for every player',
     async run(t, { click, startLevel }) {
-      for (const name of ['Dennis', 'Oma']) {
+      for (const name of ['Daan', 'Oma']) {
         const p = await t.phone({ state: { name, pid: 'test-gate-' + name, level: 90, lang: 'en' }, tune: { RULES: { levels: { blockedFrom: 75 } } } });
         await p.evaluate(() => renderHome());
         t.ok((await p.locator('#playLabel').textContent()).includes('🔒'), 'home shows the hold');
@@ -39,7 +39,7 @@ module.exports = [
   {
     name: 'level gate: switched off (null, now) level 75 and up play normally',
     async run(t, { startLevel }) {
-      const p = await t.phone({ state: { name: 'Dennis', pid: 'test-gate-release', level: 75 } });
+      const p = await t.phone({ state: { name: 'Daan', pid: 'test-gate-release', level: 75 } });
       t.eq(await p.evaluate(() => RULES.levels.blockedFrom), null, 'all levels open');
       await startLevel(p, 75);
       t.eq(await p.evaluate(() => [curScreen, __mj.G.level]), ['game', 75], 'level 75 starts');

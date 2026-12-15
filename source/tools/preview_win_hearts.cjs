@@ -11,7 +11,7 @@ const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDat
 const monday = new Date(); monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
 const week = dateKey(monday);
 const data = { scores: {
-  'preview-dennis': { name: 'Dennis', avatar: '😊', level: 27, points: 40000, wk: week, wkPts: 4000, t: Date.now(), online: Date.now() },
+  'preview-daan': { name: 'Daan', avatar: '😊', level: 27, points: 40000, wk: week, wkPts: 4000, t: Date.now(), online: Date.now() },
   'preview-anna': { name: 'Anna', avatar: '🌷', level: 15, points: 30000, wk: week, wkPts: 3000, t: Date.now() - 864e5, online: 0 },
 } };
 let sequence = 0;
@@ -37,7 +37,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (url.pathname.startsWith('/_db/')) {
     const keys = url.pathname.slice(5).replace(/\.json$/, '').split('/').filter(Boolean);
-    data.scores['preview-dennis'].online = Date.now();
+    data.scores['preview-daan'].online = Date.now();
     if ((req.headers.accept || '').includes('text/event-stream')) {
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
       res.write(`event: put\ndata: ${JSON.stringify({ path: '/', data: get(keys) })}\n\n`);

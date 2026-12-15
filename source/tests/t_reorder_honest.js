@@ -50,7 +50,7 @@ module.exports = [
     }
   } },
   { name: 'reorder honest: generation-7 level 91 resumes, generation-7 level 92 restarts; progress and recordings retained', async run(t, { startLevel, sleep }) {
-    const p = await t.phone({ state: { name: 'Dennis', pid: 'test-reorder-save', level: 106,
+    const p = await t.phone({ state: { name: 'Daan', pid: 'test-reorder-save', level: 106,
       stars: { 91: 3, 92: 2 }, seenSp: { clock: 1, clockMoves: 1, ice: 1, lock: 1, gold: 1, joker: 1 } } });
     await startLevel(p, 91);
     await p.evaluate(() => { G.mv = 2; saveCur(); const c = JSON.parse(localStorage.getItem(CUR)); c.hv = 7; localStorage.setItem(CUR, JSON.stringify(c)); __mj.startLevel(91); });

@@ -1,7 +1,7 @@
 'use strict';
 
 const family = {
-  pDen: { name: 'Dennis', avatar: '😊', points: 40000, level: 27, wk: '2026-10-05', wkPts: 4000 },
+  pDen: { name: 'Daan', avatar: '😊', points: 40000, level: 27, wk: '2026-10-05', wkPts: 4000 },
   pAnna: { name: 'Anna', avatar: '🌷', points: 30000, level: 15, wk: '2026-10-05', wkPts: 3000 },
 };
 const bounds = p => p.locator('#modalBox').evaluate(el => [el.offsetWidth, el.offsetHeight]);
@@ -128,8 +128,8 @@ module.exports = [
   {
     name: 'win hearts: small English screen and foreground presence lifecycle',
     async run(t, { FakeDB, startLevel, solve, sleep }) {
-      const db = new FakeDB({ scores: { ...family, pMe: { name: 'Dennis', avatar: '😊', level: 12, points: 0, t: 1 } } });
-      const p = await t.phone({ db, size: [360, 640], state: { name: 'Dennis', pid: 'pMe', level: 12, lang: 'en' } });
+      const db = new FakeDB({ scores: { ...family, pMe: { name: 'Daan', avatar: '😊', level: 12, points: 0, t: 1 } } });
+      const p = await t.phone({ db, size: [360, 640], state: { name: 'Daan', pid: 'pMe', level: 12, lang: 'en' } });
       t.ok(db.get('scores/pMe/online') > 0, 'foreground heartbeat is published');
       await p.evaluate(async () => updatePresence(false));
       t.eq(db.get('scores/pMe/online'), 0, 'background clears online status');

@@ -1,7 +1,7 @@
 # omajong.nl — the public website
 
 Dutch at the root, English under `/en/`. Plain HTML pages, one stylesheet, one small script, no dependencies.
-Started 2026-12-14 on branch `claude/project-thread-9ezrd1`. Not live yet: Dennis approves hosting, DNS and going live.
+Started 2026-12-14 on branch `claude/project-thread-9ezrd1`. Not live yet: the owner approves hosting, DNS and going live.
 
 ## Pages
 
@@ -17,7 +17,7 @@ Started 2026-12-14 on branch `claude/project-thread-9ezrd1`. Not live yet: Denni
 | contact | `/contact/` | `/en/contact/` | e-mail and the business details a seller must show |
 | | `/404.html` | | both languages |
 
-Yellow `[TODO]` marks are things only Dennis can fill in (name, address, KvK, dates) or that wait for other work
+Yellow `[TODO]` marks are things only the owner can fill in (name, address, KvK, dates) or that wait for other work
 (circles, Mollie, Play link). `build.js --live` refuses while any is left.
 
 ## Build and check
@@ -88,7 +88,7 @@ Everything is built and tested on branch `claude/project-thread-27gef6`; nothing
 
 **Switch-over (January)**
 
-1. Firebase console (Dennis): Authentication > Settings > Authorized domains > Add domain `omajong.nl` (and
+1. Firebase console (owner): Authentication > Settings > Authorized domains > Add domain `omajong.nl` (and
    `omajong.web.app`). Google Cloud console > APIs & Services > Credentials > the Browser key: if "Application
    restrictions" is set to Websites, add `https://omajong.nl/*`, `https://omajong.web.app/*` and
    `https://omajong--*.web.app/*` (previews). If it says None, nothing to do.

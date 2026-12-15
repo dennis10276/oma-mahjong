@@ -26,7 +26,7 @@ module.exports = [
   {
     name: 'ui markers: frozen keys and locks retain both badges through cracks, thaw, redraw and unlock',
     async run(t) {
-      const p = await t.phone({ state: { name: 'Dennis', theme: 'fruit', level: 5 } });
+      const p = await t.phone({ state: { name: 'Daan', theme: 'fruit', level: 5 } });
       await board(p);
       const both = [['ice2', 'key'], ['ice', 'lock'], ['ice', 'key'], ['ice2', 'lock']];
       t.eq(await markers(p), both, 'initial batch renderer shows both roles with thin and thick ice');
@@ -63,7 +63,7 @@ module.exports = [
   {
     name: 'ui markers: frozen tap hints all alive thaw neighbours including covered, side-blocked and frozen tiles',
     async run(t, { sleep }) {
-      const p = await t.phone({ state: { name: 'Dennis', theme: 'fruit', level: 5 } });
+      const p = await t.phone({ state: { name: 'Daan', theme: 'fruit', level: 5 } });
       await board(p, [[0, 0, 0], [2, 0, 0], [4, 0, 0], [0, 2, 0], [1, 3, 1],
         [-1, -2, 0], [6, 0, 0], [8, 0, 0], [0, -1, 1], [1, -2, 0]],
       { ice: { 0: 3, 5: 1 }, locks: [1], keys: [6, 7] });

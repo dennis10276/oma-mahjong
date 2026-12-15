@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, board, looks, trophies, rewards/*, family/*
-/* Oma's Mahjong — finishing a level: the win screen and the rewards that follow it. */
+/* Omajong — finishing a level: the win screen and the rewards that follow it. */
 'use strict';
 
 // ---------- winning ----------
@@ -141,7 +141,7 @@ function win() {
       heartsP.then(() => {
         const all = S.pendingHearts;
         if (all.length) { S.pendingHearts = []; save(); rewards.unshift({ type: 'hearts', list: all }); }
-        // after level 1 every way out of the win screen first asks for a name (Dennis 2026-11-27)
+        // after level 1 every way out of the win screen first asks for a name (owner, 2026-11-27)
         const after = () => adBeforeNext(dest, finish);   // an ad, at most one per 3 wins, only on "next level" (features/ads)
         if (needsName()) askName(() => runRewards(rewards, after)); else runRewards(rewards, after);
       });

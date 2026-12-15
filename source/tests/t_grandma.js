@@ -1,7 +1,7 @@
 /* Grandma keeps one thing: her own, easier levels. Everything else she used to get is gone. */
 'use strict';
 const OMA = { name: 'OmaHanny', pid: 'test-oma', level: 12 };
-const DENNIS = { name: 'Dennis', pid: 'test-dennis', level: 12 };
+const DAAN = { name: 'Daan', pid: 'test-daan', level: 12 };
 
 module.exports = [
   {
@@ -28,8 +28,8 @@ module.exports = [
   {
     name: 'others: a full tray simply ends the level, retries stay the same',
     async run(t, { startLevel, fillTray, modal, click, sleep }) {
-      const p = await t.phone({ state: DENNIS });
-      t.ok(!(await p.evaluate(() => careMode())), 'Dennis is not in grandma mode');
+      const p = await t.phone({ state: DAAN });
+      t.ok(!(await p.evaluate(() => careMode())), 'Daan is not in grandma mode');
       await startLevel(p, 12);
       const faces0 = await p.evaluate(() => __mj.G.tiles.map(t => t.face).join());
       t.eq(await fillTray(p), 4, 'tray full');
@@ -54,9 +54,9 @@ module.exports = [
       t.ok(g.scale > 1 && Math.abs(g.scale * g.n - 86) <= 6, 'her smaller pile scores like the normal one', g);
       t.ok(p.db.plays('test-oma').some(e => e.k === 'start' && e.lv === 35 && e.tk === 'care'), 'logged for the dashboard');
       t.ok(await p.evaluate(() => !!__mj.G.ob), 'ice at level 35, like everyone');
-      const q = await t.phone({ state: { ...DENNIS, level: 40 } });
+      const q = await t.phone({ state: { ...DAAN, level: 40 } });
       await startLevel(q, 35);
-      t.eq(await q.evaluate(() => [__mj.G.o.track || '', __mj.G.down.reduce((a, b) => a + b, 0) > 10]), ['', true], 'Dennis: the normal levels');
+      t.eq(await q.evaluate(() => [__mj.G.o.track || '', __mj.G.down.reduce((a, b) => a + b, 0) > 10]), ['', true], 'Daan: the normal levels');
       // a level saved from the old (normal) deal is not resumed into grandma's new levels
       await q.evaluate(() => { const c = JSON.parse(localStorage.getItem('omamj.cur')); localStorage.setItem('omamj.cur', JSON.stringify(c)); __mj.S.name = 'OmaHanny'; });
       await startLevel(q, 35, false);

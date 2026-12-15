@@ -10,7 +10,7 @@ const samples = [];
   await lib.setup();
   try {
     for (const level of [80, 84, 88, 90, 150]) for (const extraPeeks of [0, 100]) {
-      const pid = 'test-replay-footprint', p = await lib.phone({ state: { level, name: 'Dennis', pid, sunSeen: true, seenSp: { clockMoves: 1 } },
+      const pid = 'test-replay-footprint', p = await lib.phone({ state: { level, name: 'Daan', pid, sunSeen: true, seenSp: { clockMoves: 1 } },
         routes: [['**/levels-hard.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: source })]] });
       try {
         await lib.startLevel(p, level);
@@ -39,7 +39,7 @@ const samples = [];
         samples.push(row); console.log(JSON.stringify(row));
       } finally { await p.ctx.close(); }
     }
-    const p = await lib.phone({ state: { level: 80, name: 'Dennis', pid: 'test-replay-cpu', seenSp: { clockMoves: 1 } } });
+    const p = await lib.phone({ state: { level: 80, name: 'Daan', pid: 'test-replay-cpu', seenSp: { clockMoves: 1 } } });
     let cpu;
     try {
       await lib.startLevel(p, 80);

@@ -14,7 +14,7 @@
      {{root}}         the way back to the site root (for /assets, /img)
      {{cfg:<name>}}   a value from config.json
      {{if:<name>}}...{{else}}...{{end}}   the first part when config.json's <name> is true, else the second (no nesting)
-     <mark class="todo">...</mark>   something Dennis still has to fill in (--live refuses these)
+     <mark class="todo">...</mark>   something the owner still has to fill in (--live refuses these)
    No dependencies: plain Node. */
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');

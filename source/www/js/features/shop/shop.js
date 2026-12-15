@@ -1,4 +1,4 @@
-/* Oma's Mahjong — save migration, shop actions and coin rewards. */
+/* Omajong — save migration, shop actions and coin rewards. */
 'use strict';
 
 (function (globalScope) {
@@ -349,7 +349,7 @@
     return pendingGiftSpends.has(S) || Boolean(getPendingGiftOut(S));
   }
 
-  // Every coin that comes in or goes out is reported here once (Dennis 2026-12-03: coins on the dashboard).
+  // Every coin that comes in or goes out is reported here once (owner, 2026-12-03: coins on the dashboard).
   // The game sets the listener (core/telemetry.js); `src` says where the coins came from or went to.
   let coinListener = null;
   function onCoins(fn) { coinListener = typeof fn === 'function' ? fn : null; }

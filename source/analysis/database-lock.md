@@ -1,7 +1,7 @@
 # Database lock (step 2), December 2026
 
 Until now anyone with the database address could read and overwrite every score, play log and recording.
-This change ties every player to the phone that plays it, so only that phone (and Dennis) can change its data.
+This change ties every player to the phone that plays it, so only that phone (and the owner) can change its data.
 
 ## How it works
 
@@ -10,7 +10,7 @@ This change ties every player to the phone that plays it, so only that phone (an
   is kept in `localStorage['omamj.auth']`, outside the saved progress, so wiping progress or a restore keeps it.
   Every database request sends the token (`dbUrl()` adds `?auth=`). If Google cannot be reached the game simply
   sends without a token and tries again a minute later: nothing stops the game.
-- **Dennis** signs in on the dashboard with Google (`site/dash/auth.js`, Firebase JS SDK from gstatic). His account
+- **the owner** signs in on the dashboard with Google (`site/dash/auth.js`, Firebase JS SDK from gstatic). His account
   is the admin once `admins/<his uid> = true` is set by hand in the console. The admin reads everything and writes
   settings, hearts on someone's behalf and restore codes.
 - **New phone:** the dashboard writes the code to `restoreCodes/<CODE> = { pid, t }` (no longer into `plays/cfg-*`,
@@ -38,11 +38,11 @@ everything of its own (for "delete my data", built in the circles thread). Check
 
 ## Rollout
 
-1. Console step 1 (Dennis): Authentication, sign-in methods Anonymous and Google on; `dennis10276.github.io` in
+1. Console step 1 (owner): Authentication, sign-in methods Anonymous and Google on; `dennis10276.github.io` in
    the authorized domains.
 2. Put the Web API key in `FIREBASE_KEY` (`www/js/rules.js`; done 2026-12-14, tests keep sign-in off unless they
-   set `window.__fbKey`) and release the game and dashboard (Dennis approves).
-3. Publish `firebase/rules-transition.json` (Dennis): today's open rules plus the new nodes, so new apps can claim
+   set `window.__fbKey`) and release the game and dashboard (owner approves).
+3. Publish `firebase/rules-transition.json` (owner): today's open rules plus the new nodes, so new apps can claim
    while old apps keep working.
 4. Dashboard: "Inloggen met Google", copy the uid it shows, set `admins/<uid> = true` in the console (Data tab).
 5. Wait until the dashboard line "Telefoons aangemeld" shows every player of the last 30 days. An app updates
@@ -50,7 +50,7 @@ everything of its own (for "delete my data", built in the circles thread). Check
 6. Make a database secret (Project settings, Service accounts, Database secrets) and store it as the GitHub secret
    `FIREBASE_DB_SECRET` in the **oma-mahjong-hub** repository (the nightly replay archive job runs there), so it keeps
    working.
-7. Publish `firebase/rules.json` (Dennis). Undo: publish `rules-transition.json` again.
+7. Publish `firebase/rules.json` (owner). Undo: publish `rules-transition.json` again.
 
 A player whose app was still old at step 7 is not lost: its writes are refused until the app updates itself on the
 next open, then it claims its unclaimed player as usual.

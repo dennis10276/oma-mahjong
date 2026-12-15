@@ -1,4 +1,4 @@
-/* Oma's Mahjong — the coin shop catalog, economy rules and legacy unlock IDs. */
+/* Omajong — the coin shop catalog, economy rules and legacy unlock IDs. */
 'use strict';
 
 const SHOP_RULES = Object.freeze({
@@ -213,8 +213,8 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'frm_delft', price: 95, icon: '🏺', nl: 'Delfts Blauw', en: 'Delft Blue', subNl: 'Porseleinen sierlijst', subEn: 'Porcelain border', borderCss: '3.5px solid #2763B5', ringShadow: '0 0 0 4px #CBE1FF' },
     { id: 'frm_velvet', price: 110, icon: '🟣', nl: 'Koninklijk Fluweel', en: 'Royal Velvet', subNl: 'Diep bordeaux & goud', subEn: 'Deep velvet & gold', borderCss: '3.5px solid #7D2846', ringShadow: '0 0 0 3px #F6D273, 0 0 0 5px #7D2846' },
     // the frames from before the shop (earned with prizes, family/profile.js): still earned for free, and buyable too.
-    // The crown is only won by winning a week (Dennis, 2026-12-06): shown in the shop, never sold or given (`earnOnly`).
-    // Earnable items cost 5x (Dennis, 2026-12-06: "Make earnable items X5 as expensive"), like Zonnebloem and Zonnebloemveld.
+    // The crown is only won by winning a week (owner, 2026-12-06): shown in the shop, never sold or given (`earnOnly`).
+    // Earnable items cost 5x (owner, 2026-12-06: "Make earnable items X5 as expensive"), like Zonnebloem and Zonnebloemveld.
     // Their look is `.fr-<id>` in style.css, so the card draws them with that class (`ownLook`).
     { id: 'bronze', price: 300, legacy: true, ownLook: true, icon: '🥉', nl: 'Brons', en: 'Bronze', subNl: 'Warme bronzen rand', subEn: 'Warm bronze ring' },
     { id: 'silver', price: 350, legacy: true, ownLook: true, icon: '🥈', nl: 'Zilver', en: 'Silver', subNl: 'Glanzend zilver', subEn: 'Shiny silver ring' },

@@ -1,4 +1,4 @@
-/* Oma's Mahjong — the rules: every number you might want to tune, in one place.
+/* Omajong — the rules: every number you might want to tune, in one place.
    Also loaded by the family dashboard (site/dash), so it must not touch the page or the saved game.
    The pile itself (shapes, deals, the 4-slot tray, when ice and locks start) lives in layouts.js. */
 'use strict';
@@ -82,12 +82,12 @@ const PARTS = [
 const PART_GROUPS = { easy: 'Makkelijker spelen' };
 
 /* Grandma: her player id, or a name starting with "Oma" (in case she ever reinstalls the app).
-   `like` = players who always get exactly what grandma gets (DennisTEST: to see what she sees). */
+   `like` = players who always get exactly what grandma gets (OmajongTEST: to see what she sees). */
 const GRANDMA = { pids: ['pmuy4wmdp17hbws'], like: ['pmuxw2uqkzcnbgx'], name: /^oma/i };
 // Keep the test account available for diagnostics, but out of family competition.
-const hiddenFromRanking = (pid, name) => pid === 'pmuxw2uqkzcnbgx' || /^dennistest$/i.test(String(name || '').trim());
+const hiddenFromRanking = (pid, name) => pid === 'pmuxw2uqkzcnbgx' || /^omajongtest$/i.test(String(name || '').trim());
 const isGrandma = (pid, name) => GRANDMA.pids.includes(pid) || GRANDMA.like.includes(pid) || GRANDMA.name.test(name || '');
-// who else has Super-omamodus by default (besides grandma and DennisTEST); Mama is not in grandma mode
+// who else has Super-omamodus by default (besides grandma and OmajongTEST); Mama is not in grandma mode
 const CARE = { pids: [] };
 // players who start in English until they pick a language in the settings (Mama)
 const START_ENGLISH = ['pmv13884fc9vndv'];

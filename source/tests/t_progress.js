@@ -1,7 +1,7 @@
 /* Progress outside a single level: daily tasks and the chest, the weekly challenge, unlocking
    backgrounds and the prize theme, wiping progress, and continuing a level after closing the app. */
 'use strict';
-const DENNIS = { name: 'Dennis', pid: 'test-prog' };
+const DAAN = { name: 'Daan', pid: 'test-prog' };
 // click through the pop-ups after a level; returns their titles
 async function clickThrough(p, modal, click, sleep, n = 10) {
   const titles = [];
@@ -20,7 +20,7 @@ module.exports = [
   {
     name: 'tasks: three done give coins each (no stars), then the chest gives only coins and says so',
     async run(t, { modal, click, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 20 } });
+      const p = await t.phone({ state: { ...DAAN, level: 20 } });
       const [c0, SHOP_RULES_TASK] = await p.evaluate(() => [__mj.S.coins, SHOP_RULES.coins.task]);
       const r = await p.evaluate(() => { const T = __mj.ensureTasks(); T.list.forEach(x => __mj.taskProgress(x.id, x.goal, x.id === 'combo')); renderTaskChip(); return { done: T.list.filter(x => x.done).length, stars: __mj.S.bonusStars, coins: __mj.S.coins, chip: document.querySelector('#taskDots').textContent }; });
       t.eq(r, { done: 3, stars: 0, coins: c0 + 3 * SHOP_RULES_TASK, chip: '🎁' }, 'tasks done: +2 coins each, no stars, the chest is ready');
@@ -39,7 +39,7 @@ module.exports = [
   {
     name: 'week: a new week starts at 0 and last week\'s place is shown once',
     async run(t, { modal, click, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 10, wk: { id: '2026-09-28', v: 2, pts: 99999 } } });
+      const p = await t.phone({ state: { ...DAAN, level: 10, wk: { id: '2026-09-28', v: 2, pts: 99999 } } });
       await sleep(900);
       const m = await modal(p);
       t.eq(m?.title, 'Vorige week', 'a solo player sees the personal week result');
@@ -51,7 +51,7 @@ module.exports = [
   {
     name: 'unlocks: stars open a new background, level 20 wins the Zonnebloem theme',
     async run(t, { startLevel, solve, modal, click, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 20, bonusStars: 7, toolsSeen: true } });
+      const p = await t.phone({ state: { ...DAAN, level: 20, bonusStars: 7, toolsSeen: true } });
       const locked = () => p.evaluate(() => [bgLocked(BGS.find(b => b.id === 'sunrise')), sunUnlocked()]);
       t.eq(await locked(), [true, false], 'before: background locked (7 stars), no prize yet');
       await startLevel(p, 20);
@@ -65,7 +65,7 @@ module.exports = [
   {
     name: 'unlocks: the Zonnebloem prize is hers the moment it unlocks, also when she taps Later, and for an old save past the level',
     async run(t, { startLevel, solve, modal, click, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 20, toolsSeen: true } });
+      const p = await t.phone({ state: { ...DAAN, level: 20, toolsSeen: true } });
       const owns = () => p.evaluate(() => [ShopEconomy.ownsItem(S, 'tiles', 'sunflower'), ShopEconomy.ownsItem(S, 'bg', 'sunfield')]);
       t.eq(await owns(), [false, false], 'before level 20: not owned');
       await startLevel(p, 20);
@@ -88,17 +88,17 @@ module.exports = [
   {
     name: 'settings: wiping progress starts at level 1 but keeps sound, display and name',
     async run(t, { modal, click, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 30, stars: { 1: 3, 2: 2 }, bonusStars: 5, sfx: false, music: false, bigTiles: true, contrast: true } });
+      const p = await t.phone({ state: { ...DAAN, level: 30, stars: { 1: 3, 2: 2 }, bonusStars: 5, sfx: false, music: false, bigTiles: true, contrast: true } });
       t.ok(await p.evaluate(() => !Object.hasOwn(__mj.S, 'contrast')), 'old contrast preference is discarded when loading saved progress');
       await p.evaluate(() => confirmReset()); await click(p, '#rsYes'); await sleep(300);
       const s = await p.evaluate(() => { const S = __mj.S; return { level: S.level, stars: S.stars, bonus: S.bonusStars, sfx: S.sfx, music: S.music, big: !!S.bigTiles, legacyContrast: Object.hasOwn(S, 'contrast'), name: S.name, pid: S.pid }; });
-      t.eq(s, { level: 1, stars: {}, bonus: 0, sfx: false, music: false, big: false, legacyContrast: false, name: 'Dennis', pid: 'test-prog' }, 'progress gone, settings kept');
+      t.eq(s, { level: 1, stars: {}, bonus: 0, sfx: false, music: false, big: false, legacyContrast: false, name: 'Daan', pid: 'test-prog' }, 'progress gone, settings kept');
     },
   },
   {
     name: 'resume: a level continues where it was after closing the app (everyone)',
     async run(t, { startLevel, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 10 } });
+      const p = await t.phone({ state: { ...DAAN, level: 10 } });
       await startLevel(p, 10);
       const path = await p.evaluate(() => __mj.solveNow(60000));
       for (const m of path.slice(0, 7)) { await p.evaluate(m => { const G = __mj.G; if (!G.alive[m]) return; __mj.onTap(m); if (G.alive[m]) __mj.onTap(m); }, m); await sleep(300); }

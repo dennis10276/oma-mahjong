@@ -23,7 +23,7 @@ module.exports = [
   {
     name: 'log: start, stuck, retry, win and pause reach the database',
     async run(t, { startLevel, fillTray, click, solve, sleep }) {
-      const p = await t.phone({ state: { level: 16, name: 'Dennis', pid: 'test-log' } });
+      const p = await t.phone({ state: { level: 16, name: 'Daan', pid: 'test-log' } });
       await startLevel(p, 16);
       await fillTray(p);
       await click(p, '#sRetry'); await sleep(1200);

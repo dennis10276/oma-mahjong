@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, looks
-/* Oma's Mahjong — looks/screen: the Zonnebloem goal on the home screen, the themes screen, the sunflower unlock pop-up. */
+/* Omajong — looks/screen: the Zonnebloem goal on the home screen, the themes screen, the sunflower unlock pop-up. */
 'use strict';
 // the Zonnebloem prize: levels played so far, out of the levels needed
 const sunProgress = () => { const need = RULES.sunflower.level, done = Math.min(need, S.level - 1); return { need, done, left: need - done, pct: Math.round(done / need * 100) }; };

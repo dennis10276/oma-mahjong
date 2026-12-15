@@ -145,13 +145,13 @@ module.exports = [
       const path = require('path');
       const site = await serve(path.join(__dirname, '..', 'site'), { '/play/': WWW });
       const now = Date.now();
-      const scores = { pDen: { ...score('Dennisisdebeste', 300), t: now }, pOma: { ...score('OmaHanny', 160), t: now }, pNew: { ...score('Nieuw', 2), t: now } };
+      const scores = { pDen: { ...score('Topspeler', 300), t: now }, pOma: { ...score('OmaHanny', 160), t: now }, pNew: { ...score('Nieuw', 2), t: now } };
       const plays = { pOma: { a: { k: 'open', t: now - 9e8 } }, pDen: { a: { k: 'open', t: now - 5e8 } } };
       const db = new FakeDB({ scores, plays, reports: { r1: { by: 'pOma', about: 'pNew', what: 'name', text: 'Nieuw', cid: 'cfamily', t: now } } });
       const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
       await ctx.route(u => u.hostname.endsWith('firebasedatabase.app'), r => db.handle(r));
       const p = await ctx.newPage();
-      const answers = ['Dennisisdebeste'];
+      const answers = ['Topspeler'];
       p.on('dialog', d => d.type() === 'prompt' ? d.accept(answers.shift()) : d.accept());
       try {
         await p.goto(site.url + 'dash/?kringen=1#pDen');
@@ -162,7 +162,7 @@ module.exports = [
         t.ok(c && c.kind === 'legacy' && c.owner === 'pDen' && c.n === 3 && Object.keys(c.members).length === 3, 'family circle with today\'s players', c);
         t.eq([db.get('founders/seats/1'), db.get('founders/seats/2'), db.get('founders/seats/3'), db.get('founders/count')], ['pOma', 'pDen', 'pNew', 3], 'seats by first game');
         await p.click('[data-out="pNew"]'); await sleep(800);
-        t.ok(!db.get('circles/cfamily/members/pNew') && db.get('circles/cfamily/n') === 2 && !db.get('myCircles/pNew/cfamily'), 'Dennis takes a player out');
+        t.ok(!db.get('circles/cfamily/members/pNew') && db.get('circles/cfamily/n') === 2 && !db.get('myCircles/pNew/cfamily'), 'The owner takes a player out');
         await p.selectOption('#caAdd', 'pNew'); await p.click('#caAddGo'); await sleep(800);
         t.ok(db.get('circles/cfamily/members/pNew') && db.get('circles/cfamily/n') === 3, 'and puts him back in');
         await p.click('[data-done="r1"]'); await sleep(600);

@@ -1,4 +1,4 @@
-/* The dashboard's coins and shop panel (Dennis 2026-12-03), and the gold star coin on the dashboard. */
+/* The dashboard's coins and shop panel (owner, 2026-12-03), and the gold star coin on the dashboard. */
 'use strict';
 const path = require('path');
 const fs = require('fs');

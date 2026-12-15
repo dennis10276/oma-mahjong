@@ -1,6 +1,6 @@
 /* The two board helpers beside the tray: Spieken (peek) and Steen terugleggen (undo). */
 'use strict';
-const STATE = { name: 'Dennis', pid: 'test-helpers', level: 84, sunSeen: true, econV: 2, peekStock: 2, undoStock: 2 };
+const STATE = { name: 'Daan', pid: 'test-helpers', level: 84, sunSeen: true, econV: 2, peekStock: 2, undoStock: 2 };
 const LEVEL = 84;   // has face-down tiles
 // take one free face-up tile into the tray (not the twin of a tray tile) and wait until it has landed
 async function trayOne(p, sleep) {

@@ -1,4 +1,4 @@
-/* Oma's Mahjong — all texts of the game, in Dutch and English side by side: key: [nl, en].
+/* Omajong — all texts of the game, in Dutch and English side by side: key: [nl, en].
    A text with numbers or names is a function. tx('key', ...) gives the text in the player's language
    (S.lang, chosen in the settings; Dutch unless English is picked). The family dashboard stays Dutch. */
 'use strict';
@@ -72,7 +72,7 @@ const TEXT = {
   helperNoHidden: ['👁️ Er zijn geen omgedraaide stenen', '👁️ There are no face-down tiles'], helperTrayEmpty: ['↩️ Er ligt niets in je bakje', '↩️ There is nothing in your tray'],
   helperBusy: ['Even wachten, de stenen bewegen nog', 'One moment, the tiles are still moving'], helperPick: ['↩️ Tik op de steen die terug moet', '↩️ Tap the tile to put back'],
   helperNoSpot: ['Er is nu geen plek voor die steen', 'There is no spot for that tile right now'],
-  // none left (Dennis 2026-11-28: Gerda read "once per attempt" and did not know about the free one every week)
+  // none left (owner, 2026-11-28: Gerda read "once per attempt" and did not know about the free one every week)
   helperOut_peek: ['Je Spieken is op', 'Your Peek is used up'], helperOut_undo: ['Je Steen terugleggen is op', 'Your Put a tile back is used up'],
   helperOutUsed: ['Deze poging heb je je laatste al gebruikt.', 'You used your last one in this try.'],
   helperOutFree: ['🎁 Elke week krijg je er <b>1 gratis</b> in de Winkel. Die van deze week ligt nog voor je klaar!', '🎁 Every week you get <b>1 free</b> in the Shop. This week\'s one is still waiting for you!'],
@@ -510,7 +510,7 @@ const TEXT = {
   // ---------- iPhone ----------
   iosTitle: ['Zet het spel op je beginscherm', 'Put the game on your home screen'],
   iosSteps: ['1. Tik onderaan op <b>Deel</b> <span style="font-size:24px">⬆️</span> (het vierkantje met de pijl).<br>2. Kies <b>Zet op beginscherm</b> ➕.<br>3. Tik op <b>Voeg toe</b>.', '1. Tap <b>Share</b> <span style="font-size:24px">⬆️</span> at the bottom (the square with the arrow).<br>2. Choose <b>Add to Home Screen</b> ➕.<br>3. Tap <b>Add</b>.'],
-  iosNote: ["Dan staat Oma's Mahjong als app tussen je andere apps, zonder Safari eromheen.", "Then Oma's Mahjong sits among your other apps, without Safari around it."],
+  iosNote: ["Dan staat Omajong als app tussen je andere apps, zonder Safari eromheen.", "Then Omajong sits among your other apps, without Safari around it."],
 
   // ---------- circles (features/circles) ----------
   circlesBtn: ['Kringen', 'Circles'],

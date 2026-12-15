@@ -3,7 +3,7 @@
 #    branch on a private preview address (Firebase Hosting preview channel, gone after 7 days).
 #    The address is printed at the end of the run's log and in the run summary.
 #  - Going live only by hand: Actions > Website > Run workflow > live = yes. That refuses while any page
-#    still has a yellow [TODO]. Dennis decides when (AGENTS.md: ask before going live).
+#    still has a yellow [TODO]. The owner decides when (AGENTS.md: ask before going live).
 #  - The game at /play/ (source/website/README.md, "Moving the game"): every preview carries the game of the
 #    branch (python3 source/release.py --web-only), so the move can be tested before it happens. The live site
 #    carries it only once config.json has "gameOnSite": true; from then on every push to main (a release)

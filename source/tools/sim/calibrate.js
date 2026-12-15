@@ -6,7 +6,7 @@
 const { game } = require('./levels.js');
 const H = require('../../www/hard.js');
 const real = require('./real.json');
-const WHO = { dennis: { name: 'Dennisisdebeste', aspect: 1.5 }, doubt: { name: 'Mrs. Doubtfire', aspect: 1.6 } };
+const WHO = { owner: { name: 'Topspeler', aspect: 1.5 }, doubt: { name: 'Mrs. Doubtfire', aspect: 1.6 } };
 const temps = (process.argv[2] || '0.3,0.6,1,1.5,2.2,3,4.5').split(',').map(Number);
 const RUNS = +(process.argv[3] || 80);
 const cache = {};

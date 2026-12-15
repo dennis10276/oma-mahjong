@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang
-/* Oma's Mahjong — rewards/gift: the daily gift: the first visit of the day starts with a present. */
+/* Omajong — rewards/gift: the daily gift: the first visit of the day starts with a present. */
 'use strict';
 
 // ---------- the daily gift: the first visit of the day starts with a present ----------
@@ -7,7 +7,7 @@ function maybeDailyGift() {
   const day = todayKey();
   if (S.giftDay === day || !S.seenIntro || curScreen !== 'home' || !modalFree()) return;
   if ($('#heartPop') && $('#heartPop').classList.contains('on')) return;
-  // only coins (Dennis 2026-11-30: no stars outside levels)
+  // only coins (owner, 2026-11-30: no stars outside levels)
   const coins = Math.random() < SHOP_RULES.dailyGift.bigChance ? SHOP_RULES.dailyGift.big : SHOP_RULES.dailyGift.base;
   openModal(`<div class="gift-box" id="gBox">🎁</div>
     <h2 id="gTitle">${tx('giftTitle')}</h2>

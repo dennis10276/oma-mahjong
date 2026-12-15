@@ -1,6 +1,6 @@
 # Animated tile explanations
 
-Approved for release by Dennis on 2026-10-17, with ice above/below demonstrated
+Approved for release by the owner on 2026-10-17, with ice above/below demonstrated
 explicitly and Hint/Shuffle removed from the clock explanation.
 
 Ice, keys/locks, the alarm clock and the face-down pair trick now have small

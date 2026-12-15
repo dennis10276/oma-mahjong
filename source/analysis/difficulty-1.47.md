@@ -36,4 +36,4 @@ All 90 offline app tests passed. Focused save tests also cover optional easier f
 
 ## Publication and requested reset
 
-Publish the browser update, installed-app bundle and signed APK as 1.47. Verify the public artifacts and automatic update before sending Dennisisdebeste a fresh one-time reset to 79. That reset clears stars, points and tries at 79+, preserving levels 1–78 and every other player. The player-specific reset event and account data remain local and are not published.
+Publish the browser update, installed-app bundle and signed APK as 1.47. Verify the public artifacts and automatic update before sending Topspeler a fresh one-time reset to 79. That reset clears stars, points and tries at 79+, preserving levels 1–78 and every other player. The player-specific reset event and account data remain local and are not published.

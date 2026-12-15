@@ -1,5 +1,5 @@
 // uses: tiles, core/*, layouts, lang, board, specials, intro, settings, rewards/*, family/*, win
-/* Oma's Mahjong — wiring: buttons, touch, app lifecycle and start-up. */
+/* Omajong — wiring: buttons, touch, app lifecycle and start-up. */
 'use strict';
 
 // ---------- wiring ----------
@@ -105,7 +105,7 @@ setInterval(() => {
   if (curScreen === 'home') checkSentHearts();
   if (curScreen === 'ranking' && modalFree()) renderRanking();
 }, 30000);
-document.body.classList.add('nonum');   // the classic tiles never show corner numbers (Dennis 2026-11-26)
+document.body.classList.add('nonum');   // the classic tiles never show corner numbers (owner, 2026-11-26)
 show('home');
 Move.boot();   // the move to omajong.nl: the old address points on, the new one takes the progress in (features/move)
 window.__mjReady = true;   // the boot script and the load-error banner look at this

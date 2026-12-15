@@ -1,9 +1,9 @@
-// Oma's Mahjong: the Android shell (a WebView around ../www). Same package and signing key as the APKs
+// Omajong: the Android shell (a WebView around ../www). Same package and signing key as the APKs
 // built before December 2026 without Gradle, so installed apps keep updating.
 //
 //   ./gradlew assembleRelease   APK  -> build/outputs/apk/release/OmasMahjong-release[-unsigned].apk
 //   ./gradlew bundleRelease     AAB  -> build/outputs/bundle/release/OmasMahjong-release.aab
-//   ./gradlew assembleDebug     test APK ("Oma's Mahjong test", nl.oma.mahjong.test) for trying a new shell
+//   ./gradlew assembleDebug     test APK ("Omajong test", nl.oma.mahjong.test) for trying a new shell
 //
 // The test app updates itself (src/debug/java/.../TestChannel.java): the "Test app" workflow
 // (tools/test-app.yml) builds it on every branch push, signs it with the app key (so each new build installs

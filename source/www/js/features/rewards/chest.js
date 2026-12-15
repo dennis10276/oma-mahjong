@@ -1,8 +1,8 @@
 // uses: core/*, rules, lang, tasks
-/* Oma's Mahjong — rewards/chest: the chest that opens when the three daily tasks are done. */
+/* Omajong — rewards/chest: the chest that opens when the three daily tasks are done. */
 'use strict';
 
-// only coins (Dennis 2026-11-30: no stars outside levels, no points for now)
+// only coins (owner, 2026-11-30: no stars outside levels, no points for now)
 function openChest() {
   const T = ensureTasks();
   if (T.chest) return;

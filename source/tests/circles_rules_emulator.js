@@ -20,7 +20,7 @@ async function main() {
   const base = `http://127.0.0.1:${port}`, ns = 'demo-circles';
   const proc = spawn(process.env.JAVA || 'java', ['-Duser.language=en', '-jar', jar, '--host', '127.0.0.1', '--port', String(port)], { stdio: ['ignore', 'pipe', 'pipe'] });
   let log = ''; proc.stdout.on('data', b => { log += b; }); proc.stderr.on('data', b => { log += b; });
-  // who: 'OWNER' = emulator owner (seeding), a pid = that player's phone, 'admin' = Dennis's dashboard
+  // who: 'OWNER' = emulator owner (seeding), a pid = that player's phone, 'admin' = the owner's dashboard
   const call = async (p, method, body, who) => {
     const u = new URL(`${base}/${p}.json`); u.searchParams.set('ns', ns);
     const headers = {};
@@ -41,7 +41,7 @@ async function main() {
     assert.ok(ready, 'emulator did not start: ' + log.slice(-800));
     const rules = JSON.parse(fs.readFileSync(path.join(root, 'firebase/rules.json'), 'utf8'));
     await ok('rules', '.settings/rules', 'PUT', rules, 'OWNER');
-    // the lock's part, seeded: each player owns their pid; Dennis's dashboard is admin
+    // the lock's part, seeded: each player owns their pid; the owner's dashboard is admin
     const players = { ann: 12, bob: 5, cas: 3, dan: 30, eve: 8, fay: 80, gus: 86 };
     const seed = { admins: { 'u-admin': true }, owners: {}, pidOf: {}, scores: {} };
     for (const [p, lv] of Object.entries(players)) { seed.owners[p] = { uid: 'u-' + p, t: 1 }; seed.pidOf['u-' + p] = p; seed.scores[p] = { ...score(p, lv), t: 1 }; }
@@ -135,7 +135,7 @@ async function main() {
     await okW('bob leaves last, the circle closes', C.leaveWrite({ cid: A, c: await c(), pid: 'bob' }), 'bob');
     assert.equal(await c(), null);
 
-    // ---- today's players: the legacy circle, only Dennis puts players in and out ----
+    // ---- today's players: the legacy circle, only the owner puts players in and out ----
     const L = 'cfamily';
     await ok('admin makes the family circle', 'circles/' + L, 'PUT', { name: 'Familie', owner: 'dan', kind: 'legacy', cap: 8, n: 2, t: now,
       members: { dan: { ...score('dan', 30), j: 30, t: now }, eve: { ...score('eve', 8), j: 8, t: now } } }, 'admin');
