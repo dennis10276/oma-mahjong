@@ -12,6 +12,7 @@ const VERSION_URL = UPDATE_URL.replace('bundle.json', 'version.json');
 async function checkUpdate() {
   if (location.protocol === 'https:') return checkWebUpdate();          // the web / iPhone version
   if (location.protocol !== 'file:' || updateReady || updating) return;   // the Android app
+  if (IS_TEST_APP) return;   // the test app keeps its branch code; it updates as a whole app
   if (Date.now() - lastUpdateCheck < 30 * 1000) return;
   lastUpdateCheck = Date.now();
   updating = true;

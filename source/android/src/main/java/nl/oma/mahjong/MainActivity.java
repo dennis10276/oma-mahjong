@@ -80,6 +80,7 @@ public class MainActivity extends Activity {
                     public void onBackInvoked() { askGameAboutBack(); }
                 });
         }
+        TestChannel.attach(this, web);   // the test app only: looks for new test builds (src/debug); the real app: nothing
         if (state != null) web.restoreState(state);
         else web.loadUrl("file:///android_asset/www/index.html");
     }
