@@ -162,6 +162,10 @@ async function main() {
     await noW('only once', gift, 'fay');
     assert.equal(await ok('ann reads her gifts', 'adGifts/ann/fay', 'GET', undefined, 'ann'), 'GFTKADE2');
     await no('bob reads ann\'s gifts', 'adGifts/ann', 'GET', undefined, 'bob');
+    await no('ann writes her own solo pass', 'adFree/ann', 'PUT', { until: now + 1e10 }, 'ann');
+    await ok('the server (admin) writes it', 'adFree/ann', 'PUT', { until: now + 1e10, src: 'play' }, 'admin');
+    assert.ok((await ok('ann reads hers', 'adFree/ann', 'GET', undefined, 'ann')).until > now);
+    await no('bob reads ann\'s', 'adFree/ann', 'GET', undefined, 'bob');
 
     // ---- delete my data: the queue for the nightly job ----
     await ok('cas asks for deletion', 'deletions/cas', 'PUT', { '.sv': 'timestamp' }, 'cas');

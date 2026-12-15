@@ -10,6 +10,8 @@ const { GoogleAuth } = require('google-auth-library');
 
 const PACKAGE = 'nl.oma.mahjong';
 const PRODUCT = 'familiepas';          // the subscription's product id in Play Console
+const SOLO = 'reclamevrij';            // the solo ad-free pass: the same kind of product, for one player (features/ads)
+const PRODUCTS = [PRODUCT, SOLO];
 const API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + PACKAGE;
 
 let auth = null;
@@ -47,8 +49,8 @@ function readSubscription(d) {
   };
 }
 // must happen within 3 days, or Google refunds the buyer by itself
-async function acknowledge(token, http = call) {
-  const r = await http('POST', `${API}/purchases/subscriptions/${PRODUCT}/tokens/${encodeURIComponent(token)}:acknowledge`, {});
+async function acknowledge(token, http = call, product = PRODUCT) {
+  const r = await http('POST', `${API}/purchases/subscriptions/${product}/tokens/${encodeURIComponent(token)}:acknowledge`, {});
   if (r.status >= 300 && r.status !== 400) throw new Error(`Play acknowledge failed: HTTP ${r.status}`);
   return r.status < 300;
 }
@@ -74,7 +76,7 @@ function readNotice(json) {
   const v = json.voidedPurchaseNotification;
   if (v && v.orderId) return { kind: 'refund', order: v.orderId, token: v.purchaseToken || '' };
   const s = json.subscriptionNotification;
-  if (s && s.subscriptionId === PRODUCT && s.purchaseToken) {
+  if (s && PRODUCTS.includes(s.subscriptionId) && s.purchaseToken) {
     // 4 PURCHASED, 2 RENEWED (a prepaid top-up), 1 RECOVERED, 7 RESTARTED: maybe a year nobody counted yet
     if ([1, 2, 4, 7].includes(Number(s.notificationType))) return { kind: 'buy', token: s.purchaseToken };
     // 12 REVOKED: refunded through Google; the voided notice says which order, but look it up too
@@ -83,4 +85,4 @@ function readNotice(json) {
   return { kind: 'skip' };
 }
 
-module.exports = { PACKAGE, PRODUCT, lookup, readSubscription, acknowledge, voided, readNotice };
+module.exports = { PACKAGE, PRODUCT, SOLO, PRODUCTS, lookup, readSubscription, acknowledge, voided, readNotice };

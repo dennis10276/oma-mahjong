@@ -257,6 +257,10 @@ const NODES = {
       },
     },
   },
+  // the solo ad-free pass (features/ads): only the server writes it (functions/lib/ledger.js); the player reads their own
+  adFree: {
+    $pid: { '.read': or(ADMIN, own('$pid')), '.write': ADMIN },
+  },
   // ads (www/js/features/ads): a month without ads for both, once a player invited by $to (or who invited $to) wins level 85.
   // Only the invited player writes, in their own name, both entries in one PATCH; the value is the invite code that
   // links them: it must be the code the invited player joined with, made by the other one.

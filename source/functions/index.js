@@ -1,4 +1,4 @@
-/* Omajong Cloud Functions: the Familiepas purchase check (plan: source/analysis/familiepas.md).
+/* Omajong Cloud Functions: the Familiepas and solo ad-free pass purchase check (plans: source/analysis/familiepas.md, ads.md).
 
    passApi      HTTPS: https://europe-west1-oma-mahjong.cloudfunctions.net/passApi/... (called by the game and the
                 website directly, so the website can deploy whether or not the functions are live)
@@ -88,10 +88,12 @@ async function playerOf(req) {
 }
 
 /* A Play purchase: check it with Google, give the circle its year, then acknowledge (else Google refunds).
-   cid: the circle the buyer chose in the app (or, from a notice, the one the app put in the purchase). */
+   cid: the circle the buyer chose in the app (or, from a notice, the one the app put in the purchase).
+   The solo ad-free pass goes to the player in the purchase instead (takeSolo). */
 async function takePlayPurchase(token, cid, by) {
   const p = await play.lookup(token);
   if (!p.ok) return { state: 'unknown' };
+  if (p.product === play.SOLO) return takeSolo(token, p, by);
   if (p.product !== play.PRODUCT) return { state: 'wrong-product' };
   if (p.state === 'pending') return { state: 'pending' };         // paid later (e.g. cash at a shop): Google sends a notice
   if (!p.order) return { state: 'unknown' };
@@ -107,6 +109,23 @@ async function takePlayPurchase(token, cid, by) {
   await db.remove(`passPending/${hash(token)}`);
   logger.info('Familiepas from Play', { cid: g.cid, state: g.state, test: p.test });
   return { state: g.state, cid: g.cid, until: g.until };
+}
+
+/* The solo pass: a year without ads for one player. The app puts the player id in the purchase; a phone handing it
+   over must be signed in as that player (by), a notice from Google (by 'play') uses the id in the purchase. */
+async function takeSolo(token, p, by) {
+  if (p.state === 'pending') return { state: 'pending' };
+  if (!p.order) return { state: 'unknown' };
+  const known = await ledger.findOrder(db, 'play', p.order);
+  if (p.state !== 'active' && !known) return { state: 'over' };
+  const pid = known ? known.pid : clean(p.cid, 40);
+  if (!pid || (by !== 'play' && by !== pid)) { logger.warn('Solo pass for another player', { order: p.order }); return { state: 'no-player' }; }
+  const g = await ledger.grant(db, { src: 'play', order: p.order, pid, by: by || 'play' });
+  if (g.state === 'orphan') return { state: 'no-player' };      // not acknowledged: Google refunds it after 3 days
+  if (!p.acknowledged) await play.acknowledge(token, undefined, play.SOLO);
+  await db.remove(`passPending/${hash(token)}`);
+  logger.info('Solo pass from Play', { state: g.state, test: p.test });
+  return { state: g.state, pid: g.pid, until: g.until };
 }
 
 // ---------- Mollie ----------
@@ -234,7 +253,7 @@ exports.passSweep = onSchedule({ schedule: 'every 60 minutes', timeZone: 'Europe
     if (now - (v.t || 0) < 20 * 60000) continue;
     try {
       const r = await takePlayPurchase(v.token, '', 'play');
-      if (r.state !== 'pending' && r.state !== 'no-circle') await db.remove(`passPending/${k}`);
+      if (r.state !== 'pending' && r.state !== 'no-circle' && r.state !== 'no-player') await db.remove(`passPending/${k}`);
       if (now - (v.t || 0) > 3 * DAY) await db.remove(`passPending/${k}`);
     } catch (e) { logger.error('sweep: Play purchase failed', { err: String(e && e.message || e) }); }
   }

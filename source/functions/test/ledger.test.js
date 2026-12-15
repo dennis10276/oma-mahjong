@@ -88,3 +88,25 @@ test('who can buy: only extra circles, and only when the pass ends within 60 day
   assert.strictEqual(L.buyable(circle({ pass: { until: NOW + 59 * DAY } }), NOW).ok, true);
   assert.strictEqual(L.buyable(circle({ pass: { until: NOW + 61 * DAY } }), NOW).why, 'ahead');
 });
+
+test('the solo ad-free pass: a year for one player, once, and taken back after a refund', async () => {
+  const db = fakeDb({ owners: { p7: { uid: 'u7', t: 1 } } });
+  const a = await L.grant(db, { src: 'play', order: 'GPA.solo-1', pid: 'p7', by: 'p7', now: NOW });
+  assert.strictEqual(a.state, 'granted');
+  assert.strictEqual(a.pid, 'p7');
+  assert.strictEqual(a.until, NOW + YEAR);
+  const again = await L.grant(db, { src: 'play', order: 'GPA.solo-1', pid: 'p7', by: 'play', now: NOW + 5 });
+  assert.strictEqual(again.until, NOW + YEAR);
+  assert.strictEqual((await db.get('adFree/p7')).until, NOW + YEAR);
+  assert.strictEqual((await db.get('passOrders/' + L.orderKey('play', 'GPA.solo-1'))).pid, 'p7');
+  const r = await L.revoke(db, { src: 'play', order: 'GPA.solo-1', now: NOW + DAY });
+  assert.strictEqual(r.state, 'refunded');
+  assert.strictEqual((await db.get('adFree/p7')).until, NOW + DAY);
+});
+
+test('a solo pass for a player who is gone is not given', async () => {
+  const db = fakeDb({});
+  const a = await L.grant(db, { src: 'play', order: 'GPA.solo-2', pid: 'gone', now: NOW });
+  assert.strictEqual(a.state, 'orphan');
+  assert.strictEqual(await db.get('adFree/gone'), null);
+});

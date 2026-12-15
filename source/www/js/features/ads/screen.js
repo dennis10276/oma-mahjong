@@ -1,12 +1,15 @@
 // uses: core/* (S, save, toast, openModal, closeModal, $, logEvt, dbGet), rules, lang, grandma (careMode),
-//       circles/circles, circles/screen (circleData, circlesOn, syncCircles, patchRoot), ads/ads (AdPlan)
+//       circles/circles, circles/screen (circleData, circlesOn, syncCircles, patchRoot, openCircles, dateText),
+//       circles/pass (familyPass, passInfo, passSend, passAccount), ads/ads (AdPlan)
 /* Omajong — ads on the phone: the Android app's ad bridge (AdsBridge.java through window.Android), Google's consent
    question, and the one ad after every third level won. The rules themselves are in ads/ads.js.
 
    Dormant until all of these hold: RULES.ads.on, the Android app has the bridge (a new APK), founders/count >= 500.
-   Then a player past level 100 who is not in grandma mode and not in a circle with a Familiepas:
-   - the first time, at a tap on "next level": a short note on how ads work here, then Google's consent question
-     (only where the law asks for it: Google decides that from the phone's country);
+   Then a player who has won level 85, is not in grandma mode, not in a circle with a Familiepas and has no solo pass:
+   - the first time, at a tap on "next level": a choice of three (keep playing with ads, a Familiepas for the circle,
+     or a solo pass: one year without ads for this player, Google Play only), then Google's consent question for
+     those who keep the ads (only where the law asks for it: Google decides that from the phone's country);
+     Settings keeps a "Play without ads" button that opens the same choice;
    - after every third level won, the win screen says an ad comes first, and the tap on "next level" shows it.
      Nothing pops up by itself; leaving through the menu skips it (it then waits for the next "next level").
    - a friend's gift (a player I invited reached level 85, or the one who invited me) replaces the next ad with a month
@@ -26,7 +29,7 @@ function adWhy(now = Date.now()) {
   return AdPlan.why({
     on: !!(RULES.ads && RULES.ads.on), app: adsApp(), care: careMode(),
     founders: circleData && circleData.f && circleData.f.count, won: (S.level || 1) - 1,
-    pass: adPassCircle(), freeUntil: S.ads.freeUntil, now,
+    pass: adPassCircle(), solo: S.ads.soloUntil, freeUntil: S.ads.freeUntil, now,
   });
 }
 
@@ -72,15 +75,73 @@ function adPreload() {
   if (AdPlan.fresh(S.ads).wins >= AdPlan.ADS.every - 1) window.Android.adLoad(String((RULES.ads && RULES.ads.unit) || ''));
 }
 
-/* The first time ads apply: a few honest lines before Google's question, so it doesn't come out of nowhere. */
-function adIntro(then) {
-  S.ads = { ...AdPlan.fresh(S.ads), intro: Date.now() }; save();
-  logEvt('ad_intro');
-  openModal(`<h2>${tx('adIntroTitle')}</h2>
-    <p>${tx('adIntroText', AdPlan.ADS.every)}</p>
-    <p class="note">${tx('adIntroFree', AdPlan.ADS.giftLevel)}</p>
-    <button class="big-btn play" id="adOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`, false);
-  $('#adOk').onclick = () => { closeModal(); then(); };
+/* The first time ads apply (and from Settings): three ways to go on.
+   keep   play on with an ad after every third win (then Google's consent question)
+   fam    a Familiepas: no ads for everyone in the circle (opens the circle's pass screen, or the circles to start one)
+   solo   a year without ads for this player alone (Google Play; only shown when Play offers it) */
+const adSoloOn = () => adsApp() && typeof window.Android.passBuySolo === 'function';
+function adChoice(then, from = 'level') {
+  // the choice counts as seen once a way is picked (not when it opens: the start-up consent check must not pop up over it)
+  logEvt('ad_choice', { from });
+  if (adSoloOn() && !passInfo.soloReady) window.Android.passConnect();   // Play's price for the solo pass
+  const famOk = typeof familyPass === 'object' && familyPass.on();
+  const draw = () => {
+    const solo = adSoloOn() && passInfo.soloReady;
+    openModal(`<h2>${tx('adIntroTitle')}</h2>
+      <p>${tx('adIntroText', AdPlan.ADS.every)}</p>
+      <button class="big-btn play" id="adOk"><span class="bb-text"><b>${tx('adKeep')}</b></span></button>
+      ${famOk ? `<button class="big-btn gold" id="adFam"><span class="bb-text"><b>${tx('adFam')}</b></span></button>` : ''}
+      ${solo ? `<button class="big-btn gold" id="adSolo"><span class="bb-text"><b>${tx('adSolo', passInfo.soloPrice)}</b></span></button>` : ''}
+      <p class="note small">${tx('adIntroFree', AdPlan.ADS.giftLevel)}</p>
+      <div class="heart-error" id="adMsg" role="status" hidden></div>`, false);
+    $('#adOk').onclick = () => { logEvt('ad_pick', { k: 'keep' }); adPicked(); closeModal(); adConsent().then(() => { adPreload(); then(); }); };
+    if ($('#adFam')) $('#adFam').onclick = () => { logEvt('ad_pick', { k: 'fam' }); adPicked(); closeModal(); adFamily(); };
+    if ($('#adSolo')) $('#adSolo').onclick = () => { logEvt('ad_pick', { k: 'solo' }); adSoloBuy(then); };
+  };
+  adChoiceRedraw = () => { if ($('#adOk') && !$('#adSolo') && passInfo.soloReady) draw(); };
+  draw();
+}
+let adChoiceRedraw = null;
+function adPicked() { S.ads = { ...AdPlan.fresh(S.ads), intro: AdPlan.fresh(S.ads).intro || Date.now() }; save(); }
+// the Familiepas from the choice: an extra circle I am in gets the pass screen; otherwise the circles, to start one
+function adFamily() {
+  const list = (circleData && circleData.list) || {};
+  const cid = Object.keys(list).find(id => list[id].kind === 'extra');
+  if (cid) familyPass.offer(cid, list[cid]);
+  else { if (typeof openCircles === 'function') openCircles(); toast(tx('adFamHow'), 5000); }
+}
+
+// ---------- the solo pass (Play subscription "reclamevrij", one prepaid year; the server writes adFree/<pid>) ----------
+let adSoloThen = null;
+function adSoloBuy(then) {
+  adSoloThen = then;
+  const b = $('#adSolo'); if (b) b.disabled = true;
+  S.passWant = { solo: true, t: Date.now() }; save();
+  window.Android.passBuySolo(S.pid, passAccount(S.pid));
+}
+// pass.js passes on the Play answers for the solo product
+async function adSoloBought(e) {
+  const say = t => { const m = $('#adMsg'); if (m) { m.textContent = t; m.hidden = false; } else toast(t, 4500); };
+  if (e.type === 'cancel' || e.type === 'error') { const b = $('#adSolo'); if (b) b.disabled = false; if (e.type === 'error') say(tx('passFail')); return; }
+  if (e.state === 'pending') { S.passTokens = { ...(S.passTokens || {}), [e.token]: { cid: S.pid, t: Date.now() } }; save(); say(tx('passPending')); return; }
+  S.passTokens = { ...(S.passTokens || {}), [e.token]: { cid: S.pid, t: Date.now() } }; save();
+  const r = await passSend(e.token, S.pid);
+  if (r && r.state !== 'pending' && r.state !== 'signed-out') { delete S.passTokens[e.token]; save(); }
+  if (r && r.state === 'granted') {
+    S.ads = { ...AdPlan.fresh(S.ads), soloUntil: Number(r.until) || 0 }; adPicked();
+    logEvt('ad_solo_bought', { until: S.ads.soloUntil });
+    closeModal();
+    toast(tx('adSoloDone', dateText(S.ads.soloUntil)), 5000);
+    const then = adSoloThen; adSoloThen = null;
+    if (then) then();
+  } else say(tx(r ? 'passFail' : 'passCheckLater'));
+}
+async function adSoloRead() {
+  if (!S.pid || !DB_URL) return;
+  try {
+    const until = Number(await dbGet(`adFree/${S.pid}/until`)) || 0;
+    if (until !== (AdPlan.fresh(S.ads).soloUntil || 0)) { S.ads = { ...AdPlan.fresh(S.ads), soloUntil: until }; save(); }
+  } catch (e) { }
 }
 
 // ---------- after a win ----------
@@ -103,7 +164,7 @@ async function adBeforeNext(dest, then) {
   if (dest !== 'next' || !AdPlan.needsConsent(why)) return then();
   if (!AdPlan.fresh(S.ads).intro) {
     if (why !== '') return then();
-    return adIntro(() => adConsent().then(() => { adPreload(); then(); }));
+    return adChoice(then);
   }
   if (adNative.consent === '') { await adConsent(); adPreload(); }
   if (why !== '' || !AdPlan.due(S.ads)) return then();
@@ -148,11 +209,14 @@ async function adGiftsRead() {
   try { adGifts = (await dbGet(`adGifts/${S.pid}`)) || {}; } catch (e) { }
 }
 
-// ---------- settings: change the consent later (required where Google asked for it) ----------
-const adPrivacyBtn = () => adsApp() && adNative.privacy ? `<button class="link-btn small" id="mAdPrivacy">${tx('adPrivacy')}</button>` : '';
+// ---------- settings: play without ads (the same choice), and change the consent later (required where Google asked) ----------
+const adPrivacyBtn = () => (adWhy() === '' && AdPlan.fresh(S.ads).intro ? `<button class="link-btn" id="mAdFree">${tx('adFreeBtn')}</button>` : '')
+  + (adsApp() && adNative.privacy ? `<button class="link-btn small" id="mAdPrivacy">${tx('adPrivacy')}</button>` : '');
 function adPrivacyBind() {
   const b = $('#mAdPrivacy');
   if (b) b.onclick = () => { closeModal(); window.Android.adPrivacy(); };
+  const f = $('#mAdFree');
+  if (f) f.onclick = () => { closeModal(); adChoice(() => { }, 'settings'); };
 }
 
 // At start: the circles (founders/count, passes) first; then, for a player who can get ads, the gifts and the consent
@@ -160,7 +224,7 @@ function adPrivacyBind() {
 function adsStart() {
   if (!RULES.ads || !RULES.ads.on || !adsApp() || careMode()) return;
   syncCircles().then(async () => {
-    await adGiftsRead();
+    await Promise.all([adGiftsRead(), adSoloRead()]);
     adGiftSend();
     if (AdPlan.fresh(S.ads).intro && AdPlan.needsConsent(adWhy())) { await adConsent(); adPreload(); }
   });

@@ -16,7 +16,7 @@
 const PASS_BUY_WITHIN = 60 * 864e5;                           // the next year can be bought in the last 60 days
 const passInApp = () => typeof window.Android === 'object' && !!window.Android;
 const passBridge = () => passInApp() && typeof window.Android.passBuy === 'function';
-let passInfo = { ready: false, price: '' }, passOpen = null;  // passOpen: the circle whose pass screen is showing
+let passInfo = { ready: false, price: '', soloReady: false, soloPrice: '' }, passOpen = null;  // passOpen: the circle whose pass screen is showing
 
 /* What the pass screen can offer for circle c now:
    'free' (legacy/founder), 'ahead' (runs longer than 60 days), 'buy' or 'renew' */
@@ -129,9 +129,13 @@ window.passEvent = function (json) {
   try { e = JSON.parse(json); } catch (x) { return; }
   if (!e) return;
   if (e.type === 'info') {
-    passInfo = { ready: !!e.ready, price: String(e.price || '') };
+    passInfo = { ready: !!e.ready, price: String(e.price || ''), soloReady: !!e.soloReady, soloPrice: String(e.soloPrice || '') };
     if (passShowing() && circleData.list[passOpen]) passScreen(passOpen, circleData.list[passOpen]);
+    if (typeof adChoiceRedraw === 'function') adChoiceRedraw();   // the ads choice waits for the solo price (features/ads)
     if (passInfo.ready && Object.keys(S.passTokens || {}).length) window.Android.passOwned();
+  } else if (S.passWant && S.passWant.solo && ['bought', 'cancel', 'error'].includes(e.type) || (e.type === 'bought' && e.product === 'reclamevrij')) {
+    S.passWant = null; save();
+    if (typeof adSoloBought === 'function') adSoloBought(e);   // the solo ad-free pass (features/ads)
   } else if (e.type === 'bought') {
     const cid = (S.passWant && S.passWant.cid) || e.cid;
     if (e.state === 'pending') { S.passTokens = { ...(S.passTokens || {}), [e.token]: { cid, t: Date.now() } }; save(); passSay(tx('passPending')); }
@@ -150,7 +154,9 @@ window.passEvent = function (json) {
     for (const p of e.list || []) {
       if (p.state !== 'paid' || p.acked) { if (p.acked && S.passTokens?.[p.token]) { delete S.passTokens[p.token]; save(); } continue; }
       const cid = (S.passTokens && S.passTokens[p.token] && S.passTokens[p.token].cid) || p.cid;
-      if (cid) passHandOver(p.token, cid, false).then(r => { if (r && r.state === 'granted') fetchCircleRanking(); });
+      if (cid) passHandOver(p.token, cid, false).then(r => {
+        if (r && r.state === 'granted') { if (p.product === 'reclamevrij') { if (typeof adSoloRead === 'function') adSoloRead(); } else fetchCircleRanking(); }
+      });
     }
   }
 };

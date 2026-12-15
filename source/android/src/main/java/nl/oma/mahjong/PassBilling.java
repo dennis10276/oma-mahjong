@@ -30,21 +30,25 @@ import java.util.List;
    The circle id goes into the purchase as the obfuscated profile id, so the server can still give the
    right circle its year when the app was closed before it could hand the purchase over.
 
-   Events to the game:
-     { type: 'info', ready, price }                         the pass can be bought, at this price (Play's own text)
-     { type: 'bought', token, state: 'paid'|'pending', cid } after the payment sheet
+   The solo ad-free pass ("reclamevrij", features/ads) works the same way: a subscription with one prepaid base plan
+   "jaar"; the player id goes into the purchase as the obfuscated profile id, and the server writes adFree/<pid>.
+
+   Events to the game (product: 'familiepas' or 'reclamevrij'):
+     { type: 'info', ready, price, soloReady, soloPrice }   what can be bought, at which price (Play's own text)
+     { type: 'bought', token, state: 'paid'|'pending', cid, product } after the payment sheet (cid = the pid for solo)
      { type: 'cancel' } | { type: 'error', code, msg }
-     { type: 'owned', list: [{ token, state, acked, cid }] }  purchases on this Google account (recovery at start) */
+     { type: 'owned', list: [{ token, state, acked, cid, product }] }  purchases on this Google account (recovery at start) */
 class PassBilling implements PurchasesUpdatedListener {
     static final String PRODUCT = "familiepas";
+    static final String SOLO = "reclamevrij";
     static final String BASE_PLAN = "jaar";
 
     private final Activity act;
     private final WebView web;
     private final BillingClient client;
-    private ProductDetails details;
-    private String offerToken;
-    private String price = "";
+    private ProductDetails details, soloDetails;
+    private String offerToken, soloOffer;
+    private String price = "", soloPrice = "";
     private boolean connecting;
 
     PassBilling(Activity act, WebView web) {
@@ -76,21 +80,25 @@ class PassBilling implements PurchasesUpdatedListener {
 
     private void loadProduct() {
         QueryProductDetailsParams q = QueryProductDetailsParams.newBuilder()
-            .setProductList(Collections.singletonList(QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(PRODUCT).setProductType(BillingClient.ProductType.SUBS).build()))
+            .setProductList(java.util.Arrays.asList(
+                QueryProductDetailsParams.Product.newBuilder().setProductId(PRODUCT).setProductType(BillingClient.ProductType.SUBS).build(),
+                QueryProductDetailsParams.Product.newBuilder().setProductId(SOLO).setProductType(BillingClient.ProductType.SUBS).build()))
             .build();
         client.queryProductDetailsAsync(q, (r, result) -> {
             details = null; offerToken = null; price = "";
+            soloDetails = null; soloOffer = null; soloPrice = "";
             List<ProductDetails> list = result == null ? null : result.getProductDetailsList();
             if (r.getResponseCode() == BillingClient.BillingResponseCode.OK && list != null) {
                 for (ProductDetails pd : list) {
-                    if (!PRODUCT.equals(pd.getProductId()) || pd.getSubscriptionOfferDetails() == null) continue;
+                    boolean solo = SOLO.equals(pd.getProductId());
+                    if ((!solo && !PRODUCT.equals(pd.getProductId())) || pd.getSubscriptionOfferDetails() == null) continue;
                     for (ProductDetails.SubscriptionOfferDetails o : pd.getSubscriptionOfferDetails()) {
                         // the base plan itself (no offer): Play's own free trial stays off, the game has its own free week
                         if (BASE_PLAN.equals(o.getBasePlanId()) && o.getOfferId() == null) {
-                            details = pd; offerToken = o.getOfferToken();
                             List<ProductDetails.PricingPhase> ph = o.getPricingPhases().getPricingPhaseList();
-                            if (!ph.isEmpty()) price = ph.get(0).getFormattedPrice();
+                            String pr = ph.isEmpty() ? "" : ph.get(0).getFormattedPrice();
+                            if (solo) { soloDetails = pd; soloOffer = o.getOfferToken(); soloPrice = pr; }
+                            else { details = pd; offerToken = o.getOfferToken(); price = pr; }
                         }
                     }
                 }
@@ -101,16 +109,24 @@ class PassBilling implements PurchasesUpdatedListener {
 
     private JSONObject info(boolean ready) {
         JSONObject j = new JSONObject();
-        try { j.put("type", "info"); j.put("ready", ready); j.put("price", price); } catch (Exception e) { }
+        try {
+            j.put("type", "info"); j.put("ready", ready); j.put("price", price);
+            j.put("soloReady", soloDetails != null); j.put("soloPrice", soloPrice);
+        } catch (Exception e) { }
         return j;
     }
 
     // ---------- buying ----------
     /* cid: the circle (letters and digits, at most 40); account: a hash of the player id (Google's fraud checks) */
-    void buy(String cid, String account) {
-        if (details == null || offerToken == null) { error(-100, "not ready"); connect(); return; }
+    void buy(String cid, String account) { launch(details, offerToken, cid, account); }
+
+    /* the solo ad-free pass for this player (pid: letters and digits, at most 40) */
+    void buySolo(String pid, String account) { launch(soloDetails, soloOffer, pid, account); }
+
+    private void launch(ProductDetails pd, String offer, String cid, String account) {
+        if (pd == null || offer == null) { error(-100, "not ready"); connect(); return; }
         BillingFlowParams.ProductDetailsParams p = BillingFlowParams.ProductDetailsParams.newBuilder()
-            .setProductDetails(details).setOfferToken(offerToken).build();
+            .setProductDetails(pd).setOfferToken(offer).build();
         BillingFlowParams.Builder b = BillingFlowParams.newBuilder().setProductDetailsParamsList(Collections.singletonList(p));
         if (cid != null && cid.matches("[A-Za-z0-9_-]{1,40}")) b.setObfuscatedProfileId(cid);
         if (account != null && account.matches("[A-Za-z0-9_-]{1,64}")) b.setObfuscatedAccountId(account);
@@ -123,10 +139,12 @@ class PassBilling implements PurchasesUpdatedListener {
         int code = r.getResponseCode();
         if (code == BillingClient.BillingResponseCode.OK && purchases != null) {
             for (Purchase p : purchases) {
-                if (!p.getProducts().contains(PRODUCT)) continue;
+                String product = productOf(p);
+                if (product.isEmpty()) continue;
                 JSONObject j = new JSONObject();
                 try {
                     j.put("type", "bought");
+                    j.put("product", product);
                     j.put("token", p.getPurchaseToken());
                     j.put("state", p.getPurchaseState() == Purchase.PurchaseState.PURCHASED ? "paid" : "pending");
                     j.put("cid", cidOf(p));
@@ -149,9 +167,11 @@ class PassBilling implements PurchasesUpdatedListener {
             if (r.getResponseCode() != BillingClient.BillingResponseCode.OK) return;
             JSONArray a = new JSONArray();
             for (Purchase p : list) {
-                if (!p.getProducts().contains(PRODUCT)) continue;
+                String product = productOf(p);
+                if (product.isEmpty()) continue;
                 JSONObject o = new JSONObject();
                 try {
+                    o.put("product", product);
                     o.put("token", p.getPurchaseToken());
                     o.put("state", p.getPurchaseState() == Purchase.PurchaseState.PURCHASED ? "paid" : "pending");
                     o.put("acked", p.isAcknowledged());
@@ -163,6 +183,10 @@ class PassBilling implements PurchasesUpdatedListener {
             try { j.put("type", "owned"); j.put("list", a); } catch (Exception e) { }
             send(j);
         });
+    }
+
+    private static String productOf(Purchase p) {
+        return p.getProducts().contains(PRODUCT) ? PRODUCT : p.getProducts().contains(SOLO) ? SOLO : "";
     }
 
     private static String cidOf(Purchase p) {

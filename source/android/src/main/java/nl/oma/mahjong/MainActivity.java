@@ -106,6 +106,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void passOwned() { runOnUiThread(() -> pass.owned()); }
 
+        // the solo ad-free pass (same Play Billing connection; answers through window.passEvent too)
+        @JavascriptInterface
+        public void passBuySolo(String pid, String account) { runOnUiThread(() -> pass.buySolo(pid, account)); }
+
         // Ads (AdsBridge.java): the game decides when; answers come back as window.adEvent(json)
         @JavascriptInterface
         public void adConsent() { runOnUiThread(() -> adsBridge().askConsent()); }

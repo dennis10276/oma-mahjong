@@ -511,6 +511,12 @@
         }
       }
     },
+    "adFree": {
+      "$pid": {
+        ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || ((auth != null && root.child('owners/' + $pid + '/uid').val() === auth.uid))",
+        ".write": "auth != null && root.child('admins/' + auth.uid).val() === true"
+      }
+    },
     "adGifts": {
       "$to": {
         ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || ((auth != null && root.child('owners/' + $to + '/uid').val() === auth.uid))",

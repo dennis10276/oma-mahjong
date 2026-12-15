@@ -5,11 +5,14 @@
    The plan, in short:
    - Ads start only once the first 500 players have their place (founders/count reaches 500), and only in the
      Android app (on iPhone and the web the game is a web page, where game ads don't work: none there).
-   - Nobody sees one before winning level 100, and never in grandma mode (she never even gets the consent question).
+   - Nobody sees one before winning level 85 (decided 15 Dec 2026: "everything" at 85; the plan said 100), and never in
+     grandma mode (she never even gets the consent question).
+   - At the first "next level" tap after that, a choice: keep playing with ads, a Familiepas (no ads for the whole
+     circle), or a solo pass (no ads for this player alone, a year, Play only).
    - One ad for every three levels won, only after a win, and only when the player taps on to the next level.
-   - Everyone in a circle with a Familiepas plays without ads.
+   - Everyone in a circle with a Familiepas plays without ads; so does a player with a solo pass (adFree/<pid>).
    - Play with a friend: when someone you invited reaches level 85, you both get a month without ads. The month
-     starts at the moment your first ad would come, so nobody loses it before level 100.
+     starts at the moment your first ad would come, so nobody loses it early.
 
    Data: adGifts/<pid>/<other pid> = the invite code that links them (firebase/rules_circles.js checks it).
    Saved on the phone: S.ads = { wins, shown, last, freeUntil, used: { <other pid>: t }, intro, sent } */
@@ -18,7 +21,7 @@
 (function (globalScope) {
   const ADS = {
     founders: 500,      // ads only once this many players have their place among the first 500
-    fromLevel: 100,     // no ads up to and including this level: the first ad can follow the win of level 101
+    fromLevel: 85,      // ads (and the choice screen) once this level is won (decided 2026-12-15; the plan said 100)
     every: 3,           // one ad for every 3 levels won
     giftLevel: 85,      // an invited friend reaching this level gives both a month without ads
     giftDays: 30,       // "a month"
@@ -31,20 +34,23 @@
      web      not in the Android app, or an app without the ad bridge (too old)
      grandma  grandma mode
      counter  fewer than 500 players have their place
-     level    level 100 not yet won
+     level    level 85 not yet won
      pass     in a circle with a Familiepas
+     solo     a solo ad-free pass runs
      free     a month without ads is running (a friend's gift) */
-  function why({ on, app, care, founders, won, pass, freeUntil, now = Date.now() }) {
+  function why({ on, app, care, founders, won, pass, solo, freeUntil, now = Date.now() }) {
     if (!on) return 'off';
     if (!app) return 'web';
     if (care) return 'grandma';
     if ((Number(founders) || 0) < ADS.founders) return 'counter';
-    if ((Number(won) || 0) <= ADS.fromLevel) return 'level';
+    if ((Number(won) || 0) < ADS.fromLevel) return 'level';
     if (pass) return 'pass';
+    if ((Number(solo) || 0) > now) return 'solo';
     if ((Number(freeUntil) || 0) > now) return 'free';
     return '';
   }
-  // the reasons that can pass by themselves later in this session; everything before 'pass' rules out the consent question too
+  // the reasons that can pass by themselves later in this session; the others (and a solo pass, bought for a year)
+  // rule out the consent question too
   const needsConsent = reason => reason === '' || reason === 'pass' || reason === 'free';
 
   const fresh = a => ({ wins: 0, shown: 0, last: 0, freeUntil: 0, used: {}, ...(a || {}) });

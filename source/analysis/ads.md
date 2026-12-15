@@ -1,8 +1,9 @@
 # Ads after 500 players (built 14 December 2026, dormant)
 
 Plan: the money plan of 7 December 2026 ("Making money with Oma's Mahjong"). Ads come only after the first 500
-players have their place, only in the Android app, only past level 100, one for every three levels won, only after a
-win and only when the player taps on. Never in grandma mode. A circle with a Familiepas plays without ads. A friend who
+players have their place, only in the Android app, only past level 85 (owner, 15 December 2026: "everything" at 85; the plan said 100), one for every three levels won, only after a
+win and only when the player taps on. Never in grandma mode. A circle with a Familiepas plays without ads, and so does a
+player with the solo ad-free pass (EUR 4.99 a year, stops by itself, Play only). A friend who
 reaches level 85 gives both players a month without ads, starting at the first ad.
 
 ## Where the code is
@@ -14,23 +15,26 @@ reaches level 85 gives both players a month without ads, starting at the first a
 | The switch | `RULES.ads.on` in `www/js/rules.js` (false) |
 | Android: AdMob (GMA Next-Gen SDK 1.7.0) + Google's consent question (UMP 4.0.0) | `android/src/main/java/nl/oma/mahjong/AdsBridge.java`, bridge methods in `MainActivity.java` |
 | AdMob ids | `android/gradle.properties` (`omaAdmobAppId`, `omaAdmobInterstitial`); empty = Google's test ids |
-| Database rule for the gift | `adGifts/<pid>/<other pid> = invite code`, in `firebase/rules_circles.js` (generated into `rules.json`) |
+| Database rules: the gift and the solo pass | `adGifts/<pid>/<other pid> = invite code`, `adFree/<pid>`, in `firebase/rules_circles.js` (generated into `rules.json`) |
 | Website: privacy text and app-ads.txt | `website/config.json` `adsOn`, `admobPublisherId`; `{{if:adsOn}}` blocks in `pages/*/privacy.html` |
 | Tests | `tests/t_ads.js` (game), `tests/circles_rules_emulator.js` (the gift rule) |
 
 ## How it decides
 
 `AdPlan.why()` gives the first reason there is no ad: `off` (switch), `web` (iPhone, browser, or an app without the
-bridge), `grandma`, `counter` (founders/count < 500), `level` (level 100 not yet won), `pass` (a circle with a pass
-whose `until` is in the future, any kind of circle), `free` (a gift month runs). Empty = ads apply.
+bridge), `grandma`, `counter` (founders/count < 500), `level` (level 85 not yet won), `pass` (a circle with a pass
+whose `until` is in the future, any kind of circle), `solo` (`adFree/<pid>/until` in the future), `free` (a gift month runs). Empty = ads apply.
 
 - A win counts towards the next ad only while ads apply (`S.ads.wins`). The third such win makes an ad due.
 - The win screen then says "First a short ad, then the next level", and the tap on "next level" shows it.
   Leaving through the menu or the ranking skips it; it stays due for the next "next level" tap. Nothing pops up.
 - Never two ads within a minute (guess, not in the plan).
 - An ad that isn't loaded in time is skipped, not waited for. It is loaded from the second win on.
-- The first time ads apply, at the "next level" tap: a short note in the game's own words (how often, never during play,
-  how to play without), then Google's consent question. Grandma mode never reaches this: the app is not even asked.
+- The first time ads apply, at the "next level" tap: the choice screen (owner, 15 December 2026). Three ways: play on
+  with ads (then Google's consent question), a Familiepas (opens the pass screen of an extra circle, or the circles to
+  start one), or the solo pass (Google Play subscription `reclamevrij`, prepaid base plan `jaar`, EUR 4.99; only shown
+  once Play gives its price). The choice counts as seen only once a way is picked; it stays reachable from Settings
+  ("Spelen zonder reclame"). A solo-pass player is never asked the consent question. Grandma mode never reaches this: the app is not even asked.
 - Google's consent check runs again at each start for players who already had the note (Google asks for this; it
   only shows a question when one is due, e.g. after a year). Settings shows "Privacy choices for ads" where Google says
   it is required.
@@ -46,8 +50,8 @@ whose `until` is in the future, any kind of circle), `free` (a gift month runs).
 1. **Founders see ads too** once ads are on (the plan: "The promise is about circles, not ads. Otherwise the first 500
    never bring in anything"). The legacy family circle is no exception.
 2. **Daily puzzles count as wins** towards the next ad, like levels.
-3. **A pass on any circle you are in** makes you ad-free. Note: a founder circle cannot buy a pass today (`passOption`
-   says "free"), so a founder who wants no ads needs an extra circle with a pass. Open question for the owner.
+3. **A pass on any circle you are in** makes you ad-free. A founder circle cannot buy a pass (`passOption` says
+   "free"); a founder who wants no ads buys the solo pass (or an extra circle with a Familiepas).
 4. **Next-Gen SDK**, not the old `play-services-ads` (in maintenance mode since 2026; Google's preferred Android SDK).
 5. **Interstitial only**, no rewarded or banner ads.
 6. **iPhone and web: no ads** (the plan). A later option is Google's H5 games ads (AdSense), not built.
@@ -62,15 +66,24 @@ reaches 500. Consequences:
   before the launch build: AdMob lets you add an app before it is on Play and link it to the listing afterwards.
 - The ad unit id can also come from the game (`RULES.ads.unit`), so a new or replaced unit needs no app update.
 
+## The solo pass (decided 15 December 2026)
+
+- Google Play subscription `reclamevrij`, prepaid base plan `jaar` (1 year), EUR 4.99, stops by itself. Bought in the
+  app (`Android.passBuySolo(pid, account)`, `PassBilling.java`), checked by the same Cloud Function as the Familiepas
+  (`passApi /play`, `takeSolo` in `functions/index.js`): the player id travels as the obfuscated profile id, the
+  ledger writes `adFree/<pid> = { until, ... }` (server-only write, own read; `firebase/rules_circles.js`).
+- Play only: iPhone and web have no ads, and the Android app may not point to payment on the website.
+
 ## Switching on (in this order)
 
+0. Play Console: the subscription `reclamevrij` with prepaid base plan `jaar` at EUR 4.99 (next to `familiepas`).
 1. Before the launch build, owner: AdMob account, the app (added as not yet on Play), the interstitial unit, the EU
    consent message, blocking controls (exact clicks in the AdMob steps doc kept in the project, outside this repository).
 2. Ids into `android/gradle.properties` (and the unit into `RULES.ads.unit`); publisher id into `website/config.json`
    (`admobPublisherId`) -> app-ads.txt.
 3. Launch release with this code; the Play forms declare ads from the start.
 4. After the Play listing is public, owner: link the AdMob app to it; AdMob reviews it ("app readiness", 2-3 days).
-5. Firebase rules published (the `adGifts` node), with the other launch rules.
+5. Firebase rules published (the `adGifts` and `adFree` nodes), with the other launch rules.
 6. `RULES.ads.on = true` in a game release (the game updates itself; no app update). From then the counter decides:
    no ads until founders/count reaches 500. Turning it off again stops ads the same way.
 

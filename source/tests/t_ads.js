@@ -1,6 +1,7 @@
-/* Ads (features/ads): dormant until RULES.ads.on, the Android app's bridge and 500 players; then past level 100 one ad
-   per 3 wins, only on the tap on "next level", after a one-time note and Google's consent question; never in grandma
-   mode or for a circle with a Familiepas; a friend reaching level 85 gives both a month without ads.
+/* Ads (features/ads): dormant until RULES.ads.on, the Android app's bridge and 500 players; then past level 85 one ad
+   per 3 wins, only on the tap on "next level", after a one-time choice (ads, Familiepas or a solo pass) and Google's
+   consent question; never in grandma mode, for a circle with a Familiepas or with a solo pass; a friend reaching
+   level 85 gives both a month without ads.
    The Android side is a fake window.Android here, answering like AdsBridge.java. */
 'use strict';
 const AdPlan = require('../www/js/features/ads/ads.js');
@@ -20,12 +21,17 @@ const fakeAndroid = `window.Android = { calls: [],
   adConsent() { this.calls.push('consent'); setTimeout(() => window.adEvent(JSON.stringify({ type: 'consent', can: true, privacy: true, status: 3 })), 10); },
   adLoad() { this.calls.push('load'); setTimeout(() => window.adEvent(JSON.stringify({ type: 'loaded' })), 10); },
   adShow() { this.calls.push('show'); setTimeout(() => window.adEvent(JSON.stringify({ type: 'shown' })), 10); setTimeout(() => window.adEvent(JSON.stringify({ type: 'closed' })), 60); },
-  adPrivacy() { this.calls.push('privacy'); } };`;
+  adPrivacy() { this.calls.push('privacy'); },
+  passConnect() { this.calls.push('connect'); setTimeout(() => window.passEvent(JSON.stringify({ type: 'info', ready: true, price: '€ 19,99', soloReady: true, soloPrice: '€ 4,99' })), 10); },
+  passOwned() {},
+  passBuySolo(pid, account) { this.calls.push('solo:' + pid); setTimeout(() => window.passEvent(JSON.stringify({ type: 'bought', token: 'tok-solo-1', state: 'paid', product: 'reclamevrij' })), 10); } };`;
+// the ad calls only (the pass price question is not an ad call)
+const adCalls = async p => (await calls(p)).filter(c => c !== 'connect');
 const dbWith = (FakeDB, count, extra = {}) => new FakeDB({
   scores: {},
   founders: { count, of: { 'test-ann': 1, 'test-bob': 2 }, free: { 'test-ann': 'cfam' } },
   circles: { cfam: { name: 'Familie', owner: 'test-ann', kind: 'founder', cap: 8, n: 2, t: NOW - 30 * DAY,
-    members: { 'test-ann': card('Ann', 101), 'test-bob': card('Bob', 90, { via: 'ABCD2345' }) } } },
+    members: { 'test-ann': card('Ann', 90), 'test-bob': card('Bob', 90, { via: 'ABCD2345' }) } } },
   myCircles: { 'test-ann': { cfam: NOW - 30 * DAY }, 'test-bob': { cfam: NOW - 30 * DAY } },
   invites: { ABCD2345: { cid: 'cfam', by: 'test-ann', bn: 'Ann', t: NOW - 30 * DAY } },
   ...extra,
@@ -57,14 +63,17 @@ module.exports = [
   {
     name: 'ads: the plain rules (who, when, the gift month)',
     async run(t) {
-      const base = { on: true, app: true, care: false, founders: 500, won: 101, pass: false, freeUntil: 0, now: NOW };
-      t.eq(AdPlan.why(base), '', 'past 100, 500 players, in the app: ads');
+      const base = { on: true, app: true, care: false, founders: 500, won: 86, pass: false, solo: 0, freeUntil: 0, now: NOW };
+      t.eq(AdPlan.why(base), '', 'past 85, 500 players, in the app: ads');
       t.eq(AdPlan.why({ ...base, on: false }), 'off', 'the switch');
       t.eq(AdPlan.why({ ...base, app: false }), 'web', 'iPhone and web: none');
       t.eq(AdPlan.why({ ...base, care: true }), 'grandma', 'grandma never');
       t.eq(AdPlan.why({ ...base, founders: 499 }), 'counter', 'not before 500 players');
-      t.eq(AdPlan.why({ ...base, won: 100 }), 'level', 'not up to level 100');
+      t.eq(AdPlan.why({ ...base, won: 84 }), 'level', 'not before level 85 is won');
+      t.eq(AdPlan.why({ ...base, won: 85 }), '', 'from level 85 won');
       t.eq(AdPlan.why({ ...base, pass: true }), 'pass', 'a Familiepas circle: none');
+      t.eq(AdPlan.why({ ...base, solo: NOW + DAY }), 'solo', 'a solo pass running: none');
+      t.eq(AdPlan.why({ ...base, solo: NOW - DAY }), '', 'a solo pass that ran out: ads again');
       t.eq(AdPlan.why({ ...base, freeUntil: NOW + DAY }), 'free', 'a gift month running: none');
       let a = AdPlan.fresh();
       a = AdPlan.countWin(AdPlan.countWin(a));
@@ -82,34 +91,35 @@ module.exports = [
   {
     name: 'ads: dormant below 500 players, on the web and when switched off; nothing is asked',
     async run(t, { FakeDB, sleep, startLevel }) {
-      const few = await t.phone({ db: dbWith(FakeDB, 499), routes: on(fakeAndroid), state: { level: 150, pid: 'test-ann', name: 'Ann' } });
-      await few.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(few, 150);
+      const few = await t.phone({ db: dbWith(FakeDB, 499), routes: on(fakeAndroid), state: { level: 90, pid: 'test-ann', name: 'Ann' } });
+      await few.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(few, 90);
       for (let i = 0; i < 4; i++) await winAndNext(few, sleep);
-      t.eq(await calls(few), [], '499 players: the app is never asked about consent or ads');
+      t.eq(await adCalls(few), [], '499 players: the app is never asked about consent or ads');
       t.eq(await few.evaluate(() => adWhy()), 'counter', 'waiting for the counter');
-      const web = await t.phone({ db: dbWith(FakeDB, 500), routes: on(), state: { level: 150, pid: 'test-ann', name: 'Ann' } });
-      await web.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(web, 150);
+      const web = await t.phone({ db: dbWith(FakeDB, 500), routes: on(), state: { level: 90, pid: 'test-ann', name: 'Ann' } });
+      await web.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(web, 90);
       const note = await winAndNext(web, sleep);
       t.eq(await web.evaluate(() => [adWhy(), !!document.querySelector('#adOk')]).then(x => [...x, note]), ['web', false, false], 'a browser: no ads, no note');
     },
   },
   {
-    name: 'ads: past level 100 the first "next level" explains, asks consent, then one ad after every third win',
+    name: 'ads: past level 85 the first "next level" gives the choice, asks consent, then one ad after every third win',
     async run(t, { FakeDB, sleep, modal, startLevel }) {
-      const p = await t.phone({ db: dbWith(FakeDB, 500), routes: on(fakeAndroid), state: { level: 150, pid: 'test-ann', name: 'Ann' } });
+      const p = await t.phone({ db: dbWith(FakeDB, 500), routes: on(fakeAndroid), state: { level: 90, pid: 'test-ann', name: 'Ann' } });
       await p.evaluate(() => fetchCircleRanking()); await sleep(200);
-      await startLevel(p, 150); await p.evaluate(() => win());
+      await startLevel(p, 90); await p.evaluate(() => win());
       await p.waitForSelector('#wNext'); await sleep(200);
       await p.evaluate(() => document.querySelector('#wNext').click()); await sleep(600);
-      await through(p, sleep, 'L150');
+      await through(p, sleep, 'L90');
       const m = await modal(p);
-      t.eq(m.title, 'Even iets over reclame', 'a short note first', m);
-      t.ok(/één na elke 3 gewonnen levels/.test(m.text) && /level 85/.test(m.text), 'how it works and how to play without', m.text);
-      t.eq(await calls(p), [], 'the consent question waits for the tap');
+      t.eq(m.title, 'Doorspelen: met of zonder reclame?', 'the choice first', m);
+      t.ok(/na elke 3 gewonnen levels/.test(m.text) && /level 85/.test(m.text), 'how it works and the friend month', m.text);
+      t.ok(/Alleen ik zonder reclame: € 4,99 per jaar/.test(m.text), 'the solo pass with Play\'s price', m.text);
+      t.eq(await adCalls(p), [], 'the consent question waits for the tap');
       await p.evaluate(() => document.querySelector('#adOk').click()); await sleep(400);
-      await through(p, sleep, 'L150');
-      t.eq((await calls(p))[0], 'consent', 'then Google\'s consent question');
-      await p.waitForFunction(() => __mj.G && __mj.G.key === 'L151', null, { timeout: 8000 });
+      await through(p, sleep, 'L90');
+      t.eq((await adCalls(p))[0], 'consent', 'then Google\'s consent question');
+      await p.waitForFunction(() => __mj.G && __mj.G.key === 'L91', null, { timeout: 8000 });
       t.ok(true, 'and on to the next level');
       t.eq(await winAndNext(p, sleep), false, 'win 2: no ad note');
       t.ok((await calls(p)).includes('load'), 'the ad is loaded before it is due');
@@ -121,23 +131,23 @@ module.exports = [
     },
   },
   {
-    name: 'ads: grandma, a Familiepas circle and level 100 never get an ad',
+    name: 'ads: grandma, a Familiepas circle and levels before 85 never get an ad',
     async run(t, { FakeDB, sleep, startLevel }) {
       const oma = await t.phone({ db: dbWith(FakeDB, 500), routes: on(fakeAndroid), state: { level: 300, pid: 'test-ann', name: 'Oma', cfg: { super: true } } });
       await oma.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(oma, 300);
       for (let i = 0; i < 4; i++) await winAndNext(oma, sleep);
-      t.eq(await calls(oma), [], 'grandma: not even the consent question');
+      t.eq(await adCalls(oma), [], 'grandma: not even the consent question');
       const db = dbWith(FakeDB, 500);
       db.set('circles/cfam/kind', 'extra'); db.set('circles/cfam/pass', { until: NOW + 100 * DAY });
-      const pass = await t.phone({ db, routes: on(fakeAndroid), state: { level: 150, pid: 'test-ann', name: 'Ann', ads: { intro: 1 } } });
-      await pass.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(pass, 150);
+      const pass = await t.phone({ db, routes: on(fakeAndroid), state: { level: 90, pid: 'test-ann', name: 'Ann', ads: { intro: 1 } } });
+      await pass.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(pass, 90);
       for (let i = 0; i < 4; i++) await winAndNext(pass, sleep);
-      t.eq((await calls(pass)).filter(c => c !== 'consent'), [], 'a Familiepas circle: no ads');
-      const young = await t.phone({ db: dbWith(FakeDB, 500), routes: on(fakeAndroid), state: { level: 98, pid: 'test-ann', name: 'Ann' } });
-      await young.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(young, 98);
-      for (let i = 0; i < 3; i++) await winAndNext(young, sleep);
-      t.eq(await young.evaluate(() => [S.level, adWhy()]), [101, 'level'], 'winning 98, 99, 100: still none');
-      t.eq(await calls(young), [], 'not asked yet');
+      t.eq((await adCalls(pass)).filter(c => c !== 'consent'), [], 'a Familiepas circle: no ads');
+      const young = await t.phone({ db: dbWith(FakeDB, 500), routes: on(fakeAndroid), state: { level: 83, pid: 'test-ann', name: 'Ann' } });
+      await young.evaluate(() => fetchCircleRanking()); await sleep(200); await startLevel(young, 83);
+      for (let i = 0; i < 2; i++) await winAndNext(young, sleep);
+      t.eq(await young.evaluate(() => [S.level, adWhy()]), [85, 'level'], 'winning 83 and 84: still none');
+      t.eq(await adCalls(young), [], 'not asked yet');
     },
   },
   {
@@ -148,11 +158,42 @@ module.exports = [
       await bob.evaluate(() => fetchCircleRanking()); await sleep(200);
       await startLevel(bob, 85); await bob.evaluate(() => win()); await sleep(800);
       t.eq([db.get('adGifts/test-ann/test-bob'), db.get('adGifts/test-bob/test-ann')], ['ABCD2345', 'ABCD2345'], 'winning 85 sends the gift both ways');
-      const ann = await t.phone({ db, routes: on(fakeAndroid), state: { level: 150, pid: 'test-ann', name: 'Ann', ads: { intro: 1, wins: 2 } } });
-      await ann.evaluate(() => fetchCircleRanking().then(adGiftsRead)); await sleep(200); await startLevel(ann, 150);
+      const ann = await t.phone({ db, routes: on(fakeAndroid), state: { level: 90, pid: 'test-ann', name: 'Ann', ads: { intro: 1, wins: 2 } } });
+      await ann.evaluate(() => fetchCircleRanking().then(adGiftsRead)); await sleep(200); await startLevel(ann, 90);
       await winAndNext(ann, sleep);
-      t.eq((await calls(ann)).filter(c => c === 'show'), [], 'the due ad becomes the gift');
+      t.eq((await adCalls(ann)).filter(c => c === 'show'), [], 'the due ad becomes the gift');
       t.ok(await ann.evaluate(() => S.ads.freeUntil > Date.now() + 29 * 864e5 && adWhy() === 'free'), 'a month without ads');
+    },
+  },
+  {
+    name: 'ads: the solo pass from the choice: Play buys it, the server grants a year, no ads and no consent question',
+    async run(t, { FakeDB, sleep, modal, startLevel }) {
+      const db = dbWith(FakeDB, 500);
+      const routes = [...on(fakeAndroid), [/cloudfunctions\.net\/passApi\/play/, async route => {
+        const req = route.request();
+        if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } });
+        const body = JSON.parse(req.postData() || '{}');
+        db.set('adFree/test-ann', { until: NOW + 365 * DAY, order: 'GPA.1' });
+        route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ state: 'granted', pid: body.cid, until: NOW + 365 * DAY }) });
+      }]];
+      const p = await t.phone({ db, routes, state: { level: 90, pid: 'test-ann', name: 'Ann' } });
+      await p.evaluate(() => { DB_AUTH = 'tok-u1-1'; return fetchCircleRanking(); }); await sleep(200);
+      await startLevel(p, 90); await sleep(4000);   // past the start-up check: it must not ask consent while the choice waits
+      await p.evaluate(() => win());
+      await p.waitForSelector('#wNext'); await sleep(200);
+      await p.evaluate(() => document.querySelector('#wNext').click()); await sleep(600);
+      await through(p, sleep, 'L90');
+      await p.waitForSelector('#adSolo', { timeout: 5000 });
+      await p.evaluate(() => document.querySelector('#adSolo').click());
+      await p.waitForFunction(() => __mj.G && __mj.G.key === 'L91', null, { timeout: 8000 });
+      t.eq((await calls(p)).filter(c => c.startsWith('solo:')), ['solo:test-ann'], 'Play is asked for the solo pass, for this player');
+      t.ok(await p.evaluate(() => S.ads.soloUntil > Date.now() + 360 * 864e5 && adWhy() === 'solo'), 'a year without ads');
+      for (let i = 0; i < 3; i++) await winAndNext(p, sleep);
+      t.eq((await adCalls(p)).filter(c => !c.startsWith('solo:')), [], 'no consent question and no ad');
+      const later = await t.phone({ db, routes: on(fakeAndroid), state: { level: 120, pid: 'test-ann', name: 'Ann', ads: { intro: 1 } } });
+      await later.evaluate(() => adSoloRead()); await sleep(200);
+      t.eq(await later.evaluate(() => adWhy()), 'solo', 'another phone of the same player reads the pass from the database');
     },
   },
 ];
