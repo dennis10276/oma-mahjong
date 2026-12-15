@@ -56,3 +56,12 @@ test('the solo ad-free pass on the website: EUR 4.99, for one player, its own wa
   assert.match(m.body, /Speler: Ann/);
   assert.match(m.body, /herroepingsrecht/);
 });
+test('the designed mail: the details, escaped, in both languages', () => {
+  const h = mail.html({ lang: 'nl', circleName: 'Oma & <Co>', until: Date.UTC(2028, 4, 9), paymentId: 'tr_1', priceText: '€ 19,99', support: 'support@omajong.nl' });
+  assert.match(h, /Oma &amp; &lt;Co&gt;/);
+  assert.doesNotMatch(h, /<Co>/);
+  assert.match(h, /9 mei 2028/);
+  assert.match(h, /herroepingsrecht/);
+  assert.match(h, /https:\/\/omajong\.nl\/img\/icon\.png/);
+  assert.match(mail.html({ lang: 'en', circleName: 'B', until: 0, paymentId: 'x', priceText: '€19.99', support: 's' }), /Thank you!/);
+});
