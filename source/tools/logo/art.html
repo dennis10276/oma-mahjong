@@ -1,0 +1,54 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Nunito; font-weight: 800; src: url(../fonts/nunito-latin-800-normal.woff2) format('woff2'); }
+@font-face { font-family: Nunito; font-weight: 900; src: url(../fonts/nunito-latin-900-normal.woff2) format('woff2'); }
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Nunito,sans-serif;overflow:hidden;background:transparent}
+.felt{position:absolute;inset:0;background:radial-gradient(circle at 50% 25%, #34b088 0%, #14795d 45%, #0a4a3a 100%)}
+.felt::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 35%, transparent 40%, rgba(0,0,0,.28) 100%),repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 3px, transparent 3px 21px)}
+.field{position:absolute;inset:0;background:radial-gradient(circle at 84% 9%, #fffbe0 0 5%, #ffe979 6% 9%, rgba(255,233,121,.35) 10% 16%, transparent 17%), linear-gradient(180deg, #74c3f2 0%, #b9e3fb 36%, #fff3b8 60%, #f7cd4f 78%, #d99320 100%)}
+#fg{position:relative;width:1024px;height:500px}
+#fg .felt{background:radial-gradient(ellipse at 30% 40%, #34b088 0%, #14795d 50%, #0a4a3a 100%)}
+#fg .word{position:absolute;left:60px;top:158px;z-index:2;color:#fff}
+#fg .word h1{font-weight:900;font-size:116px;line-height:1;letter-spacing:-2px;text-shadow:0 6px 0 var(--sh,#0b4d3c),0 16px 30px rgba(0,0,0,.35)}
+#fg .word p{margin-top:20px;font-weight:800;font-size:34px;color:var(--sub,#ffe9a6);text-shadow:0 3px 0 var(--sh,#0b4d3c)}
+.tile{position:absolute;width:var(--w);height:calc(var(--w)*1.3);border-radius:calc(var(--w)*.17);background:linear-gradient(#fffef8,#f4ead2);box-shadow:calc(var(--w)*.06) calc(var(--w)*.075) 0 #d9caa0,calc(var(--w)*.105) calc(var(--w)*.135) 0 var(--edge,#1f7a5c),calc(var(--w)*.12) calc(var(--w)*.18) calc(var(--w)*.2) rgba(0,0,0,.35);padding:calc(var(--w)*.06);z-index:2}
+.tile .emo{display:grid;place-items:center;height:100%;font-size:calc(var(--w)*.7);font-family:'Noto Color Emoji'}
+.spark{position:absolute;z-index:1}
+.field2{position:absolute;inset:0;background:radial-gradient(circle at 84% 12%, #fffbe0 0 6%, #ffe36a 7% 10%, rgba(255,227,106,.30) 11% 17%, transparent 18%), linear-gradient(180deg, #2f93dd 0%, #6cbcf0 34%, #ffe58a 58%, #f5b82a 76%, #c97a0e 100%)}
+.field2::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 45%, transparent 55%, rgba(80,40,0,.22) 100%)}
+.f2 .tile{box-shadow:calc(var(--w)*.06) calc(var(--w)*.075) 0 #d9caa0,calc(var(--w)*.105) calc(var(--w)*.135) 0 #8a4f06,calc(var(--w)*.1) calc(var(--w)*.2) calc(var(--w)*.22) rgba(60,30,0,.55);outline:calc(var(--w)*.018) solid #c98d2a;outline-offset:calc(var(--w)*-.018)}
+#icon{position:relative;width:512px;height:512px;overflow:hidden}
+#icon .felt{background:linear-gradient(#34be8c,#16644a)}
+#icon .felt::after{display:none}
+</style>
+<script src="../tiles.js"></script>
+</head><body>
+<script>
+const q = new URLSearchParams(location.search), k = q.get('k'), bg = q.get('bg') || 'felt';
+const FACES = (q.get('faces') || '').split(',').filter(Boolean).map(x => x.split(':'));
+const face = f => FACES.length && typeof f === 'number' && f < 3 && FACES[[1, 0, 2].indexOf(f)] ? Tiles.faceHTML(FACES[[1, 0, 2].indexOf(f)][0], +FACES[[1, 0, 2].indexOf(f)][1]) : Tiles.faceHTML('sunflower', f);
+const edge = bg === 'field' ? '#b87a14' : bg === 'field2' ? '#8a4f06' : '#1f7a5c';
+const tile = (x, y, w, rot, f, z = 2) => `<div class="tile" style="--w:${w}px;--edge:${edge};left:${x}px;top:${y}px;transform:rotate(${rot}deg);z-index:${z}">${face(f)}</div>`;
+const star = (x, y, s, c = '#ffe26e') => `<svg class="spark" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px" viewBox="-1 -1 2 2"><path d="M0-1L.3-.3 1 0 .3.3 0 1-.3.3-1 0-.3-.3Z" fill="${c}"/></svg>`;
+const back = q.get('only') === 'fg' ? '' : `<div class="${bg}"></div>`;
+if (k === 'icon') {
+  // the home screen's three tiles: bee, sunflower, ladybug (screens.js faces [1, 0, 2]); middle one raised
+  const full = q.get('full') === '1';   // full-bleed for Play (Play rounds it itself)
+  document.body.innerHTML = `<div id="icon" class="${bg === 'field2' ? 'f2' : ''}">${back}
+    ${q.get('only') === 'bg' ? '' : full ? tile(52, 178, 140, -9, 1) + tile(186, 128, 150, 0, 0, 3) + tile(330, 178, 140, 9, 2)
+           : tile(118, 196, 102, -9, 1) + tile(201, 162, 110, 0, 0, 3) + tile(294, 196, 102, 9, 2)}
+    ${bg === 'felt' ? star(70, 70, 40) + star(420, 80, 32) + star(430, 430, 28) : ''}</div>`;
+} else if (k === 'fg') {
+  const sh = bg !== 'felt' ? '#9a5d0a' : '#0b4d3c', sub = bg !== 'felt' ? '#fff' : '#ffe9a6';
+  document.body.innerHTML = `<div id="fg" class="${bg === 'field2' ? 'f2' : ''}" style="--sh:${sh};--sub:${sub}">${back}
+   <div class="word"><h1>Omajong</h1><p>${q.get('s')}</p></div>
+   ${tile(640, 140, 118, -10, 1)}
+   ${tile(762, 92, 128, 0, 0, 3)}
+   ${tile(886, 140, 118, 10, 2)}
+   ${tile(700, 305, 96, 7, 3, 1)}
+   ${tile(822, 312, 100, -6, 4, 1)}
+   ${star(600, 70, 34)}${star(985, 60, 26)}${star(612, 400, 24)}${star(975, 420, 30)}${star(470, 95, 20)}
+  </div>`;
+}
+</script></body></html>
