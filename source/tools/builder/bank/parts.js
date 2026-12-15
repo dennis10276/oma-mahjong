@@ -51,15 +51,14 @@ function stays(design, route) {
   let s = E.start(g);
   if (!route) { const w = E.winnable(g, s, { nodes: 300000, ms: 8000 }); if (w.result !== 'win') return null; route = E.flatten(w.path); }
   const since = {}, done = [];
-  for (const a of route) {
-    if (s.clockTaken) break;
-    const before = s.tray.map(i => g.faces[i]);
-    s = E.step(g, s, a);
-    if (!s) return null;
+  for (const {state,next} of routeSteps(g,route)) {
+    const before = state.tray.map(i => g.faces[i]);
+    s = next;
     const now = s.tray.map(i => g.faces[i]);
     for (const f of now) if (!(f in since)) since[f] = s.moves;
     for (const f of before) if (!now.includes(f)) { done.push(s.moves - since[f]); delete since[f]; }
   }
+  if (!s.clockTaken) return null;
   for (const f in since) done.push(s.moves - since[f]);
   done.sort((a, b) => b - a);
   const share = x => +((x || 0) / Math.max(1, s.moves)).toFixed(2);
@@ -82,12 +81,12 @@ function fits(tiles, part, map, g = geometry(tiles), w = want(part)) {
   return true;
 }
 
-function places(tiles, part, limit = 100, seed = 1) {
+function places(tiles, part, limit = 100, seed = 1, occupied = new Set()) {
   const g = geometry(tiles), w = want(part), n = part.source.length, out = [];
   let s = seed >>> 0 || 1;
   const r = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
   const order = [...Array(n).keys()].sort((a, b) => w[b].reduce((x, y) => x + (y ? 1 : 0), 0) - w[a].reduce((x, y) => x + (y ? 1 : 0), 0));
-  const slots = [...Array(tiles.length).keys()], map = new Array(n).fill(-1), used = new Set();
+  const slots = [...Array(tiles.length).keys()].filter(i=>!occupied.has(i)), map = new Array(n).fill(-1), used = new Set();
   let steps = 0;
   (function go(d) {
     if (out.length >= limit || ++steps > 200000) return;
@@ -99,7 +98,7 @@ function places(tiles, part, limit = 100, seed = 1) {
       for (let e = 0; e < d && ok; e++) { const j = order[e]; ok = rel(g, x, map[j]) === w[k][j] && rel(g, map[j], x) === w[j][k]; }
       if (!ok) continue;
       map[k] = x; used.add(x); go(d + 1); used.delete(x); map[k] = -1;
-      if (out.length >= limit) return;
+      if (out.length >= limit || steps > 200000) return;
     }
   })(0);
   return out;
@@ -110,18 +109,73 @@ function bites(design, partSlots, choiceSlots, { route = null } = {}) {
   let s = E.start(g);
   const path = route || design.solution || E.flatten(E.winnable(g, s, { nodes: 400000, ms: 10000 }).path || []);
   const want = choiceSlots.slice().sort((a, b) => a - b).join(',');
-  for (const mv of path) {
-    if (!s || s.clockTaken) break;
+  for (const {state} of routeSteps(g,path)) {
+    s = state;
     const open = E.legal(g, s).find(a => (typeof a === 'object' ? a.pair.slice().sort((x, y) => x - y).join(',') : String(a)) === want);
     if (open !== undefined) {
       const next = E.step(g, s, open);
       if (!next) return { bites: true, at: s.moves, long: false };
-      if (!next.clockTaken && E.winnable(g, next, { nodes: 20000, ms: 2000 }).result === 'lose')
+      if ((next.clockTaken || next.moves<g.clock.n) && E.winnable(g, next, { nodes: 20000, ms: 2000 }).result === 'lose')
         return { bites: true, at: s.moves, long: E.longest(g, next, 4, 300).depth >= 4 };
     }
-    s = E.step(g, s, mv);
   }
   return { bites: false };
+}
+
+// Replay a stored solution with the game's atomic peek at a full tray or deadline.
+function* routeSteps(game, flat) {
+  let state = E.start(game);
+  for (let k = 0; k < flat.length && !state.clockTaken; k++) {
+    const i = flat[k], j = flat[k+1];
+    let action = i;
+    const boundary = j === game.clock.i && state.moves + 1 >= game.clock.n;
+    if ((state.tray.length >= E.SLOTS-1 || boundary) && !state.tray.some(t => game.faces[t] === game.faces[i])) {
+      const pair = E.legal(game,state).find(a => a.pair?.includes(i) && a.pair.includes(j));
+      if (pair) { action = pair; k++; }
+    }
+    const next = E.step(game,state,action);
+    if (!next) return;
+    yield {state,action,next};
+    state = next;
+  }
+}
+
+// An exact losing choice with play left afterwards. Keep its actual decision
+// point for comparing parts on one winning route, including early-clock traps.
+function decisions(design, choices) {
+  if (!E.replay(design,design.solution).ok) return [];
+  const g=E.game(clone(design)), findings=[];
+  for (const {state,action} of routeSteps(g,design.solution)) {
+    const legal=E.legal(g,state);
+    for (const [part,tiles] of choices.entries()) {
+      if (!tiles.length) continue;
+      const take=legal.find(a => typeof a==='number' ? tiles.length===1 && a===tiles[0]
+        : tiles.length===2 && tiles.every(t=>a.pair.includes(t)));
+      if (take===undefined) continue;
+      const next=E.step(g,state,take);
+      if (!next || (!next.clockTaken && next.moves>=g.clock.n)) continue;
+      if (E.winnable(g,next,{nodes:20000,ms:2000}).result!=='lose') continue;
+      const runway=E.longest(g,next,4,300).depth;
+      if (runway>0) findings.push({part,at:state.moves,wrong:tiles,right:action,runway,
+        waiting:state.tray.length,tookClock:next.clockTaken});
+    }
+  }
+  return findings;
+}
+
+// Candidate face swaps for an already accessible partner on the way to the
+// clock. Moving it onto a blocked tile keeps the pair count in the deal intact.
+function partnerSwaps(design, fixed) {
+  const g=E.game(design), swaps=[];
+  for (const {state,action} of routeSteps(g,design.solution || [])) {
+    if (!Number.isInteger(action) || state.tray.some(t=>g.faces[t]===g.faces[action])) continue;
+    const free=new Set(E.legal(g,state).filter(Number.isInteger));
+    for (const twin of free) {
+      if (twin===action || fixed.has(twin) || g.faces[twin]!==g.faces[action]) continue;
+      for(let j=0;j<g.n;j++) if (state.alive[j] && !free.has(j) && !fixed.has(j) && g.faces[j]!==g.faces[twin]) swaps.push([twin,j]);
+    }
+  }
+  return swaps;
 }
 
 // pairs: how easy the pairs are on the solver route to the clock. open = pictures with both tiles free at the start;
@@ -135,16 +189,16 @@ function pairs(design, route) {
   for (const i of free(s)) count[g.faces[i]] = (count[g.faces[i]] || 0) + 1;
   const open = Object.values(count).filter(c => c >= 2).length;
   let picks = 0, easy = 0;
-  for (const a of route) {
-    if (s.clockTaken) break;
+  for (const {state,action:a,next} of routeSteps(g,route)) {
+    s = state;
     if (typeof a === 'number' && !s.tray.some(i => g.faces[i] === g.faces[a])) {
       picks++;
       if (free(s).some(j => j !== a && g.faces[j] === g.faces[a])) easy++;
     }
-    s = E.step(g, s, a);
-    if (!s) return null;
+    s = next;
   }
-  return { open, easy: picks ? +(easy / picks).toFixed(2) : 0 };
+  if (!s.clockTaken) return null;
+  return { open, picks, easyPicks:easy, easy: picks ? +(easy / picks).toFixed(2) : 0 };
 }
 
-module.exports = { cut, places, fits, bites, geometry, seen, stays, pairs };
+module.exports = { partnerSwaps, decisions, cut, places, fits, bites, geometry, seen, stays, pairs };

@@ -1,0 +1,22 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const range=require('../tools/builder/bank/parts_range');
+test('a later choice can catch the other player and a single checkpoint cannot qualify as two parts',()=>{
+  assert.equal(typeof range.selectEvidence,'function');
+  const donors=[{minutes:{first:3}},{minutes:{second:4}},{minutes:{second:7}}];
+  const evidence=[{part:0,at:0,wrong:[1],runway:4},{part:1,at:3,wrong:[2],runway:4}];
+  const chosen=range.selectEvidence(evidence,donors,['first','second']);
+  assert.deepEqual(chosen.map(w=>w.part),[0,1]);
+  assert.equal(range.selectEvidence(evidence.map(w=>({...w,at:1})),donors,['first','second']),null);
+  assert.equal(range.selectEvidence(evidence,[donors[0],donors[0]],['first','second']),null);
+});
+test('range jobs cover both endpoints and change donors on retry while preserving the host and spare',()=>{
+  const layouts=Array.from({length:23},(_,i)=>({level:i+100,shape:'s'+i,tiles:Array(i<3?96:72)}));
+  const donors=Array.from({length:44},(_,i)=>({level:i,decision:0,tiles:[i],minutes:{A:3,B:2},part:{minutes:2.5}}));
+  const catalog={layouts,donors,players:['A','B']}, a=range.recipes(catalog,350,1000), b=range.recipes(catalog,350,500,1);
+  assert.equal(a.length,651); assert.equal(b.length,151);
+  assert.deepEqual(a.slice(0,151),range.recipes(catalog,350,500));
+  assert.ok(a.every(r=>!r.shortage));
+  assert.deepEqual(a.slice(0,151).map(r=>[r.layout,r.spare]),b.map(r=>[r.layout,r.spare]));
+  assert.notDeepEqual(a[0].donors,b[0].donors);
+});

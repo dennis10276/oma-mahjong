@@ -17,19 +17,59 @@ function deep(tiles, n = 0.25) {
   return [...tiles.keys()].filter(i => P.seen(tiles, i) >= 1).sort((a, b) => size[b] - size[a]).slice(0, Math.max(4, Math.ceil(tiles.length * n)));
 }
 
-function lay(tiles, parts, r) {
-  const used = new Set(), placed = [];
-  for (const p of parts) {
-    const ok = P.places(tiles, p, 60, Math.floor(r() * 1e9)).filter(m => m.every(s => !used.has(s)));
-    if (!ok.length) return null;
-    const m = pick(ok, r);
-    m.forEach(s => used.add(s));
-    placed.push({ part: p, slots: m });
+function lay(tiles, parts, r, multipleDecisions) {
+  if (!multipleDecisions) {
+    const used=new Set(), placed=[];
+    for (const part of parts) {
+      const slots=pick(P.places(tiles,part,60,Math.floor(r()*1e9),used),r);
+      if (!slots) return null;
+      slots.forEach(i=>used.add(i));
+      placed.push({part,slots});
+    }
+    return placed;
   }
-  return placed;
+  // Start with the hardest geometry to fit. Spare the deal search if any
+  // individual part has no compatible location on this layout.
+  const order=parts.map((part,index)=>({part,index})).sort((a,b)=>b.part.source.length-a.part.source.length);
+  const fit=order.map(({part,index})=>({part,index,slots:P.places(tiles,part,24,Math.floor(r()*1e9))}));
+  if (fit.some(entry=>!entry.slots.length)) return null;
+  const placed=[];
+  function place(depth,used) {
+    if (depth===fit.length) return true;
+    const {part,index,slots}=fit[depth];
+    const available=depth===0 ? slots : P.places(tiles,part,6,Math.floor(r()*1e9),used);
+    for(const map of available) {
+      placed[index]={part,slots:map};
+      if(place(depth+1,new Set([...used,...map]))) return true;
+    }
+    return false;
+  }
+  return place(0,new Set()) ? placed : null;
 }
 
-function dress(tiles, placed, r, fillerDown = 0) {
+function fillerPairs(faces, incumbent, next, r) {
+  const groups=new Map();
+  faces.forEach((face,i)=>{
+    if (face!==-1) return;
+    const picture=incumbent[i];
+    if (!groups.has(picture)) groups.set(picture,[]);
+    groups.get(picture).push(i);
+  });
+  const leftovers=[], pairs=[];
+  for(const slots of groups.values()) {
+    if(slots.length%2) leftovers.push(slots.pop());
+    for(let i=0;i<slots.length;i+=2) pairs.push([slots[i],slots[i+1]]);
+  }
+  for(let i=leftovers.length-1;i>0;i--) {
+    const j=Math.floor(r()*(i+1));
+    [leftovers[i],leftovers[j]]=[leftovers[j],leftovers[i]];
+  }
+  for(let i=0;i+1<leftovers.length;i+=2) pairs.push([leftovers[i],leftovers[i+1]]);
+  const offset=Math.floor(r()*PICTURES);
+  pairs.forEach(([a,b],i)=>{ faces[a]=faces[b]=(next+offset+i)%PICTURES; });
+}
+
+function dress(tiles, placed, r, fillerDown = 0, hostFaces = null) {
   const n = tiles.length, faces = new Array(n).fill(-1), down = new Array(n).fill(0), ice = {}, keys = [], locks = [];
   let clock = -1, next = 0;
   const g = P.geometry(tiles), free = new Set(E.legal(g, E.start(g)).filter(a => typeof a !== 'object'));
@@ -43,6 +83,7 @@ function dress(tiles, placed, r, fillerDown = 0) {
     for (const l of p.tray) { const s = pick(outside(), r); faces[s] = pic.get(l); }
     for (const f of new Set(pic.values())) if (faces.filter(x => x === f).length % 2) { const s = pick(outside(), r); faces[s] = f; }
   }
+  if (hostFaces) fillerPairs(faces,hostFaces,next,r);
   const rest = outside().sort(() => r() - 0.5);
   for (let i = 0; i + 1 < rest.length; i += 2) { const f = (next + Math.floor(r() * (PICTURES - Math.min(next, PICTURES - 6)))) % PICTURES; faces[rest[i]] = f; faces[rest[i + 1]] = f; }
   const covered = [...Array(n).keys()].filter(i => !free.has(i));
@@ -55,37 +96,58 @@ function dress(tiles, placed, r, fillerDown = 0) {
   return { tiles, faces, down: [...down.keys()].filter(i => down[i] && !ice[i]), clock: { i: clock, n: CAP }, obst: { ice, keys: keys.slice(0, 2), locks: locks.filter(l => !keys.slice(0, 2).includes(l)) } };
 }
 
-const calm = d => { const pr = P.pairs(d, d.solution); return !!pr && pr.open <= MAX_OPEN && pr.easy <= MAX_EASY; };
+const calm = d => { const pr = P.pairs(d, d.solution); return !!pr && pr.open <= MAX_OPEN && pr.easyPicks <= pr.picks * MAX_EASY; };
 
-function judge(d, placed) {
+function judge(d, placed, minClock, maxClock, spare, multipleDecisions) {
   if (P.seen(d.tiles, d.clock.i) < 1) return null;   // the clock shows a corner
   const c = E.clockShortest(E.game(clone(d)), { nodes: 200000, ms: 5000 });
   if (!c || c.unsure) return null;
-  const board = { ...clone(d), clock: { ...d.clock, n: Math.min(Math.max(c.k, MIN_CLOCK), CAP) } };
+  const board = { ...clone(d), clock: { ...d.clock, n: Math.min(Math.max(c.k + spare, minClock), CAP) } };
   const g = E.game(clone(board)), w = E.winnable(g, E.start(g), { nodes: 300000, ms: 8000 });
   if (w.result !== 'win') return null;
   board.solution = E.flatten(w.path);
   const st = P.stays(board, board.solution);
   if (!st || st.s2 >= MAX_SECOND_WAIT) return null;   // the tray must keep switching (Dennis on 381)
-  const res = placed.map(q => P.bites(board, q.slots, q.part.choice.map(k => q.slots[k]), { route: board.solution }));
-  const inRange = c.k >= MIN_CLOCK && c.k <= CAP, pr = P.pairs(board, board.solution);
+  const choices=placed.map(q=>q.part.choice.map(k=>q.slots[k]));
+  const evidence=multipleDecisions ? P.decisions(board,choices) : [];
+  const res=placed.map((q,i)=>multipleDecisions ?
+    {bites:evidence.some(w=>w.part===i),long:evidence.some(w=>w.part===i && w.runway>=4)}
+    : P.bites(board,q.slots,choices[i],{route:board.solution}));
+  const inRange=c.k>=minClock && c.k+spare<=maxClock, pr=P.pairs(board,board.solution);
   if (!pr) return null;
-  // easy pairs cost score (Dennis on 383/384); 379, rated right: 1 open, 31% easy; hardest live: median 1 and 38%
-  const easyCost = Math.max(0, pr.open - MAX_OPEN) * 3 + Math.max(0, pr.easy - MAX_EASY) * 20;
-  const score = -easyCost + res.reduce((s, x, i) => s + (x.bites ? placed[i].part.minutes * (x.long ? 1.5 : 1) : 0), 0) - (inRange ? 0 : Math.abs(c.k - (c.k < MIN_CLOCK ? MIN_CLOCK : CAP)) * 2);
+  const separate=multipleDecisions ? evidence.some(a=>evidence.some(b=>a.part!==b.part && a.at!==b.at))
+    : res.filter(q=>q.bites).length>=2;
+  const fraction=pr.picks ? pr.easyPicks/pr.picks : 0;
+  const pairCost=Math.max(0,pr.open-MAX_OPEN)*3+Math.max(0,fraction-MAX_EASY)*20;
+  const clockCost=Math.max(0,minClock-c.k,c.k+spare-maxClock)*2;
+  const ready=inRange && separate && pr.open<=MAX_OPEN && fraction<=MAX_EASY;
+  const donorScore=res.reduce((sum,w,i)=>sum+(w.bites?placed[i].part.minutes*(w.long?1.5:1):0),0);
+  const score=(ready?100:0) + donorScore - pairCost - clockCost;
   return { board, k: c.k, res, score, inRange, pr };
 }
 
 function mutate(d, placed, r, fillerDown = 0) {
   const o = clone(d), fixed = new Set(placed.flatMap(q => q.slots)), filler = [...Array(o.tiles.length).keys()].filter(i => !fixed.has(i));
   const kind = r();
-  if (kind < 0.3) {   // break a pair that is free at the start: one of its tiles trades pictures with a covered tile
+  if (kind < 0.28 && d.solution) {
+    const swap=pick(P.partnerSwaps(d,fixed),r);
+    if (swap) { const [a,b]=swap; [o.faces[a],o.faces[b]]=[o.faces[b],o.faces[a]]; return o; }
+  }
+  if (kind < 0.48) {   // break a pair that is free at the start: one of its tiles trades pictures with a covered tile
     const g = E.game(clone(o)), free = new Set(E.legal(g, E.start(g)).filter(a => typeof a === 'number'));
     const open = filler.filter(i => free.has(i) && [...free].some(j => j !== i && o.faces[j] === o.faces[i]));
     const a = pick(open.length ? open : filler, r), b = pick(filler.filter(i => !free.has(i)), r);
     if (b !== undefined) [o.faces[a], o.faces[b]] = [o.faces[b], o.faces[a]];
   }
   else if (kind < 0.6) { const a = pick(filler, r), b = pick(filler, r); [o.faces[a], o.faces[b]] = [o.faces[b], o.faces[a]]; }
+  else if (kind < 0.7 && o.obst.locks.length) {
+    // An added lock can guard another cover. This changes which route needs
+    // the key while retaining every lock that belongs to a donor part.
+    const authored=new Set(placed.flatMap(q=>q.slots.filter((_,i)=>q.part.lock[i])));
+    const from=pick(o.obst.locks.filter(i=>!authored.has(i)),r);
+    const to=pick(filler.filter(i=>!o.obst.keys.includes(i) && !o.obst.locks.includes(i)),r);
+    if (from!==undefined && to!==undefined) o.obst.locks=o.obst.locks.map(i=>i===from?to:i);
+  }
   else if (kind < 0.75) { if (!fillerDown) return o; const a = pick(filler, r); if (!o.obst.ice[a]) o.down = o.down.includes(a) ? o.down.filter(x => x !== a) : o.down.concat(a).sort((x, y) => x - y); }   // no ice on face-down tiles
   else if (kind < 0.88 && !fixed.has(o.clock.i)) { const a = pick(deep(o.tiles, 0.4).filter(i => !fixed.has(i) && !o.obst.keys.includes(i)), r); if (a === undefined) return o; o.obst.locks = o.obst.locks.map(l => l === o.clock.i ? a : l); o.clock.i = a; }
   else { const k = Math.floor(r() * 2); if (!fixed.has(o.obst.keys[k])) o.obst.keys[k] = pick(filler.filter(i => i !== o.clock.i && !o.obst.locks.includes(i) && !o.obst.keys.includes(i)), r); }
@@ -94,37 +156,55 @@ function mutate(d, placed, r, fillerDown = 0) {
 
 // fillerDown: chance a covered filler tile is face-down. Off: the parts keep their own face-down tiles (Dennis rated 379
 // right with only those; fewer face-down tiles, less guessing).
-function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown = 0, wallMs = 1200000 }) {
+function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown = 0, wallMs = 1200000,
+  maxClock = CAP, spare = 0, initial = null, multipleDecisions = false, minClock = MIN_CLOCK }) {
+  if (!Number.isInteger(minClock)||minClock<1||!Number.isInteger(maxClock)||
+      maxClock<minClock||maxClock>CAP||![0,1].includes(spare)) return {fail:'clockOptions'};
   const r = rng(seed), start = Date.now();
   let placed = null, best = null;
-  for (let t = 0; t < 20 && !best; t++) {
-    placed = lay(layout.tiles, parts, r);
+  if (initial) {
+    if (JSON.stringify(initial.design?.tiles)!==JSON.stringify(layout.tiles) || initial.parts?.length!==parts.length ||
+        !parts.every((part,i)=>part.level===initial.parts[i].level && part.source.length===initial.parts[i].slots?.length &&
+          P.fits(layout.tiles,part,initial.parts[i].slots))) return {fail:'initialPartsMismatch'};
+    placed = parts.map((part,i)=>({part,slots:initial.parts[i].slots}));
+    best = judge(initial.design,placed,minClock,maxClock,spare,multipleDecisions);
+    if (!best) return {fail:'initialRoute'};
+  }
+  for (let t = 0; t < 20 && !best && Date.now() - start < wallMs; t++) {
+    placed = lay(layout.tiles, parts, r, multipleDecisions);
     if (!placed) continue;
-    for (let u = 0; u < 10 && !best; u++) best = judge(dress(layout.tiles, placed, r, fillerDown), placed);
+    for (let u = 0; u < 10 && !best && Date.now() - start < wallMs; u++) best = judge(dress(layout.tiles, placed, r, fillerDown, multipleDecisions && u%2===0 ? layout.faces : null), placed, minClock, maxClock, spare, multipleDecisions);
   }
   if (!best) return { fail: placed ? 'noWinnableDeal' : 'noPlace' };
   for (let it = 0; it < iters && Date.now() - start < wallMs; it++) {
-    const j = judge(mutate(best.board, placed, r, fillerDown), placed);
+    const j = judge(mutate(best.board, placed, r, fillerDown), placed, minClock, maxClock, spare, multipleDecisions);
     if (j && j.score >= best.score) best = j;
   }
   const out = () => ({ design: best.board, layout: layout.level, clock: { min: best.k, n: best.board.clock.n },
     parts: placed.map((q, i) => ({ level: q.part.level, minutes: q.part.minutes, slots: q.slots, bites: !!best.res[i].bites, long: !!best.res[i].long })) });
-  if (best.pr.open > MAX_OPEN || best.pr.easy > MAX_EASY) return { fail: 'easyPairs', pairs: best.pr, ...out() };
+  if (best.pr.open > MAX_OPEN || best.pr.easyPicks > best.pr.picks * MAX_EASY) return { fail: 'easyPairs', pairs: best.pr, ...out() };
   if (!accept) return out();
   if (!best.inRange) return { fail: 'clock', ...out() };
   const biting = q => P.bites(q.d, q.slots, q.choice).bites;
   const keepers = placed.filter((q, i) => best.res[i].bites).map(q => ({ slots: q.slots, choice: q.part.choice.map(k => q.slots[k]) }));
   if (keepers.length < 2) return { fail: 'fewBite', ...out() };
-  const h = harden(best.board, { fatal: [], spare: 0, cap: CAP, noFree: true, keep: d => keepers.every(q => biting({ d, ...q })) && (P.stays(d)?.s2 ?? 1) < MAX_SECOND_WAIT && calm(d) });
-  // noGain = harden changed nothing; the board stands if nothing is free at the start already
-  const free = new Set(E.legal(E.game(clone(best.board)), E.start(E.game(clone(best.board)))).filter(a => typeof a !== 'object'));
-  const clean = !free.has(best.board.clock.i) && !best.board.obst.keys.some(k => free.has(k));
-  if (h.fail === 'noGain' && clean) Object.assign(h, { design: best.board, clock: { min: best.k }, added: [] });
+  const g=E.game(best.board), free=new Set(E.legal(g,E.start(g)).filter(Number.isInteger));
+  const clean=!free.has(best.board.clock.i) && !best.board.obst.keys.some(k=>free.has(k)) && FAIR.keysApart(best.board).ok;
+  // A verified, concealed key and clock need no extra digging to make the level harder.
+  const unchanged={design:best.board,clock:{min:best.k},added:[]};
+  const h=multipleDecisions && clean ? unchanged : harden(best.board, { fatal: [], spare, cap: maxClock, wallMs: Math.max(0, wallMs - (Date.now() - start)), noFree: true, keep: d => keepers.every(q => biting({ d, ...q })) && (P.stays(d)?.s2 ?? 1) < MAX_SECOND_WAIT && calm(d) });
+  if (h.fail==='noGain' && clean) Object.assign(h,unchanged);
   if (!h.design) return { fail: 'harden:' + h.fail, ...out() };
   best = { ...best, board: h.design, k: h.clock.min, res: placed.map(q => P.bites(h.design, q.slots, q.part.choice.map(k => q.slots[k]))) };
+  if (!calm(h.design) || (P.stays(h.design,h.design.solution)?.s2 ?? 1)>=MAX_SECOND_WAIT) return {fail:'finalRoute', ...out()};
+  const choices=placed.map(q=>q.part.choice.map(i=>q.slots[i]));
+  const evidence=multipleDecisions ? P.decisions(h.design,choices) : [];
+  if (multipleDecisions && !evidence.some(a=>evidence.some(b=>a.part!==b.part && a.at!==b.at))) {
+    return {fail:'singleDecision', ...out()};
+  }
   if (!FAIR.keysApart(h.design).ok) return { fail: 'keysTogether', ...out() };
   if (FAIR.guessFree(h.design, { ms: 60000 }).result !== 'yes') return { fail: 'guess', ...out() };
-  return { ...out(), hardened: h.added };
+  return { ...out(), hardened: h.added, ...(multipleDecisions ? {evidence} : {}) };
 }
 
-module.exports = { build };
+module.exports = { build, fillerPairs };

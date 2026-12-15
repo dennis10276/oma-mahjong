@@ -29,7 +29,7 @@ function rank({ players }) {
     if (score !== null && cleared.every(m => m === 0)) score = 0;
     let flag = cleared.length && cleared.length < names.length ? 'one player' : null;
     if (designs.size > 1) { score = null; flag = 'boards differ'; }
-    const fatal = new Map(), cues = {};
+    const fatal = new Map(), decisions = new Map(), cues = {};
     for (const n of names) for (const l of byName[n]?.losses || []) {
       const key = l.tiles.slice().sort((a, b) => a - b).join(',');
       if (!fatal.has(key)) fatal.set(key, { tiles: key.split(',').map(Number), minutes: {} });
@@ -37,10 +37,19 @@ function rank({ players }) {
       // The position the choice was made from lets a remix check that the same choice still loses.
       if (l.before && !entry.before) entry.before = l.before;
       f[n] = round((f[n] || 0) + l.ms / MINUTE);
+      if (designs.size===1 && l.before && byName[n].design && byName[n].status==='cleared') {
+        const {alive,tray,moves,clockTaken}=l.before;
+        const id=JSON.stringify([key,alive,tray,moves,clockTaken]);
+        if (!decisions.has(id)) decisions.set(id,{tiles:entry.tiles,before:l.before,ms:{}});
+        const times=decisions.get(id).ms;
+        times[n]=(times[n] || 0)+l.ms;
+      }
       const cue = cueOf(byName[n].design, l);
       if (cue) { cues[cue] ??= {}; cues[cue][n] = round((cues[cue][n] || 0) + l.ms / MINUTE); }
     }
-    out.push({ lv, score: score === null ? null : round(score), flag, minutes, cues, fatal: [...fatal.values()],
+    out.push({ lv, score: score === null ? null : round(score), flag, minutes, cues, fatal: designs.size>1 ? [] : [...fatal.values()],
+      decisions:[...decisions.values()].map(({tiles,before,ms})=>({tiles,before,
+        minutes:Object.fromEntries(Object.entries(ms).map(([name,value])=>[name,round(value/MINUTE)]))})),
       design: rows.find(r => r.design)?.design || null });
   }
   return out.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.lv - b.lv);

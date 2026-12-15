@@ -47,3 +47,13 @@ test('each fatal tile set keeps the first position it was chosen from', () => {
   const out = rank({ players: { A: [row(300, 5, [{ tiles: [1], ms: 60000, before: null }, { tiles: [1], ms: 1000, before }])] } });
   assert.deepEqual(out[0].fatal[0].before, before);
 });
+test('the same tile in different tray states has separate measured decision times',()=>{
+  const a={alive:[1,1,1,1],tray:[],moves:0,clockTaken:false};
+  const b={alive:[1,1,1,0],tray:[3],moves:1,clockTaken:false};
+  const left=row(300,4,[{tiles:[1],ms:60000,before:a}]);
+  const right=row(300,4,[{tiles:[1],ms:120000,before:b}]);
+  const result=rank({players:{A:[left],B:[right]}})[0];
+  assert.deepEqual(result.decisions.map(d=>d.minutes),[{A:1},{B:2}]);
+  right.design={...right.design,faces:[5,5,6,6]};
+  assert.deepEqual(rank({players:{A:[left],B:[right]}})[0].decisions,[]);
+});

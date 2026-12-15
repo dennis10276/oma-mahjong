@@ -4,7 +4,7 @@
 // player (its recorded position and tiles) still turns a winnable position into a lost one, the two keys are not
 // easy together, and the clock can be reached without guessing where a hidden partner lies (fairness.js).
 const E = require('../engine.js'), G = require('./compact_geometry.js'), F = require('../footprint.js');
-const DT = require('./detower.js'), FAIR = require('./fairness.js'), { MAX_CLOCK } = require('../clock_limit.js');
+const { supported } = require('./narrow_methods.js'), FAIR = require('./fairness.js'), { MAX_CLOCK } = require('../clock_limit.js');
 
 const clone = x => JSON.parse(JSON.stringify(x));
 const BUDGET = { nodes: 400000, ms: 10000 };
@@ -75,7 +75,7 @@ function remix(source, { seed = 1, spare = 0, avoid = [], wallMs = 60000 } = {})
     const key = outline(d);
     if (avoid.includes(key)) { fail('avoidedOutline'); continue; }
     if (!F.measureForBuild(d, { targets: { ordinaryTileFloor: true, bigTileFloor: true } }).ok) { fail('phoneSize'); continue; }
-    if (d.tiles.some((t, i) => !DT.supportedAt(d.tiles, t, i))) { fail('unsupported'); continue; }
+    if (!supported(d.tiles)) { fail('unsupported'); continue; }
     if (!FAIR.keysApart(d).ok) { fail('keysTogether'); continue; }      // Dennis 2026-12-14: keys not easy together
     const k = E.clockShortest(E.game(clone(d)), BUDGET);
     if (!k || k.unsure || k.k !== min.k) { fail('clockCountChanged'); continue; }
