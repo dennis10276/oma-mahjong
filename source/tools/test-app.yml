@@ -2,15 +2,16 @@
 # On every push to a branch (not main) that touches the game or the Android shell, this builds the test app from
 # that branch, signs it with the app key (repository secrets OMA_KEYSTORE / OMA_KEYSTORE_PASSWORD, the same as the
 # APK workflow; the package differs, so it never touches the real app) and puts it on the GitHub pre-release
-# "test-app" with test.json. The installed test app reads test.json when it comes to the front and offers the new
-# build (src/debug/java/nl/oma/mahjong/TestChannel.java). The last pushed branch wins: test.json names it.
+# "test-app" with test.json, and the game files (bundle.json, version.json). A build with the same Android shell reaches
+# the installed test app in the background, like the real app's updates (www/js/core/update.js); only a new shell is
+# offered as a whole app to install (src/debug/java/nl/oma/mahjong/TestChannel.java). The last pushed branch wins.
 # Only branches that contain this file publish. Run it by hand (Actions > Test app > Run workflow) to send any branch.
 # Copied to .github/workflows/ by release.py.
 name: Test app
 on:
   push:
     branches-ignore: [main]
-    paths: ['source/www/**', 'source/android/**', 'source/tools/test-app.yml', '.github/workflows/test-app.yml']
+    paths: ['source/www/**', 'source/android/**', 'source/tools/test-app.yml', 'source/tools/test_bundle.py', '.github/workflows/test-app.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -48,7 +49,12 @@ jobs:
           OMA_TEST_FEED: ${{ github.server_url }}/${{ github.repository }}/releases/download/test-app/
         run: |
           export OMA_TEST_CODE=$((100000 + ${{ github.run_number }}))
-          echo "OMA_TEST_CODE=$OMA_TEST_CODE" >> "$GITHUB_ENV"
+          # the Android shell (everything under source/android): a build with the same shell reaches the phone in the
+          # background as game files only; a new shell is offered as a whole app to install
+          export OMA_TEST_SHELL="s$(git ls-files -s . | sha1sum | cut -c1-16)"
+          { echo "OMA_TEST_CODE=$OMA_TEST_CODE"; echo "OMA_TEST_SHELL=$OMA_TEST_SHELL"; } >> "$GITHUB_ENV"
+          # this build's own version (<app version>.<build number>) in the game, and its bundle.json + version.json
+          python3 ../tools/test_bundle.py "$OMA_TEST_CODE" "$OMA_TEST_SHELL" "$RUNNER_TEMP/files"
           ./gradlew --no-daemon assembleDebug
           rm -f "$RUNNER_TEMP/oma.jks"
           apk=build/outputs/apk/debug/OmasMahjong-debug.apk
@@ -64,8 +70,8 @@ jobs:
           apk="OmaTest-$OMA_TEST_CODE.apk"
           msg=$(printf '%s' "$SUBJECT" | head -1 | cut -c1-200)
           [ -n "$msg" ] || msg=$(git log -1 --format=%s | cut -c1-200)
-          jq -n --argjson code "$OMA_TEST_CODE" --arg apk "$apk" --arg branch "$BRANCH" --arg msg "$msg" --arg sha "$GITHUB_SHA" \
-            '{code: $code, apk: $apk, branch: $branch, msg: $msg, sha: $sha}' > "$RUNNER_TEMP/test.json"
+          jq -n --argjson code "$OMA_TEST_CODE" --arg apk "$apk" --arg branch "$BRANCH" --arg msg "$msg" --arg sha "$GITHUB_SHA" --arg shell "$OMA_TEST_SHELL" \
+            '{code: $code, apk: $apk, branch: $branch, msg: $msg, sha: $sha, shell: $shell}' > "$RUNNER_TEMP/test.json"
           cat "$RUNNER_TEMP/test.json"
           if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release create "$TAG" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Test app" \
@@ -73,7 +79,10 @@ jobs:
           fi
           # first the new APK, then test.json (so the app never sees a build that is not there yet), then old APKs away
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" "$RUNNER_TEMP/$apk"
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" "$RUNNER_TEMP/files/bundle.json" --clobber
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" "$RUNNER_TEMP/test.json" --clobber
+          # last: version.json, which the game checks (so it never sees a version whose bundle is not there yet)
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" "$RUNNER_TEMP/files/version.json" --clobber
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep '^OmaTest-.*\.apk$' | grep -vx "$apk" \
             | while read -r old; do gh release delete-asset "$TAG" "$old" -R "$GITHUB_REPOSITORY" -y || true; done
           echo "### Test app build $OMA_TEST_CODE from $BRANCH is out: the test app offers it when it next comes to the front" >> "$GITHUB_STEP_SUMMARY"
