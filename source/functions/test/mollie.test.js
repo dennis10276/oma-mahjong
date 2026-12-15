@@ -39,3 +39,12 @@ test('the confirmation e-mail names the consent and the lost withdrawal right', 
 test('no mail server set: nothing is sent', async () => {
   assert.strictEqual(await mail.send({ host: '', user: 'u', password: 'p', to: 'a@b.nl' }), false);
 });
+test('the designed mail: the details, escaped, in both languages', () => {
+  const h = mail.html({ lang: 'nl', circleName: 'Oma & <Co>', until: Date.UTC(2028, 4, 9), paymentId: 'tr_1', priceText: '€ 19,99', support: 'support@omajong.nl' });
+  assert.match(h, /Oma &amp; &lt;Co&gt;/);
+  assert.doesNotMatch(h, /<Co>/);
+  assert.match(h, /9 mei 2028/);
+  assert.match(h, /herroepingsrecht/);
+  assert.match(h, /https:\/\/omajong\.nl\/img\/icon\.png/);
+  assert.match(mail.html({ lang: 'en', circleName: 'B', until: 0, paymentId: 'x', priceText: '€19.99', support: 's' }), /Thank you!/);
+});
