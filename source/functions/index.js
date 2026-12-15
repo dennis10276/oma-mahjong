@@ -42,7 +42,7 @@ const SITE = defineString('SITE', { default: 'https://omajong.nl' });
 const API_URL = defineString('API_URL', { default: 'https://europe-west1-oma-mahjong.cloudfunctions.net/passApi' });
 const SMTP_HOST = defineString('SMTP_HOST', { default: 'smtp-relay.brevo.com' });   // Brevo's free relay (chosen 15 Dec 2026)
 const SMTP_PORT = defineString('SMTP_PORT', { default: '587' });
-const SMTP_USER = defineString('SMTP_USER', { default: '' });              // the Brevo SMTP login (Brevo: SMTP & API); empty = no e-mail
+const SMTP_USER = defineString('SMTP_USER', { default: 'c8a49d001@smtp-brevo.com' }); // the Brevo SMTP login (not secret; the key is SMTP_PASSWORD)
 const SMTP_FROM = defineString('SMTP_FROM', { default: 'Omajong <support@omajong.nl>' });
 const SUPPORT = 'support@omajong.nl';
 const PRICE_TEXT = { nl: '€ 19,99', en: '€19.99' };
