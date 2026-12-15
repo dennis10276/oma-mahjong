@@ -108,12 +108,12 @@
       level: 1,
       stars: {},
       daily: {},
-      theme: 'classic',
-      bg: 'jade',
+      theme: 'sunflower',
+      bg: 'sunfield',
       finish: 'fin_ivory',
       tray: 'tray_honey',
       winFx: 'fx_sun',
-      musicTrack: 'mus_piano',
+      musicTrack: 'mus_sunflower',
       sfxPack: 'sfx_ivory',
       frame: 'none',
       title: '',
@@ -254,8 +254,9 @@
     S.owned.frame = Array.from(earnedFrames);
 
     // 3. Preserve active equipped choices with zero Day-1 shift (fall back if unknown/unowned)
-    S.theme = tileSet.has(S.theme) ? S.theme : 'classic';
-    S.bg = bgSet.has(S.bg) ? S.bg : 'jade';
+    // (an old save's look came from the old defaults, Klassiek on jade: not from today's Zonnebloem start)
+    S.theme = tileSet.has(parsed.theme) ? parsed.theme : 'classic';
+    S.bg = bgSet.has(parsed.bg) ? parsed.bg : 'jade';
     S.musicTrack = (hadSun && S.theme === 'sunflower') ? 'mus_sunflower' : 'mus_piano';
     S.finish = parsed.finish || 'fin_ivory';
     S.tray = parsed.tray || 'tray_honey';

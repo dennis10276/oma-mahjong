@@ -22,7 +22,7 @@ const RULES = {
   hard: { measureFrom: 70, from: 75, rebuildFrom: 80, clockFrom: 80, sense: 0.69, start: 0.42, end: 0.22, endLevel: 120, strongSense: 0.88,
     strongCurve: [[75, 0.70], [85, 0.60], [100, 0.45], [120, 0.35], [150, 0.30]],
     minTile: 54, minTileBig: 48, pile: 'classic' },
-  sunflower: { level: 20 },                    // the big prize: the Zonnebloem theme after this level
+  sunflower: { level: 20 },                    // the Zonnebloem avatar frame after this level (the look itself is every new player's start)
   score: {
     pair: 10, maxCombo: 5,                     // a pair is worth 10 × combo (up to ×5)
     perStar: 50,                               // bonus per star when a level is won

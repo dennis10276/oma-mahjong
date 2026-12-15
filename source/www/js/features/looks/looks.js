@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, tiles
-/* Omajong — looks/looks: backgrounds, themes unlocked with stars, the Zonnebloem prize. */
+/* Omajong — looks/looks: backgrounds, themes unlocked with stars, applying the equipped look. */
 'use strict';
 // ---------- backgrounds (unlocked with stars) ----------
 // (their names are in lang.js: bg_<id>)
@@ -13,21 +13,13 @@ const BGS = [
   { id: 'night', need: 130, css: 'radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 15%, #fff, transparent), radial-gradient(2px 2px at 85% 60%, #fff, transparent), radial-gradient(1.5px 1.5px at 35% 75%, #fff, transparent), radial-gradient(1px 1px at 55% 45%, #fff, transparent), radial-gradient(circle at 50% 0%, #3d4fa8 0%, #1d2260 55%, #0c0f30 100%)' },
   { id: 'gold', need: 180, css: 'linear-gradient(160deg, #fff1a8 0%, #f5c043 45%, #b87a0a 100%)' },
   { id: 'rainbow', need: 250, css: 'linear-gradient(165deg, #ff9a9e 0%, #fad0c4 20%, #fbc2eb 40%, #a6c1ee 60%, #84fab0 80%, #8fd3f4 100%)' },
-  // comes with the Zonnebloem prize theme
+  // the Zonnebloem look every new player starts with (Dennis, 2026-12-15: no longer a level-20 prize)
   { id: 'sunfield', sun: true, css: 'radial-gradient(circle at 84% 9%, #fffbe0 0 5%, #ffe979 6% 9%, rgba(255,233,121,.35) 10% 16%, transparent 17%), linear-gradient(180deg, #74c3f2 0%, #b9e3fb 36%, #fff3b8 60%, #f7cd4f 78%, #d99320 100%)' },
 ];
 BGS.forEach(b => Object.defineProperty(b, 'name', { get: () => tx('bg_' + b.id) }));
 const numBgs = BGS.filter(b => typeof b.need === 'number');
 
-const sunUnlocked = () => S.level > RULES.sunflower.level;
-// the prize is hers the moment it unlocks, whatever she taps (or an old save already past the level)
-function grantSunPrize() {
-  if (!sunUnlocked()) return;
-  let add = false;
-  for (const [cat, id] of [['tiles', 'sunflower'], ['bg', 'sunfield']]) if (!ShopEconomy.ownsItem(S, cat, id)) { S.owned[cat].push(id); add = true; }
-  if (add) save();
-}
-const bgLocked = b => b.sun ? !sunUnlocked() : totalStars() < b.need;
+const bgLocked = b => !b.sun && totalStars() < b.need;
 // what a player has equipped comes from what she owns (ShopEconomy), not from stars
 function applyBg() {
   const id = ShopEconomy.resolveEquippedItem(S, 'bg');

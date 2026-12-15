@@ -26,7 +26,6 @@ const POPUPS = {
   'tools unlocked': () => showToolsUnlock(() => {}),
   'one prize': () => showTrophies(TROPHIES.slice(0, 1), () => {}),
   'six prizes': () => showTrophies(TROPHIES.slice(0, 6), () => {}),
-  sunflower: () => showSunflowerUnlock(() => {}),
   'perfect plaque': () => showPerfectPlaque({ name: 'Elisabeth-Marie', level: 113 }),
   'passed by one': () => { S.passedNews = { by: onlineEntries('all').slice(0, 1), rank: 4 }; showPassed(); },
   'passed by six': () => { S.passedNews = { by: onlineEntries('all').slice(0, 6), rank: 9 }; showPassed(); },

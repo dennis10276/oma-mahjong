@@ -28,7 +28,7 @@ module.exports = [
         await p.evaluate(([a, b]) => { __mj.onTap(a); __mj.onTap(b); }, pair); await sleep(600);
         t.eq(await p.evaluate(() => __mj.G.score), 100, 'a pair is worth 100');
       }
-      t.ok(await p.evaluate(() => sunUnlocked()), 'the prize theme after level 5');
+      t.ok(await p.evaluate(() => FRAMES.find(f => f.id === 'sun').earned()), 'the Zonnebloem frame after level 5');
     },
   },
   {

@@ -21,7 +21,7 @@ module.exports = [
     t.ok((await keysFor(p, { level: 40 })).includes('shop'), 'the shop tip replaces the star tip');
     t.ok(!(await keysFor(p, { level: 40 })).some(k => ['ice', 'lock', 'trayPair', 'clock'].includes(k)), 'nothing about a tile not met yet');
     t.ok((await keysFor(p, { level: 40, seenSp: { ice: 1, clockMoves: 1 } })).filter(k => ['ice', 'clock'].includes(k)).length === 2, 'ice and clock tips after they were met');
-    t.ok((await keysFor(p, { level: 20 })).includes('sunflower') && !(await keysFor(p, { level: 21 })).includes('sunflower'), 'the sunflower tip only while it is locked');
+    t.ok(!(await keysFor(p, { level: 1 })).includes('sunflower'), 'no tip about winning the sunflower theme (every player starts with it)');
     t.ok(!(await keysFor(p, { level: 40 })).includes('streak') && (await keysFor(p, { level: 40, daily: { '2026-01-01': 1 } })).includes('streak'), 'the streak tip once a daily puzzle was played');
     // shown on the home screen: always one, a different one each time
     await p.evaluate(() => { Object.assign(S, { level: 40, seenSp: { ice: 1, lock: 1 }, lastTip: '' }); });
@@ -37,6 +37,6 @@ module.exports = [
     const bad = await p.evaluate(() => Object.keys(TEXT).filter(k => /^(tip_|intro_|ic_|lc_|tp_|ck_)/.test(k)).flatMap(k => TEXT[k].map(s => [k, s]))
       .filter(([, s]) => typeof s === 'string' && s.trim().endsWith('.') && !/[.!?](\s|&nbsp;)+\S/.test(s.trim())).map(([k]) => k));
     t.eq(bad, [], 'no full stop after one sentence');
-    t.eq(await p.evaluate(() => Object.keys(TEXT).filter(k => /^tip_/.test(k)).length), 11, 'the 11 tips of the pool (no gold, no joker)');
+    t.eq(await p.evaluate(() => Object.keys(TEXT).filter(k => /^tip_/.test(k)).length), 10, 'the 10 tips of the pool (no gold, no joker, no sunflower prize)');
   }},
 ];
