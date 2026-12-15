@@ -224,7 +224,7 @@ function verify(written) {
     // every relative link and asset must exist in the output
     for (const m of w.html.matchAll(/(?:href|src)="([^"]+)"/g)) {
       const u = m[1];
-      if (/^(https?:|mailto:|#|data:|\/)/.test(u)) continue;   // absolute links only on the 404 page
+      if (/^(https?:|mailto:|tel:|#|data:|\/)/.test(u)) continue;   // absolute links only on the 404 page
       const clean = u.split('#')[0].split('?')[0];
       if (!clean) continue;
       let target = path.resolve(path.dirname(w.dest), clean);
