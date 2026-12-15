@@ -37,6 +37,14 @@ The links to the game (`data-game`) take the invite code along as `?kring=<code>
 `omajong.nl/uitnodiging/?c=CODE&van=NAME` (`/en/invite/` for English players): keep the `c` and `van` names.
 Codes are 8 characters from ABCDEFGHJKLMNPQRSTUVWXYZ23456789.
 
+## Languages: English first
+
+Dutch pages keep their addresses (root, `/uitnodiging/`, `/privacy/` ...), English lives under `/en/`. Because
+Omajong launches and advertises in English (Dennis, 15 Dec 2026), a Dutch page sends a first-time visitor whose
+browser languages include no Dutch to its English twin (query and #hash kept); search robots and anyone who
+clicked the language switch (stored in localStorage) stay put. `x-default` in hreflang points to English. The
+404 page never redirects.
+
 ## Hosting (recommended: Firebase Hosting in the existing `oma-mahjong` project)
 
 - `firebase.json` / `.firebaserc`: site `omajong` in project `oma-mahjong` (create the site once in the Firebase
