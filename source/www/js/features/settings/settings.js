@@ -13,7 +13,7 @@ function openSettings() {
     <button class="link-btn" id="mRestore">${tx('restoreBtn')}</button>
     <button class="link-btn" id="mClose">${tx('close')}</button>
     <button class="reset-btn" id="mReset">${tx('wipe')}</button>
-    <button class="link-btn small" id="mDelete">${tx('delBtn')}</button>
+    ${circlesOn() ? `<button class="link-btn small" id="mDelete">${tx('delBtn')}</button>` : ''}
     ${adPrivacyBtn()}
     <div class="version">${tx('version', APP_VERSION)}</div>`);
   $('#modalBox').querySelectorAll('.lp').forEach(b => b.onclick = () => { setLang(b.dataset.lang); openSettings(); });
@@ -27,7 +27,9 @@ function openSettings() {
   });
   $('#mHow').onclick = () => showIntro();
   $('#mReset').onclick = confirmReset;
-  $('#mDelete').onclick = confirmDeleteData;
+  // "delete my data" goes on with circles: only then are the deletions/ queue and the owner's deletes in the
+  // published rules, so everything really goes (before that the phone would reset while the data stayed online)
+  if ($('#mDelete')) $('#mDelete').onclick = confirmDeleteData;
   $('#mRestore').onclick = () => askRestore();
   bindGoogleSettings();
   $('#mClose').onclick = closeModal;
