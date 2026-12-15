@@ -12,11 +12,11 @@ const homeButtons = p => p.evaluate(() => ({
 
 module.exports = [
   {
-    name: 'routes: Spelen is the steep route, the sunny route sits under it; a sunny win moves only the sunny route on',
+    name: 'routes: Spelen is the steep route, the sunny route is the tile beside it; a sunny win moves only the sunny route on',
     async run(t, { solve, sleep, closeModal }) {
       const p = await t.phone({ state: DAAN });
       await p.evaluate(() => __mj.show('home')); await sleep(300);
-      t.eq(await homeButtons(p), { play: 'Level 5', playSun: false, route: 'Zonnige route', routeLabel: 'Level 1 · lekker rustig' }, 'two buttons on home');
+      t.eq(await homeButtons(p), { play: 'Level 5', playSun: false, route: 'Zonnig', routeLabel: '1' }, 'Spelen with the sunny tile beside it');
       await p.evaluate(() => { localStorage.removeItem('omamj.cur'); document.querySelector('#btnRoute').click(); });
       await p.waitForFunction(() => __mj.G && __mj.G.key === 'Z1', null, { timeout: 30000 }); await sleep(700); await closeModal(p);
       t.eq(await p.evaluate(() => [__mj.G.o.track, __mj.G.clock]), ['care', null], 'the sunny route: gentler levels, no clock');
@@ -29,12 +29,12 @@ module.exports = [
     },
   },
   {
-    name: 'routes: in grandma mode Spelen is the sunny route and the steep route sits under it',
+    name: 'routes: in grandma mode Spelen is the sunny route and the steep route is the tile beside it',
     async run(t, { sleep }) {
       const p = await t.phone({ state: { name: 'OmaHanny', pid: 'test-oma', level: 30, sunV: undefined } });   // (her 30 levels become her sunny route)
       await p.evaluate(() => __mj.show('home')); await sleep(300);
       const h = await homeButtons(p);
-      t.eq(h, { play: 'Zonnige route · Level 30', playSun: true, route: 'Steile route', routeLabel: 'Level 1 · durf jij?' }, 'her big button is the sunny route');
+      t.eq(h, { play: 'Zonnige route · Level 30', playSun: true, route: 'Steil', routeLabel: '1' }, 'her big button is the sunny route');
     },
   },
   {

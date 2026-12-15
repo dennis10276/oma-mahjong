@@ -52,7 +52,7 @@ function renderHome() {
   else if (S.pendingHearts.length) setTimeout(() => { if (curScreen === 'home' && modalFree() && S.pendingHearts.length) { const h = S.pendingHearts; S.pendingHearts = []; save(); showHearts(h, () => renderHome()); } }, 400);
   fitTexts($('#home'));
 }
-/* The two routes on the home screen (grandma/grandma.js): Spelen starts the steep route, the button under it the
+/* The two routes on the home screen (grandma/grandma.js): Spelen starts the steep route, the tile beside it the
    sunny one; in grandma mode the other way round. */
 function renderRoutes(cur = loadCur()) {
   const first = sunFirst(), zl = sunLevel();
@@ -63,8 +63,9 @@ function renderRoutes(cur = loadCur()) {
   const btn = $('#btnRoute');
   btn.className = 'route-btn ' + (first ? 'steep' : 'sun');
   $('#routeIcon').textContent = first ? '⛰️' : '🌻';
-  $('#routeName').textContent = tx(first ? 'routeSteep' : 'routeSun');
-  $('#routeLabel').innerHTML = `${(first ? label(false, S.level) : label(true, zl)).replace(/^🌻 /, '')} · ${tx(first ? 'routeSteepNote' : 'routeSunNote')}`;
+  $('#routeName').textContent = tx(first ? 'routeSteepShort' : 'routeSunShort');
+  $('#routeLabel').textContent = first ? (levelBlocked(S.level) ? '🔒' : '') + S.level : zl;
+  btn.setAttribute('aria-label', `${tx(first ? 'routeSteep' : 'routeSun')} · ${(first ? label(false, S.level) : label(true, zl)).replace(/^🌻 /, '').replace(/<[^>]+>/g, '')}`);
 }
 // grandma mode, doing well on the sunny route: once in a while, a nudge to try the steep route
 function maybeSunNudge() {
