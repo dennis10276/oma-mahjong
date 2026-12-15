@@ -297,7 +297,10 @@ def main():
             shutil.rmtree(os.path.join(REPO, 'source', 'tools'), ignore_errors=True)
             shutil.copytree(os.path.join(ROOT, 'tools'), os.path.join(REPO, 'source', 'tools'), ignore=shutil.ignore_patterns('__pycache__'))
         os.makedirs(os.path.join(REPO, '.github', 'workflows'), exist_ok=True)
-        shutil.copy(os.path.join(ROOT, 'tools', 'replay-retention.yml'), os.path.join(REPO, '.github', 'workflows', 'replay-retention.yml'))
+        # the nightly replay archive runs in the private oma-mahjong-hub now (recordings stay out of this public repo)
+        old_wf = os.path.join(REPO, '.github', 'workflows', 'replay-retention.yml')
+        if os.path.exists(old_wf):
+            os.remove(old_wf)
         shutil.copy(os.path.join(ROOT, 'tools', 'apk.yml'), os.path.join(REPO, '.github', 'workflows', 'apk.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'aab.yml'), os.path.join(REPO, '.github', 'workflows', 'aab.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'phone-check.yml'), os.path.join(REPO, '.github', 'workflows', 'phone-check.yml'))

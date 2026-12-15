@@ -325,16 +325,11 @@ The owner uses more than one AI agent on this project. Read this before changing
   `source/analysis/firebase-usage-2026-12-07.md`. Test: `t_dash_cache.js`.
 - The published rules match `source/firebase/rules.json` (checked by Codex 2026-10-15, including the
   `online` field for the online dots).
-- Replays (recordings of tries, owner 2026-12-14): read them from the `archive` branch of this repository first
-  (`replays/<pid>/<aid>.json`, exactly the Firebase record). The nightly job `replay-retention.yml` moves every
-  recording older than 30 days there before Firebase deletes it. Need newer ones? Download them into the archive, not
-  into a session: `node source/tools/replay_store.js sync <archive checkout> <pid> --push` lists only the keys in
-  Firebase and downloads just the finished tries (older than 12 hours) the archive does not have yet, then pushes them
-  to `archive`, so the next agent does not download them again. This keeps Firebase downloads small. Each recording
-  holds its level (`init.key`, `L<n>`), try number and every tap, so an analysis does not need `plays/` to know which
-  try was which (`source/tools/trap-analysis/make_jobs.js` on `notes/factory-recommendations-2026-12-07`). Checkout:
-  `git clone --single-branch --branch archive --depth 1 https://github.com/dennis10276/oma-mahjong <dir>`. When the
-  archive moves to the private `oma-mahjong-hub` (Firebase lock plan), move this rule with it.
+- Replays (recordings of tries): the archive lives in the PRIVATE repository `oma-mahjong-hub`, branch `archive`
+  (moved there 2026-12 so strangers cannot read players' recordings once the app is on Play). Read them from there
+  first; the full rule (nightly job, `source/tools/replay_store.js sync <hub archive checkout> <pid> --push` for newer
+  ones, checkout command) is in the hub's `rules/agents.md`, "Replay archive". The job's Firebase key is the GitHub
+  secret `FIREBASE_DB_SECRET` of the hub, not of this repository. Never put recordings in this repository.
 - Recorded tries (`replays/`): readable by anyone until the strict lock rules go live; then only by the admin
   (dashboard login, option 2 in `source/analysis/replay-access.md`) and the player's own account. The daily cleanup
   then reads them with a key stored as the GitHub secret `FIREBASE_DB_SECRET` (in the oma-mahjong-hub repository, where

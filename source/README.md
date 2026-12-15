@@ -28,8 +28,9 @@ Ad-free Mahjong solitaire for Android (and the web / iPhone), in Dutch or Englis
 - `firebase/rules.json`: database rules
 - Compact attempt replays: [recording, phone limits, storage measurements and deployment notes](analysis/replay-recording.md).
   `tools/replays.js` reconstructs exported attempts offline; `tools/measure_replays.js` measures
-  size/CPU with a fake database. `tools/prune_replays.js` and `tools/replay-retention.yml` prepare
-  daily cleanup after 30 days, shipped with the replay database rules in version 1.50.
+  size/CPU with a fake database. `tools/prune_replays.js` does the daily cleanup after
+  30 days (shipped with the replay database rules in version 1.50); since 2026-12 the private oma-mahjong-hub runs it
+  nightly and keeps the archive there, so recordings stay out of this public repository.
 - `android/`: the small Android wrapper (WebView), a Gradle project: `./gradlew assembleRelease` (APK) or
   `./gradlew bundleRelease` (Play bundle); GitHub builds and signs both (`tools/apk.yml`, `tools/aab.yml`); `release.py` can build the APK here too.
   The signing key is never in git. KEEP IT SAFE: updates must be signed with this same key or Android
