@@ -112,7 +112,12 @@ const partOn = (id, pid, name, cfg = {}) => id in cfg ? cfg[id] : isCarePlayer(p
 // the help one player gets: the same for everyone
 const helpFor = () => HELP.normal;
 // ---------- the database (Firebase Realtime Database) ----------
-const DB_URL = 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app';
+/* The Android test app ("Omajong test", android/src/debug/.../TestChannel.java marks its WebView) plays in its own
+   corner of the database, test/ (rules: firebase/rules_test.js): its own players, its own first-500 counter and no family
+   ranking, so it plays exactly like a brand-new player, with circles on. Its player id also starts with test-. */
+const IS_TEST_APP = typeof navigator !== 'undefined' && /OmaTestApp/.test(navigator.userAgent || '');
+const DB_URL = 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app' + (IS_TEST_APP ? '/test' : '');
+if (IS_TEST_APP) RULES.circles.on = true;
 /* Sign-in (Firebase Authentication). FIREBASE_KEY is the project's Web API key: public by design, it only
    names the project; the database rules (source/firebase/rules.json) decide who may read or write what.
    '' = no sign-in, every request goes without a token (the game as it was before the lock). */

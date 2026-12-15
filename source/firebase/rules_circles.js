@@ -310,7 +310,13 @@ function merged(rules) {
 /* rules.json as text: the other nodes keep their own layout (the lock thread edits them by hand);
    these nodes are always the last ones and are rewritten from here. */
 function mergedText(text) {
-  const cur = JSON.parse(text), names = Object.keys(NODES);
+  // the test app's area (rules_test.js) stays the last node: taken off here, put back at the end
+  const whole = JSON.parse(text);
+  if (whole.rules.test) {
+    const { test, ...rest } = whole.rules;
+    return require('./rules_test').withTest(mergedText(JSON.stringify({ ...whole, rules: rest }, null, 2) + '\n'), test);
+  }
+  const cur = whole, names = Object.keys(NODES);
   const firstOwn = Object.keys(cur.rules).findIndex(k => names.includes(k));
   let head = text;
   if (firstOwn >= 0) {

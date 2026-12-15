@@ -1,5 +1,6 @@
 /* The circle rules (firebase/rules_circles.js) on the real Firebase database emulator, localhost only.
    EMULATOR_JAR=/path/firebase-database-emulator-v4.11.2.jar node source/tests/circles_rules_emulator.js
+   AREA=test node source/tests/circles_rules_emulator.js   the same inside the test app's area (firebase/rules_test.js)
    (the jar: https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar; needs java)
    The writes come from www/js/features/circles/circles.js, so this tests the game's own writes against the rules. */
 'use strict';
@@ -8,6 +9,7 @@ const { spawn } = require('child_process');
 const C = require('../www/js/features/circles/circles.js');
 const AdPlan = require('../www/js/features/ads/ads.js');
 const root = path.resolve(__dirname, '..');
+const AREA = process.env.AREA || '';   // e.g. AREA=test: run everything inside test/ (the test app's area)
 
 const tok = uid => {
   const b = o => Buffer.from(JSON.stringify(o)).toString('base64url'), now = Math.floor(Date.now() / 1000);
@@ -22,6 +24,8 @@ async function main() {
   let log = ''; proc.stdout.on('data', b => { log += b; }); proc.stderr.on('data', b => { log += b; });
   // who: 'OWNER' = emulator owner (seeding), a pid = that player's phone, 'admin' = the owner's dashboard
   const call = async (p, method, body, who) => {
+    // AREA=test: the same story inside the test app's area (firebase/rules_test.js); admins/ stays the real one
+    if (AREA && !/^(\.settings|admins)(\/|$)/.test(p)) p = p ? `${AREA}/${p}` : AREA;
     const u = new URL(`${base}/${p}.json`); u.searchParams.set('ns', ns);
     const headers = {};
     if (who === 'OWNER') headers.Authorization = 'Bearer owner'; else if (who) u.searchParams.set('auth', tok('u-' + who));
