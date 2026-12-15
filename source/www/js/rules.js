@@ -40,7 +40,8 @@ const RULES = {
   // ads (features/ads, plan 2026-12-07): only in the Android app, only once founders/count reaches 500, only past level 100,
   // never in grandma mode or for a circle with a Familiepas. on: the switch for the whole game (also needs the APK with
   // AdsBridge.java and the real AdMob ids in source/android/gradle.properties). The numbers are in ads/ads.js (AdPlan.ADS).
-  ads: { on: false },
+  // unit: the AdMob interstitial id (ca-app-pub-.../...); empty = the one built into the app. The app id itself is built in.
+  ads: { on: false, unit: '' },
   hearts: {
     showDays: 7,                               // "hartje onderweg / gezien" next to a name
     popupMs: 6500, popupWithMsgMs: 11000,      // a heart during a level (ready-made messages: quickMsgs in lang.js)

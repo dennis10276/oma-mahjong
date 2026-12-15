@@ -69,7 +69,7 @@ async function adConsent() {
 // load the next ad in good time: from the second win before it is due
 function adPreload() {
   if (adNative.consent !== 'ok' || adNative.loaded || adWhy() !== '') return;
-  if (AdPlan.fresh(S.ads).wins >= AdPlan.ADS.every - 1) window.Android.adLoad();
+  if (AdPlan.fresh(S.ads).wins >= AdPlan.ADS.every - 1) window.Android.adLoad(String((RULES.ads && RULES.ads.unit) || ''));
 }
 
 /* The first time ads apply: a few honest lines before Google's question, so it doesn't come out of nowhere. */

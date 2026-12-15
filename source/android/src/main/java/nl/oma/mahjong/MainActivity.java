@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
         public void adConsent() { runOnUiThread(() -> adsBridge().askConsent()); }
 
         @JavascriptInterface
-        public void adLoad() { runOnUiThread(() -> adsBridge().load()); }
+        public void adLoad(String unit) { runOnUiThread(() -> adsBridge().load(unit)); }
 
         @JavascriptInterface
         public void adShow() { runOnUiThread(() -> adsBridge().show()); }

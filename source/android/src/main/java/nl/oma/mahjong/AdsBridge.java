@@ -40,6 +40,7 @@ class AdsBridge {
     private final ConsentInformation consent;
     private volatile boolean started, starting, loading;
     private volatile InterstitialAd ad;
+    private volatile String unit = BuildConfig.ADMOB_INTERSTITIAL;
 
     AdsBridge(Activity act, WebView web) {
         this.act = act;
@@ -94,13 +95,15 @@ class AdsBridge {
     }
 
     // ---------- one interstitial at a time ----------
-    void load() {
+    // unit: the ad unit id from the game (RULES.ads.unit), so it can change without an app update; empty = the built-in one
+    void load(String unit) {
+        if (unit != null && unit.matches("ca-app-pub-\\d+/\\d+") && !BuildConfig.DEBUG) this.unit = unit;
         if (!consent.canRequestAds()) { start(); return; }
-        if (!started) { start(); act.getWindow().getDecorView().postDelayed(this::load, 3000); return; }
+        if (!started) { start(); act.getWindow().getDecorView().postDelayed(() -> load(null), 3000); return; }
         if (ad != null) { send1("loaded"); return; }
         if (loading) return;
         loading = true;
-        InterstitialAd.load(new AdRequest.Builder(BuildConfig.ADMOB_INTERSTITIAL).build(),
+        InterstitialAd.load(new AdRequest.Builder(this.unit).build(),
             new AdLoadCallback<InterstitialAd>() {
                 @Override
                 public void onAdLoaded(InterstitialAd loaded) {

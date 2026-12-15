@@ -52,15 +52,26 @@ whose `until` is in the future, any kind of circle), `free` (a gift month runs).
 5. **Interstitial only**, no rewarded or banner ads.
 6. **iPhone and web: no ads** (the plan). A later option is Google's H5 games ads (AdSense), not built.
 
+## Decided: in the launch release, switched off (15 December 2026)
+
+The owner chose to ship the ad code in the launch release, switched off, so no app update is needed when the counter
+reaches 500. Consequences:
+- The Play forms at launch declare ads, the advertising ID and the ad SDK's data (project file `play-store/play-forms.md`).
+- The privacy page describes the ads from launch (`adsOn: true`), saying they stay off until 500 players.
+- The AdMob app id is built into the app (the consent SDK reads it from the manifest), so the AdMob app must exist
+  before the launch build: AdMob lets you add an app before it is on Play and link it to the listing afterwards.
+- The ad unit id can also come from the game (`RULES.ads.unit`), so a new or replaced unit needs no app update.
+
 ## Switching on (in this order)
 
-1. Owner: AdMob account, app, interstitial unit, EU consent message, blocking controls (exact clicks in the AdMob steps doc kept in the project, outside this repository).
-2. Ids into `android/gradle.properties`; publisher id into `website/config.json` (`admobPublisherId`) -> app-ads.txt.
-3. Android app release with this code (Play update). Play forms change the same day (see project file
-   `play-store/play-forms.md`, "When ads arrive").
-4. AdMob reviews the app once it is linked to the Play listing ("app readiness"); real ads only after that.
-5. Firebase rules published (the `adGifts` node).
-6. `RULES.ads.on = true` and `adsOn: true` on the website, in one release. From then the counter decides: no ads until
-   founders/count reaches 500.
+1. Before the launch build, owner: AdMob account, the app (added as not yet on Play), the interstitial unit, the EU
+   consent message, blocking controls (exact clicks in the AdMob steps doc kept in the project, outside this repository).
+2. Ids into `android/gradle.properties` (and the unit into `RULES.ads.unit`); publisher id into `website/config.json`
+   (`admobPublisherId`) -> app-ads.txt.
+3. Launch release with this code; the Play forms declare ads from the start.
+4. After the Play listing is public, owner: link the AdMob app to it; AdMob reviews it ("app readiness", 2-3 days).
+5. Firebase rules published (the `adGifts` node), with the other launch rules.
+6. `RULES.ads.on = true` in a game release (the game updates itself; no app update). From then the counter decides:
+   no ads until founders/count reaches 500. Turning it off again stops ads the same way.
 
-Until step 6 nothing changes for players: the app never loads the SDK or asks about consent.
+Until step 6 nothing changes for players: the app never starts the ad SDK or asks about consent.
