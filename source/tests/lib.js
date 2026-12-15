@@ -150,7 +150,7 @@ async function phone(opts = {}) {
   if (opts.routes) for (const [pat, fn] of opts.routes) await ctx.route(pat, fn);
   // sign-in (js/core/auth.js) is off in tests unless a test turns it on (t_auth.js sets window.__fbKey itself):
   // many tests match database addresses exactly, without the ?auth= token
-  await ctx.addInitScript(() => { if (typeof window.__fbKey !== 'string') window.__fbKey = ''; });
+  await ctx.addInitScript(() => { if (typeof window.__fbKey !== 'string') window.__fbKey = ''; if (typeof window.__gClient !== 'string') window.__gClient = ''; });
   if (opts.init) await ctx.addInitScript(opts.init, opts.initArg);   // runs before every page script, on every page of the context
   const page = await ctx.newPage();
   page.errors = [];
