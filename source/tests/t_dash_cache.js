@@ -43,6 +43,24 @@ async function withDash({ serve, FakeDB, browser, WWW, sleep }, run) {
 
 module.exports = [
   {
+    name: 'dashboard cache: signed in as admin, the "only what is new" reads keep their query (2026-12-15: "verbinding kwijt")',
+    run: (t, lib) => withDash(lib, async ({ db, open, loaded, first, errs }) => {
+      await first();
+      db.log = [];
+      // the admin's sign-in token, as ../auth.js sets it; before the fix the query was glued on after "?auth=...",
+      // which Firebase refuses with 400, so the dashboard stayed on "verbinding kwijt" once signed in
+      const p = await open(() => { window.__fbKey = ''; });
+      await loaded(p);
+      db.log = [];
+      await p.evaluate(async () => { DB_AUTH = 'tok'; await cache.syncAll(); });
+      const reads = db.log.filter(e => e.p === '/plays/pOma' && e.m === 'GET' && !e.stream);
+      t.ok(reads.length && reads.every(e => e.auth === 'tok' && e.from), 'the token and the query stay apart', reads.map(e => [e.auth, e.from]));
+      t.ok(await p.evaluate(() => cache.streamUrl('pOma').includes('auth=tok&') || /auth=tok$/.test(cache.streamUrl('pOma').split('?')[1])), 'the live stream too');
+      t.ok(!(await p.evaluate(() => cache.streamUrl('pOma'))).includes('tok?'), 'never "?auth=...?"');
+      t.eq(errs, [], 'no errors on the dashboard');
+    }),
+  },
+  {
     name: 'dashboard cache: opening again downloads only what is new, and shows everything',
     run: (t, lib) => withDash(lib, async ({ db, open, loaded, first, errs }) => {
       await first();
