@@ -132,7 +132,8 @@ The owner uses more than one AI agent on this project. Read this before changing
   everyone has (`S.level`, `S.stars`, `S.lvlPts`, saves `L<n>`). 🌻 Zonnige route = grandma's own track (`care`, never the clock)
   with its own progress `S.sun = { level, stars, pts, careAt }`, saves `Z<n>`, tries/fails `Z<n>` (`features/grandma/grandma.js`).
   Anyone plays both from home: Spelen plus a square route tile beside it (owner 15 Dec: the first slim bar under Spelen "should be
-  slicker"). Grandma mode (part `levels`) only makes the sunny route the big Spelen button. PERFECT and the
+  slicker"). Spelen plays the sunny route in grandma mode (part `levels`) and for anyone whose sunny level is higher than
+  their steep one (`playSun()`, owner 15 Dec); the tile then shows ⛰️ Steep. PERFECT and the
   3-star filter count the steep route only; points of both count; the ranking shows `topLevel()` with `sun: true` (🌻) in
   `scores/` and circle cards (rule field added: the owner must publish the new rules.json, until then the phone sends without
   `sun`). Grandma-mode players' existing levels moved once to their sunny route (`moveCareToSun`, `S.sunV`); their steep route

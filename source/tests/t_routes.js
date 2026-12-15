@@ -38,6 +38,18 @@ module.exports = [
     },
   },
   {
+    name: 'routes: once the sunny level passes the steep one, Spelen becomes the sunny route (and back)',
+    async run(t, { sleep }) {
+      const p = await t.phone({ state: { ...DAAN, sun: { level: 9 } } });
+      await p.evaluate(() => __mj.show('home')); await sleep(300);
+      t.eq(await homeButtons(p), { play: 'Zonnige route · Level 9', playSun: true, route: 'Steil', routeLabel: '5' }, 'sunny 9 > steep 5: Spelen is sunny');
+      await p.evaluate(() => { localStorage.removeItem('omamj.cur'); document.querySelector('#btnPlay').click(); });
+      await p.waitForFunction(() => __mj.G && __mj.G.key === 'Z9', null, { timeout: 30000 });
+      await p.evaluate(() => { __mj.S.level = 9; __mj.show('home'); }); await sleep(300);
+      t.eq(await homeButtons(p), { play: 'Level 9', playSun: false, route: 'Zonnig', routeLabel: '9' }, 'equal: Spelen is steep again');
+    },
+  },
+  {
     name: 'routes: the ranking shows the higher level with a 🌻, points of both routes count, the score carries sun',
     async run(t, { FakeDB, sleep }) {
       const db = new FakeDB({ scores: { 'test-ann': { name: 'Ann', avatar: '🦊', points: 500, level: 20, t: 1 } } });
@@ -69,11 +81,11 @@ module.exports = [
   {
     name: 'routes: the levels screen switches between the routes',
     async run(t, { sleep }) {
-      const p = await t.phone({ state: { ...DAAN, sun: { level: 8, stars: { 1: 3, 2: 2 } } } });
+      const p = await t.phone({ state: { ...DAAN, sun: { level: 4, stars: { 1: 3, 2: 2 } } } });
       await p.evaluate(() => __mj.show('levels')); await sleep(300);
-      t.eq(await p.evaluate(() => [document.querySelector('#lvRoute').hidden, document.querySelector('#levelGrid .current').textContent.trim()[0]]), [false, '5'], 'steep route first');
+      t.eq(await p.evaluate(() => [document.querySelector('#lvRoute').hidden, document.querySelector('#levelGrid .current').textContent.trim()[0]]), [false, '5'], 'the route Spelen plays first (steep)');
       await p.evaluate(() => document.querySelector('#lvRoute [data-sun="1"]').click()); await sleep(300);
-      t.eq(await p.evaluate(() => [document.querySelector('#levelsFilter').hidden, document.querySelector('#levelGrid .current').textContent.trim()[0]]), [true, '8'], 'the sunny route: its own levels, no PERFECT filter');
+      t.eq(await p.evaluate(() => [document.querySelector('#levelsFilter').hidden, document.querySelector('#levelGrid .current').textContent.trim()[0]]), [true, '4'], 'the sunny route: its own levels, no PERFECT filter');
       t.eq(p.errors, [], 'no page errors');
     },
   },

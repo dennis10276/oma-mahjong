@@ -41,6 +41,8 @@ const sunStars = level => Math.min(3, Math.floor(Number(sunState().stars[level])
 const sunPts = () => sum(sunState().pts);
 // grandma mode: the sunny route is her big Spelen button
 const sunFirst = () => part('levels');
+// the big Spelen button: the sunny route in grandma mode, and for anyone whose sunny level is past their steep one (owner 15 Dec)
+const playSun = () => sunFirst() || sunLevel() > S.level;
 // tries per sunny level, in the shape Layouts.careFit reads ({ 157: 3, ... })
 function sunAtt() {
   const a = {};
