@@ -11,6 +11,8 @@
   "passPriceEn": "€19.99",
   "passOnSale": false,
   "kvk": "42250438",
+  "phone": "06 8388 8884",
+  "phoneIntl": "+31683888884",
   "year": "2026",
   "passApi": "https://europe-west1-oma-mahjong.cloudfunctions.net/passApi",
   "_comment_pass": "passOnSale: true once the Cloud Functions run (Firebase Blaze) and the Mollie key is in Secret Manager; then the pass page shows the payment form."
