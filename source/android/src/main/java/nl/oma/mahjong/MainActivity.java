@@ -122,6 +122,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void adPrivacy() { runOnUiThread(() -> adsBridge().privacy()); }
+
+        // the test app ("Oma's Mahjong test", debug build, Google's test ads only): ads on right away, for trying them
+        @JavascriptInterface
+        public boolean adTest() { return BuildConfig.DEBUG; }
     }
 
     private AdsBridge adsBridge() {

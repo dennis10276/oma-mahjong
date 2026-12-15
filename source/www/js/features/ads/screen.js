@@ -18,6 +18,10 @@
 'use strict';
 
 const adsApp = () => typeof window.Android === 'object' && !!window.Android && typeof window.Android.adShow === 'function';
+/* The test app (debug build: it only ever gets Google's test ads) has ads on from the start, whatever the switch, the
+   counter or the level say, so the choice and the ads can be tried. Grandma mode still never gets them. */
+const adTestApp = () => adsApp() && typeof window.Android.adTest === 'function' && window.Android.adTest() === true;
+const adsOn = () => !!(RULES.ads && RULES.ads.on) || adTestApp();
 // what the app told us this session: consent ('' not asked yet, 'asking', 'ok', 'no'), privacy (a settings entry is
 // required), loaded (an ad is ready to show)
 let adNative = { consent: '', privacy: false, loaded: false }, adGifts = {}, adWaiters = [];
@@ -27,8 +31,9 @@ const adPassCircle = (now = Date.now()) => Object.values((circleData && circleDa
 function adWhy(now = Date.now()) {
   S.ads = AdPlan.fresh(S.ads);
   return AdPlan.why({
-    on: !!(RULES.ads && RULES.ads.on), app: adsApp(), care: careMode(),
-    founders: circleData && circleData.f && circleData.f.count, won: (S.level || 1) - 1,
+    on: adsOn(), app: adsApp(), care: careMode(),
+    founders: adTestApp() ? AdPlan.ADS.founders : circleData && circleData.f && circleData.f.count,
+    won: adTestApp() ? Math.max((S.level || 1) - 1, AdPlan.ADS.fromLevel) : (S.level || 1) - 1,
     pass: adPassCircle(), solo: S.ads.soloUntil, freeUntil: S.ads.freeUntil, now,
   });
 }
@@ -222,7 +227,7 @@ function adPrivacyBind() {
 // At start: the circles (founders/count, passes) first; then, for a player who can get ads, the gifts and the consent
 // check (Google wants it asked at every start; it only shows a question when one is due).
 function adsStart() {
-  if (!RULES.ads || !RULES.ads.on || !adsApp() || careMode()) return;
+  if (!adsOn() || !adsApp() || careMode()) return;
   syncCircles().then(async () => {
     await Promise.all([adGiftsRead(), adSoloRead()]);
     adGiftSend();

@@ -196,4 +196,21 @@ module.exports = [
       t.eq(await later.evaluate(() => adWhy()), 'solo', 'another phone of the same player reads the pass from the database');
     },
   },
+  {
+    name: 'ads: the test app (debug build) has ads on right away, also at a low level and few players',
+    async run(t, { FakeDB, sleep, modal, startLevel }) {
+      const off = [[/\/js\/rules\.js/, async route => { const res = await route.fetch(); route.fulfill({ response: res, body: (await res.text()) + `\n${fakeAndroid}\nwindow.Android.adTest = () => true;\n` }); }]];
+      const p = await t.phone({ db: dbWith(FakeDB, 12), routes: off, state: { level: 5, pid: 'test-ann', name: 'Ann' } });
+      await sleep(300); await startLevel(p, 5); await p.evaluate(() => win());
+      await p.waitForSelector('#wNext'); await sleep(200);
+      await p.evaluate(() => document.querySelector('#wNext').click()); await sleep(600);
+      await through(p, sleep, 'L5');
+      t.eq((await modal(p)).title, 'Doorspelen: met of zonder reclame?', 'the choice at once');
+      await p.evaluate(() => document.querySelector('#adOk').click()); await sleep(400);
+      t.eq((await adCalls(p))[0], 'consent', 'then the consent question');
+      const real = await t.phone({ db: dbWith(FakeDB, 12), routes: on(fakeAndroid + '\nwindow.Android.adTest = () => false;'), state: { level: 5, pid: 'test-ann', name: 'Ann' } });
+      await sleep(300);
+      t.eq(await real.evaluate(() => adWhy()), 'counter', 'the real app still waits for 500 players');
+    },
+  },
 ];
