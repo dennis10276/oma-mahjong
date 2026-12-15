@@ -53,6 +53,20 @@ const POPUPS = {
   'helper question': () => askHelper('undo'),
   'start over': () => document.querySelector('#btnRestart').onclick(),
   'tray full': () => gameOver(),
+  // circles (features/circles/screen.js): a full circle on screen, a long circle name
+  'my circles': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie van Elisabeth-Marie', owner: S.pid, kind: 'extra', cap: 10, n: 9, t: 1, trial: { start: Date.now() }, members: { [S.pid]: { name: S.name } } } }, f: { count: 241, of: 0 } }; S.circleCur = 'c1'; openCircles(); },
+  'new circle': () => { RULES.circles.on = true; RULES.circles.extraBeforePass = true; startCircle(); },
+  'family pass soon': () => familyPass.offer(),
+  // the pass screen (features/circles/pass.js): a long circle name, a pass that runs out soon, the website note (browser)
+  'family pass': () => { RULES.circles.on = true; RULES.circles.pass = true; const c = { name: 'Familie van Elisabeth-Marie', owner: S.pid, kind: 'extra', cap: 10, n: 9, t: 1, pass: { until: Date.now() + 20 * 864e5 }, members: { [S.pid]: { name: S.name } } }; circleData = { list: { c1: c }, f: {} }; familyPass.offer('c1', c); },
+  'enter a code': () => askInviteCode(),
+  'a player in a circle': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openPlayer('pfam1'); },
+  'block a player': () => confirmBlock('pfam1', 'Elisabeth-Marie'),
+  'report a player': () => openReport('pfam1', 'Elisabeth-Marie', LONG),
+  'terms of use': () => { RULES.circles.on = true; S.termsOk = 0; needTerms(() => {}); },
+  'leave a circle': () => confirmLeave('c1', { name: 'Familie van Elisabeth-Marie' }),
+  'delete my data': () => confirmDeleteData(),
+  'player number': () => { S.seatNews = 242; showSeatNews(); },
 };
 const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full'];   // these belong to the game screen
 const WAIT = { climb: 4500, 'tray full': 600 };

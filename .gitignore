@@ -10,3 +10,9 @@ source/site/OmasMahjong.apk
 source/tests/node_modules/
 source/analysis/archive/
 __pycache__/
+source/android/.gradle/
+source/android/local.properties
+source/website/dist/
+source/website/.firebase/
+source/website/deploy.json
+source/functions/node_modules/

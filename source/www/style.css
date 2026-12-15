@@ -1174,3 +1174,20 @@ span.fx { font-size: inherit; }
 .gift-row .gn { flex: 1; min-width: 0; text-align: left; font-size: 20px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gift-row .gbtn { flex: none; padding: 8px 18px; border-radius: 16px; background: var(--green); color: #fff; font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 var(--green-d); }
 .gift-row .gbtn:disabled { opacity: .5; }
+
+/* ---------- circles (features/circles/screen.js) ---------- */
+.circle-bar { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 8px; padding-bottom: 2px; scrollbar-width: none; }
+.circle-bar::-webkit-scrollbar { display: none; }
+.cb-chip { flex: 0 0 auto; background: rgba(0,0,0,.25); color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 16px; font-weight: 800; white-space: nowrap; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
+.cb-chip.on { background: var(--cream); color: var(--ink); box-shadow: 0 2px 0 var(--cream2); }
+.cb-chip.cb-more { margin-left: auto; }
+.circle-note { color: #fff; margin: 0 0 8px; text-align: center; }
+.rrow[data-pid] { cursor: pointer; }
+.circles-panel .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+.circles-panel .btn-row .btn2 { flex: 1; min-width: 0; margin-top: 0; }
+.circles-panel input { width: 100%; font-size: 20px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--cream2); margin: 8px 0; box-sizing: border-box; }
+.circles-panel .ra.big { width: 64px; height: 64px; font-size: 40px; margin: 0 auto 4px; display: grid; }
+.circles-panel .founders-line { margin: 6px 0 10px; }
+.invite-link { word-break: break-all; font-size: 16px; }
+.msg-report { font-size: 14px; padding: 0 4px; opacity: .7; }
+.link-btn.small { font-size: 15px; margin-top: 6px; }

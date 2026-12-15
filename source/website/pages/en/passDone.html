@@ -1,0 +1,31 @@
+<!--{"title":"Family Pass: payment","desc":"How your payment for the Family Pass went.","noindex":true}-->
+<section class="page-head felt">
+  <div class="wrap">
+    <h1>The Family Pass</h1>
+  </div>
+</section>
+<div class="wrap prose" data-pass-done data-api="{{cfg:passApi}}" data-lang="en">
+  <div data-state="open">
+    <h2>One moment…</h2>
+    <p>We are checking whether your payment has come in. This usually takes a few seconds.</p>
+  </div>
+  <div data-state="paid" hidden>
+    <h2>Done!</h2>
+    <p>The circle <b data-name></b> has the Family Pass until <b data-until></b>. Everyone in the circle sees their own ranking again.</p>
+    <p>You will get a confirmation by e-mail. Go back to the game; the pass is on there now.</p>
+    <p style="margin-top:14px"><a class="btn" href="{{cfg:gameUrl}}">To the game</a></p>
+  </div>
+  <div data-state="failed" hidden>
+    <h2>The payment did not go through</h2>
+    <p>Nothing has been charged. You can try again.</p>
+    <p style="margin-top:14px"><a class="btn" href="{{link:pass}}">Try again</a></p>
+  </div>
+  <div data-state="slow" hidden>
+    <h2>Not in yet</h2>
+    <p>Your payment has not reached us yet. Sometimes this takes a little while. Look in the game in a few minutes. If the pass is not there by then, write to <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
+  </div>
+  <div data-state="unknown" hidden>
+    <h2>We do not know this payment</h2>
+    <p>Did you come here through an old link? Check in the game whether the pass is on your circle, or write to <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
+  </div>
+</div>

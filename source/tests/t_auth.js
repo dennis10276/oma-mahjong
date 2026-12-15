@@ -16,7 +16,7 @@ module.exports = [
       await p.evaluate(() => pushScore()); await sleep(300);
       t.eq(db.auth && db.auth.signUps, 1, 'one anonymous account');
       const owner = db.get('owners/' + PID);
-      t.ok(owner && owner.uid === 'u1' && owner.t && owner.t['.sv'] === 'timestamp' && !('code' in owner), 'the player id is claimed with the server time', owner);
+      t.ok(owner && owner.uid === 'u1' && typeof owner.t === 'number' && owner.t > 0 && !('code' in owner), 'the player id is claimed with the server time (the fake database fills in .sv like Firebase)', owner);
       t.eq(db.get('pidOf/u1'), PID, 'and the account points back at the player');
       const score = db.log.filter(e => e.p === '/scores/' + PID && e.m === 'PUT').pop();
       t.ok(score && score.auth === 'tok-u1-1', 'the score is sent with the token', score && score.auth);

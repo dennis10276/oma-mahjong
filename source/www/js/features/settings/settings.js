@@ -12,6 +12,8 @@ function openSettings() {
     <button class="link-btn" id="mRestore">${tx('restoreBtn')}</button>
     <button class="link-btn" id="mClose">${tx('close')}</button>
     <button class="reset-btn" id="mReset">${tx('wipe')}</button>
+    <button class="link-btn small" id="mDelete">${tx('delBtn')}</button>
+    ${adPrivacyBtn()}
     <div class="version">${tx('version', APP_VERSION)}</div>`);
   $('#modalBox').querySelectorAll('.lp').forEach(b => b.onclick = () => { setLang(b.dataset.lang); openSettings(); });
   $('#modalBox').querySelectorAll('.tog').forEach(t => t.onclick = () => {
@@ -24,8 +26,10 @@ function openSettings() {
   });
   $('#mHow').onclick = () => showIntro();
   $('#mReset').onclick = confirmReset;
+  $('#mDelete').onclick = confirmDeleteData;
   $('#mRestore').onclick = () => askRestore();
   $('#mClose').onclick = closeModal;
+  adPrivacyBind();
 }
 
 // wipe levels, stars, daily puzzles and prizes; keep the sound/vibration/display settings

@@ -1,0 +1,59 @@
+# The omajong.nl website (source/website). Copied to .github/workflows/website.yml by release.py.
+#  - Every push that changes source/website: build it and check every page and link, then put the
+#    branch on a private preview address (Firebase Hosting preview channel, gone after 7 days).
+#    The address is printed at the end of the run's log and in the run summary.
+#  - Going live only by hand: Actions > Website > Run workflow > live = yes. That refuses while any page
+#    still has a yellow [TODO]. Dennis decides when (AGENTS.md: ask before going live).
+#  - No key or secret: GitHub proves to Google that this run comes from dennis10276/oma-mahjong
+#    (Workload Identity Federation, pool "github", provider "oma-mahjong-repo" in project oma-mahjong),
+#    and Google lets it act as github-website@oma-mahjong.iam.gserviceaccount.com for a few minutes.
+#    Other repositories are refused by the provider's condition. Nothing here is secret.
+name: Website
+on:
+  push:
+    paths: ['source/website/**', 'source/site/img/**', 'source/tools/website.yml']
+  workflow_dispatch:
+    inputs:
+      live:
+        description: 'Put this branch live on omajong.nl? (yes/no)'
+        default: 'no'
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  PROJECT: oma-mahjong
+  WIF_PROVIDER: projects/397009585733/locations/global/workloadIdentityPools/github/providers/oma-mahjong-repo
+  SERVICE_ACCOUNT: github-website@oma-mahjong.iam.gserviceaccount.com
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check every page and link
+        run: node source/website/build.js --check
+      - name: Build
+        run: node source/website/build.js ${{ github.event.inputs.live == 'yes' && '--live' || '' }}
+      - name: Sign in to Google (keyless)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.SERVICE_ACCOUNT }}
+      - name: Preview address (private, 7 days)
+        if: github.event.inputs.live != 'yes'
+        working-directory: source/website
+        run: |
+          channel="${{ github.ref_name == 'main' && 'main' || format('b-{0}', github.run_number) }}"
+          npx --yes firebase-tools@14 hosting:channel:deploy "$channel" --expires 7d --project "$PROJECT" --json > deploy.json
+          url=$(node -e "const r=require('./deploy.json').result||{};console.log(Object.values(r).map(s=>s.url).join(' '))")
+          echo "Preview: $url"
+          echo "### Preview address (7 days)  $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Live on omajong.nl
+        if: github.event.inputs.live == 'yes'
+        working-directory: source/website
+        run: npx --yes firebase-tools@14 deploy --only hosting --project "$PROJECT" --non-interactive

@@ -73,6 +73,7 @@ function win() {
   // the family is always on the win screen, so you see where everyone stands
   const famNow = famHTML('week', ranking(wkAfter, 'week'), tx('famWeek'), true, true);
   pushScore();
+  adWin();
   const heartsP = Promise.race([fetchHearts({ queue: true }), new Promise(r => setTimeout(r, 2500))]);
   const standingsText = () => {
     const list = ranking(wkAfter, 'week'), rank = list.findIndex(e => e.me) + 1;
@@ -101,7 +102,7 @@ function win() {
       ${cups}${momentum}${extra}<div id="wStanding">${standingsText()}</div><div id="wFamily">${famNow}</div>
       <button class="link-btn" id="wRanking">${tx('fullRanking')}</button>
       <div class="goal" id="wGoal"></div>
-      <button class="big-btn play pulse" id="wNext"><span class="bb-text"><b>${nextLbl}</b></span></button>
+      ${adNoteHTML()}<button class="big-btn play pulse" id="wNext"><span class="bb-text"><b>${nextLbl}</b></span></button>
       <div class="win-links">${daily ? `<button class="link-btn" id="wCalendar">📅 ${tx('dailyCalendar')}</button>` : ''}<button class="link-btn" id="wMenu">${tx('menu')}</button></div>`, false, null, 'compact');
     renderGoal($('#wGoal'));
     const familyNode = $('#wFamily');
@@ -141,7 +142,8 @@ function win() {
         const all = S.pendingHearts;
         if (all.length) { S.pendingHearts = []; save(); rewards.unshift({ type: 'hearts', list: all }); }
         // after level 1 every way out of the win screen first asks for a name (Dennis 2026-11-27)
-        if (needsName()) askName(() => runRewards(rewards, finish)); else runRewards(rewards, finish);
+        const after = () => adBeforeNext(dest, finish);   // an ad, at most one per 3 wins, only on "next level" (features/ads)
+        if (needsName()) askName(() => runRewards(rewards, after)); else runRewards(rewards, after);
       });
     };
     if (climbMode) familyNode.querySelector('.me')?.classList.add('win-rank-rise');

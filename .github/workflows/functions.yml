@@ -1,0 +1,48 @@
+# The Familiepas server (source/functions, Firebase Cloud Functions). Copied to .github/workflows/functions.yml by release.py.
+#  - Every push that changes source/functions: install and run its tests (no Google access needed).
+#  - Deploying only by hand: Actions > Functions > Run workflow > deploy = yes. It needs the Blaze plan and the
+#    service account below with its roles (source/functions/README.md, "Deploying from GitHub").
+#  - Keyless like the website: the same Workload Identity pool, another service account.
+name: Functions
+on:
+  push:
+    paths: ['source/functions/**', 'source/tools/functions.yml']
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Deploy the functions to Firebase (yes/no)? Needs Blaze.'
+        default: 'no'
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: functions-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PROJECT: oma-mahjong
+  WIF_PROVIDER: projects/397009585733/locations/global/workloadIdentityPools/github/providers/oma-mahjong-repo
+  SERVICE_ACCOUNT: github-functions@oma-mahjong.iam.gserviceaccount.com
+jobs:
+  functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install
+        working-directory: source/functions
+        run: npm ci --no-audit --no-fund
+      - name: Tests
+        working-directory: source/functions
+        run: npm test
+      - name: Sign in to Google (keyless)
+        if: github.event.inputs.deploy == 'yes'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.SERVICE_ACCOUNT }}
+      - name: Deploy
+        if: github.event.inputs.deploy == 'yes'
+        working-directory: source/functions
+        run: npx --yes firebase-tools@15 deploy --only functions --project "$PROJECT" --non-interactive --force

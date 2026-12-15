@@ -1,0 +1,18 @@
+<!--{"title":"You're invited","desc":"Someone asks you to play in their Omajong circle. Free, you only choose a name.","noindex":true}-->
+<section class="invite felt" data-invite>
+  <div class="wrap">
+    <div class="tiles" aria-hidden="true"><span class="tile r">中</span><span class="tile"><svg viewBox="0 0 40 40"><path d="M20 34S6 25 6 15a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 10-14 19-14 19z" fill="#e2557a"/></svg></span><span class="tile g">發</span></div>
+    <h1><span data-if-name hidden><span data-inviter></span> asks you into their circle</span><span data-if-noname>You're invited to a circle</span></h1>
+    <p class="lead">Play along in your own ranking. Beat grandma at her own game!</p>
+    <div class="cta"><a class="btn" href="{{cfg:gameUrl}}" data-game><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>Join</a></div>
+    <p class="cta-note">Free. You only choose a name, no e-mail address.</p>
+    <ol class="steps">
+      <li>Tap <b>Join</b>. The game opens in your browser.</li>
+      <li>Play level 1 and choose a name. Then you're in the circle.</li>
+      <li data-show="ios">On an iPhone: then tap <b>Share</b> and <b>Add to Home Screen</b>, and the game sits with your apps.</li>
+      <li data-show="android">On Android: add the game to your home screen from your browser's menu, or <a href="{{link:help}}#install">install the app</a>.</li>
+    </ol>
+    <p class="cta-note" hidden>Circle code: <b data-code></b></p>
+    <p class="cta-note" style="margin-top:28px">Already playing? Open the game, tap <b>Circles</b> and then <b>Enter a code</b> with the code above. <mark class="todo">[comes with circles]</mark></p>
+  </div>
+</section>

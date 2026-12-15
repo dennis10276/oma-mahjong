@@ -28,13 +28,16 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
 2. Small commits with a clear message. Never force-push `main`.
 3. Release: `python3 source/release.py <version> --deploy` from the checkout. The full test suite
    must pass (`node source/tests/run.js`).
-4. The APK signing key (`source/android/keystore`) is never committed. Keep the same key, or
-   installed apps cannot update (`android/build.sh` refuses any other certificate). Without the key
-   on your computer (a fresh Claude or Codex session) just release as usual: `release.py` publishes
-   the game, and GitHub builds and signs the APK right after the push (workflow "APK",
-   `source/tools/apk.yml`, key in the repository secrets `OMA_KEYSTORE` and
-   `OMA_KEYSTORE_PASSWORD`, added by Dennis). The Android tools are fetched by
-   `source/tools/android_sdk.sh` when missing. Never copy the key into a session.
+4. The APK signing key (`source/android/keystore/`) is never committed. Keep the same key, or installed
+   apps cannot update. The Android shell is a Gradle project (`source/android/`, since December 2026).
+   `release.py` raises the version in `source/android/src/main/AndroidManifest.xml`; with the key and
+   Android Studio on the computer (Dennis's PC) it builds and signs the APK there and checks the
+   certificate. Without them (a fresh Claude or Codex session) just release as usual: GitHub builds and
+   signs the APK right after the push (workflow "APK", `source/tools/apk.yml`, key in the repository
+   secrets `OMA_KEYSTORE` and `OMA_KEYSTORE_PASSWORD`, added by Dennis; it refuses any other
+   certificate). The Google Play bundle comes from the workflow "AAB" (`source/tools/aab.yml`, Play
+   upload key in `OMA_UPLOAD_KEYSTORE` and `OMA_UPLOAD_KEYSTORE_PASSWORD`). Never copy a key into a
+   session. Play notes: `source/analysis/play-store/README.md`.
 5. Write findings and plans to `source/analysis/`. Raw player exports go to
    `source/analysis/archive/` (ignored by git). Player data from the app is not secret: reading it
    from Firebase for analysis is fine.
@@ -258,6 +261,35 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   (`APPROVED` in `forecast-score.js`). These fields are public: this stops careless or invented
   records, not a deliberate copy of a known device.
 - Rules check without production access: `EMULATOR_JAR=... node source/tests/forecast_rules_emulator.js`.
+
+## Circles and safety tools (Dennis, 2026-12-14; not live yet)
+
+- Plan: https://claude.ai/artifact/8pptWQuPWxFvFSfvgjbtU2 (money model of 2026-12-07). Private rankings of up to 8
+  (`features/circles/`), invite links (`?kring=CODE`, joining always free), the first 500 players who win level 10 get one
+  circle free forever (`founders/`), the inviter's circle +2 places when an invitee starts a circle (at most 20 places),
+  an extra circle gets a free week and then needs the Familiepas (`familyPass` in `circles/screen.js` is the hook; only the
+  server writes `circles/<cid>/pass`). Block, report (dashboard "Meldingen"), terms before the first typed message, private
+  heart messages in `msgs/<pid>` (no longer the public `plays/msg-*`), and Settings -> "Mijn gegevens wissen"
+  (`deletions/<pid>`, finished nightly by `tools/process_deletions.js`, which needs the `FIREBASE_DB_SECRET` secret).
+- Today's players stay in one ranking: the legacy circle `cfamily` (no cap). Dennis: "This first circle I want to be able to
+  put players in and out still" -> only the dashboard (admin) adds or removes its players; it never gets an invite link.
+  New players count toward the 500 and follow the normal rules. The dashboard's "Familiekring maken" makes it once, with
+  seats 1..N by first game.
+- Off until `RULES.circles.on`: it needs the database lock's sign-in (`owners/<pid>/uid`, `pidOf/<uid>`, `admins/<uid>`)
+  and the circle rules published. The rules are generated: edit `firebase/rules_circles.js`, run
+  `node source/firebase/rules_circles.js`; test on the emulator with
+  `EMULATOR_JAR=... node source/tests/circles_rules_emulator.js`. Game tests: `tests/t_circles.js`.
+
+## Live dashboard (`dash/live/`, 2026-12-14; not live yet)
+
+- Admin-only overview of the app, players, circles, Familiepas payments, reports and the replay archive:
+  `source/site/dash/live/` (`stats.js` the numbers, `live.js` fetch and draw), notes in `source/analysis/live-dashboard.md`.
+  It only reads. Never make it read all of `plays/`. A new private node it reads needs an admin `.read` on that node
+  and a line in `tests/dash_rules_emulator.js`. Tests: `t_dash_live.js`.
+- What players have on (Dennis, 2026-12-15: "We need to record the background of players"): every `open` and `start`
+  event carries `lookInfo()` (`core/telemetry.js`): `th` tiles, `bg` background, `fin`, `tray`, `fx`, `mu` music track
+  (`off` when music is off, `mx: 1` shuffle), `sx` tile sounds (`off`). Before, only the tile set was recorded (in the
+  recording's view, to draw the board). A new look category goes into `lookInfo()` too. Test: `t_log.js`.
 
 ## Firebase
 

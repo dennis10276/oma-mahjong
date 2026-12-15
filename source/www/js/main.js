@@ -79,8 +79,9 @@ applyLang();
 applyTheme();
 applyBg();
 ensureId();
+{ const code = Circles.codeFromUrl(location.href); if (code) { S.inviteCode = code; save(); try { history.replaceState(null, '', location.pathname); } catch (e) { } } }
 // (window.__mjBoot: tests wait for it, so a stuck gift is settled before they look at the wallet)
-window.__mjBoot = fetchOnline().then(async ok => { if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } });
+window.__mjBoot = fetchOnline().then(async ok => { if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } maybeOfferInvite(); if (S.seatNews && curScreen === 'home' && modalFree()) showSeatNews(); });
 // back to the app after a while (phones keep it in memory): the same as opening it again
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
@@ -109,7 +110,7 @@ show('home');
 window.__mjReady = true;   // the boot script and the load-error banner look at this
 // dashboard: app opened, and how long it stays on screen
 let fgStart = Date.now();
-logEvt('open', { lv: S.level, name: S.name || '', vw: innerWidth, vh: innerHeight });
+logEvt('open', { lv: S.level, name: S.name || '', vw: innerWidth, vh: innerHeight, ...lookInfo() });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { logEvt('hide', { fg: Math.round((Date.now() - fgStart) / 1000), scr: curScreen, ...(curScreen === 'game' && G && !G.done ? lvInfo() : {}) }); if (curScreen === 'shop') shopVisitEnd('hide'); }
   else { fgStart = Date.now(); logEvt('show', { scr: curScreen }); if (curScreen === 'shop') shopVisitStart('back'); }

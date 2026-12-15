@@ -3,6 +3,24 @@
 
 module.exports = [
   {
+    name: 'log: app and level starts say what the player has on (background, tiles, music; Dennis 2026-12-15)',
+    async run(t, { startLevel, sleep }) {
+      const p = await t.phone({ state: { level: 5, name: 'Gerda', pid: 'test-look' } });
+      await startLevel(p, 5); await sleep(800);
+      const want = await p.evaluate(() => ({ th: S.theme, bg: S.bg, fin: S.finish, tray: S.tray, fx: S.winFx, mu: S.music === false ? 'off' : S.musicTrack, sx: S.sfx === false ? 'off' : S.sfxPack }));   // (test phones start with sound off)
+      t.ok(Object.values(want).every(v => typeof v === 'string' && v), 'the player has a look', want);
+      const ev = p.db.plays('test-look'), open = ev.find(e => e.k === 'open'), start = ev.find(e => e.k === 'start');
+      for (const [what, e] of [['open', open], ['start', start]])
+        t.eq(e && { th: e.th, bg: e.bg, fin: e.fin, tray: e.tray, fx: e.fx, mu: e.mu, sx: e.sx }, want, what + ' carries the look');
+      const flip = await p.evaluate(() => { S.music = !(S.music !== false); S.sfx = !(S.sfx !== false); save(); return { mu: S.music ? S.musicTrack : 'off', sx: S.sfx ? S.sfxPack : 'off' }; });
+      await p.evaluate(() => { closeModal && closeModal(); show('home'); }).catch(() => { });
+      await startLevel(p, 5); await sleep(800);
+      const last = p.db.plays('test-look').filter(e => e.k === 'start').pop();
+      t.eq([last.mu, last.sx], [flip.mu, flip.sx], 'switching music and sounds on or off shows at the next start ("off" when off)');
+      t.ok(['off', 'off'].join() !== [want.mu, flip.mu].join() && (want.mu === 'off') !== (flip.mu === 'off'), 'both states were seen');
+    },
+  },
+  {
     name: 'log: start, stuck, retry, win and pause reach the database',
     async run(t, { startLevel, fillTray, click, solve, sleep }) {
       const p = await t.phone({ state: { level: 16, name: 'Dennis', pid: 'test-log' } });
