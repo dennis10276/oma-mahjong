@@ -1,10 +1,16 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {canonicalBody,coverage,curve,validateFiveMinutes,fiveMinuteTarget}=require('../tools/builder/bank/launch_audit');
+const {canonicalBody,coverage,curve,validateFiveMinutes,fiveMinuteTarget,inspect}=require('../tools/builder/bank/launch_audit');
 
 const simple={tiles:[[0,0,0],[4,0,0],[8,0,0],[12,0,0],[16,0,0],[20,0,0]],
   faces:[0,1,1,0,1,1],down:[2],obst:{ice:{3:1},keys:[0,5],locks:[4]},clock:{i:4,n:12}};
+test('a free second-set key must have a proved opening trap',()=>{
+  const design={tiles:[[0,0,0],[0,0,1],[8,0,0],[12,0,0],[12,0,1],[18,0,0]],
+    faces:[0,0,1,1,2,2],down:[],obst:{keys2:[2,3],locks2:[5]},clock:{i:0,n:2},solution:[1,0,2,4,3,5]};
+  const check=inspect({level:352,layout:1,design});
+  assert.ok(check.issues.includes('freeSpecial'));
+});
 function reflected(d){
   const indices=[4,5,0,1,2,3],map=new Map(indices.map((oldId,newId)=>[oldId,newId]));
   return {tiles:indices.map(i=>[30-d.tiles[i][0],d.tiles[i][1]+11,d.tiles[i][2]]),

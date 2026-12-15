@@ -62,10 +62,10 @@ function closeTwins(design, geo = geometry(design)) {
 }
 const summary = c => ({ close: c.count, share: c.share, visible: c.visible, four: c.four, meets: c.meets });
 
-function defaultValidator(design, k) {
+function defaultValidator(design, k, {peek = false} = {}) {
   const kk = Number.isInteger(k) ? k : (() => { const cs = E.clockShortest(E.game(clone(design))); return cs && !cs.unsure ? cs.k : null; })();
   return d => {
-    if (!E.replay(d, d.solution, { strict: true }).ok) return { ok: false, why: 'replay' };
+    if (!E.replay(d, d.solution, {strict: !peek}).ok) return { ok: false, why: 'replay' };
     const cs = E.clockShortest(E.game(clone(d)), { nodes: 300000, ms: Infinity, finishNodes: 100000, finishMs: Infinity });
     if (!cs || cs.unsure) return { ok: false, why: 'k unproven' };
     if (kk != null && cs.k !== kk) return { ok: false, why: 'k changed ' + kk + '->' + cs.k };
@@ -79,14 +79,14 @@ function swapStage(design, opts = {}) {
   const { targetCost = 0, iterationsPerRound = 6000 } = opts;
   const protect = new Set(opts.protect || []), parent = clone(design), geo = geometry(parent);
   const freezeFaces = new Set((opts.freeze || []).map(t => parent.faces[t]));
-  const validate = opts.validate || defaultValidator(parent, opts.k);
+  const validate = opts.validate || defaultValidator(parent, opts.k, opts);
   const out = { design: parent, before: closeTwins(parent, geo), edits: [], validated: true, wallHit: false, notes, proposals: 0, validations: 0 };
   const over = () => Date.now() - t0 > wallMs;
   const bad = new Set();   // edits rejected by validate
   let cur = clone(parent), edits = [];
   const key = (u, v) => u < v ? u + ',' + v : v + ',' + u;
   const movable = t => !protect.has(t) && !freezeFaces.has(cur.faces[t]);
-  const solOk = d => E.replay(d, d.solution, { strict: true }).ok;
+  const solOk = d => E.replay(d, d.solution, {strict: !opts.peek}).ok;
   const totalCost = faces => { let c = 0; for (const tiles of groupsOf(faces).values()) c += groupCost(geo, tiles); return c; };
 
   for (let round = 0; round < 12 && !over(); round++) {
@@ -305,7 +305,7 @@ const SEPCOST = (geo, d) => facesCost(geo, d.faces);
 // the whole pass: prefix + tail re-pairing, then the picture-swap search for what is left. Deterministic from opts.seed, bounded by opts.wallMs.
 function separate(design, opts = {}) {
   const t0 = Date.now(), wallMs = opts.wallMs ?? 60000, wallAt = t0 + wallMs, rand = rngOf((opts.seed ?? 1) * 7919 + 13), notes = [];
-  const parent = clone(design), geo = geometry(parent), validate0 = opts.validate || defaultValidator(parent, opts.k);
+  const parent = clone(design), geo = geometry(parent), validate0 = opts.validate || defaultValidator(parent, opts.k, opts);
   const state = { geo, rand, notes, wallAt, validations: 0, validate: d => { const v = validate0(d); return v === true ? { ok: true } : v; } };
   const out = { design: parent, before: closeTwins(parent, geo), edits: [], validated: true, wallHit: false, notes, proposals: 0, validations: 0 };
   let cur = parent, edits = [];

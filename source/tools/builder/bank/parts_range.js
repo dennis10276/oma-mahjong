@@ -18,6 +18,10 @@ const {expandFinish} = require('./expand_finish');
 const {layoutFailure} = require('../footprint');
 const Fair = require('./fairness');
 const Engine = require('../engine');
+const {polishDraft} = require('./repair_replay_finish');
+const {canonicalBody} = require('./launch_audit');
+const ledger = require('./ledger');
+const QUALIFICATION = 1;
 
 function layoutEntry(tiles, level, faces) {
   if ((tiles.length !== 96 && (tiles.length < 72 || tiles.length > 88 || tiles.length%2)) ||
@@ -139,10 +143,13 @@ function write(file,data) {
 
 function main(argv) {
   const {values:v}=parseArgs({args:argv, options:{from:{type:'string'},to:{type:'string'},minutes:{type:'string'},
-    out:{type:'string'},limit:{type:'string',default:'1'},seed:{type:'string'},templates:{type:'string'},'plan-only':{type:'boolean'},'wall-ms':{type:'string',default:'45000'}}});
+    out:{type:'string'},limit:{type:'string',default:'1'},seed:{type:'string'},templates:{type:'string'},'plan-only':{type:'boolean'},
+    'wall-ms':{type:'string',default:'45000'},'repair-ms':{type:'string',default:'6500'},'repair-seed':{type:'string'}}});
   if (!v.minutes || !v.out) throw Error('Use --minutes report.json --out directory --from 350 --to 500 [--plan-only | --limit N]');
-  const limit=Number(v.limit),wallMs=Number(v['wall-ms']), firstSeed=v.seed===undefined?null:Number(v.seed);
-  if (!Number.isSafeInteger(limit)||limit<1||!Number.isSafeInteger(wallMs)||wallMs<1 || (firstSeed!==null && !Number.isSafeInteger(firstSeed))) throw Error('Invalid job budget');
+  const limit=Number(v.limit),wallMs=Number(v['wall-ms']),repairMs=Number(v['repair-ms']);
+  const firstSeed=v.seed===undefined?null:Number(v.seed), firstRepairSeed=v['repair-seed']===undefined?null:Number(v['repair-seed']);
+  if ([limit,wallMs,repairMs].some(n=>!Number.isSafeInteger(n)||n<1)||
+      [firstSeed,firstRepairSeed].some(n=>n!==null&&!Number.isSafeInteger(n))) throw Error('Invalid job budget or seed');
   const bytes=fs.readFileSync(v.minutes), rows=JSON.parse(bytes);
   const catalog=catalogue(rows), plan=recipes(catalog,+v.from,+v.to);
   const templates=v.templates?JSON.parse(fs.readFileSync(v.templates,'utf8')):[];
@@ -154,24 +161,31 @@ function main(argv) {
   try {
     write(path.join(v.out,'plan-'+v.from+'-'+v.to+'.json'),{source:digest,players:catalog.players,plan});
     if (v['plan-only']) return console.log(JSON.stringify({slots:plan.length,recipes:plan.filter(r=>!r.shortage).length}));
-    const jobs=[], selected=new Set(), acceptedRows=[];
+    const jobs=[], selected=new Set(), bodies=new Set(), acceptedRows=[];
     const anchors=anchorRows(rows,catalog.players);
     const combination=r=>r.donors.map(d=>d.level+'/'+d.decision).sort().join('|');
     for (const name of fs.readdirSync(v.out).filter(name=>/^slot-\d+\.json$/.test(name))) {
       const row=JSON.parse(fs.readFileSync(path.join(v.out,name)));
       if (row.source!==digest) throw Error('Different source report in '+name);
-      if (row.accepted) {selected.add(combination(row.recipe));acceptedRows.push(row);}
+      if (row.accepted&&row.qualification===QUALIFICATION) {
+        selected.add(combination(row.recipe));
+        bodies.add(canonicalBody(row.board.design));
+        acceptedRows.push(row);
+      }
     }
     for(const recipe of plan.filter(r=>!r.shortage)) {
       const file=path.join(v.out,'slot-'+recipe.level+'.json');
       const prior=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):null;
       if (prior && prior.source!==digest) throw Error('Different source report in '+file);
-      if (!prior?.accepted) jobs.push({file,recipe,attempt:(prior?.attempt || 0)+1});
+      if (!prior?.accepted||prior.qualification!==QUALIFICATION) {
+        const legacy=prior?.priorDraft||(prior?.accepted?{board:prior.board,recipe:prior.recipe,matched:prior.matched}:null);
+        jobs.push({file,recipe,legacy,attempt:(prior?.attempt || 0)+1});
+      }
     }
     jobs.sort((a,b)=>a.attempt-b.attempt || a.recipe.level-b.recipe.level);
     const alternatives=new Map();
     for(const job of jobs.slice(0,limit)) {
-      const {file,attempt}=job;
+      const {file,attempt,legacy}=job;
       let recipe=job.recipe, generation=attempt-1;
       while(generation || selected.has(combination(recipe))) {
         if (!generation) generation=1;
@@ -184,29 +198,46 @@ function main(argv) {
       const donors=recipe.donors.map(d=>catalog.donors.find(x=>x.level===d.level && x.decision===d.decision));
       const layout=catalog.layouts.find(l=>l.level===recipe.layout);
       const seed=(firstSeed===null?recipe.level:firstSeed+recipe.level-350)+1009*(attempt-1);
+      // Changing the finish search seed must not change which trap is constructed.
+      const repairSeed=firstRepairSeed===null?seed:firstRepairSeed+recipe.level-Number(v.from)+1009*(attempt-1);
       const until=Date.now()+wallMs;
-      const previous=acceptedRows.filter(x=>Math.abs(x.recipe.level-recipe.level)<=8);
+      const previous=acceptedRows.filter(x=>Math.abs(x.recipe.level-recipe.level)<=ledger.RULES.layoutWindow);
       const avoid=previous.map(x=>outline(x.board.design));
       const tally={};
+      const reject=why=>{tally[why]=(tally[why]||0)+1;return null;};
+      const qualify=proposed=>{
+        const {board,matched,recipe}=proposed;
+        const remaining=until-Date.now();
+        if(remaining<=0) return reject('qualificationBudget');
+        if(selected.has(combination(recipe))) return reject('reusedDecisions');
+        const cells=outline(board.design).split(';');
+        if(previous.some(x=>x.board.layout===board.layout)||
+          avoid.some(shape=>ledger.overlap({cells},{cells:shape.split(';')})>ledger.RULES.overlap)) return reject('nearbyLayout');
+        const repaired=polishDraft({...board,level:recipe.level,recipe,matched},{seed:repairSeed,wallMs:Math.min(repairMs,remaining)});
+        if(repaired.fail) return reject(repaired.fail);
+        if(bodies.has(canonicalBody(repaired.design))) return reject('repeatedBoard');
+        return {...proposed,board:{...board,design:repaired.design},repairs:repaired.steps};
+      };
       const eligible=anchors.filter(r=>(r.design.tiles.length===96)===(recipe.level%10===0) &&
         r.design.tiles.length>=72 && (r.design.tiles.length<=88 || r.design.tiles.length===96) &&
         !previous.some(x=>x.board.layout===r.lv));
       const offset=(recipe.level-350+attempt-1)%Math.max(eligible.length,1);
       const ordered=eligible.slice(offset).concat(eligible.slice(0,offset));
-      let board, matched;
-      if(recipe.level%10===0) {
+      let acceptedDraft=legacy?qualify(legacy):null;
+      // Leave room for composing small parts directly on the planned host.
+      const replayEnd=Date.now()+Math.max(0,Math.floor((until-Date.now())*.75));
+      if(!acceptedDraft&&recipe.level%10===0) {
         for(const candidate of growthPool(templates,acceptedRows,recipe.level,attempt)) {
-          const left=until-Date.now();
+          const left=replayEnd-Date.now();
           if(left<=0) break;
           const result=growTemplate(candidate,recipe,catalog.players,seed,Math.min(left,5500));
-          if(result.fail) {tally[result.fail]=(tally[result.fail]||0)+1;continue;}
-          if(avoid.includes(outline(result.board.design))||selected.has(combination(result.recipe))) continue;
-          ({board,matched,recipe}=result);
-          break;
+          if(result.fail) {reject(result.fail);continue;}
+          acceptedDraft=qualify(result);
+          if(acceptedDraft) break;
         }
       }
-      for(const row of board?[]:ordered) {
-        const remaining=until-Date.now();
+      for(const row of acceptedDraft?[]:ordered) {
+        const remaining=replayEnd-Date.now();
         if (remaining<=0) break;
         const candidate=compose(row,{players:catalog.players,spare:recipe.spare,maxClock:MAX_CLOCK,seed,
           wallMs:Math.min(8000,remaining),avoid,attempts:150,repairTowers:true});
@@ -216,34 +247,32 @@ function main(argv) {
           const selectedRecipe={...recipe,layout:row.lv,method:'replay',donors:candidate.evidence.map(w=>({
             level:row.lv,decision:w.sourceDecision,tiles:w.wrong,minutes:w.minutes,
           }))};
-          if (selected.has(combination(selectedRecipe))) {
-            tally.reusedDecisions=(tally.reusedDecisions||0)+1;
-            continue;
-          }
-          board=candidate;
-          matched=board.evidence;
-          recipe=selectedRecipe;
-          break;
+          acceptedDraft=qualify({board:candidate,matched:candidate.evidence,recipe:selectedRecipe});
+          if(acceptedDraft) break;
         } else {
-          tally[candidate.fail]=(tally[candidate.fail]||0)+1;
+          reject(candidate.fail);
           for(const [cause,count] of Object.entries(candidate.failures||{})) tally[cause]=(tally[cause]||0)+count;
         }
       }
-      if (!board && Date.now()<until && !avoid.includes(outline({tiles:layout.tiles}))) {
-        board=build({layout,parts:donors.map(d=>d.part),seed,minClock:10,maxClock:MAX_CLOCK,spare:recipe.spare,
-          multipleDecisions:true,wallMs:until-Date.now()});
-        const issue=board.design?layoutFailure(board.design,{targets:{requireSupportedLayout:true}}):null;
-        if(issue&&!board.fail) board.fail=issue;
-        matched=board.fail?null:selectEvidence(board.evidence,donors,catalog.players);
+      const coldTime=until-Date.now();
+      if (!acceptedDraft && coldTime>1 && !avoid.includes(outline({tiles:layout.tiles}))) {
+        const board=build({layout,parts:donors.map(d=>d.part),seed,minClock:10,maxClock:MAX_CLOCK,spare:recipe.spare,
+          multipleDecisions:true,wallMs:Math.floor(coldTime*.8)});
+        const matched=board.fail?null:selectEvidence(board.evidence,donors,catalog.players);
+        if(matched) acceptedDraft=qualify({board,matched,recipe});
+        else reject(board.fail||'playerEvidence');
       }
-      board ??= {fail:'noReplayComposition'};
-      const accepted=!!matched;
-      const result={source:digest,recipe,attempt,seed,accepted,diagnostics:tally,
-        ...(accepted?{board,matched}:{reason:board.fail || 'player evidence'})};
-      if (accepted) {selected.add(combination(recipe));acceptedRows.push(result);}
+      const accepted=!!acceptedDraft;
+      const result={source:digest,recipe,attempt,seed,repairSeed,accepted,diagnostics:tally,...(accepted?
+        {...acceptedDraft,qualification:QUALIFICATION}:{reason:'noQualifiedDraft',...(legacy?{priorDraft:legacy}:{})})};
+      if (accepted) {
+        selected.add(combination(result.recipe));
+        bodies.add(canonicalBody(result.board.design));
+        acceptedRows.push(result);
+      }
       write(file,result);
-      console.log(JSON.stringify({level:recipe.level,attempt,accepted,method:recipe.method,reason:result.reason,
-        ...(accepted?{clock:board.clock.n,layout:board.layout}:{})}));
+      console.log(JSON.stringify({level:result.recipe.level,attempt,accepted,method:result.recipe.method,reason:result.reason,
+        ...(accepted?{clock:result.board.clock.n,layout:result.board.layout,repairs:result.repairs}:{})}));
     }
   } finally { fs.closeSync(handle); fs.unlinkSync(lock); }
 }

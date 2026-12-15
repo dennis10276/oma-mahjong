@@ -33,6 +33,16 @@ test('a rewired visible pair creates a new delayed loss on a live-layout witness
   assert.equal(prefix.ok,true);
   const proof=changedChoice(old,draft,prefix.states.at(-1),[66],{nodes:200000,ms:3000});
   assert.deepEqual(proof,{at:2,wrong:[66],runway:4,cue:'visible pair'});
+
+  const {preservesChoices}=require('../tools/builder/bank/repair_replay_finish');
+  for(const candidate of [draft,old]) {
+    const game=E.game(candidate), state=E.trace(game,[28,65],{complete:false}).states.at(-1);
+    const finish=E.winnable(game,state,{nodes:200000,ms:3000});
+    assert.equal(finish.result,'win');
+    candidate.solution=[28,65,...E.flatten(finish.path)];
+  }
+  assert.equal(preservesChoices(draft,draft,[proof]),true);
+  assert.equal(preservesChoices(draft,old,[proof]),false);
 });
 test('a buried clock with all four corners covered cannot enter synthesis',()=>{
   const {compose}=require('../tools/builder/bank/replay_compose');

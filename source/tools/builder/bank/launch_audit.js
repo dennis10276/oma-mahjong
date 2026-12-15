@@ -137,7 +137,7 @@ function inspect(record,model) {
   out.forks=proved.map(w=>({at:w.at,wrong:w.wrong,runway:w.runway}));
   if(!proved.some(a=>proved.some(b=>a.at!==b.at&&a.wrong.every(t=>!b.wrong.includes(t))))) problem('multipleTrapsUnproven');
   const free=E.legal(game,E.start(game));
-  if([d.clock.i,...game.keys].some(t=>free.includes(t)&&!proved.some(w=>w.at===0&&w.wrong.includes(t)))) problem('freeSpecial');
+  if([d.clock.i,...game.keys,...game.keys2].some(t=>free.includes(t)&&!proved.some(w=>w.at===0&&w.wrong.includes(t)))) problem('freeSpecial');
   const recipe=record.sources||record.recipe?.donors||record.compactParts||record.sourceParts||[];
   const provenance=recipe.map(p=>[p.level,p.decision??p.sourceDecision])
     .filter(([lv,decision])=>Number.isInteger(lv)&&Number.isInteger(decision)).map(x=>x.join('/'));
@@ -226,7 +226,7 @@ function loadDrafts(input) {
     .filter(r=>r.accepted).map(r=>({level:r.recipe.level,...r.board,matched:r.matched,recipe:r.recipe}));
 }
 
-module.exports={canonicalBody,coverage,curve,validateFiveMinutes,fiveMinuteTarget,audit,loadDrafts};
+module.exports={canonicalBody,coverage,curve,validateFiveMinutes,fiveMinuteTarget,inspect,audit,loadDrafts};
 if(require.main===module) {
   const {values}=parseArgs({options:{input:{type:'string',multiple:true},output:{type:'string'},model:{type:'string'},
     from:{type:'string',default:'350'},to:{type:'string',default:'1000'}}});

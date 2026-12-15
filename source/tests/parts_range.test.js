@@ -29,3 +29,10 @@ test('96-tile growth rotates ordinary templates and excludes the adjacent tenth 
   const accepted=[{recipe:{level:350},board:board(11,96)}];
   assert.deepEqual(range.growthPool(templates,accepted,360,1).map(b=>b.layout),[13,12]);
 });
+test('live pair separation can verify an atomic clock peek while strict callers keep their rules',()=>{
+  const {defaultValidator}=require('../tools/builder/bank/separate');
+  const design={tiles:Array.from({length:10},(_,i)=>[i*4,0,0]),faces:[0,1,2,3,3,2,1,0,4,4],
+    down:[3],obst:{},clock:{i:3,n:4},solution:[0,1,2,3,4,5,6,7,8,9]};
+  assert.equal(defaultValidator(design,1)(design).why,'replay');
+  assert.equal(defaultValidator(design,1,{peek:true})(design).ok,true);
+});
