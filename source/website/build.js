@@ -53,7 +53,7 @@ const OUT = check ? fs.mkdtempSync(path.join(os.tmpdir(), 'omajong-')) : path.re
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const depth = addr => addr.split('/').filter(Boolean).length;
-// English first (Dennis 2026-12-15: "We should advertise and go out in English"). A Dutch page sends a
+// English first (owner, 2026-12-15: "We should advertise and go out in English"). A Dutch page sends a
 // visitor on to its English twin, keeping ?query and #hash, only when: they never picked a language here
 // (the switch link stores it), none of their browser languages is Dutch, and it is not a search robot.
 // Dutch addresses stay the same, so invites (/uitnodiging/?c=) and the Play privacy links keep working.
