@@ -48,6 +48,14 @@ const OUT = check ? fs.mkdtempSync(path.join(os.tmpdir(), 'omajong-')) : path.re
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const depth = addr => addr.split('/').filter(Boolean).length;
+// English first (Dennis 2026-12-15: "We should advertise and go out in English"). A Dutch page sends a
+// visitor on to its English twin, keeping ?query and #hash, only when: they never picked a language here
+// (the switch link stores it), none of their browser languages is Dutch, and it is not a search robot.
+// Dutch addresses stay the same, so invites (/uitnodiging/?c=) and the Play privacy links keep working.
+const langRedirect = (en) => `<script>(function(){try{if(localStorage.getItem('lang'))return;}catch(e){}
+var l=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']).join(',');
+if(/(^|,)nl/i.test(l)||/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent))return;
+location.replace(${JSON.stringify(en)}+location.search+location.hash);})();</script>\n`;
 const rel = (from, to) => {               // relative link from page address `from` to page address `to`
   const up = '../'.repeat(depth(from));
   const target = to + (preview ? 'index.html' : '');
@@ -94,7 +102,8 @@ function layout(lang, key, addr, meta, body) {
 <link rel="canonical" href="${canonical}">
 <link rel="alternate" hreflang="${lang}" href="${canonical}">
 <link rel="alternate" hreflang="${other}" href="${altUrl}">
-<link rel="alternate" hreflang="x-default" href="${CFG.site}/${PAGES[key].nl}">
+<link rel="alternate" hreflang="x-default" href="${CFG.site}/${PAGES[key].en}">
+${lang === 'nl' ? langRedirect(rel(addr, PAGES[key].en)) : ''}
 <meta property="og:title" content="${esc(meta.title)}">
 <meta property="og:description" content="${esc(meta.desc)}">
 <meta property="og:type" content="website">
@@ -113,7 +122,7 @@ ${meta.noindex ? '<meta name="robots" content="noindex">\n' : ''}</head>
     <nav class="nav" aria-label="${u.menu}">
       <a href="${L('pass')}"${key === 'pass' ? ' aria-current="page"' : ''}>${u.pass}</a>
       <a href="${L('help')}"${key === 'help' ? ' aria-current="page"' : ''}>${u.help}</a>
-      <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}">${u.lang}</a>
+      <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}" data-lang="${other}">${u.lang}</a>
       <a class="btn btn-sm" href="${esc(CFG.gameUrl)}" data-game>${u.play}</a>
     </nav>
   </div>
@@ -134,7 +143,7 @@ ${body.trim()}
       <a href="${L('terms')}">${u.terms}</a>
       <a href="${L('delete')}">${u.delete}</a>
       <a href="${L('contact')}">${u.contact}</a>
-      <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}">${u.lang}</a>
+      <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}" data-lang="${other}">${u.lang}</a>
     </nav>
     <p class="legal">© ${CFG.year} Omajong · ${lang === 'nl' ? 'KvK' : 'Dutch Chamber of Commerce (KvK)'} <mark class="todo">[KvK-nummer]</mark></p>
   </div>
@@ -170,7 +179,8 @@ function build() {
   // 404: one bilingual page at the root, links from the root
   const nf = readPage('nl', '404');
   const nfHtml = layout('nl', 'home', '', nf.meta, fill(nf.body, 'nl', 'home', '', nf.file))
-    .replace('<link rel="canonical"', '<meta name="robots" content="noindex">\n<link rel="canonical"');
+    .replace('<link rel="canonical"', '<meta name="robots" content="noindex">\n<link rel="canonical"')
+    .replace(/<script>\(function\(\)\{try\{if\(localStorage[\s\S]*?<\/script>\n/, '');   // the 404 page is bilingual: never send it away
   fs.writeFileSync(path.join(OUT, '404.html'), nfHtml);
   written.push({ lang: 'nl', key: '404', addr: '404.html', dest: path.join(OUT, '404.html'), html: nfHtml });
 

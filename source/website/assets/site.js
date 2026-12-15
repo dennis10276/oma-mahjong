@@ -8,6 +8,11 @@
   var android = /Android/.test(ua);
   document.documentElement.classList.add(ios ? 'is-ios' : android ? 'is-android' : 'is-desktop');
 
+  // The language switch remembers the choice, so a Dutch page no longer sends this visitor to English
+  Array.prototype.forEach.call(document.querySelectorAll('a[data-lang]'), function (a) {
+    a.addEventListener('click', function () { try { localStorage.setItem('lang', a.getAttribute('data-lang')); } catch (e) {} });
+  });
+
   // Device-specific hints: elements with data-show="ios|android|desktop" are hidden on other devices
   var dev = ios ? 'ios' : android ? 'android' : 'desktop';
   Array.prototype.forEach.call(document.querySelectorAll('[data-show]'), function (el) {
