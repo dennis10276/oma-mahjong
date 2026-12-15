@@ -3,7 +3,7 @@
 
 module.exports = [
   {
-    name: 'log: app and level starts say what the player has on (background, tiles, music; Dennis 2026-12-15)',
+    name: 'log: app and level starts say what the player has on (background, tiles, music; owner 2026-12-15)',
     async run(t, { startLevel, sleep }) {
       const p = await t.phone({ state: { level: 5, name: 'Gerda', pid: 'test-look' } });
       await startLevel(p, 5); await sleep(800);

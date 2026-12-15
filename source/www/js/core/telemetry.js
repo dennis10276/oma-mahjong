@@ -44,7 +44,7 @@ async function flushLog() {
     }
   } catch (e) { } finally { flushing = false; }
 }
-/* What the player has on (Dennis, 2026-12-15: "We need to record the background of players"). Until now only the
+/* What the player has on (owner, 2026-12-15: "We need to record the background of players"). Until now only the
    tile set travelled along (in the recording's view, to draw the board); background, music and the rest did not.
    Sent with every app start and level start, so the dashboard always knows the current choice:
    th tiles, bg background, fin finish, tray, fx win effect, mu music track ('off' = music off, mx: 1 = shuffle),
@@ -169,7 +169,7 @@ function replayView() {
     // Slot 7 is reserved for the retired contrast setting in older replays. Slot 13 (the background) is new in the sunflower-start release.
     const view = [innerWidth, innerHeight, w.clientWidth, w.clientHeight, Math.round((G.tw || 0) * 10) / 10,
       S.theme, !!S.nums, false, !!S.highlight, false, !toolsGone(), help(), [Math.round(br.left), Math.round(br.top)],
-      ShopEconomy.resolveEquippedItem(S, 'bg')];   // slot 13: the background (Dennis 2026-12-15: see which backgrounds players use)
+      ShopEconomy.resolveEquippedItem(S, 'bg')];   // slot 13: the background (owner, 2026-12-15: see which backgrounds players use)
     const key = JSON.stringify(view);
     if (key !== G.rp.view) { G.rp.view = key; replayMark('view', view); }
   } catch (e) { }

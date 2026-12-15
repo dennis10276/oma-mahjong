@@ -1,4 +1,4 @@
-# Omajong logo: provenance (Dennis chose it 2026-12-15)
+# Omajong logo: provenance (the owner chose it 2026-12-15)
 
 Subject:     the home screen's three Zonnebloem tiles (bee, sunflower, ladybug; faces 1, 0, 2), middle tile raised
 Style:       the game's own ivory tile (cream face, gold lip, dark-gold edge), Noto Color Emoji faces

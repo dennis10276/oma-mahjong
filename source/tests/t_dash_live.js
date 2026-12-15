@@ -17,7 +17,7 @@ function sample(now) {
       pD: { name: 'Dirk', level: 3, t: now - 20 * D },                      // this month
       pE: { name: 'Eve', level: 2, t: now - 90 * D },
       'test-x': { name: 'Test', level: 1, t: now },
-      pmuxw2uqkzcnbgx: { name: 'DennisTEST', level: 9, t: now },            // hidden test account
+      pmuxw2uqkzcnbgx: { name: 'omajongtest', level: 9, t: now },            // hidden test account
     },
     owners: { pA: { uid: 'uA', t: 1 }, pB: { uid: 'uB', t: 1 } },
     last: {

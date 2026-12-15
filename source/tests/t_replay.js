@@ -7,7 +7,7 @@ module.exports = [
   {
     name: 'replay: the view records the tiles (slot 5) and the background (slot 13)',
     async run(t, { startLevel, sleep }) {
-      const p = await t.phone({ state: { level: 6, name: 'Dennis', pid: 'test-replay-look', econV: 2, theme: 'animals', bg: 'sunfield', owned: { tiles: ['animals'] } } });
+      const p = await t.phone({ state: { level: 6, name: 'Daan', pid: 'test-replay-look', econV: 2, theme: 'animals', bg: 'sunfield', owned: { tiles: ['animals'] } } });
       await startLevel(p, 6); await sleep(400);
       const v = await p.evaluate(() => (G.rp.events.find(e => e[1] === 'view') || [])[2]);
       t.eq(v && [v[5], v[13]], ['animals', 'sunfield'], 'tiles and background in the view');
