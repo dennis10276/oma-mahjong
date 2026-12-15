@@ -1,5 +1,5 @@
 // uses: rules, lang, core/util, core/save, family/week, family/ranking
-/* Oma's Mahjong — family/presence: who is online, uploading my score, my id. */
+/* Omajong — family/presence: who is online, uploading my score, my id. */
 'use strict';
 
 const THREE_DAYS = 3 * 86400000;
@@ -27,9 +27,11 @@ function presenceSubHTML(presence, hasSubtitle = true) {
   return `${hasSubtitle ? ' ' : ''}<span class="presence-sub">${hasSubtitle ? '· ' : ''}<span class="${online ? 'presence-text' : 'presence-last'}">${text}</span></span>`;
 }
 
-function ensureId() { if (!S.pid) { S.pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); save(); } }
+// the test app plays as a test- player: hidden from everyone's ranking (fetchOnline) and circles
+function ensureId() { if (!S.pid) { S.pid = (IS_TEST_APP ? 'test-' : '') + 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); save(); } }
 async function fetchOnline() {
   if (!DB_URL) return false;
+  if (circlesOn()) return fetchCircleRanking();
   try {
     await dbAuthReady();
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 6000);
@@ -79,6 +81,7 @@ async function pushScore() {
         if (!older.ok) await dbSend(path, base);
       }
     }
+    await pushCircleCards();
   });
 }
 
@@ -95,5 +98,6 @@ function updatePresence(active = !document.hidden) {
         headers: { 'Content-Type': 'application/json' }, keepalive: true, signal: ctl.signal,
       });
     } finally { clearTimeout(timeout); }
+    await pushCircleCards({ online });
   });
 }

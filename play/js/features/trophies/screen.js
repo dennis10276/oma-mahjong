@@ -1,5 +1,5 @@
 // uses: core/*, lang, trophies
-/* Oma's Mahjong — trophies/screen: the prize cabinet: statistics and the trophy grid. */
+/* Omajong — trophies/screen: the prize cabinet: statistics and the trophy grid. */
 'use strict';
 
 // ---------- statistics (prize cabinet) ----------

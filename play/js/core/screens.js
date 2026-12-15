@@ -1,5 +1,5 @@
 // uses: tiles, core/*, rules, lang, board, specials, tips, looks, trophies, rewards/*, grandma, family/*, win
-/* Oma's Mahjong — the menu screens (home, levels, calendar), pop-ups and the language switch. */
+/* Omajong — the menu screens (home, levels, calendar), pop-ups and the language switch. */
 'use strict';
 
 // ---------- screens ----------
@@ -48,8 +48,6 @@ function renderHome() {
   renderTaskChip();
   if (S.lastWeek) checkLastWeek();
   else if (S.pendingHearts.length) setTimeout(() => { if (curScreen === 'home' && modalFree() && S.pendingHearts.length) { const h = S.pendingHearts; S.pendingHearts = []; save(); showHearts(h, () => renderHome()); } }, 400);
-  grantSunPrize();
-  if (sunUnlocked() && !S.sunSeen) setTimeout(() => { if (curScreen === 'home' && modalFree()) showSunflowerUnlock(() => renderHome()); }, 500);
   fitTexts($('#home'));
 }
 function renderHomeCoins() { $('#homeCoins').textContent = '🪙 ' + S.coins; }
@@ -89,7 +87,6 @@ function renderLevels() {
     b.className = 'lv' + (i === S.level ? ' current' : '') + (locked ? ' locked' : '');
     b.innerHTML = locked ? `🔒<small style="color:rgba(255,255,255,.6)">${i}</small>` : `${i}<small>${i === S.level && !st ? '▶' : starsStr(st)}</small>`;
     b.disabled = locked;
-    if (i === RULES.sunflower.level) { b.classList.add('prize'); b.insertAdjacentHTML('beforeend', '<span class="prize-ico">🌻</span>'); }
     if (blockers.has(i) && !locked) {
       b.classList.add('lv-replay');
       b.insertAdjacentHTML('beforeend', '<span class="replay-mark" aria-hidden="true">↻</span>');
@@ -148,7 +145,7 @@ function setLang(code) {
 }
 
 // ---------- modal ----------
-/* Every pop-up fits on the screen, nothing scrolls (Dennis, 2026-12-07). One that is too tall first gets less air and
+/* Every pop-up fits on the screen, nothing scrolls (owner, 2026-12-07). One that is too tall first gets less air and
    a little smaller letters (.snug in style.css); if that is not enough the whole box is made smaller (--fit). */
 const FIT_MIN = 0.5;      // smaller cannot be read: only then the pop-up scrolls after all
 const OWN_FIT = /\b(compact|heart-compose|heart-confirm|clock-help)\b/;   // these already have their own tight look

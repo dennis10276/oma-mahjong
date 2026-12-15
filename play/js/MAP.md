@@ -44,6 +44,8 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `grandma/grandma.js` Super-omamodus: `careMode`, `part`, `help`, settings from the dashboard
 - `redo/redo.js` "redo from level n", set on the dashboard
 - `restore/restore.js` take over an existing player on a new phone with a code from the dashboard
+- `account/account.js` Google login on top of the invisible sign-in (Android: Credential Manager via GoogleLogin.java; browsers: a redirect to Google and back); `ACCOUNT` in rules.js says how much it is needed
+- `move/move.js` the move to omajong.nl (`RULES.move`): "Omajong verhuist" with a handover code on the old web address, taking the progress in on the new one, website links after the move
 
 ## features/family/
 - `week.js` the week, my points, result of last week
@@ -52,3 +54,13 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `passed.js` "someone passed you"
 - `profile.js` avatar frames, avatars, asking for the name
 - `hearts.js` hearts with a message between family members
+
+## features/circles/
+- `circles.js` circles: private rankings of up to 8, invites, the first-500 counter, the free week (plain logic and every database write; also loaded by the dashboard and Node tests)
+- `screen.js` circles on screen: circle buttons on the ranking, start/join/leave, invite links, a player's card (block, report), the terms, "delete my data" (off until `RULES.circles.on`)
+- `pass.js` the Familiepas: Play Billing in the Android app (window.Android, PassBilling.java), the website (Mollie) in a browser; the server (source/functions) checks every payment and writes circles/<cid>/pass
+
+## features/ads/
+- `ads.js` who sees an ad and when: after 500 players, past level 85, one per 3 wins, never grandma, a Familiepas circle or a solo pass, a friend's month without ads (plain logic; Node tests load it)
+- `web.js` Google's game ads in the browser (AdSense H5 games, Ad Placement API), answering like the app's bridge (off until `RULES.ads.web`)
+- `screen.js` the choice at level 85 (ads, Familiepas, solo pass: Play in the app, the website elsewhere), the app's ad bridge (AdsBridge.java) or web.js, consent, the ad on the win screen's "next level" tap, the settings buttons (off until `RULES.ads.on`; the test app has them on)

@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, board, looks, trophies, rewards/*, family/*
-/* Oma's Mahjong — finishing a level: the win screen and the rewards that follow it. */
+/* Omajong — finishing a level: the win screen and the rewards that follow it. */
 'use strict';
 
 // ---------- winning ----------
@@ -59,8 +59,6 @@ function win() {
     S.daily[G.date] = Math.max(S.daily[G.date] || 0, stars);
     const s = streak(); if (s > S.bestStreak) S.bestStreak = s;
   }
-  const wasSun = S.sunSeen;
-  grantSunPrize();
   if (save()) clearCur();
   const rewards = [];
   ensureId();
@@ -73,13 +71,13 @@ function win() {
   // the family is always on the win screen, so you see where everyone stands
   const famNow = famHTML('week', ranking(wkAfter, 'week'), tx('famWeek'), true, true);
   pushScore();
+  adWin();
   const heartsP = Promise.race([fetchHearts({ queue: true }), new Promise(r => setTimeout(r, 2500))]);
   const standingsText = () => {
     const list = ranking(wkAfter, 'week'), rank = list.findIndex(e => e.me) + 1;
     const nextUp = list[rank - 2];
     return rankChange || `<p class="chase">${nextUp ? tx('chase', rank, fmtN(nextUp.points - wkAfter + 1), nextUp.avatar + ' ' + esc(nextUp.name)) : tx(list.length > 1 ? 'winLeading' : 'winSolo')}</p>`;
   };
-  if (sunUnlocked() && !wasSun) rewards.push({ type: 'sun' });
   if (S.level >= RULES.tools.fromLevel && !S.toolsSeen) rewards.push({ type: 'tools' });
   const tr = newTrophies();
   if (tr.length) rewards.push({ type: 'trophies', list: tr });
@@ -101,7 +99,7 @@ function win() {
       ${cups}${momentum}${extra}<div id="wStanding">${standingsText()}</div><div id="wFamily">${famNow}</div>
       <button class="link-btn" id="wRanking">${tx('fullRanking')}</button>
       <div class="goal" id="wGoal"></div>
-      <button class="big-btn play pulse" id="wNext"><span class="bb-text"><b>${nextLbl}</b></span></button>
+      ${adNoteHTML()}<button class="big-btn play pulse" id="wNext"><span class="bb-text"><b>${nextLbl}</b></span></button>
       <div class="win-links">${daily ? `<button class="link-btn" id="wCalendar">📅 ${tx('dailyCalendar')}</button>` : ''}<button class="link-btn" id="wMenu">${tx('menu')}</button></div>`, false, null, 'compact');
     renderGoal($('#wGoal'));
     const familyNode = $('#wFamily');
@@ -140,8 +138,9 @@ function win() {
       heartsP.then(() => {
         const all = S.pendingHearts;
         if (all.length) { S.pendingHearts = []; save(); rewards.unshift({ type: 'hearts', list: all }); }
-        // after level 1 every way out of the win screen first asks for a name (Dennis 2026-11-27)
-        if (needsName()) askName(() => runRewards(rewards, finish)); else runRewards(rewards, finish);
+        // after level 1 every way out of the win screen first asks for a name (owner, 2026-11-27)
+        const after = () => adBeforeNext(dest, finish);   // an ad, at most one per 3 wins, only on "next level" (features/ads)
+        if (needsName()) askName(() => runRewards(rewards, after)); else runRewards(rewards, after);
       });
     };
     if (climbMode) familyNode.querySelector('.me')?.classList.add('win-rank-rise');
@@ -158,7 +157,6 @@ function runRewards(queue, then) {
   const next = () => runRewards(queue, then);
   if (r.type === 'hearts') showHearts(r.list, next);
   else if (r.type === 'rank') { if (!S.name) askName(() => showClimb(r.from, r.to, next, r.mode)); else showClimb(r.from, r.to, next, r.mode); }
-  else if (r.type === 'sun') showSunflowerUnlock(next);
   else if (r.type === 'tools') showToolsUnlock(next);
   else if (r.type === 'trophies') showTrophies(r.list, next);
 }

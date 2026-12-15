@@ -1,4 +1,4 @@
-/* The play history, kept in this browser (Dennis, 2026-12-07). The free Firebase plan allows 10 GB of
+/* The play history, kept in this browser (owner, 2026-12-07). The free Firebase plan allows 10 GB of
    downloads a month, and the dashboard used to download the whole history (5.6 MB and growing) every time
    it opened or reconnected. Now each player's events are saved here (IndexedDB) and only newer ones are asked.
 

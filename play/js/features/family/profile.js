@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, family/presence, family/hearts, restore/restore
-/* Oma's Mahjong — family/profile: avatar frames, avatars, asking for the name. */
+/* Omajong — family/profile: avatar frames, avatars, asking for the name. */
 'use strict';
 
 // ---- avatar frames, earned through prizes ----
@@ -9,12 +9,12 @@ const FRAMES = [
   { id: 'bronze', earned: () => trophyCount() >= 4, how: () => tx('how_prizes', 4) },
   { id: 'silver', earned: () => trophyCount() >= 8, how: () => tx('how_prizes', 8) },
   { id: 'gold', earned: () => trophyCount() >= 12, how: () => tx('how_prizes', 12) },
-  { id: 'sun', earned: () => sunUnlocked(), how: () => tx('how_level', RULES.sunflower.level) },
+  { id: 'sun', earned: () => S.level > RULES.sunflower.level, how: () => tx('how_level', RULES.sunflower.level) },
   { id: 'heart', earned: () => (S.stats.hearts || 0) >= 3, how: () => tx('how_hearts') },
   { id: 'rainbow', earned: () => !!S.trophies.c5, how: () => tx('how_combo') },
   { id: 'crown', earned: () => S.weekWins >= 1, how: () => tx('how_week') },
 ];
-// the old frames are also in the shop (Dennis, 2026-12-06): earned for free, or bought
+// the old frames are also in the shop (owner, 2026-12-06): earned for free, or bought
 const owns = id => ShopEconomy.ownsItem(S, 'frame', id);
 for (const f of FRAMES) {
   const how = f.how;
@@ -52,9 +52,11 @@ function askName(then) {
     <div class="frames">${FRAMES.map(f => `<button class="frm${fr === f.id ? ' on' : ''}${f.ok() ? '' : ' locked'}" data-f="${f.id}" aria-label="${esc(f.name)}"><span class="ra fr-${f.id}">${av}</span>${f.ok() ? '' : '<i aria-hidden="true">🔒</i>'}</button>`).join('')}</div>
     <div class="fr-note" id="frNote">${frameNote(fr)}</div>` : ''}
     <button class="big-btn play" id="nmOk"><span class="bb-text"><b>${tx('save')}</b></span></button>
-    ${cur ? '' : `<button class="link-btn" id="nmRestore">${tx('nameRestore')}</button>`}`, false);
+    ${cur ? '' : `${googleNameHTML()}<button class="link-btn" id="nmRestore">${tx('nameRestore')}</button>`}`, false);
   // a new player who already plays on another phone takes over that player instead (features/restore)
   if (!cur) $('#nmRestore').onclick = () => askRestore(() => askName(then));
+  // or with Google (features/account): a player saved with Google comes back by itself; a new Google account just goes on here
+  if (!cur && $('#nmGoogle')) $('#nmGoogle').onclick = () => googleLogin(ok => { if (ok !== true) askName(then); else if (S.name) { closeModal(); if (then) then(); } else askName(then); });
   document.querySelectorAll('.qn').forEach(b => b.onclick = () => { $('#nmIn').value = b.textContent; });
   document.querySelectorAll('.av').forEach(b => b.onclick = () => { av = b.textContent; document.querySelectorAll('.av').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.frm .ra').forEach(x => x.textContent = av); });
   document.querySelectorAll('.frm').forEach(b => b.onclick = () => {

@@ -1,4 +1,4 @@
-/* Oma's Mahjong — save migration, shop actions and coin rewards. */
+/* Omajong — save migration, shop actions and coin rewards. */
 'use strict';
 
 (function (globalScope) {
@@ -108,12 +108,12 @@
       level: 1,
       stars: {},
       daily: {},
-      theme: 'classic',
-      bg: 'jade',
+      theme: 'sunflower',
+      bg: 'sunfield',
       finish: 'fin_ivory',
       tray: 'tray_honey',
       winFx: 'fx_sun',
-      musicTrack: 'mus_piano',
+      musicTrack: 'mus_sunflower',
       sfxPack: 'sfx_ivory',
       frame: 'none',
       title: '',
@@ -254,8 +254,9 @@
     S.owned.frame = Array.from(earnedFrames);
 
     // 3. Preserve active equipped choices with zero Day-1 shift (fall back if unknown/unowned)
-    S.theme = tileSet.has(S.theme) ? S.theme : 'classic';
-    S.bg = bgSet.has(S.bg) ? S.bg : 'jade';
+    // (an old save's look came from the old defaults, Klassiek on jade: not from today's Zonnebloem start)
+    S.theme = tileSet.has(parsed.theme) ? parsed.theme : 'classic';
+    S.bg = bgSet.has(parsed.bg) ? parsed.bg : 'jade';
     S.musicTrack = (hadSun && S.theme === 'sunflower') ? 'mus_sunflower' : 'mus_piano';
     S.finish = parsed.finish || 'fin_ivory';
     S.tray = parsed.tray || 'tray_honey';
@@ -349,7 +350,7 @@
     return pendingGiftSpends.has(S) || Boolean(getPendingGiftOut(S));
   }
 
-  // Every coin that comes in or goes out is reported here once (Dennis 2026-12-03: coins on the dashboard).
+  // Every coin that comes in or goes out is reported here once (owner, 2026-12-03: coins on the dashboard).
   // The game sets the listener (core/telemetry.js); `src` says where the coins came from or went to.
   let coinListener = null;
   function onCoins(fn) { coinListener = typeof fn === 'function' ? fn : null; }
@@ -676,7 +677,8 @@
   }
 
   const validPostcardPid = pid => typeof pid === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(pid);
-  const postcardPath = (to, from, day) => `plays/${to.startsWith('test-') ? 'test-msg-' + to.slice(5) : 'msg-' + to}/pc-${from}-${day}`;
+  // (the inbox: features/circles/screen.js inboxPath, private msgs/<pid> once circles are on)
+  const postcardPath = (to, from, day) => `${typeof inboxPath === 'function' ? inboxPath(to) : `plays/${to.startsWith('test-') ? 'test-msg-' + to.slice(5) : 'msg-' + to}`}/pc-${from}-${day}`;
   function postcardNoteParts(note) {
     return Object.fromEntries(['m0', 'm1', 'm2'].filter(key => typeof note[key] === 'string')
       .map(key => [key, note[key].slice(0, 40)]));
@@ -699,7 +701,7 @@
       if (S.coins < item.price) return { ok: false, reason: 'not_enough_coins', need: item.price - S.coins };
       const gid = makeGiftId(t);
       return { ok: true, gid, toPid, price: item.price, path: postcardPath(toPid, S.pid, day),
-        payload: { k: 'msg', t, gid, from: S.pid, name: S.name.slice(0, 24), pc: id, day, ...postcardNoteParts(note) } };
+        payload: { k: 'msg', t, gid, from: S.pid, name: S.name.slice(0, 24), pc: id, day, ...(typeof inboxExtra === 'function' ? inboxExtra(toPid) : {}), ...postcardNoteParts(note) } };
     }, hooks);
   }
 

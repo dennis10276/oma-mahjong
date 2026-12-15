@@ -1,5 +1,5 @@
 // uses: core/*, rules, family/week
-/* Oma's Mahjong — rewards/streak: consecutive daily puzzles. */
+/* Omajong — rewards/streak: consecutive daily puzzles. */
 'use strict';
 
 function streak() {

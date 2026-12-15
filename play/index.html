@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b4d3c">
-<title>Oma's Mahjong</title>
+<title>Omajong</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Mahjong">
-<link rel="stylesheet" href="v/1.98/style.css" id="css">
+<meta name="apple-mobile-web-app-title" content="Omajong">
+<link rel="stylesheet" href="v/1.99/style.css" id="css">
 <script>
   // if anything fails to load, say so instead of showing a dead screen
   window.addEventListener('error', function (e) {
@@ -38,7 +38,7 @@
       <div class="logo-tiles">
         <div class="lt t1"></div><div class="lt t2"></div><div class="lt t3"></div>
       </div>
-      <h1>Oma's Mahjong</h1>
+      <h1>Omajong</h1>
       <p class="greet" id="greet">Goedemorgen!</p>
       <div class="tip-box home-tip" id="homeTip" hidden></div>
     </div>
@@ -130,6 +130,7 @@
   <section id="ranking" class="screen">
     <div class="header"><button class="icon-btn back">←</button><h2 data-t="ranking">Ranglijst</h2><button class="name-chip" id="rankName" aria-label="Mijn profiel">😊</button></div>
     <div class="scroll">
+      <div id="circleBar"></div>
       <div class="rk-tabs"><button id="rkWeek" class="on" data-t="thisWeek">📅 Deze week</button><button id="rkAll" data-t="allTime">🏆 All-time</button></div>
       <div class="rank-viewport" id="rankViewport">
         <div class="rank-list" id="rankList"></div>
@@ -174,7 +175,7 @@
    and keeps them on the phone. On start we use that downloaded version when it is newer
    than the one built into the app; if it does not start properly, we fall back at once. */
 (function () {
-  var BUILT = '1.98', KEY = 'omamj.code', FILES = ['v/1.98/tiles.js', 'v/1.98/js/core/audio.js', 'v/1.98/layouts.js', 'v/1.98/hard.js', 'v/1.98/levels-hard.js', 'v/1.98/levels-early.js', 'v/1.98/js/rules.js', 'v/1.98/js/lang.js', 'v/1.98/js/core/util.js', 'v/1.98/js/features/shop/catalog.js', 'v/1.98/js/features/shop/shop.js', 'v/1.98/js/core/save.js', 'v/1.98/js/core/auth.js', 'v/1.98/js/features/rewards/streak.js', 'v/1.98/js/features/grandma/grandma.js', 'v/1.98/js/features/redo/redo.js', 'v/1.98/js/features/trophies/trophies.js', 'v/1.98/js/features/looks/looks.js', 'v/1.98/js/core/fx.js', 'v/1.98/js/core/update.js', 'v/1.98/js/core/screens.js', 'v/1.98/js/features/looks/screen.js', 'v/1.98/js/features/shop/screen.js', 'v/1.98/js/features/trophies/screen.js', 'v/1.98/js/features/settings/settings.js', 'v/1.98/js/board.js', 'v/1.98/js/specials.js', 'v/1.98/js/features/tips/tips.js', 'v/1.98/js/features/intro.js', 'v/1.98/js/features/rewards/tasks.js', 'v/1.98/js/features/rewards/chest.js', 'v/1.98/js/features/rewards/lucky.js', 'v/1.98/js/features/rewards/gift.js', 'v/1.98/js/features/rewards/grit.js', 'v/1.98/js/core/telemetry.js', 'v/1.98/js/features/family/week.js', 'v/1.98/js/features/family/ranking.js', 'v/1.98/js/features/family/presence.js', 'v/1.98/js/features/family/passed.js', 'v/1.98/js/features/family/profile.js', 'v/1.98/js/features/restore/restore.js', 'v/1.98/js/features/family/hearts.js', 'v/1.98/js/features/win.js', 'v/1.98/js/main.js'];
+  var BUILT = '1.99', KEY = 'omamj.code', FILES = ['v/1.99/tiles.js', 'v/1.99/js/core/audio.js', 'v/1.99/layouts.js', 'v/1.99/hard.js', 'v/1.99/levels-hard.js', 'v/1.99/levels-early.js', 'v/1.99/js/rules.js', 'v/1.99/js/lang.js', 'v/1.99/js/core/util.js', 'v/1.99/js/features/shop/catalog.js', 'v/1.99/js/features/shop/shop.js', 'v/1.99/js/core/save.js', 'v/1.99/js/core/auth.js', 'v/1.99/js/features/rewards/streak.js', 'v/1.99/js/features/grandma/grandma.js', 'v/1.99/js/features/redo/redo.js', 'v/1.99/js/features/trophies/trophies.js', 'v/1.99/js/features/looks/looks.js', 'v/1.99/js/core/fx.js', 'v/1.99/js/core/update.js', 'v/1.99/js/core/screens.js', 'v/1.99/js/features/looks/screen.js', 'v/1.99/js/features/shop/screen.js', 'v/1.99/js/features/trophies/screen.js', 'v/1.99/js/features/settings/settings.js', 'v/1.99/js/board.js', 'v/1.99/js/specials.js', 'v/1.99/js/features/tips/tips.js', 'v/1.99/js/features/intro.js', 'v/1.99/js/features/rewards/tasks.js', 'v/1.99/js/features/rewards/chest.js', 'v/1.99/js/features/rewards/lucky.js', 'v/1.99/js/features/rewards/gift.js', 'v/1.99/js/features/rewards/grit.js', 'v/1.99/js/core/telemetry.js', 'v/1.99/js/features/family/week.js', 'v/1.99/js/features/family/ranking.js', 'v/1.99/js/features/family/presence.js', 'v/1.99/js/features/family/passed.js', 'v/1.99/js/features/family/profile.js', 'v/1.99/js/features/restore/restore.js', 'v/1.99/js/features/account/account.js', 'v/1.99/js/features/move/move.js', 'v/1.99/js/features/family/hearts.js', 'v/1.99/js/features/circles/circles.js', 'v/1.99/js/features/circles/screen.js', 'v/1.99/js/features/circles/pass.js', 'v/1.99/js/features/ads/ads.js', 'v/1.99/js/features/ads/web.js', 'v/1.99/js/features/ads/screen.js', 'v/1.99/js/features/win.js', 'v/1.99/js/main.js'];
   function newer(a, b) { a = String(a).split('.'); b = String(b).split('.'); for (var i = 0; i < Math.max(a.length, b.length); i++) { var x = +a[i] || 0, y = +b[i] || 0; if (x !== y) return x > y; } return false; }
   function builtIn() { FILES.forEach(function (f) { var s = document.createElement('script'); s.src = f; s.async = false; document.body.appendChild(s); }); }
   var c = null;

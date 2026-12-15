@@ -1,4 +1,4 @@
-/* Oma's Mahjong — one level: the pile, the 4 tray slots, tapping, matching, hint and shuffle.
+/* Omajong — one level: the pile, the 4 tray slots, tapping, matching, hint and shuffle.
    Special tiles and ice/locks in specials.js. */
 'use strict';
 
@@ -39,7 +39,7 @@ const levelTrack = () => part('levels') ? 'care' : '';
 // own levels follow her screen
 const sameShape = tr => tr ? null : RULES.levels.aspect;
 function startLevel(level) {
-  if (needsName()) return askName(() => startLevel(level));   // no level 2 without a name (Dennis 2026-11-27)
+  if (needsName()) return askName(() => startLevel(level));   // no level 2 without a name (owner, 2026-11-27)
   const tr = levelTrack(), hard = Hard.applies(level, tr), early = !hard && Hard.appliesEarly(level, tr);
   const careAt = tr === 'care' ? careAtFor(level) : undefined;
   begin({ mode: 'level', level, key: 'L' + level, track: tr, title: tx('levelN', level), fixedAspect: early ? sameShape(tr) : null, careAt,
@@ -158,7 +158,7 @@ function begin(o, restart = false) {
   G.attempt = S.att[o.key];
   replayBegin(cur, resumed);
   const focused = !!spec.made && o.mode === 'level' && o.level >= RULES.hard.rebuildFrom;
-  logEvt('start', { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, n, res: resumed || undefined, rs: restart || undefined, ez: ez || undefined, tk: o.track || undefined, cp: o.careAt ?? undefined, pr: spec.made && spec.made.info ? (focused ? spec.made.info.strong : spec.made.info.rate) : undefined, pm: focused ? Hard.ratingModel(o.level) : undefined, ck: G.clock ? G.clock.n : undefined, tl: toolsEarnLevel(toolLevel(o)) ? (toolsGoneFor(o) ? 0 : 1) : undefined });
+  logEvt('start', { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, n, res: resumed || undefined, rs: restart || undefined, ez: ez || undefined, tk: o.track || undefined, cp: o.careAt ?? undefined, pr: spec.made && spec.made.info ? (focused ? spec.made.info.strong : spec.made.info.rate) : undefined, pm: focused ? Hard.ratingModel(o.level) : undefined, ck: G.clock ? G.clock.n : undefined, tl: toolsEarnLevel(toolLevel(o)) ? (toolsGoneFor(o) ? 0 : 1) : undefined, ...lookInfo() });
   $('#gameTitle').textContent = o.title;
   try {
     show('game');

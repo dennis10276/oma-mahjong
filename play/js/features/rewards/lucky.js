@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, board
-/* Oma's Mahjong — rewards/lucky: a glittering tile worth coins on an eligible board. */
+/* Omajong — rewards/lucky: a glittering tile worth coins on an eligible board. */
 'use strict';
 
 // ---------- the lucky moment ----------

@@ -1,4 +1,4 @@
-/* Oma's Mahjong — the Winkel (shop) screen: header, four tabs that swipe, one page per tab. */
+/* Omajong — the Winkel (shop) screen: header, four tabs that swipe, one page per tab. */
 'use strict';
 
 const SHOP_TABS = ['bord', 'muziek', 'familie', 'hulpen'];
@@ -64,7 +64,7 @@ function helpCard(id) {
   return `<div class="card help-card" data-help="${id}"><span class="hico">${HELPERS[id].icon}</span><h3>${tx('shopHelp_' + id)}</h3><p>${tx('shopHelpAbout_' + id)}</p><span class="once">${tx('shopHelpOnce')}</span>
     <div class="stock">${[0, 1, 2].map(i => `<i class="${i < st.stock ? 'f' : ''}"></i>`).join('')}<span>${tx('shopHelpStock', st.stock, st.maxStock)}</span></div>${helpButton(id, st)}</div>`;
 }
-// ---------- one shop visit, for the dashboard (Dennis 2026-12-03: time in the shop and what they buy) ----------
+// ---------- one shop visit, for the dashboard (owner, 2026-12-03: time in the shop and what they buy) ----------
 /* shop_open when the shop comes on screen, shop_close when it goes (another screen, or the app put away:
    a return to the shop is a new visit). s = seconds on screen, tabs = the tabs looked at, buy/sp = items bought and
    coins spent, short = items tapped that cost more than they had, play = music previews. */
@@ -265,7 +265,7 @@ function paintShop(progress) {
   });
 }
 
-// Same mechanics as the ranking's swipe: drag follows the finger, 260 ms settle, 24 px of travel to commit (Dennis 2026-11-27: "the same easy swipe").
+// Same mechanics as the ranking's swipe: drag follows the finger, 260 ms settle, 24 px of travel to commit (owner, 2026-11-27: "the same easy swipe").
 function bindShopSwipe() {
   if (shopBound) return;
   shopBound = true;
