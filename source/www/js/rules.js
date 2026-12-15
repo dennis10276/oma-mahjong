@@ -107,7 +107,7 @@ const FIREBASE_KEY = typeof window !== 'undefined' && typeof window.__fbKey === 
    ask for Google first) or 'play' (Android app: no level before Google). The iPhone/web version never needs Google:
    there the player's name and the invisible sign-in are the account (owner, 2026-12-14).
    ACCOUNT.web: Google login also in a browser (a full-page redirect to Google and back, no popup). */
-const GOOGLE_CLIENT_ID = typeof window !== 'undefined' && typeof window.__gClient === 'string' ? window.__gClient : '';   // (__gClient: tests only)
+const GOOGLE_CLIENT_ID = typeof window !== 'undefined' && typeof window.__gClient === 'string' ? window.__gClient : '397009585733-9ocm41lie8rg8cvk1lsun0v9c4mktrsm.apps.googleusercontent.com';   // (__gClient: tests only; '' = off)
 const ACCOUNT = { need: 'optional', web: true, offerFrom: 3 };   // offerFrom: the Android app offers Google once, from this level
 /* DB_AUTH: the current sign-in token, kept fresh by js/core/auth.js (game) or the dashboard's sign-in.
    dbAuthReady(): resolves once the token is fresh (or sign-in is not possible right now). */

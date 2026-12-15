@@ -52,8 +52,8 @@ module.exports = [
       await p.evaluate(() => { googleLogin(null); }); await sleep(900);
       t.ok(/Rashmi/.test(await p.evaluate(() => document.querySelector('#modalBox h2')?.textContent || '')), 'asks to continue as the Google account\'s player');
       t.eq(await p.evaluate(() => Auth.uid()), 'u1', 'nothing switched before the yes');
-      await click(p, '#gsYes'); await sleep(300);
-      await p.waitForFunction(() => window.__mjReady === true, null, { timeout: 8000 }); await sleep(300);
+      await click(p, '#gsYes');
+      await p.waitForFunction(() => window.__mjReady === true && window.__mj && __mj.S.pid === 'test-old', null, { timeout: 8000 }); await sleep(300);
       t.eq(await p.evaluate(() => [__mj.S.pid, __mj.S.name, __mj.S.level >= 41, Auth.uid(), Auth.owns('test-old')]), ['test-old', 'Rashmi', true, 'u9', true], 'the phone plays as that player now, on its account');
     },
   },
@@ -129,7 +129,7 @@ module.exports = [
   {
     name: 'account: without a client id there is no Google anywhere',
     async run(t, { FakeDB, sleep }) {
-      const p = await t.phone({ state: { pid: PID, level: 6 }, init: () => { window.__fbKey = 'test-key'; } });
+      const p = await t.phone({ state: { pid: PID, level: 6 }, init: () => { window.__fbKey = 'test-key'; window.__gClient = ''; } });
       t.eq(await p.evaluate(() => [googleOn(), maybeOfferGoogle()]), [false, false], 'off');
       await p.evaluate(() => openSettings()); await sleep(200);
       t.ok(!(await p.$('#mGoogle')), 'no settings button');
