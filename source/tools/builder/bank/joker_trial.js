@@ -9,24 +9,21 @@ const JOKER = 101;
 const target = { targets:{ ordinaryTileFloor:true, requireSupportedLayout:true } };
 const makeGame = design => E.game(design,{reserveCuts:false});
 
-// Reproduce a live tap on a joker with a settled tray. The trial uses only
-// unique pairs, so the mate selected by the game is unambiguous.
+// Reproduce a live tap on a joker with a settled tray.
 function jokerSpend(game,state,joker) {
   if (!state.clockTaken && state.moves >= game.clock.n) return null;
   const legal = new Set(E.legal(game,state).filter(Number.isInteger));
   if (!legal.has(joker) || game.faces[joker] !== JOKER || !state.tray.length) return null;
-  const possible = state.tray.map(tile => {
-    const mates = game.faceTiles.get(game.faces[tile]).filter(i => state.alive[i]);
-    if (mates.length !== 1) return null;
-    return { tile,mate:mates[0] };
-  });
-  if (possible.some(x => !x)) return null;
-  const chosen = possible.find(x => !legal.has(x.mate)) || possible[0];
+  const possible = state.tray.map(tile => ({tile,mates:game.faceTiles.get(game.faces[tile]).filter(i => state.alive[i])}));
+  const chosen = possible.find(x => !x.mates.some(i => legal.has(i))) || possible[0];
+  const priority = i => Number(Layouts.isFree(i,state.alive,game.nb))*1000 + game.tiles[i].z;
+  const mate = chosen.mates.reduce((best,i) => best === undefined || priority(i) > priority(best) ? i : best, undefined);
   const alive = state.alive.slice();
-  alive[joker] = alive[chosen.mate] = 0;
-  return { target:chosen.tile, mate:chosen.mate, state:{ alive,
-    tray:state.tray.filter(i => i !== chosen.tile), moves:state.moves+2,
-    clockTaken:state.clockTaken || chosen.mate === game.clock.i } };
+  alive[joker] = 0;
+  if(mate!==undefined)alive[mate]=0;
+  return { target:chosen.tile, mate, state:{ alive,
+    tray:state.tray.filter(i => i !== chosen.tile), moves:state.moves+1+Number(mate!==undefined),
+    clockTaken:state.clockTaken || mate === game.clock.i } };
 }
 
 function proveGate(design,{key,roof,joker}) {
@@ -153,4 +150,4 @@ function buildJokerTrial(base,{cap=28,spare=1,wallMs=25000}={}) {
   return null;
 }
 
-module.exports = { jokerSpend,proveGate,buildJokerTrial };
+module.exports = { jokerSpend,proveGate,jokerSites,buildJokerTrial };

@@ -7,6 +7,22 @@ const os=require('node:os');
 const path=require('node:path');
 const vm=require('node:vm');
 const {spawnSync}=require('node:child_process');
+const {withJokerTip}=require('../tools/lab/joker_home_tip');
+
+test('the Joker tip joins the home rotation once and respects unlock progress',()=>{
+  const {tips,lang}=withJokerTip({tips:"const HOME_TIPS = [['⏰', 'clock', () => true]];",lang:"const TEXT = {\n  tip_clock: ['nl','en'],\n};"});
+  const context={S:{level:12,seenSp:{}},RULES:{specials:{jokerFrom:30}},help:()=>({jokersGoneFrom:50})};
+  vm.createContext(context);
+  const visible=vm.runInContext(tips+"\n() => HOME_TIPS.filter(t => t[2]()).map(t => t[1]).join(',')",context);
+  assert.equal(visible(),'clock');
+  context.S.level=30;
+  assert.equal(visible(),'joker,clock');
+  context.S.level=201;
+  context.S.seenSp.joker2=true;
+  assert.equal(visible(),'joker,clock');
+  assert.deepEqual(withJokerTip({tips,lang}),{tips,lang});
+  assert.match(lang,/tip_joker:.*meest linkse.*leftmost/);
+});
 
 test('the lab boots a split save build and restores the default theme once',t=>{
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'oma-lab-builder-'));
