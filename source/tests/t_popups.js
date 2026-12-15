@@ -68,6 +68,8 @@ const POPUPS = {
   'terms of use': () => { RULES.circles.on = true; S.termsOk = 0; needTerms(() => {}); },
   'leave a circle': () => confirmLeave('c1', { name: 'Familie van Elisabeth-Marie' }),
   'delete my data': () => confirmDeleteData(),
+  'google login': () => askGoogle(null, false),
+  'google login needed': () => askGoogle(null, true),
   'player number': () => { S.seatNews = 242; showSeatNews(); },
 };
 const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full'];   // these belong to the game screen

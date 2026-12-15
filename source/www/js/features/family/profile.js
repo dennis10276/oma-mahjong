@@ -52,9 +52,11 @@ function askName(then) {
     <div class="frames">${FRAMES.map(f => `<button class="frm${fr === f.id ? ' on' : ''}${f.ok() ? '' : ' locked'}" data-f="${f.id}" aria-label="${esc(f.name)}"><span class="ra fr-${f.id}">${av}</span>${f.ok() ? '' : '<i aria-hidden="true">🔒</i>'}</button>`).join('')}</div>
     <div class="fr-note" id="frNote">${frameNote(fr)}</div>` : ''}
     <button class="big-btn play" id="nmOk"><span class="bb-text"><b>${tx('save')}</b></span></button>
-    ${cur ? '' : `<button class="link-btn" id="nmRestore">${tx('nameRestore')}</button>`}`, false);
+    ${cur ? '' : `${googleNameHTML()}<button class="link-btn" id="nmRestore">${tx('nameRestore')}</button>`}`, false);
   // a new player who already plays on another phone takes over that player instead (features/restore)
   if (!cur) $('#nmRestore').onclick = () => askRestore(() => askName(then));
+  // or with Google (features/account): a player saved with Google comes back by itself; a new Google account just goes on here
+  if (!cur && $('#nmGoogle')) $('#nmGoogle').onclick = () => googleLogin(ok => { if (ok !== true) askName(then); else if (S.name) { closeModal(); if (then) then(); } else askName(then); });
   document.querySelectorAll('.qn').forEach(b => b.onclick = () => { $('#nmIn').value = b.textContent; });
   document.querySelectorAll('.av').forEach(b => b.onclick = () => { av = b.textContent; document.querySelectorAll('.av').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.frm .ra').forEach(x => x.textContent = av); });
   document.querySelectorAll('.frm').forEach(b => b.onclick = () => {

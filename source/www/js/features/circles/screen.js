@@ -109,6 +109,7 @@ function foundersLine() {
   return S.level > Circles.CIRCLES.seatLevel ? tx('foundersLeft', left) : tx('foundersWin', left, Circles.CIRCLES.seatLevel);
 }
 function openCircles() {
+  if (gNeeded('circles')) return googleGate('circles', openCircles);   // (features/account: ACCOUNT.need 'circles')
   const c = curCircle(), cid = curCircleId();
   const st = c ? Circles.state(c) : null, owner = c && c.owner === S.pid;
   const places = c && c.kind !== 'legacy' ? tx('circlePlaces', Circles.count(c), Circles.capOf(c)) : c ? tx('circleMembers', Circles.count(c)) : '';
@@ -195,6 +196,7 @@ function askInviteCode() {
 }
 /* Opened with ?kring=CODE (or the code typed): who invites you, then join. Joining is always free. */
 async function offerInvite(code) {
+  if (gNeeded('circles')) return googleGate('circles', () => offerInvite(code));   // (code stays in S.inviteCode until then)
   S.inviteCode = ''; save();
   const inv = await dbGet(`invites/${code}`);
   if (!inv || !inv.cid) { toast(tx('circleCodeBad')); return; }
@@ -338,6 +340,7 @@ async function deleteMyData() {
   logEvt('delete', {}); try { await flushLog(); } catch (e) { }
   await Promise.all([`hearts/${pid}`, `scores/${pid}`, `plays/${pid}`, `plays/${cfgKey(pid)}`, `plays/${msgKey(pid)}`, `replays/${pid}`].map(del));
   if (circlesOn()) await del(`owners/${pid}`);
+  await Auth.deleteAccount();   // the sign-in account itself (and with it a linked Google account's e-mail address)
   return true;
 }
 function wipeLocal() {

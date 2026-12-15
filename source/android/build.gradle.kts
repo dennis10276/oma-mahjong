@@ -100,6 +100,10 @@ dependencies {
     implementation("com.android.billingclient:billing:8.3.0")
     implementation("com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0")
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")
+    // Google login (GoogleLogin.java): Credential Manager plus Google's ID token option (newest stable, December 2026).
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
 }
 configurations.configureEach {
     exclude(group = "com.google.android.gms", module = "play-services-ads")
