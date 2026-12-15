@@ -2,9 +2,10 @@
    seller to confirm the contract on a durable medium, including the buyer's consent to start right away and
    that the 14-day withdrawal right ends with it. Play sends its own receipt for Android purchases.
 
-   Sent over SMTP as support@omajong.nl. Zoho's free plan has no SMTP, so this needs either Zoho Mail Lite or
-   another sender (settings SMTP_HOST / SMTP_USER, password in the secret SMTP_PASSWORD). Without a host
-   set, nothing is sent and the purchase still works (the website then shows the confirmation only). */
+   Sent from support@omajong.nl through Brevo's free SMTP relay (chosen 15 Dec 2026: free, no subscription,
+   a French company with EU data; Zoho's free plan has no SMTP). Settings SMTP_HOST / SMTP_PORT / SMTP_USER
+   (the Brevo SMTP login) / SMTP_FROM, the SMTP key in the secret SMTP_PASSWORD. Without a user or key nothing
+   is sent and the purchase still works (the website then shows the confirmation only). */
 'use strict';
 
 function text({ lang, circleName, until, paymentId, priceText, support }) {
@@ -41,10 +42,11 @@ Omajong`,
   };
 }
 
-async function send({ host, user, password, from, to, lang, circleName, until, paymentId, priceText, support }) {
+async function send({ host, port = 587, user, password, from, to, lang, circleName, until, paymentId, priceText, support }) {
   if (!host || !user || !password || !to) return false;
   const nodemailer = require('nodemailer');
-  const t = nodemailer.createTransport({ host, port: 465, secure: true, auth: { user, pass: password } });
+  port = Number(port) || 587;
+  const t = nodemailer.createTransport({ host, port, secure: port === 465, requireTLS: port !== 465, auth: { user, pass: password } });
   const m = text({ lang, circleName, until, paymentId, priceText, support });
   await t.sendMail({ from, to, replyTo: support, subject: m.subject, text: m.body });
   return true;
