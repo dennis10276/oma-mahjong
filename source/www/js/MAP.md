@@ -41,7 +41,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `rewards/gift.js` the daily gift
 - `rewards/grit.js` Grit, Lucky lookahead, Momentum and board-helper logic
 - `rewards/streak.js` days in a row (`streak()`) and levels won in a row (`winStreakStep()`)
-- `grandma/grandma.js` Super-omamodus: `careMode`, `part`, `help`, settings from the dashboard
+- `grandma/grandma.js` Super-omamodus: `careMode`, `part`, `help`, settings from the dashboard; the two routes (⛰️ steep `S.level`, 🌻 sunny `S.sun`): `sunState`, `topLevel`, `sunFirst`, moving grandma's levels to her sunny route, the nudge to the steep route
 - `redo/redo.js` "redo from level n", set on the dashboard
 - `restore/restore.js` take over an existing player on a new phone with a code from the dashboard
 - `account/account.js` Google login on top of the invisible sign-in (Android: Credential Manager via GoogleLogin.java; browsers: a redirect to Google and back); `ACCOUNT` in rules.js says how much it is needed

@@ -21,7 +21,7 @@ function weekLeftText() {
   return tx('weekLeft', d, h);
 }
 
-const myPoints = () => sum(S.lvlPts) + sum(S.dayPts) + S.bonusPts;
+const myPoints = () => sum(S.lvlPts) + sunPts() + sum(S.dayPts) + S.bonusPts;   // (both routes count)
 const myWeekPts = () => ensureWeek().pts;
 
 // A rollover is judged only against a fresh successful score read. Keep it available

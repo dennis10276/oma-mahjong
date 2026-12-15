@@ -161,7 +161,8 @@ async function phone(opts = {}) {
     // write the saved progress from an empty page of the same site first: if the game itself
     // were open, it could save its own state over ours while reloading
     await page.goto(url.startsWith('file:') ? 'file://' + BLANK : new URL('__blank__', url).href);
-    const st = Object.assign({ name: 'Tester', seenIntro: true, seenTray: true, seenDown: true, toolsSeen: true, sfx: false, music: false, vibrate: false, level: 5, since: TODAY, iosTip: true, giftDay: opts.clock === false ? realToday() : TODAY, seenSp: { gold: 1, gift: 1, joker: 1, joker2: 1, ice: 1, lock: 1, clock: 1, clockMoves: 1, trayPair: 1 } }, opts.state || {});
+    // (sunV: 1 = the one-time move of a grandma's levels to her sunny route is done; tests of that move leave it out)
+    const st = Object.assign({ name: 'Tester', sunV: 1, seenIntro: true, seenTray: true, seenDown: true, toolsSeen: true, sfx: false, music: false, vibrate: false, level: 5, since: TODAY, iosTip: true, giftDay: opts.clock === false ? realToday() : TODAY, seenSp: { gold: 1, gift: 1, joker: 1, joker2: 1, ice: 1, lock: 1, clock: 1, clockMoves: 1, trayPair: 1 } }, opts.state || {});
     await page.evaluate(([st, lb, today]) => {
       localStorage.clear(); localStorage.setItem('omamj.reset', today);
       localStorage.setItem('omamj.v1', JSON.stringify(st));
@@ -200,6 +201,13 @@ async function startLevel(page, L, fresh = true) {
   await page.evaluate(([L, fresh]) => { if (fresh) localStorage.removeItem('omamj.cur'); __mj.startLevel(L); }, [L, fresh]);
   // (a designed level, hard.js, may first be built: wait for it)
   await page.waitForFunction(L => !document.querySelector('#buildMsg') && __mj.G && __mj.G.key === 'L' + L, L, { timeout: 30000 });
+  await sleep(700);
+  await closeModal(page);
+}
+// a level of the sunny route (grandma/grandma.js): saved as 'Z<level>'
+async function startSun(page, L, fresh = true) {
+  await page.evaluate(([L, fresh]) => { if (fresh) localStorage.removeItem('omamj.cur'); __mj.startSun(L); }, [L, fresh]);
+  await page.waitForFunction(L => __mj.G && __mj.G.key === 'Z' + L, L, { timeout: 30000 });
   await sleep(700);
   await closeModal(page);
 }
@@ -252,4 +260,4 @@ function buildBundle(v) {
   return { v, css: fs.readFileSync(path.join(WWW, 'style.css'), 'utf8'), body, js };
 }
 
-module.exports = { PARTS_OFF, GRANDMA, GRANDMA_CFG, cfgEvents, cfgPath, ROOT, WWW, CHROME, TODAY, IPHONE_UA, sleep, serve, FakeDB, setup, teardown, phone, tune, startLevel, closeModal, solve, fillTray, modal, click, buildBundle, get browser() { return browser; }, get server() { return server; } };
+module.exports = { PARTS_OFF, GRANDMA, GRANDMA_CFG, cfgEvents, cfgPath, ROOT, WWW, CHROME, TODAY, IPHONE_UA, sleep, serve, FakeDB, setup, teardown, phone, tune, startLevel, startSun, closeModal, solve, fillTray, modal, click, buildBundle, get browser() { return browser; }, get server() { return server; } };

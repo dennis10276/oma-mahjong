@@ -9,7 +9,7 @@ const FRAMES = [
   { id: 'bronze', earned: () => trophyCount() >= 4, how: () => tx('how_prizes', 4) },
   { id: 'silver', earned: () => trophyCount() >= 8, how: () => tx('how_prizes', 8) },
   { id: 'gold', earned: () => trophyCount() >= 12, how: () => tx('how_prizes', 12) },
-  { id: 'sun', earned: () => S.level > RULES.sunflower.level, how: () => tx('how_level', RULES.sunflower.level) },
+  { id: 'sun', earned: () => topLevel() > RULES.sunflower.level, how: () => tx('how_level', RULES.sunflower.level) },
   { id: 'heart', earned: () => (S.stats.hearts || 0) >= 3, how: () => tx('how_hearts') },
   { id: 'rainbow', earned: () => !!S.trophies.c5, how: () => tx('how_combo') },
   { id: 'crown', earned: () => S.weekWins >= 1, how: () => tx('how_week') },
@@ -36,7 +36,7 @@ const avatarHTML = (e, cls = 'ra', online = false) => `<span class="${cls} fr-${
 
 // a player who won level 1 must choose a name before anything else: then the dashboard sees them
 // (the play log waits on the phone until there is a name, core/telemetry.js)
-const needsName = () => !S.name && S.level >= 2;
+const needsName = () => !S.name && topLevel() >= 2;
 const AVATARS = ['👵', '👴', '😊', '🌻', '🐱', '🐶', '🌷', '⭐', '🦋', '🍀', '🎩', '🚀'];
 // the line under the frames: the name of the one you tapped, or how to get it
 const frameNote = id => { const f = FRAMES.find(x => x.id === id) || FRAMES[0]; return f.ok() ? f.name : `🔒 ${f.name}: ${f.how()}`; };

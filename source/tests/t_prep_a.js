@@ -18,12 +18,16 @@ module.exports = {
       const page = await fixtures.openWithSave(t, lib, fixture);
       const readProgress = () => page.evaluate(() => {
         const { econV, coins, undoStock, peekStock, level, theme, bg, frame, stars, daily, bonusStars, trophies, owned } = __mj.S;
-        return { econV, coins, undoStock, peekStock, level, theme, bg, frame, stars, daily, bonusStars, trophies, owned };
+        // a grandma's own levels moved to her sunny route (2026-12-15): read her progress from there
+        const z = sunFirst() ? __mj.S.sun : null;
+        return { econV, coins, undoStock, peekStock, level: z ? z.level : level, theme, bg, frame, stars: z ? Object.fromEntries(Object.entries(z.stars).map(([k, v]) => ['L' + k, v])) : stars, daily, bonusStars, trophies, owned };
       });
       const state = await readProgress();
+      const keyed = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [/^\d+$/.test(k) ? 'L' + k : k, v]));
+      const sunny = await page.evaluate(() => sunFirst());
       t.eq(state.econV, 2, filename + ' migrates');
       t.eq(state.level, old.level || 1, filename + ' level');
-      t.eq(state.stars, old.stars || {}, filename + ' level stars');
+      t.eq(state.stars, sunny ? keyed(old.stars) : old.stars || {}, filename + ' level stars');
       t.eq(state.daily, old.daily || {}, filename + ' daily stars');
       t.eq(state.bonusStars, old.bonusStars || 0, filename + ' earned bonus stars');
       t.eq(state.theme, old.theme || 'classic', filename + ' equipped tiles');

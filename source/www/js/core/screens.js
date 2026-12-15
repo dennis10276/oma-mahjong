@@ -5,6 +5,7 @@
 // ---------- screens ----------
 let curScreen = 'home';
 let onlyMissingStars = false;
+let levelsSun = null;   // the levels screen shows the sunny route (null: the player's main route)
 function show(id, { missingStars = false } = {}) {
   if (id === 'themes') id = 'shop';   // the old themes screen lives in the shop now
   if (curScreen === 'game' && id !== 'game') pauseClock();
@@ -28,7 +29,7 @@ function renderHome() {
   homeTip();
   renderHomeCoins();
   const cur = loadCur();
-  $('#playLabel').innerHTML = levelBlocked(S.level) ? fx('levelOnHold', S.level) : cur && cur.key === 'L' + S.level ? fx('continueLevel', S.level) : fx('levelN', S.level);
+  renderRoutes(cur);
   const today = todayKey(), doneToday = !!S.daily[today];
   const solved = onlineEntries('all').filter(e => e.daily === today).slice(0, 3);
   $('#dailyLabel').innerHTML = solved.length
@@ -47,13 +48,48 @@ function renderHome() {
   $('#shopFree').hidden = !freeHelperWaiting();
   renderTaskChip();
   if (S.lastWeek) checkLastWeek();
+  else if (sunNudgeDue()) setTimeout(maybeSunNudge, 700);
   else if (S.pendingHearts.length) setTimeout(() => { if (curScreen === 'home' && modalFree() && S.pendingHearts.length) { const h = S.pendingHearts; S.pendingHearts = []; save(); showHearts(h, () => renderHome()); } }, 400);
   fitTexts($('#home'));
+}
+/* The two routes on the home screen (grandma/grandma.js): Spelen starts the steep route, the button under it the
+   sunny one; in grandma mode the other way round. */
+function renderRoutes(cur = loadCur()) {
+  const first = sunFirst(), zl = sunLevel();
+  const label = (sun, n) => sun ? (cur && cur.key === 'Z' + n ? tx('routeContinue', '🌻', n) : tx('routeLevel', '🌻', n))
+    : levelBlocked(n) ? fx('levelOnHold', n) : cur && cur.key === 'L' + n ? fx('continueLevel', n) : fx('levelN', n);
+  $('#btnPlay').classList.toggle('sun', first);
+  $('#playLabel').innerHTML = first ? `${tx('routeSun')} · ${label(true, zl).replace('🌻 ', '')}` : label(false, S.level);
+  const btn = $('#btnRoute');
+  btn.className = 'route-btn ' + (first ? 'steep' : 'sun');
+  $('#routeIcon').textContent = first ? '⛰️' : '🌻';
+  $('#routeName').textContent = tx(first ? 'routeSteep' : 'routeSun');
+  $('#routeLabel').innerHTML = `${(first ? label(false, S.level) : label(true, zl)).replace(/^🌻 /, '')} · ${tx(first ? 'routeSteepNote' : 'routeSunNote')}`;
+}
+// grandma mode, doing well on the sunny route: once in a while, a nudge to try the steep route
+function maybeSunNudge() {
+  const m = sunNudgeDue();
+  if (!m || curScreen !== 'home' || !modalFree()) return false;
+  S.sunNudge = m; save();
+  openModal(`<h2>${tx('sunNudgeTitle', esc(S.name || ''))}</h2><p>${tx('sunNudgeText', sunLevel() - 1)}</p>
+    <button class="big-btn play" id="snYes"><span class="bb-text"><b>${tx('sunNudgeYes')}</b></span></button>
+    <button class="link-btn" id="snNo">${tx('sunNudgeNo')}</button>`, false);
+  $('#snYes').onclick = () => { closeModal(); logEvt('sunNudge', { r: 'yes', zl: sunLevel() }); startLevel(S.level); };
+  $('#snNo').onclick = () => { closeModal(); logEvt('sunNudge', { r: 'no', zl: sunLevel() }); };
+  return true;
 }
 function renderHomeCoins() { $('#homeCoins').textContent = '🪙 ' + S.coins; }
 function starsStr(n) { return '★'.repeat(n) + `<span class="off">${'★'.repeat(3 - n)}</span>`; }
 function renderLevels() {
   $('#lvStars').textContent = '⭐ ' + totalStars();
+  // two routes: a switch above the grid once the sunny route has been played (grandma/grandma.js)
+  const sun = levelsSun ?? sunFirst(), routes = $('#lvRoute'), both = sunLevel() > 1 || sun;
+  routes.hidden = !both;
+  routes.innerHTML = both ? [[false, '⛰️', 'routeSteep'], [true, '🌻', 'routeSun']].map(([z, ico, k]) =>
+    `<button type="button" data-sun="${z ? 1 : ''}" class="${z === sun ? 'on' : ''}" aria-pressed="${z === sun}">${ico} ${tx(k)}</button>`).join('') : '';
+  routes.querySelectorAll('button').forEach(b => b.onclick = () => { levelsSun = !!b.dataset.sun; renderLevels(); });
+  $('#levelsFilter').hidden = sun;
+  if (sun) return renderSunLevels();
   const blockers = new Set(perfectBlockers());
   const filter = $('#levelsFilter'), jump = $('#lvReplay');
   const all = $('#lvAll'), missing = $('#lvMissing');
@@ -92,6 +128,25 @@ function renderLevels() {
       b.insertAdjacentHTML('beforeend', '<span class="replay-mark" aria-hidden="true">↻</span>');
     }
     if (!locked) b.onclick = () => startLevel(i);
+    grid.appendChild(b);
+  }
+  const cur = grid.querySelector('.current');
+  if (cur) setTimeout(() => { if (cur.isConnected && curScreen === 'levels') cur.scrollIntoView({ block: 'center' }); }, 30);
+}
+
+// the sunny route's levels: the same grid, without the PERFECT filter (that is for the steep route only)
+function renderSunLevels() {
+  $('#lvReplay').innerHTML = '';
+  const area = $('#levels .scroll'), zl = sunLevel();
+  area.scrollTop = 0;
+  const N = Math.max(24, Math.ceil((zl + 8) / 12) * 12);
+  const grid = $('#levelGrid'); grid.innerHTML = '';
+  for (let i = 1; i <= N; i++) {
+    const b = document.createElement('button'), st = sunStars(i), locked = i > zl;
+    b.className = 'lv' + (i === zl ? ' current' : '') + (locked ? ' locked' : '');
+    b.innerHTML = locked ? `🔒<small style="color:rgba(255,255,255,.6)">${i}</small>` : `${i}<small>${i === zl && !st ? '▶' : starsStr(st)}</small>`;
+    b.disabled = locked;
+    if (!locked) b.onclick = () => startSun(i);
     grid.appendChild(b);
   }
   const cur = grid.querySelector('.current');

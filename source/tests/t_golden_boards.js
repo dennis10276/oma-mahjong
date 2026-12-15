@@ -17,21 +17,22 @@ const SETS = [
 ];
 
 // runs inside the page: deal every board, return { key: fingerprint string }
-async function dealAll({ levels, dates }) {
+async function dealAll({ levels, dates, sun }) {
   const out = {};
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const take = async (key, start) => {
+  const take = async (key, start, as = key) => {
     localStorage.removeItem('omamj.cur');
     start();
     for (let i = 0; (document.querySelector('#buildMsg') || !__mj.G || __mj.G.key !== key) && i < 3000; i++) await wait(10);   // a designed level may first be built
     const G = __mj.G;
-    if (!G || G.key !== key) { out[key] = 'NOT DEALT: ' + (G && G.key); return; }
+    if (!G || G.key !== key) { out[as] = 'NOT DEALT: ' + (G && G.key); return; }
     const o = G.o;
-    out[key] = JSON.stringify([o.spec.tiles.map(t => [t.x, t.y, t.z]), o.faces, o.down, o.gold, o.obst, o.clock]);
-    out['track/' + key] = o.track || '';
+    out[as] = JSON.stringify([o.spec.tiles.map(t => [t.x, t.y, t.z]), o.faces, o.down, o.gold, o.obst, o.clock]);
+    out['track/' + as] = o.track || '';
     const m = document.querySelector('#modal'); if (m && !m.classList.contains('hidden') && document.querySelector('#mGo')) document.querySelector('#mGo').click();
   };
-  for (const n of levels) await take('L' + n, () => __mj.startLevel(n));
+  // grandma's own levels are her sunny route since 2026-12-15 (saved as Z<n>): the same boards, kept under L<n> here
+  for (const n of levels) await (sun ? take('Z' + n, () => __mj.startSun(n), 'L' + n) : take('L' + n, () => __mj.startLevel(n)));
   for (const k of dates) await take('D' + k, () => __mj.startDaily(k));
   return out;
 }
@@ -53,10 +54,11 @@ module.exports = [{
       } else { db = new FakeDB({ scores: {} }); state = { seenSp: SPECIALS }; }
       const p = await t.phone({ state: { seenTray: true, seenDown: true, ...state }, size: set.size, db });
       if (grandma) await p.waitForFunction(() => Object.keys(S.cfg || {}).length >= 10, null, { timeout: 8000 });
-      const res = await p.evaluate(dealAll, { levels: set.levels, dates: set.dates });
+      const res = await p.evaluate(dealAll, { levels: set.levels, dates: set.dates, sun: grandma });
       const prefix = `${set.who}/${set.size.join('x')}/`;
-      const tracks = new Set(Object.entries(res).filter(([k]) => k.startsWith('track/')).map(([, v]) => v));
+      const tracks = new Set(Object.entries(res).filter(([k]) => k.startsWith('track/L')).map(([, v]) => v));
       t.eq([...tracks], [grandma ? 'care' : ''], prefix + 'track (care for grandma only)');
+      t.ok(Object.entries(res).every(([k, v]) => !k.startsWith('track/D') || v === ''), prefix + 'one daily puzzle for everyone');
       for (const [k, v] of Object.entries(res)) {
         if (k.startsWith('track/')) continue;
         got[prefix + k] = v.startsWith('NOT DEALT') ? v : crypto.createHash('sha1').update(v).digest('hex');
@@ -70,6 +72,8 @@ module.exports = [{
       return;
     }
     t.eq(Object.keys(got).length, Object.keys(fixture).length, 'number of boards');
-    for (const k of Object.keys(fixture)) t.eq(got[k], fixture[k], k);
+    // grandma's daily puzzles: since 2026-12-15 the one puzzle everyone gets (made for shape 1.6, like normal/390x820)
+    const want = k => /^grandma\/[^/]+\/D/.test(k) ? fixture[k.replace(/^grandma\/[^/]+\//, 'normal/390x820/')] : fixture[k];
+    for (const k of Object.keys(fixture)) t.eq(got[k], want(k), k);
   },
 }];

@@ -54,7 +54,7 @@ function lookInfo() {
   return { th: S.theme, bg: S.bg, fin: S.finish, tray: S.tray, fx: S.winFx, mu: S.music === false ? 'off' : S.musicTrack,
     mx: S.music !== false && S.musicShuffle ? 1 : undefined, sx: S.sfx === false ? 'off' : S.sfxPack };
 }
-const lvInfo = () => G ? (G.mode === 'level' ? { lv: G.level } : { m: 'd', d: G.date, lv: S.level }) : { lv: S.level };
+const lvInfo = () => G ? (G.mode === 'level' ? { lv: G.level, ...(G.o && G.o.sun ? { z: 1 } : {}) } : { m: 'd', d: G.date, lv: S.level }) : { lv: S.level };
 // something happened in the level being played: which level, which try, after how long, tiles left
 function logLvl(k, extra = {}) { if (G.film) return;   // (the intro film logs nothing: js/intro.js)
   syncClock(); logEvt(k, { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, s: Math.round(G.elapsed), left: aliveCount(), ...extra }); }

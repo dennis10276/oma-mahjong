@@ -25,7 +25,7 @@ async function openWithSave(t, lib, fx) {
   await lib.sleep(600);
   return p;
 }
-const home = p => p.evaluate(() => ({ home: document.querySelector('#playLabel').textContent.trim(), level: __mj.S.level }));
+const home = p => p.evaluate(() => ({ home: document.querySelector('#playLabel').textContent.trim(), level: __mj.S.level, sun: __mj.S.sun && __mj.S.sun.level }));
 // the half-played board: which tiles are left, what is in the tray, every face
 const board = p => p.evaluate(() => { const G = __mj.G; return G && { key: G.key, alive: Array.from(G.alive), tray: G.tray.slice(), faces: G.tiles.map(t => t.face), down: Array.from(G.down), peek: G.peek, rescued: !!G.rescued }; });
 // continue the saved level (or daily) from the home screen, as Play does
@@ -33,6 +33,7 @@ async function resume(p, lib, key) {
   // (an old save without a name past level 1 is asked for one first, t_onboarding.js: the player types it)
   await p.evaluate(() => { if (needsName()) { __mj.S.name = 'Tester'; save(); } });
   if (key[0] === 'L') { await lib.startLevel(p, +key.slice(1), false); return; }
+  if (key[0] === 'Z') { await lib.startSun(p, +key.slice(1), false); return; }
   await p.evaluate(k => __mj.startDaily(k.slice(1)), key);
   await p.waitForFunction(k => !document.querySelector('#buildMsg') && __mj.G && __mj.G.key === k, key, { timeout: 30000 });
   await lib.sleep(700); await lib.closeModal(p);

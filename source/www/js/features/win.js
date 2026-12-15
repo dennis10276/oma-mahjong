@@ -20,9 +20,9 @@ function win() {
   endLevel('win', { st: stars });
   const rankBefore = myRank(undefined, 'all');
   const wkBefore = myWeekPts();
-  const today = todayKey(), daily = G.mode === 'daily';
-  const prevStars = daily ? S.daily[G.date] : mainLevelStars(G.level);
-  const fresh = !G.film && !prevStars && (daily ? G.date === today : G.level === S.level);
+  const today = todayKey(), daily = G.mode === 'daily', sun = !daily && !!G.o.sun;   // sun: the sunny route (grandma/grandma.js)
+  const prevStars = daily ? S.daily[G.date] : sun ? sunStars(G.level) : mainLevelStars(G.level);
+  const fresh = !G.film && !prevStars && (daily ? G.date === today : G.level === (sun ? sunLevel() : S.level));
   // daily tasks + statistics
   if (G.mode === 'level') taskProgress('levels'); else taskProgress('daily');
   if (stars === 3) taskProgress('stars3');
@@ -31,14 +31,15 @@ function win() {
   const streakResult = PrepBoard.stepWinStreak(S, { mode: G.mode, fresh, won: true });
   if (streakResult.changed) {
     S.bestWinStreak = Math.max(S.bestWinStreak || 0, S.winStreak);
-    if (streakResult.momentumArmed) S.momentumLevel = G.level + 1;
+    if (streakResult.momentumArmed && !sun) S.momentumLevel = G.level + 1;
     else delete S.momentumLevel;
   }
   bumpStat('wins'); bumpStat('playSec', Math.round(G.elapsed));
   const winHour = new Date().getHours();
   if (winHour < 9) bumpStat('earlyWins');
   if (winHour >= 22) bumpStat('nightWins');
-  if (G.mode === 'level') S.lvlPts[G.level] = Math.max(S.lvlPts[G.level] || 0, G.score);
+  if (sun) { const z = sunState(); z.pts[G.level] = Math.max(z.pts[G.level] || 0, G.score); }
+  else if (G.mode === 'level') S.lvlPts[G.level] = Math.max(S.lvlPts[G.level] || 0, G.score);
   else S.dayPts[G.date] = Math.max(S.dayPts[G.date] || 0, G.score);
   let earnedCoins = 0;
   let weekReward = { ptAdded: 0, weekPts: wkBefore, unlockedCups: [] };
@@ -50,7 +51,11 @@ function win() {
     earnedCoins = receipt.total + weekReward.cupCoins;
   }
   const wkAfter = weekReward.weekPts;
-  if (G.mode === 'level') {
+  if (sun) {
+    const z = sunState();
+    z.stars[G.level] = Math.max(prevStars, stars);
+    if (G.level === z.level) z.level++;
+  } else if (G.mode === 'level') {
     const legacyKey = 'L' + G.level;
     const starKey = G.level in S.stars || !(legacyKey in S.stars) ? G.level : legacyKey;
     S.stars[starKey] = Math.max(prevStars, stars);
@@ -64,7 +69,7 @@ function win() {
   ensureId();
   // the weekly challenge moves most, so its climb comes first; otherwise the all-time list
   const wkRankBefore = myRank(wkBefore, 'week'), wkRankAfter = myRank(wkAfter, 'week');
-  const rankAfter = myRank(S.level, 'all');
+  const rankAfter = myRank(topLevel(), 'all');
   const climbMode = wkRankAfter < wkRankBefore ? 'week' : rankAfter < rankBefore ? 'all' : null;
   const overtaken = climbMode ? ranking(undefined, climbMode).slice(climbMode === 'week' ? wkRankAfter : rankAfter, climbMode === 'week' ? wkRankBefore : rankBefore) : [];
   const rankChange = climbMode ? `<p class="chase win-rank-up">${tx(climbMode === 'week' ? 'thisWeek' : 'allTime')} · ${tx('winRankUp', climbMode === 'week' ? wkRankBefore : rankBefore, climbMode === 'week' ? wkRankAfter : rankAfter)}${overtaken.length === 1 ? ' · ' + tx('passedOne', esc(overtaken[0].name)) : ''}</p>` : '';
@@ -86,8 +91,8 @@ function win() {
   const titles = tx('winTitles');
   const title = G.mode === 'daily' ? tx('dailyWon') : titles[Math.floor(Math.random() * titles.length)];
   const extra = G.mode === 'daily' ? `<p>🔥 ${tx('daysInRow', streak())}!</p>` : stars < 3 ? `<p class="note">${tx(G.rescued && !G.usedHint && !G.usedShuffle ? 'noRescueStars' : 'noHelpStars')}</p>` : '';
-  const nextLevel = daily ? S.level : G.level + 1;
-  const nextLbl = tx('nextLevel', nextLevel);
+  const nextLevel = daily ? S.level : G.level + 1, nextSun = sun;
+  const nextLbl = tx(nextSun ? 'nextSunLevel' : 'nextLevel', nextLevel);
   const cups = weekReward.unlockedCups.map(cup =>
     `<div class="win-cup-reached">${tx('cupReached', cup.ico, cup.id === 'pr' ? tx('weekPersonalBest') : cupName(cup), cup.coins)}</div>`).join('');
   const momentum = streakResult.momentumArmed ? `<div class="win-momentum">${tx('momentumReady', streakResult.winStreak, nextLevel)}</div>` : '';
@@ -95,7 +100,7 @@ function win() {
     openModal(`<h2>${title}</h2>
       <div class="stars"><span class="st">★</span><span class="st">★</span><span class="st">★</span></div>
       <div class="win-stats"><div class="win-payout"><b>+${earnedCoins} 🪙 · +${weekReward.ptAdded} pt</b></div><div>${tx('timeWord')}<b>${mins}:${pad(secs)}</b></div></div>
-      <div class="perfect" id="wPerfect">${stars === 3 ? tx('perfect') : ''}</div>
+      <div class="perfect" id="wPerfect">${stars === 3 && !sun ? tx('perfect') : ''}</div>
       ${cups}${momentum}${extra}<div id="wStanding">${standingsText()}</div><div id="wFamily">${famNow}</div>
       <button class="link-btn" id="wRanking">${tx('fullRanking')}</button>
       <div class="goal" id="wGoal"></div>
@@ -122,17 +127,17 @@ function win() {
       if (S.theme === 'sunflower') FX.emoji(c.x, c.y, ['🌻', '✨'], 5);
     }, 450 + i * 420);
     const perfectEl = $('#wPerfect');
-    if (stars === 3) setTimeout(() => { perfectEl.classList.add('on'); Sound.perfect(); }, 450 + 3 * 420 + 150);
+    if (stars === 3 && !sun) setTimeout(() => { perfectEl.classList.add('on'); Sound.perfect(); }, 450 + 3 * 420 + 150);
     const go = (dest) => {
       winFamilyRefresh = null;
       closeModal();
       const finish = () => {
         if (updateReady) {   // a new version is waiting: switch now, then carry on where we were going
-          S.afterUpdate = dest === 'next' ? { level: nextLevel } : { show: dest === 'calendar' ? 'daily' : dest === 'ranking' ? 'ranking' : 'home' };
+          S.afterUpdate = dest === 'next' ? { level: nextLevel, sun: nextSun || undefined } : { show: dest === 'calendar' ? 'daily' : dest === 'ranking' ? 'ranking' : 'home' };
           save(); updateReady = false; toast(tx('newVersion'), 1500);
           return setTimeout(() => location.reload(), 900);
         }
-        if (dest === 'next') startLevel(nextLevel);
+        if (dest === 'next') startRoute(nextSun, nextLevel);
         else show(dest === 'calendar' ? 'daily' : dest === 'ranking' ? 'ranking' : 'home');
       };
       heartsP.then(() => {

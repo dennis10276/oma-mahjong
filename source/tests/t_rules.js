@@ -7,10 +7,10 @@ const freePair = () => { const G = __mj.G, L = __mj.Layouts; const fr = G.tiles.
 module.exports = [
   {
     name: 'rules: grandma is known by her id or an "Oma" name; with no saved settings she gets her own levels and no gentler deal',
-    async run(t, { startLevel, fillTray, modal }) {
-      const p = await t.phone({ state: { name: 'OmaRiet', pid: 'test-oma-new', level: 12 } });
+    async run(t, { startSun, fillTray, modal }) {
+      const p = await t.phone({ state: { name: 'OmaRiet', pid: 'test-oma-new', level: 12, sunV: undefined } });
       t.ok(await p.evaluate(() => isCarePlayer('pmuy4wmdp17hbws', 'x') && isCarePlayer('p1', 'Oma Riet') && !isCarePlayer('p1', 'Daan')), 'grandma is known by her id or an "Oma" name');
-      await startLevel(p, 12);
+      await startSun(p, 12);
       t.eq(await p.evaluate(() => [__mj.G.o.track, __mj.G.ez]), ['care', 0], 'her own levels, no gentler deal on top');
       await fillTray(p);
       const m = await modal(p);
@@ -87,7 +87,7 @@ module.exports = [
         'test-cfg-lev': { a: { k: 'cfg', t: 1, levels: true } },
         'test-cfg-off': { a: { k: 'cfg', t: 1, levels: false } },
       } });
-      const look = p => p.evaluate(async () => { await loadCfg(); const h = help(); return { sup: careMode(), track: levelTrack(), keys: Object.keys(h).sort().join(), lucky: h.lucky.fromLevel, tools: h.toolsGoneFrom, combo: h.comboMs }; });
+      const look = p => p.evaluate(async () => { await loadCfg(); const h = help(); return { sup: careMode(), track: sunFirst() ? 'care' : '', keys: Object.keys(h).sort().join(), lucky: h.lucky.fromLevel, tools: h.toolsGoneFrom, combo: h.comboMs }; });
       const normal = { keys: 'comboMs,jokersGoneFrom,lucky,toolsGoneFrom', lucky: 10, tools: 50, combo: 10000 };
       const puk = await t.phone({ state: { name: 'PUK', pid: 'test-puk', level: 13 }, db });
       t.eq(await look(puk), { sup: false, track: '', ...normal }, 'PUK: old switches of deleted parts change nothing');

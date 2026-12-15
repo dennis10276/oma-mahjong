@@ -159,7 +159,7 @@ function googleGate(kind, then) {
 function maybeOfferGoogle() {
   if (!googleOn() || !gApp() || Auth.linked() || curScreen !== 'home' || !modalFree()) return false;
   if (ACCOUNT.need === 'play') { if (S.gSkip) return false; askGoogle(null, true); return true; }
-  if (S.gOffer || S.level < ACCOUNT.offerFrom || needsName()) return false;
+  if (S.gOffer || topLevel() < ACCOUNT.offerFrom || needsName()) return false;
   S.gOffer = Date.now(); save();
   logEvt('google', { r: 'offer' });
   askGoogle(null, false);

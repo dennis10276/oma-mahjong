@@ -63,6 +63,7 @@ const card = {
   wkPts: { '.validate': num(0, 10000000) },
   wkV: { '.validate': num(1, 10) },
   perfect: { '.validate': 'newData.isBoolean()' },
+  sun: { '.validate': 'newData.isBoolean()' },   // the level is a sunny-route one (2026-12-15)
   title: { '.validate': str(16) },
   daily: { '.validate': str(10) },
   prevWk: { '.validate': str(10) },

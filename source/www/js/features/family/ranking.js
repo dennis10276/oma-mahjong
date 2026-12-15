@@ -7,7 +7,7 @@ const LB_CACHE = 'omamj.lb';
 // v = my weekly points (week) or my level (all-time); undefined = my current value
 function myEntry(v, mode = 'all') {
   const all = mode !== 'week';
-  return { id: S.pid, name: S.name || tx('you'), avatar: S.avatar || '😊', frame: S.frame || 'none', points: all ? myPoints() : (v ?? myWeekPts()), level: all ? (v ?? S.level) : S.level, stars: all ? mainStars() : 0, me: true, title: S.title || '', perfect: !perfectBlockers().length && S.level > 1 };
+  return { id: S.pid, name: S.name || tx('you'), avatar: S.avatar || '😊', frame: S.frame || 'none', points: all ? myPoints() : (v ?? myWeekPts()), level: all ? (v ?? topLevel()) : topLevel(), sun: sunOnTop(), stars: all ? mainStars() : 0, me: true, title: S.title || '', perfect: !perfectBlockers().length && S.level > 1 };
 }
 function onlineEntries(mode = 'all', weekId) {
   let list = [];
@@ -26,7 +26,9 @@ function ranking(v, mode = 'all') {
 const myRank = (v, mode = 'all') => ranking(v, mode).findIndex(e => e.me) + 1;
 const isFam = e => !e.bot && !e.me;
 // value shown on the right of a row
-const rowVal = (e, mode) => mode === 'week' ? fmtN(e.points) : tx('levelWord', e.level);
+// a player's level: the higher of their two routes, with a 🌻 when that is the sunny one (grandma/grandma.js)
+const levelText = e => (e.sun ? '🌻 ' : '') + tx('levelWord', e.level);
+const rowVal = (e, mode) => mode === 'week' ? fmtN(e.points) : levelText(e);
 /* the family (real players) at a glance: everyone with their place */
 // your own row is marked by its lighter background, so it carries no "(you)" tag
 function famHTML(mode, list, title = tx('family'), withHearts = false, activity = false) {
@@ -39,13 +41,13 @@ function famHTML(mode, list, title = tx('family'), withHearts = false, activity 
   return `<div class="fam-box${activity ? ' win-family' : ''}"><div class="fam-title">${title}</div>${visible.map(({ e, r }) => {
     const presence = presenceOf(e), heart = withHearts && !e.me ? heartBtn(e) : '';
     const avatar = avatarHTML(e, 'ra', presence?.online);
-    return `<div class="fam-row${e.me ? ' me' : ''}"><span class="fr-rank">${medal(r)}</span>${avatar}<span class="fr-name">${esc(e.name)}<small class="fr-sub">${mode === 'week' ? `🧩 ${tx('levelWord', e.level)}` : tx('points', fmtN(e.points))}${presenceSubHTML(presence)}</small>${!e.me && !activity ? heartState(e.id) : ''}</span><span class="fr-val">${activity ? `${heart}<span class="points">${rowVal(e, mode)}</span>` : `${rowVal(e, mode)}${heart}`}</span></div>`;
+    return `<div class="fam-row${e.me ? ' me' : ''}"><span class="fr-rank">${medal(r)}</span>${avatar}<span class="fr-name">${esc(e.name)}<small class="fr-sub">${mode === 'week' ? (e.sun ? levelText(e) : `🧩 ${tx('levelWord', e.level)}`) : tx('points', fmtN(e.points))}${presenceSubHTML(presence)}</small>${!e.me && !activity ? heartState(e.id) : ''}</span><span class="fr-val">${activity ? `${heart}<span class="points">${rowVal(e, mode)}</span>` : `${rowVal(e, mode)}${heart}`}</span></div>`;
   }).join('')}</div>`;
 }
 
 function rowHTML(e, rank, mode) {
   const presence = presenceOf(e);
-  const sub = mode === 'week' ? tx('levelWord', e.level) : tx('points', fmtN(e.points));
+  const sub = mode === 'week' ? levelText(e) : tx('points', fmtN(e.points));
   const name = esc(e.name) + (e.me ? '' : ' <i class="fam-tag">👪</i>'); // your row is yellow: no "(you)" tag
   return `<span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn">${name}<small>${sub + presenceSubHTML(presence, !!sub)}</small></span><span class="rp">${rowVal(e, mode)}</span>`;
 }
@@ -93,14 +95,16 @@ function allTileHTML(list) {
 // a ranking row: place · photo · name (jij) PERFECT / shop title · presence · points or level · heart
 function rankRowHTML(e, rank, mode) {
   const presence = presenceOf(e), title = titleOf(e);
-  const sub = [title, presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '', isFam(e) ? heartSeenShort(e.id) : ''].filter(Boolean).join(' · ');
-  const val = mode === 'week' ? `<span class="rp">${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>level</small>${e.level}</span>`;
+  const sub = [e.sun && mode === 'week' ? `🌻 ${tx('routeSun').toLowerCase()}` : '', title, presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '', isFam(e) ? heartSeenShort(e.id) : ''].filter(Boolean).join(' · ');
+  const val = mode === 'week' ? `<span class="rp">${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>${e.sun ? '🌻 ' : ''}level</small>${e.level}</span>`;
   const badge = e.perfect ? `<button class="pf-button" data-perfect="${esc(e.id)}" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
   return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) ? ` data-pid="${esc(e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
 }
 const rankPageHTML = mode => {
   const list = ranking(undefined, mode);
-  return `${mode === 'week' ? weekTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${list.map((e, i) => rankRowHTML(e, i + 1, mode)).join('')}</div></div>`;
+  // someone on the sunny route: a wink at the rest (owner 2026-12-15)
+  const salt = list.some(e => e.sun && !e.bot) ? `<p class="rk-salt">${tx('sunSalt')}</p>` : '';
+  return `${mode === 'week' ? weekTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${list.map((e, i) => rankRowHTML(e, i + 1, mode)).join('')}${salt}</div></div>`;
 };
 // the buttons inside a page (hearts, Speel)
 function bindRankPage(root) {

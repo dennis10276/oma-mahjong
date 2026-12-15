@@ -45,7 +45,7 @@ async function fetchOnline() {
         frame: String(v.frame || 'none').slice(0, 16), points: v.points, level: v.level || 1,
         wk: v.wk || '', wkPts: v.wkPts || 0, wkV: v.wkV || 0, online: Number(v.online) || 0, t: Number(v.t) || 0,
         stars: Number(v.stars) || 0, daily: v.daily || '', prevWk: v.prevWk || '', prevWkPts: v.prevWkPts || 0,
-        ...(v.title ? { title: String(v.title).slice(0, 16) } : {}), ...(v.perfect === true ? { perfect: true } : {}),
+        ...(v.title ? { title: String(v.title).slice(0, 16) } : {}), ...(v.perfect === true ? { perfect: true } : {}), ...(v.sun === true ? { sun: true } : {}),
       }));
     localStorage.setItem(LB_CACHE, JSON.stringify(list));
     S.lbOnlineAt = Date.now(); save();
@@ -62,16 +62,19 @@ async function pushScore() {
   if (!DB_URL || !S.name) return;
   ensureId();
   const path = `scores/${S.pid}`, t = Date.now();
-  const base = { name: S.name.slice(0, 24), avatar: (S.avatar || '😊').slice(0, 8), points: myPoints(), level: S.level, t };
+  const base = { name: S.name.slice(0, 24), avatar: (S.avatar || '😊').slice(0, 8), points: myPoints(), level: topLevel(), t };
   const v177 = { ...base, frame: (S.frame || 'none').slice(0, 12), wk: ensureWeek().id, wkPts: S.wk.pts, online: document.hidden ? 0 : t };
   const today = todayKey();
   const current = { ...v177, wkV: S.wk.v, title: (S.title || '').slice(0, 16), perfect: !perfectBlockers().length && S.level > 1 };
   const full = {
     ...current, frame: (S.frame || 'none').slice(0, 16), stars: Math.min(100000, mainStars()),
     daily: S.daily[today] ? today : '', prevWk: S.prevWk?.id || '', prevWkPts: Math.min(100000, S.prevWk?.pts || 0),
+    ...(sunOnTop() ? { sun: true } : {}),   // the level is a sunny-route one (rules from 2026-12-15 know this field)
   };
   return queueScoreWrite(async () => {
-    const r = await dbSend(path, full);
+    let r = await dbSend(path, full);
+    // database rules from before the sunny route refuse "sun": send the rest
+    if (!r.ok && full.sun) { const { sun, ...rest } = full; r = await dbSend(path, rest); }
     // older database rules only know fewer fields: fall back to the v1.77 set, then without online, then the basic ones
     if (!r.ok && !(await dbSend(path, current)).ok) {
       const old = await dbSend(path, v177);

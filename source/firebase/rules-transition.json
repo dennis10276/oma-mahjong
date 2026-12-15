@@ -273,6 +273,9 @@
           "perfect": {
             ".validate": "newData.isBoolean()"
           },
+          "sun": {
+            ".validate": "newData.isBoolean()"
+          },
           "title": {
             ".validate": "newData.isString() && newData.val().length <= 16"
           },
@@ -595,6 +598,9 @@
                 ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
               },
               "perfect": {
+                ".validate": "newData.isBoolean()"
+              },
+              "sun": {
                 ".validate": "newData.isBoolean()"
               },
               "title": {
