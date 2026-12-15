@@ -47,7 +47,8 @@ function win() {
     const receipt = ShopEconomy.rewardWin(S, {
       mode: G.mode, level: G.level, date: G.date, today, fresh, stars, prevStars, boardCoins: G.boardCoins,
     });
-    weekReward = WeekEconomy.awardWin(S, { mode: G.mode, fresh, date: G.date });
+    // a Daily of an earlier day this week still counts for the week once (WeekEconomy.dailyCounts)
+    weekReward = WeekEconomy.awardWin(S, { mode: G.mode, fresh: daily ? !prevStars : fresh, date: G.date });
     earnedCoins = receipt.total + weekReward.cupCoins;
   }
   const wkAfter = weekReward.weekPts;
@@ -74,7 +75,11 @@ function win() {
   const overtaken = climbMode ? ranking(undefined, climbMode).slice(climbMode === 'week' ? wkRankAfter : rankAfter, climbMode === 'week' ? wkRankBefore : rankBefore) : [];
   const rankChange = climbMode ? `<p class="chase win-rank-up">${tx(climbMode === 'week' ? 'thisWeek' : 'allTime')} · ${tx('winRankUp', climbMode === 'week' ? wkRankBefore : rankBefore, climbMode === 'week' ? wkRankAfter : rankAfter)}${overtaken.length === 1 ? ' · ' + tx('passedOne', esc(overtaken[0].name)) : ''}</p>` : '';
   // the family is always on the win screen, so you see where everyone stands
-  const famNow = famHTML('week', ranking(wkAfter, 'week'), tx('famWeek'), true, true);
+  // the week box starts on the old standings and plays the climb once the stars are in (animateFamClimb)
+  const famClimb = { oldRank: wkRankBefore, newRank: wkRankAfter, oldPts: wkBefore, newPts: wkAfter };
+  const famBox = () => famHTML('week', ranking(wkAfter, 'week'), tx('famWeek'), true, true, wkRankAfter < wkRankBefore ? wkRankBefore : 0);
+  const famNow = famBox();
+  const climbsInBox = famNow && wkAfter !== wkBefore;
   pushScore();
   adWin();
   const heartsP = Promise.race([fetchHearts({ queue: true }), new Promise(r => setTimeout(r, 2500))]);
@@ -101,7 +106,7 @@ function win() {
       <div class="stars"><span class="st">★</span><span class="st">★</span><span class="st">★</span></div>
       <div class="win-stats"><div class="win-payout"><b>+${earnedCoins} 🪙 · +${weekReward.ptAdded} pt</b></div><div>${tx('timeWord')}<b>${mins}:${pad(secs)}</b></div></div>
       <div class="perfect" id="wPerfect">${stars === 3 && !sun ? tx('perfect') : ''}</div>
-      ${cups}${momentum}${extra}<div id="wStanding">${standingsText()}</div><div id="wFamily">${famNow}</div>
+      ${cups}${momentum}${extra}<div id="wStanding"${climbsInBox && climbMode === 'week' ? ' class="wait"' : ''}>${standingsText()}</div><div id="wFamily">${famNow}</div>
       <button class="link-btn" id="wRanking">${tx('fullRanking')}</button>
       <div class="goal" id="wGoal"></div>
       ${adNoteHTML()}<button class="big-btn play pulse" id="wNext"><span class="bb-text"><b>${nextLbl}</b></span></button>
@@ -112,13 +117,25 @@ function win() {
       const height = parseFloat(getComputedStyle($('#modalBox')).height), resume = keepModal();
       sendHeart(btn.dataset.pid, btn.dataset.name, btn, { height, restore: () => { resume(); winFamilyRefresh(); } });
     });
+    let climbing = climbsInBox, refreshLater = false, stopClimb = null;
     winFamilyRefresh = () => {
       if (!$('#wNext') || $('#wFamily') !== familyNode) return;
-      familyNode.innerHTML = famHTML('week', ranking(wkAfter, 'week'), tx('famWeek'), true, true);
+      if (climbing) { refreshLater = true; return; }   // new online data waits until the climb has played
+      familyNode.innerHTML = famBox();
       $('#wStanding').innerHTML = standingsText();
       bindHearts();
     };
     bindHearts();
+    if (climbing) {
+      const box = familyNode.querySelector('.fam-box');
+      // set the old places at once (no flash of the new order), play after the stars
+      let play = null;
+      stopClimb = animateFamClimb(box, famClimb, () => {
+        climbing = false; $('#wStanding')?.classList.remove('wait');
+        if (refreshLater) setTimeout(() => winFamilyRefresh && winFamilyRefresh(), 2500);
+      }, go => play = go);
+      setTimeout(() => play && play(), 450 + stars * 420 + 350);
+    }
     fetchOnline().then(winFamilyRefresh);
     const sts = document.querySelectorAll('.stars .st');
     for (let i = 0; i < stars; i++) setTimeout(() => {
@@ -130,6 +147,7 @@ function win() {
     if (stars === 3 && !sun) setTimeout(() => { perfectEl.classList.add('on'); Sound.perfect(); }, 450 + 3 * 420 + 150);
     const go = (dest) => {
       winFamilyRefresh = null;
+      if (stopClimb) stopClimb();
       closeModal();
       const finish = () => {
         if (updateReady) {   // a new version is waiting: switch now, then carry on where we were going
@@ -148,7 +166,7 @@ function win() {
         if (needsName()) askName(() => runRewards(rewards, after)); else runRewards(rewards, after);
       });
     };
-    if (climbMode) familyNode.querySelector('.me')?.classList.add('win-rank-rise');
+    if (climbMode && !climbsInBox) familyNode.querySelector('.me')?.classList.add('win-rank-rise');
     $('#wRanking').onclick = () => go('ranking');
     $('#wNext').onclick = () => go('next');
     $('#wMenu').onclick = () => go('menu');

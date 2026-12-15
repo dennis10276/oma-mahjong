@@ -949,6 +949,10 @@ span.fx { font-size: inherit; }
 #wRanking { font-size: 15px; margin: 4px auto; padding: 3px 10px; }
 @keyframes rankRise { from { transform: translateY(12px); background: #ffe58a; } to { transform: translateY(0); } }
 .win-rank-rise { animation: rankRise .8s ease-out; }
+.win-family .fam-row.me.glow { animation: meGlow 1s ease-in-out 2; }
+.win-family .climb-pts { display: inline-block; animation: pop .5s cubic-bezier(.3,1.6,.5,1); color: var(--green-d); }
+#wStanding.wait { visibility: hidden; }
+#wStanding .win-rank-up { animation: pop .5s cubic-bezier(.3,1.6,.5,1); }
 @media (max-height: 740px), (max-width: 500px) and (max-height: 800px) {
   #home { padding: 8px 12px 12px; gap: 8px; }
   #home .logo h1 { font-size: clamp(26px, 8vw, 36px); }

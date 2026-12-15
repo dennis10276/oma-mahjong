@@ -188,7 +188,9 @@ function renderDaily() {
   }
   $('#calCount').textContent = tx('calCount', doneCount, days);
   const sd = parseKey(selDate);
-  $('#dailyDateLabel').textContent = (selDate === tk ? tx('puzzleToday') : tx('puzzleOf', sd.getDate(), monthName(sd.getMonth()))) + (S.daily[selDate] ? tx('playAgain') : '');
+  // a Daily of this week not yet solved still adds week points (WeekEconomy.dailyCounts)
+  const weekPts = !S.daily[selDate] && WeekEconomy.dailyCounts(WeekEconomy.ensureWeek(S), selDate) ? ` · +${SHOP_RULES.week.dailyPt} pt` : '';
+  $('#dailyDateLabel').textContent = (selDate === tk ? tx('puzzleToday') : tx('puzzleOf', sd.getDate(), monthName(sd.getMonth()))) + (S.daily[selDate] ? tx('playAgain') : '') + weekPts;
 }
 
 // ---------- language ----------
