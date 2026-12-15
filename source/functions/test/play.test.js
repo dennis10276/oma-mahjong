@@ -53,6 +53,7 @@ test('real-time notices', () => {
   assert.deepStrictEqual(P.readNotice({ packageName: pkg, subscriptionNotification: { notificationType: 4, purchaseToken: 't', subscriptionId: 'familiepas' } }), { kind: 'buy', token: 't' });
   assert.deepStrictEqual(P.readNotice({ packageName: pkg, subscriptionNotification: { notificationType: 2, purchaseToken: 't', subscriptionId: 'familiepas' } }), { kind: 'buy', token: 't' });
   assert.strictEqual(P.readNotice({ packageName: pkg, subscriptionNotification: { notificationType: 12, purchaseToken: 't', subscriptionId: 'familiepas' } }).kind, 'revoked');
+  assert.deepStrictEqual(P.readNotice({ packageName: pkg, subscriptionNotification: { notificationType: 4, purchaseToken: 's', subscriptionId: 'reclamevrij' } }), { kind: 'buy', token: 's' }, 'the solo pass too');
   assert.deepStrictEqual(P.readNotice({ packageName: pkg, voidedPurchaseNotification: { orderId: 'GPA.9', purchaseToken: 't', productType: 1 } }), { kind: 'refund', order: 'GPA.9', token: 't' });
   assert.strictEqual(P.readNotice({ packageName: pkg, testNotification: { version: '1.0' } }).kind, 'test');
   assert.strictEqual(P.readNotice({ packageName: 'other.app', testNotification: {} }).kind, 'skip');

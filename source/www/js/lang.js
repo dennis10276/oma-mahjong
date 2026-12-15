@@ -576,6 +576,21 @@ const TEXT = {
   delFail: ['Wissen lukte niet. Heb je internet? Probeer het zo nog eens.', 'Deleting did not work. Are you online? Try again in a moment.'],
   delDone: ['Je gegevens zijn gewist. Wat nog op andere plekken stond, wordt binnen een dag weggehaald.', 'Your data is deleted. Anything still stored elsewhere is removed within a day.'],
 
+  // ads (features/ads)
+  adIntroTitle: ['Hoe wil je verder spelen?', 'How do you want to play on?'],
+  adKeep: ['Doorspelen met reclame', 'Play on with ads'],
+  adFam: ['Familiepas: je kring zonder reclame', 'Family pass: your circle without ads'],
+  adSolo: ['Solopas: alleen ik zonder reclame', 'Solo pass: just me without ads'],
+  adSoloPrice: [p => `${p} per jaar`, p => `${p} a year`],
+  adSoon: ['Deze komt binnenkort. Speel tot dan door met reclame.', 'This is coming soon. Until then, play on with ads.'],
+  adFamHow: ['Begin een kring met de knop Nieuwe kring. Daar koop je de Familiepas voor iedereen in je kring.', 'Start a circle with the New circle button. There you buy the Family pass for everyone in your circle.'],
+  adSoloPriceWeb: ['€ 4,99', '€4.99'],
+  adSoloWeb: ['Betaal op de website. Kom daarna terug: dan speel je hier zonder reclame.', 'Pay on the website. Then come back: you will play here without ads.'],
+  adSoloDone: [d => `Gelukt! Je speelt zonder reclame tot ${d}. Het stopt vanzelf.`, d => `Done! You play without ads until ${d}. It stops by itself.`],
+  adFreeBtn: ['Spelen zonder reclame', 'Play without ads'],
+  adNext: ['Eerst een korte reclame, dan het volgende level.', 'First a short ad, then the next level.'],
+  adGiftNow: ['🎁 Een maand zonder reclame, dankzij samen spelen!', '🎁 A month without ads, thanks to playing together!'],
+  adPrivacy: ['Privacykeuzes voor reclame', 'Privacy choices for ads'],
 };
 // the text for key in the player's language (a function is called with the extra arguments)
 function tx(key, ...a) {

@@ -6,6 +6,7 @@
 
 const API = 'https://api.mollie.com/v2';
 const PRICE = { currency: 'EUR', value: '19.99' };   // incl. 21% btw; the website shows the same (config.json)
+const SOLO_PRICE = { currency: 'EUR', value: '4.99' };   // the solo ad-free pass, a year (decided 15 Dec 2026)
 
 async function call(key, method, path, body, fetchImpl = fetch) {
   const r = await fetchImpl(API + path, {
@@ -18,23 +19,24 @@ async function call(key, method, path, body, fetchImpl = fetch) {
   return data;
 }
 
-/* { id, url } of a new payment for one year of pass on circle cid. */
-async function create(key, { ref, cid, circleName, lang, site, webhook }, fetchImpl) {
+/* { id, url } of a new payment for one year of pass on circle cid, or (pid) of the solo ad-free pass for one player. */
+async function create(key, { ref, cid, pid, circleName, playerName, lang, site, webhook }, fetchImpl) {
   const en = lang === 'en';
-  const back = `${site}${en ? '/en/family-pass/done/' : '/familiepas/klaar/'}?ref=${encodeURIComponent(ref)}`;
+  const back = `${site}${pid ? (en ? '/en/ad-free/done/' : '/reclamevrij/klaar/') : (en ? '/en/family-pass/done/' : '/familiepas/klaar/')}?ref=${encodeURIComponent(ref)}`;
   const p = await call(key, 'POST', '/payments', {
-    amount: PRICE,
-    description: (en ? 'Omajong Family Pass, 1 year: ' : 'Omajong Familiepas, 1 jaar: ') + String(circleName || '').slice(0, 24),
+    amount: pid ? SOLO_PRICE : PRICE,
+    description: pid ? (en ? 'Omajong without ads, 1 year: ' : 'Omajong zonder reclame, 1 jaar: ') + String(playerName || '').slice(0, 24)
+      : (en ? 'Omajong Family Pass, 1 year: ' : 'Omajong Familiepas, 1 jaar: ') + String(circleName || '').slice(0, 24),
     redirectUrl: back,
     cancelUrl: back,
     webhookUrl: webhook,
     locale: en ? 'en_US' : 'nl_NL',
-    metadata: { ref, cid },
+    metadata: pid ? { ref, pid } : { ref, cid },
   }, fetchImpl);
   return { id: p.id, url: p._links && p._links.checkout && p._links.checkout.href };
 }
 
-/* { id, state: 'paid'|'open'|'failed', refunded, cid, ref, test } */
+/* { id, state: 'paid'|'open'|'failed', refunded, cid, pid, ref, test } */
 async function read(key, id, fetchImpl) {
   const p = await call(key, 'GET', `/payments/${encodeURIComponent(id)}`, null, fetchImpl);
   const cents = a => Math.round(Number(a && a.value || 0) * 100);
@@ -42,9 +44,9 @@ async function read(key, id, fetchImpl) {
   return {
     id: p.id, state,
     refunded: cents(p.amountRefunded) > 0 || cents(p.amountChargedBack) > 0,
-    cid: (p.metadata && p.metadata.cid) || '', ref: (p.metadata && p.metadata.ref) || '',
+    cid: (p.metadata && p.metadata.cid) || '', pid: (p.metadata && p.metadata.pid) || '', ref: (p.metadata && p.metadata.ref) || '',
     test: p.mode === 'test',
   };
 }
 
-module.exports = { PRICE, create, read };
+module.exports = { PRICE, SOLO_PRICE, create, read };

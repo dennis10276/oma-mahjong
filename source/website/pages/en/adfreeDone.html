@@ -1,0 +1,31 @@
+<!--{"title":"Without ads: payment","desc":"How your payment went.","noindex":true}-->
+<section class="page-head felt">
+  <div class="wrap">
+    <h1>Play without ads</h1>
+  </div>
+</section>
+<div class="wrap prose" data-pass-done data-api="{{cfg:passApi}}" data-lang="en">
+  <div data-state="open">
+    <h2>One moment…</h2>
+    <p>We are checking whether your payment has come in. This usually takes a few seconds.</p>
+  </div>
+  <div data-state="paid" hidden>
+    <h2>Done!</h2>
+    <p><b data-name></b> plays without ads until <b data-until></b>.</p>
+    <p>You will get a confirmation by e-mail. Go back to the game; the ads are gone now.</p>
+    <p style="margin-top:14px"><a class="btn" href="{{cfg:gameUrl}}">To the game</a></p>
+  </div>
+  <div data-state="failed" hidden>
+    <h2>The payment did not go through</h2>
+    <p>Nothing has been charged. You can try again.</p>
+    <p style="margin-top:14px"><a class="btn" href="{{link:adfree}}">Try again</a></p>
+  </div>
+  <div data-state="slow" hidden>
+    <h2>Not in yet</h2>
+    <p>Your payment has not reached us yet. Sometimes this takes a little while. Look in the game in a few minutes. If the ads are still there by then, write to <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
+  </div>
+  <div data-state="unknown" hidden>
+    <h2>We do not know this payment</h2>
+    <p>Did you come here through an old link? Check in the game whether you play without ads, or write to <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
+  </div>
+</div>

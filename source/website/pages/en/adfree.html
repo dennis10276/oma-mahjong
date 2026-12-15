@@ -1,0 +1,34 @@
+<!--{"title":"Play without ads","desc":"A year of Omajong without ads for one player. €4.99, stops by itself.","noindex":true}-->
+<section class="page-head felt">
+  <div class="wrap">
+    <h1>Play without ads</h1>
+    <p>A year of Omajong without ads, just for you. {{cfg:soloPriceEn}}, and then it stops by itself.</p>
+  </div>
+</section>
+<div class="wrap prose">
+  <p>Every level stays free. Ads only come once the first 500 players are in, and only after level 85. If you play in a circle with a Family Pass, you already have no ads. On Android you buy this in the game itself, through Google Play.</p>
+  <div class="card" data-solo data-api="{{cfg:passApi}}" data-on-sale="{{cfg:soloOnSale}}" data-lang="en" style="margin-top:16px">
+    <h3>On iPhone, iPad or a computer</h3>
+    <p data-soon style="margin-top:14px"><a class="btn" aria-disabled="true" role="link">On sale soon</a></p>
+    <p class="small pass-err" data-why="nop" hidden>Open this page from the game: Settings, Play without ads. Then we know who it is for.</p>
+    <form data-solo-form hidden novalidate>
+      <p class="pass-circle" data-player hidden></p>
+      <p class="small pass-err" data-why="player" hidden>We do not know this player. Open this page again from the game.</p>
+      <p class="small pass-err" data-why="ahead" hidden>You already play without ads until <span data-until></span>. Another year can be added in its last 60 days.</p>
+      <label class="field"><span>Your e-mail address, for the confirmation</span>
+        <input name="email" type="email" maxlength="120" autocomplete="email" required></label>
+      <label class="check"><input name="consent" type="checkbox" required>
+        <span>I want it to start right away. I know that I lose my 14-day right of withdrawal because of this.</span></label>
+      <p class="small pass-err" data-why="form" hidden>Enter your e-mail address and tick the box.</p>
+      <p class="small pass-err" data-why="server" hidden>That did not work. Please try again in a moment, or write to <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
+      <p style="margin-top:14px"><button class="btn" type="submit">Pay · {{cfg:soloPriceEn}}</button></p>
+      <p class="small" style="margin-top:10px">You pay securely through Mollie, with iDEAL, Bancontact or a credit card. You get a confirmation by e-mail.</p>
+    </form>
+  </div>
+  <h2>Good to know</h2>
+  <ul>
+    <li><b>No subscription.</b> It runs for a year and then stops. You are never charged again automatically.</li>
+    <li><b>Right of withdrawal.</b> This is digital content that works straight away. When you buy, we ask your consent to start right away, which ends the 14-day right of withdrawal. If something goes wrong, just e-mail us: <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</li>
+    <li>The price includes VAT. More rules are in the <a href="{{link:terms}}">terms</a>.</li>
+  </ul>
+</div>

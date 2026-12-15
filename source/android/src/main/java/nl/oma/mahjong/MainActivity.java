@@ -24,6 +24,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private WebView web;
     private PassBilling pass;
+    private AdsBridge ads;   // made only when the game first asks about ads
 
     @Override
     protected void onCreate(Bundle state) {
@@ -79,6 +80,7 @@ public class MainActivity extends Activity {
                     public void onBackInvoked() { askGameAboutBack(); }
                 });
         }
+        TestChannel.attach(this, web);   // the test app only: looks for new test builds (src/debug); the real app: nothing
         if (state != null) web.restoreState(state);
         else web.loadUrl("file:///android_asset/www/index.html");
     }
@@ -104,6 +106,32 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void passOwned() { runOnUiThread(() -> pass.owned()); }
+
+        // the solo ad-free pass (same Play Billing connection; answers through window.passEvent too)
+        @JavascriptInterface
+        public void passBuySolo(String pid, String account) { runOnUiThread(() -> pass.buySolo(pid, account)); }
+
+        // Ads (AdsBridge.java): the game decides when; answers come back as window.adEvent(json)
+        @JavascriptInterface
+        public void adConsent() { runOnUiThread(() -> adsBridge().askConsent()); }
+
+        @JavascriptInterface
+        public void adLoad(String unit) { runOnUiThread(() -> adsBridge().load(unit)); }
+
+        @JavascriptInterface
+        public void adShow() { runOnUiThread(() -> adsBridge().show()); }
+
+        @JavascriptInterface
+        public void adPrivacy() { runOnUiThread(() -> adsBridge().privacy()); }
+
+        // the test app ("Oma's Mahjong test", debug build, Google's test ads only): ads on right away, for trying them
+        @JavascriptInterface
+        public boolean adTest() { return BuildConfig.DEBUG; }
+    }
+
+    private AdsBridge adsBridge() {
+        if (ads == null) ads = new AdsBridge(this, web);
+        return ads;
     }
 
     @Override

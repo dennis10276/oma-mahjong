@@ -1,0 +1,34 @@
+<!--{"title":"Spelen zonder reclame","desc":"Een jaar Omajong zonder reclame voor één speler. € 4,99, stopt vanzelf.","noindex":true}-->
+<section class="page-head felt">
+  <div class="wrap">
+    <h1>Spelen zonder reclame</h1>
+    <p>Een jaar lang geen reclame in Omajong, voor jou alleen. {{cfg:soloPriceNl}}, en dan stopt het vanzelf.</p>
+  </div>
+</section>
+<div class="wrap prose">
+  <p>Alle levels blijven gratis. Reclame komt pas als de eerste 500 spelers er zijn, en pas na level 85. Speel je in een kring met een Familiepas, dan heb je al geen reclame. Op Android koop je dit in het spel zelf, via Google Play.</p>
+  <div class="card" data-solo data-api="{{cfg:passApi}}" data-on-sale="{{cfg:soloOnSale}}" data-lang="nl" style="margin-top:16px">
+    <h3>Op iPhone, iPad of computer</h3>
+    <p data-soon style="margin-top:14px"><a class="btn" aria-disabled="true" role="link">Binnenkort te koop</a></p>
+    <p class="small pass-err" data-why="nop" hidden>Open deze pagina vanuit het spel: Instellingen, Spelen zonder reclame. Dan weten we voor wie het is.</p>
+    <form data-solo-form hidden novalidate>
+      <p class="pass-circle" data-player hidden></p>
+      <p class="small pass-err" data-why="player" hidden>Deze speler kennen we niet. Open deze pagina opnieuw vanuit het spel.</p>
+      <p class="small pass-err" data-why="ahead" hidden>Je speelt al zonder reclame tot <span data-until></span>. Een jaar erbij kan in de laatste 60 dagen.</p>
+      <label class="field"><span>Je e-mailadres, voor de bevestiging</span>
+        <input name="email" type="email" maxlength="120" autocomplete="email" required></label>
+      <label class="check"><input name="consent" type="checkbox" required>
+        <span>Ik wil dat het meteen begint. Ik weet dat ik daardoor mijn herroepingsrecht van 14 dagen verlies.</span></label>
+      <p class="small pass-err" data-why="form" hidden>Vul je e-mailadres in en zet het vinkje.</p>
+      <p class="small pass-err" data-why="server" hidden>Dat lukte niet. Probeer het zo nog eens, of mail <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
+      <p style="margin-top:14px"><button class="btn" type="submit">Betalen · {{cfg:soloPriceNl}}</button></p>
+      <p class="small" style="margin-top:10px">Je betaalt veilig via Mollie, met iDEAL, Bancontact of creditcard. Je krijgt een bevestiging per e-mail.</p>
+    </form>
+  </div>
+  <h2>Goed om te weten</h2>
+  <ul>
+    <li><b>Geen abonnement.</b> Het loopt een jaar en stopt dan. Er wordt nooit vanzelf opnieuw afgeschreven.</li>
+    <li><b>Herroepingsrecht.</b> Dit is digitale inhoud die meteen werkt. Bij het kopen vragen we je toestemming om meteen te beginnen. Daarmee vervalt het recht om binnen 14 dagen te herroepen. Gaat er iets mis, mail ons dan gerust: <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</li>
+    <li>De prijs is inclusief btw. Meer regels staan in de <a href="{{link:terms}}">voorwaarden</a>.</li>
+  </ul>
+</div>

@@ -39,3 +39,20 @@ test('the confirmation e-mail names the consent and the lost withdrawal right', 
 test('no mail server set: nothing is sent', async () => {
   assert.strictEqual(await mail.send({ host: '', user: 'u', password: 'p', to: 'a@b.nl' }), false);
 });
+test('the solo ad-free pass on the website: EUR 4.99, for one player, its own way back', async () => {
+  let sent = null;
+  const f = async (url, o) => { sent = { url, o, body: JSON.parse(o.body) }; return { ok: true, json: async () => ({ id: 'tr_2', _links: { checkout: { href: 'https://www.mollie.com/checkout/y' } } }) }; };
+  await M.create('k', { ref: 'R3', pid: 'p1', playerName: 'Ann', lang: 'nl', site: 'https://omajong.nl', webhook: 'w' }, f);
+  assert.deepStrictEqual(sent.body.amount, { currency: 'EUR', value: '4.99' });
+  assert.deepStrictEqual(sent.body.metadata, { ref: 'R3', pid: 'p1' });
+  assert.strictEqual(sent.body.redirectUrl, 'https://omajong.nl/reclamevrij/klaar/?ref=R3');
+  assert.match(sent.body.description, /zonder reclame.*Ann/);
+  await M.create('k', { ref: 'R4', pid: 'p1', playerName: 'Ann', lang: 'en', site: 'https://omajong.nl', webhook: 'w' }, f);
+  assert.ok(sent.body.redirectUrl.startsWith('https://omajong.nl/en/ad-free/done/'));
+  const r = await M.read('k', 'tr_2', async () => ({ ok: true, json: async () => ({ id: 'tr_2', status: 'paid', metadata: { pid: 'p1', ref: 'R3' } }) }));
+  assert.strictEqual(r.pid, 'p1');
+  const m = mail.text({ lang: 'nl', kind: 'solo', playerName: 'Ann', until: Date.UTC(2028, 4, 9), paymentId: 'tr_2', priceText: '€ 4,99', support: 's' });
+  assert.match(m.subject, /zonder reclame/);
+  assert.match(m.body, /Speler: Ann/);
+  assert.match(m.body, /herroepingsrecht/);
+});
