@@ -49,40 +49,33 @@ module.exports = [
     },
   },
   {
-    name: 'unlocks: stars open a new background, level 20 wins the Zonnebloem theme',
+    name: 'unlocks: stars open a new background; level 20 brings no prize pop-up and leaves the look alone',
     async run(t, { startLevel, solve, modal, click, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 20, bonusStars: 7, toolsSeen: true } });
-      const locked = () => p.evaluate(() => [bgLocked(BGS.find(b => b.id === 'sunrise')), sunUnlocked()]);
-      t.eq(await locked(), [true, false], 'before: background locked (7 stars), no prize yet');
+      const p = await t.phone({ state: { ...DENNIS, econV: 2, level: 20, bonusStars: 7, toolsSeen: true, theme: 'classic', bg: 'jade' } });
+      const locked = () => p.evaluate(() => bgLocked(BGS.find(b => b.id === 'sunrise')));
+      t.eq(await locked(), true, 'before: background locked (7 stars)');
       await startLevel(p, 20);
       t.ok(await solve(p, 3800), 'level 20 won');
-      t.eq(await locked(), [false, true], 'after: 10 stars open the background, the prize is won');
+      t.eq(await locked(), false, 'after: 10 stars open the background');
       const titles = await clickThrough(p, modal, click, sleep);
-      t.ok(titles.includes('De hoofdprijs is van jou!') && !titles.includes('Nieuwe achtergrond! 🎉'), 'the prize is shown after the level, and no star-based background pop-up (backgrounds are bought now)', titles);
-      t.eq(await p.evaluate(() => [__mj.S.theme, __mj.S.bg]), ['sunflower', 'sunfield'], '"Gebruik het nu" switches to the prize theme');
+      t.ok(!titles.includes('De hoofdprijs is van jou!') && !titles.includes('Nieuwe achtergrond! 🎉'), 'no prize pop-up and no star-based background pop-up', titles);
+      t.eq(await p.evaluate(() => [__mj.S.theme, __mj.S.bg]), ['classic', 'jade'], 'the chosen look stays');
     },
   },
   {
-    name: 'unlocks: the Zonnebloem prize is hers the moment it unlocks, also when she taps Later, and for an old save past the level',
-    async run(t, { startLevel, solve, modal, click, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 20, toolsSeen: true } });
-      const owns = () => p.evaluate(() => [ShopEconomy.ownsItem(S, 'tiles', 'sunflower'), ShopEconomy.ownsItem(S, 'bg', 'sunfield')]);
-      t.eq(await owns(), [false, false], 'before level 20: not owned');
-      await startLevel(p, 20);
-      t.ok(await solve(p, 3800), 'level 20 won');
-      let later = false;
-      for (let k = 0; k < 12 && !later; k++) {
-        const m = await modal(p);
-        if (!m) { await sleep(500); continue; }
-        if (m.buttons.includes('sunLater')) { t.eq(await owns(), [true, true], 'owned as the prize pop-up opens'); await click(p, '#sunLater'); later = true; break; }
-        await click(p, '#' + m.buttons.find(b => !['trSee', 'wMenu'].includes(b))); await sleep(700);
-      }
-      t.ok(later, 'the prize pop-up was shown');
-      t.eq(await owns(), [true, true], 'Later still owns both');
-      t.eq(await p.evaluate(() => [__mj.S.theme, ShopEconomy.resolveEquippedItem(S, 'bg')]), ['classic', 'jade'], 'Later does not switch the look');
-      // an old save already past the level that never owned them: the home screen grants them
-      await p.evaluate(() => { S.owned.tiles = S.owned.tiles.filter(x => x !== 'sunflower'); S.owned.bg = S.owned.bg.filter(x => x !== 'sunfield'); S.sunSeen = true; renderHome(); });
-      t.eq(await owns(), [true, true], 'an old save past level 20 owns them after the home screen draws');
+    name: 'looks: a new player starts on the Zonnebloem look with Klassiek free; an existing player keeps the look and now owns Zonnebloem',
+    async run(t, { sleep }) {
+      const owns = p => p.evaluate(() => ['tiles:sunflower', 'tiles:classic', 'bg:sunfield', 'bg:jade'].map(x => ShopEconomy.ownsItem(S, ...x.split(':'))));
+      const fresh = await t.phone({ state: null });   // a first start: no save at all
+      t.eq(await fresh.evaluate(() => [S.level, S.theme, S.bg, S.musicTrack, document.body.classList.contains('sunny')]), [1, 'sunflower', 'sunfield', 'mus_sunflower', true], 'level 1 starts on Zonnebloem tiles, field and summer music');
+      t.eq(await owns(fresh), [true, true, true, true], 'Zonnebloem and Klassiek (and their backgrounds) are both free');
+      t.ok(await fresh.evaluate(() => !document.querySelector('#nextUnlock').classList.contains('sun')), 'the home goal is the weekly cup, not a prize to win');
+      const old = await t.phone({ state: { ...DENNIS, econV: 2, level: 5, theme: 'classic', bg: 'jade', musicTrack: 'mus_piano', owned: { tiles: ['classic'], bg: ['jade'] } } });
+      await sleep(300);
+      t.eq(await old.evaluate(() => [S.theme, ShopEconomy.resolveEquippedItem(S, 'bg'), S.musicTrack]), ['classic', 'jade', 'mus_piano'], 'an existing player keeps the chosen look');
+      t.eq(await owns(old), [true, true, true, true], 'and now owns Zonnebloem too, without coins');
+      const legacy = await t.phone({ state: { ...DENNIS, level: 5, theme: 'fruit' } });
+      t.eq(await legacy.evaluate(() => S.theme), 'fruit', 'a pre-shop save keeps its theme');
     },
   },
   {

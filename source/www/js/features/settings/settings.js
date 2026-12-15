@@ -42,7 +42,7 @@ function confirmReset() {
   $('#rsNo').onclick = closeModal;
   $('#rsYes').onclick = () => {
     const keep = { sfx: S.sfx, music: S.music, musicShuffle: !!S.musicShuffle, vibrate: S.vibrate, highlight: S.highlight, nums: S.nums, seenIntro: true, seenTray: true, seenDown: !!S.seenDown, seenSp: S.seenSp, pid: S.pid, name: S.name, avatar: S.avatar, heartsSeen: S.heartsSeen, lang: S.lang };
-    const theme = Tiles.THEMES[S.theme] && !Tiles.THEMES[S.theme].prize ? S.theme : 'classic';
+    const theme = SHOP_CATALOG.tiles.some(it => it.starter && it.id === S.theme) ? S.theme : 'sunflower';   // a free look stays, a bought one goes
     Object.keys(S).forEach(k => delete S[k]);
     Object.assign(S, defaults(), keep, { theme });
     save(); clearCur(); G = null; pushScore();

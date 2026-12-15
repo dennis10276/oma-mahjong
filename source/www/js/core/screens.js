@@ -48,8 +48,6 @@ function renderHome() {
   renderTaskChip();
   if (S.lastWeek) checkLastWeek();
   else if (S.pendingHearts.length) setTimeout(() => { if (curScreen === 'home' && modalFree() && S.pendingHearts.length) { const h = S.pendingHearts; S.pendingHearts = []; save(); showHearts(h, () => renderHome()); } }, 400);
-  grantSunPrize();
-  if (sunUnlocked() && !S.sunSeen) setTimeout(() => { if (curScreen === 'home' && modalFree()) showSunflowerUnlock(() => renderHome()); }, 500);
   fitTexts($('#home'));
 }
 function renderHomeCoins() { $('#homeCoins').textContent = '🪙 ' + S.coins; }
@@ -89,7 +87,6 @@ function renderLevels() {
     b.className = 'lv' + (i === S.level ? ' current' : '') + (locked ? ' locked' : '');
     b.innerHTML = locked ? `🔒<small style="color:rgba(255,255,255,.6)">${i}</small>` : `${i}<small>${i === S.level && !st ? '▶' : starsStr(st)}</small>`;
     b.disabled = locked;
-    if (i === RULES.sunflower.level) { b.classList.add('prize'); b.insertAdjacentHTML('beforeend', '<span class="prize-ico">🌻</span>'); }
     if (blockers.has(i) && !locked) {
       b.classList.add('lv-replay');
       b.insertAdjacentHTML('beforeend', '<span class="replay-mark" aria-hidden="true">↻</span>');

@@ -59,8 +59,6 @@ function win() {
     S.daily[G.date] = Math.max(S.daily[G.date] || 0, stars);
     const s = streak(); if (s > S.bestStreak) S.bestStreak = s;
   }
-  const wasSun = S.sunSeen;
-  grantSunPrize();
   if (save()) clearCur();
   const rewards = [];
   ensureId();
@@ -80,7 +78,6 @@ function win() {
     const nextUp = list[rank - 2];
     return rankChange || `<p class="chase">${nextUp ? tx('chase', rank, fmtN(nextUp.points - wkAfter + 1), nextUp.avatar + ' ' + esc(nextUp.name)) : tx(list.length > 1 ? 'winLeading' : 'winSolo')}</p>`;
   };
-  if (sunUnlocked() && !wasSun) rewards.push({ type: 'sun' });
   if (S.level >= RULES.tools.fromLevel && !S.toolsSeen) rewards.push({ type: 'tools' });
   const tr = newTrophies();
   if (tr.length) rewards.push({ type: 'trophies', list: tr });
@@ -160,7 +157,6 @@ function runRewards(queue, then) {
   const next = () => runRewards(queue, then);
   if (r.type === 'hearts') showHearts(r.list, next);
   else if (r.type === 'rank') { if (!S.name) askName(() => showClimb(r.from, r.to, next, r.mode)); else showClimb(r.from, r.to, next, r.mode); }
-  else if (r.type === 'sun') showSunflowerUnlock(next);
   else if (r.type === 'tools') showToolsUnlock(next);
   else if (r.type === 'trophies') showTrophies(r.list, next);
 }

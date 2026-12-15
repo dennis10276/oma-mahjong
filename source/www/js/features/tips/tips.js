@@ -1,4 +1,4 @@
-// uses: core/*, rules, lang, looks (sunUnlocked)
+// uses: core/*, rules, lang
 /* Oma's Mahjong — tips/tips: the "Wist je dat?" tips on the home screen. */
 'use strict';
 /* "Wist je dat?" (the owner 2026-11-23): gold and the joker are not explained, and there are no tips in a level and none about the joker:
@@ -9,7 +9,7 @@ const met = k => () => !!S.seenSp[k];
 const HOME_TIPS = [
   ['👁️', 'peek', () => helpersAt(S.level)], ['↩️', 'undo', () => helpersAt(S.level)], ['🎁', 'helpFree', () => helpersAt(S.level)],
   ['📅', 'daily', () => true], ['🔥', 'streak', () => Object.keys(S.daily).length > 0],
-  ['🌻', 'sunflower', () => !sunUnlocked()], ['🛍️', 'shop', () => true],
+  ['🛍️', 'shop', () => true],
   ['❄️', 'ice', met('ice')], ['🔑', 'lock', met('lock')], ['🀄', 'trayPair', met('trayPair')], ['⏰', 'clock', () => S.seenSp.clock || S.seenSp.clockMoves]];
 // one tip: a cream card, the small tile on the left shows what the tip is about
 function tipEl(ico, k, extra) {
