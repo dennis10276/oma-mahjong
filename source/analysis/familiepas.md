@@ -64,6 +64,8 @@ Browser (iPhone, computer)
 
 ## What the owner does (in this order), and what Claude does after each
 
+**Status 15 Dec 2026:** steps 1, 2 (service account by hand in Cloud Shell, deploy from Cloud Shell) and 5 are done. The functions are live but nothing is on sale; `MOLLIE_API_KEY` holds the placeholder `not-yet`. Billing: the account with the Google Cloud credit, budget "Omajong" EUR 25/month on oma-mahjong, credits not counted, topic `budget-alerts`. Left: 3 (Play), 4 (Mollie), 6.
+
 Nothing here costs money until step 1; nothing is sold until step 6.
 
 1. **Firebase Blaze with a hard stop** (Firebase console, Usage and billing). Pick Blaze, then in Google Cloud
