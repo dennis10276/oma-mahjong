@@ -13,7 +13,7 @@
   <h2>Kort</h2>
   <ul>
     <li>Geen account, geen e-mailadres, geen telefoonnummer nodig om te spelen.</li>
-    <li>{{if:adsOn}}Reclame alleen in de Android-app, pas na de eerste 500 spelers en na level 85 en alleen met je toestemming waar de wet die vraagt (zie <a href="#reclame">Reclame</a>). Nooit in de omamodus, met een Familiepas of pas zonder reclame, of op iPhone en web.{{else}}Geen advertentie-ID, geen volgen via andere apps of websites.{{end}} Geen locatie, contacten of foto's.</li>
+    <li>{{if:adsOn}}Reclame alleen in het spel, pas na de eerste 500 spelers en na level 85 en alleen met je toestemming waar de wet die vraagt (zie <a href="#reclame">Reclame</a>). Nooit in de omamodus of met een Familiepas of pas zonder reclame.{{else}}Geen advertentie-ID, geen volgen via andere apps of websites.{{end}} Geen locatie, contacten of foto's.</li>
     <li>Je voortgang staat op je telefoon. Zodra je een spelersnaam kiest, gaan je scores en hoe je speelt naar onze database, zodat de ranglijst, kringen en hartjes werken.</li>
     <li>Je spelersnaam, level en punten zien de mensen met wie je in een kring zit.</li>
     <li>Je kunt altijd vragen alles te verwijderen: <a href="{{link:delete}}">Gegevens verwijderen</a>.</li>
@@ -37,8 +37,8 @@
 
   <h2>Als je een Familiepas of een pas zonder reclame koopt</h2>
   <ul>
-    <li><b>Op Android</b> betaal je via Google Play. Google stuurt ons alleen een bewijs van aankoop, geen naam of betaalgegevens. De pas zonder reclame is er alleen in de Android-app; bij je speler-ID bewaren we tot wanneer hij loopt.</li>
-    <li><b>Op deze website</b> betaal je via Mollie (Amsterdam). Mollie verwerkt je betaling; wij krijgen je e-mailadres voor de bevestiging, het bedrag, de datum en een betaalnummer, geen bankgegevens. Je e-mailadres wissen we zodra de bevestiging verstuurd is, en uiterlijk na 7 dagen. Zie het <a href="https://www.mollie.com/nl/privacy">privacybeleid van Mollie</a>.</li>
+    <li><b>Op Android</b> betaal je via Google Play. Google stuurt ons alleen een bewijs van aankoop, geen naam of betaalgegevens. Bij je speler-ID bewaren we tot wanneer een pas zonder reclame loopt.</li>
+    <li><b>Op deze website</b> (iPhone, iPad, computer) betaal je via Mollie (Amsterdam). Mollie verwerkt je betaling; wij krijgen je e-mailadres voor de bevestiging, het bedrag, de datum en een betaalnummer, geen bankgegevens. Je e-mailadres wissen we zodra de bevestiging verstuurd is, en uiterlijk na 7 dagen. Zie het <a href="https://www.mollie.com/nl/privacy">privacybeleid van Mollie</a>.</li>
     <li>Gegevens over aankopen bewaren we 7 jaar, omdat de belasting dat vraagt.</li>
   </ul>
 
@@ -50,7 +50,7 @@
     <li><b>Google Firebase</b> (Google Ireland Ltd.): de database staat in de EU (België). Ook het inloggen (een willekeurige ID per apparaat) en <mark class="todo">[de website en het spel, als Firebase Hosting gekozen wordt]</mark>. Zie <a href="https://firebase.google.com/support/privacy">Firebase en privacy</a>.</li>
     <li><b>Mollie B.V.</b> voor betalingen op de website.</li>
     <li><b>Google Play</b> voor de app en aankopen op Android.</li>
-{{if:adsOn}}    <li><b>Google AdMob</b> (Google Ireland Ltd.) voor reclame in de Android-app.</li>
+{{if:adsOn}}    <li><b>Google AdMob</b> en <b>Google AdSense</b> (Google Ireland Ltd.) voor reclame in het spel.</li>
 {{end}}
     <li><b>{{cfg:mailProvider}}</b> voor onze e-mail, als je ons mailt.</li>
   </ul>
@@ -72,9 +72,10 @@
   <p>Omajong is gemaakt voor volwassenen en families, voor spelers van 16 jaar en ouder. Gebruik liever niet je volledige echte naam als spelersnaam.</p>
 
   <h2 id="reclame">Reclame</h2>
-{{if:adsOn}}  <p>De Android-app bevat reclame van Google, maar die staat uit tot de eerste 500 spelers hun plek hebben. Na level 85 kies je zelf: doorspelen met af en toe een korte reclame (één na elke drie gewonnen levels, als je zelf doortikt naar het volgende level), een Familiepas, of een pas zonder reclame voor jou alleen. Geen reclame in de omamodus, voor wie in een kring met een Familiepas zit of een pas zonder reclame heeft, op iPhone en in de browser.</p>
-  <p>De reclame komt van <b>Google AdMob</b> (Google Ireland Ltd.). Voordat de eerste reclame komt, vraagt de app je toestemming, als de wet van jouw land dat vraagt. Zolang de reclame uitstaat, start de app de reclamecode niet en gaat er niets naar Google. Zeg je ja, dan mag Google reclame kiezen die bij je past; zeg je nee, dan krijg je reclame die niet op jou is afgestemd. Je keuze veranderen kan altijd: <b>Instellingen, Privacykeuzes voor reclame</b>.</p>
-  <p>Google ontvangt daarvoor van je telefoon: de advertentie-ID van je toestel (die kun je in de Android-instellingen wissen of uitzetten), je IP-adres (en daarmee ongeveer waar je bent), het soort toestel en welke reclame je zag of aantikte. Wij krijgen alleen totalen, geen gegevens over jou. Zie <a href="https://policies.google.com/technologies/partner-sites">hoe Google gegevens gebruikt van apps die met Google werken</a>.</p>
+{{if:adsOn}}  <p>Het spel bevat reclame van Google, maar die staat uit tot de eerste 500 spelers hun plek hebben. Na level 85 kies je zelf: doorspelen met af en toe een korte reclame (één na elke drie gewonnen levels, als je zelf doortikt naar het volgende level), een Familiepas, of een pas zonder reclame voor jou alleen. Geen reclame in de omamodus, voor wie in een kring met een Familiepas zit of een pas zonder reclame heeft.</p>
+  <p>In de Android-app komt de reclame van <b>Google AdMob</b>, op iPhone, iPad en computer van <b>Google AdSense</b> (beide Google Ireland Ltd.). Voordat de eerste reclame komt, vraagt de app je toestemming, als de wet van jouw land dat vraagt. Zolang de reclame uitstaat, start de app de reclamecode niet en gaat er niets naar Google. Zeg je ja, dan mag Google reclame kiezen die bij je past; zeg je nee, dan krijg je reclame die niet op jou is afgestemd. Je keuze veranderen kan altijd: <b>Instellingen, Privacykeuzes voor reclame</b>.</p>
+  <p>In de browser laadt het spel de reclamecode van Google pas als je kiest voor doorspelen met reclame. Google gebruikt daar cookies en vergelijkbare opslag in je browser, alleen met je toestemming waar de wet die vraagt. Deze website zelf (de pagina's buiten het spel) gebruikt geen cookies.</p>
+  <p>Google ontvangt daarvoor van je toestel: in de Android-app de advertentie-ID van je toestel (die kun je in de Android-instellingen wissen of uitzetten), in de browser cookies, je IP-adres (en daarmee ongeveer waar je bent), het soort toestel en welke reclame je zag of aantikte. Wij krijgen alleen totalen, geen gegevens over jou. Zie <a href="https://policies.google.com/technologies/partner-sites">hoe Google gegevens gebruikt van apps die met Google werken</a>.</p>
   <p>We vragen Google geen reclame te tonen over gokken, daten en wondermiddelen.</p>
 {{else}}  <p>Het spel heeft nu geen reclame. Komt die er, dan passen we deze pagina eerst aan en vraagt het spel eerst je toestemming.</p>
 {{end}}

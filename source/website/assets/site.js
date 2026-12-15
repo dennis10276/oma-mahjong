@@ -114,3 +114,46 @@
     ask();
   }
 })();
+
+/* The solo ad-free pass: reclamevrij/?p=<player id> (the game opens it from its choice screen or Settings). Shows whose
+   pass it is (the player's name from the purchase check), then starts a Mollie payment. The way back is the same
+   status page as the Familiepas (data-pass-done above). */
+(function () {
+  'use strict';
+  var box = document.querySelector('[data-solo]');
+  if (!box || box.getAttribute('data-on-sale') !== 'true' || !window.fetch) return;
+  function show(sel, on) { Array.prototype.forEach.call(box.querySelectorAll(sel), function (el) { el.hidden = !on; }); }
+  var api = box.getAttribute('data-api'), lang = box.getAttribute('data-lang');
+  var form = box.querySelector('[data-solo-form]');
+  var pid = (new URLSearchParams(location.search).get('p') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  var errors = function (why) { show('[data-why]', false); if (why) show('[data-why="' + why + '"]', true); };
+  show('[data-soon]', false);
+  if (!pid) { errors('nop'); return; }
+  form.hidden = false;
+  fetch(api + '/player?p=' + encodeURIComponent(pid), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.found) { errors('player'); return; }
+    var who = box.querySelector('[data-player]');
+    who.textContent = (lang === 'en' ? 'For player: ' : 'Voor speler: ') + (j.name || '?');
+    who.hidden = false;
+    if (!j.buyable) {
+      errors('ahead');
+      var u = box.querySelector('[data-until]');
+      if (u && j.until) u.textContent = new Date(j.until).toLocaleDateString(lang === 'en' ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+  }).catch(function () { });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = form.elements.email.value.trim(), ok = form.elements.consent.checked;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !ok) { errors('form'); return; }
+    var btn = form.querySelector('button[type="submit"]'); btn.disabled = true; errors('');
+    fetch(api + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pid: pid, email: email, consent: true, lang: lang }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.url) { location.href = j.url; return; }
+        btn.disabled = false;
+        errors(j.error === 'player' ? 'player' : j.error === 'ahead' ? 'ahead' : j.error === 'email' || j.error === 'consent' ? 'form' : 'server');
+      })
+      .catch(function () { btn.disabled = false; errors('server'); });
+  });
+})();

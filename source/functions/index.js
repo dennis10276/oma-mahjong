@@ -4,7 +4,8 @@
                 website directly, so the website can deploy whether or not the functions are live)
                   POST /play       the Android app hands over a Google Play purchase (signed-in player)
                   GET  /circle     the website shows which circle an invite code belongs to
-                  POST /checkout   the website starts a Mollie payment
+                  GET  /player     the website shows which player a solo ad-free pass is for (?p=<pid>, from the game)
+                  POST /checkout   the website starts a Mollie payment (a circle's code, or pid for the solo pass)
                   POST /mollie     Mollie's webhook (payment paid, refunded, charged back)
                   GET  /status     the website's thank-you page asks how the payment went
    playNotice   Google Play's real-time developer notices (Pub/Sub topic play-billing): purchases the app
@@ -44,6 +45,7 @@ const SMTP_HOST = defineString('SMTP_HOST', { default: '' });              // e.
 const SMTP_USER = defineString('SMTP_USER', { default: 'support@omajong.nl' });
 const SUPPORT = 'support@omajong.nl';
 const PRICE_TEXT = { nl: '€ 19,99', en: '€19.99' };
+const SOLO_PRICE_TEXT = { nl: '€ 4,99', en: '€4.99' };
 const DAY = ledger.DAY;
 
 admin.initializeApp({ databaseURL: 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app' });
@@ -70,6 +72,15 @@ async function circleByCode(code) {
   if (!inv || !inv.cid) return null;
   const c = await db.get(`circles/${clean(inv.cid, 40)}`);
   return c ? { cid: clean(inv.cid, 40), c } : null;
+}
+// a player for the solo pass: claimed (owners/), with a name; buyable like a circle (none running, or ending within 60 days)
+async function playerById(pid) {
+  pid = clean(pid, 40);
+  if (!pid || !(await db.get(`owners/${pid}/uid`))) return null;
+  const name = String((await db.get(`scores/${pid}/name`)) || '');
+  const until = Number(await db.get(`adFree/${pid}/until`)) || 0;
+  const ahead = until - Date.now() > ledger.PASS.buyWithinDays * DAY;
+  return { pid, name, until, buyable: !ahead, why: ahead ? 'ahead' : '' };
 }
 const circleInfo = (cid, c) => {
   const b = ledger.buyable(c);
@@ -135,15 +146,19 @@ async function takeMolliePayment(id) {
   if (p.refunded) { const r = await ledger.revoke(db, { src: 'mollie', order: p.id }); logger.info('Familiepas refunded (Mollie)', r); return r; }
   if (p.state !== 'paid') return { state: p.state };
   const order = p.ref ? await db.get(`passCheckout/${clean(p.ref, 24)}`) : null;
-  const cid = (order && order.cid) || clean(p.cid, 40);
-  const g = await ledger.grant(db, { src: 'mollie', order: p.id, cid, by: 'web' });
-  logger.info('Familiepas from the website', { cid: g.cid, state: g.state, test: p.test });
+  const pid = (order && order.pid) || clean(p.pid, 40);
+  const cid = pid ? '' : (order && order.cid) || clean(p.cid, 40);
+  const g = await ledger.grant(db, pid ? { src: 'mollie', order: p.id, pid, by: 'web' } : { src: 'mollie', order: p.id, cid, by: 'web' });
+  logger.info(pid ? 'Solo pass from the website' : 'Familiepas from the website', { state: g.state, test: p.test });
   if (order && order.email && !order.mailed && g.state === 'granted') {
     try {
-      const c = await db.get(`circles/${g.cid}/name`);
+      const c = pid ? '' : await db.get(`circles/${g.cid}/name`);
+      const who = pid ? await db.get(`scores/${pid}/name`) : '';
+      const prices = pid ? SOLO_PRICE_TEXT : PRICE_TEXT;
       const sent = await mail.send({ host: SMTP_HOST.value(), user: SMTP_USER.value(), password: SMTP_PASSWORD.value(),
-        from: `Omajong <${SMTP_USER.value()}>`, to: order.email, lang: order.lang, circleName: c || '',
-        until: g.until, paymentId: p.id, priceText: PRICE_TEXT[order.lang] || PRICE_TEXT.nl, support: SUPPORT });
+        from: `Omajong <${SMTP_USER.value()}>`, to: order.email, lang: order.lang, kind: pid ? 'solo' : 'pass',
+        circleName: c || '', playerName: who || '',
+        until: g.until, paymentId: p.id, priceText: prices[order.lang] || prices.nl, support: SUPPORT });
       // the address is only kept until the confirmation is out (privacy policy)
       if (sent) { await db.set(`passCheckout/${clean(p.ref, 24)}/mailed`, Date.now()); await db.remove(`passCheckout/${clean(p.ref, 24)}/email`); }
     } catch (e) { logger.error('Confirmation e-mail failed', { err: String(e && e.message || e) }); }
@@ -181,11 +196,28 @@ exports.passApi = onRequest({ secrets: [MOLLIE_API_KEY, SMTP_PASSWORD], cors: fa
       res.json({ found: true, ...circleInfo(f.cid, f.c) });
       return;
     }
+    if (route === '/player' && req.method === 'GET') {
+      const f = await playerById(req.query.p);
+      if (!f) { res.status(404).json({ found: false }); return; }
+      res.json({ found: true, name: f.name, until: f.until, buyable: f.buyable, why: f.why });
+      return;
+    }
     if (route === '/checkout' && req.method === 'POST') {
       const lang = body.lang === 'en' ? 'en' : 'nl';
       const email = String(body.email || '').trim().slice(0, 120);
       if (body.consent !== true) { res.status(400).json({ error: 'consent' }); return; }
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { res.status(400).json({ error: 'email' }); return; }
+      if (body.pid) {
+        // the solo ad-free pass for one player (the game opens the page with ?p=<pid>)
+        const f = await playerById(body.pid);
+        if (!f) { res.status(404).json({ error: 'player' }); return; }
+        if (!f.buyable) { res.status(409).json({ error: 'ahead', until: f.until }); return; }
+        const ref = crypto.randomBytes(12).toString('base64url');
+        const p = await mollie.create(MOLLIE_API_KEY.value(), { ref, pid: f.pid, playerName: f.name, lang, site: SITE.value(), webhook: `${API_URL.value()}/mollie` });
+        await db.set(`passCheckout/${ref}`, { pid: f.pid, pay: p.id, t: Date.now(), lang, consent: Date.now(), ...(email ? { email } : {}) });
+        res.json({ url: p.url });
+        return;
+      }
       const f = await circleByCode(body.code);
       if (!f) { res.status(404).json({ error: 'code' }); return; }
       const b = ledger.buyable(f.c);
@@ -211,9 +243,13 @@ exports.passApi = onRequest({ secrets: [MOLLIE_API_KEY, SMTP_PASSWORD], cors: fa
       let rec = await ledger.findOrder(db, 'mollie', order.pay);
       if (!rec) { await takeMolliePayment(order.pay).catch(() => null); rec = await ledger.findOrder(db, 'mollie', order.pay); }
       const p = rec ? null : await mollie.read(MOLLIE_API_KEY.value(), order.pay).catch(() => null);
+      const state = rec ? (rec.state === 'refunded' ? 'refunded' : 'paid') : p ? p.state : 'open';
+      if (order.pid) {
+        res.json({ state, kind: 'solo', name: String((await db.get(`scores/${order.pid}/name`)) || ''), until: Number(await db.get(`adFree/${order.pid}/until`)) || 0 });
+        return;
+      }
       const c = await db.get(`circles/${order.cid}`);
-      res.json({ state: rec ? (rec.state === 'refunded' ? 'refunded' : 'paid') : p ? p.state : 'open',
-        name: c ? String(c.name || '') : '', until: Number(c && c.pass && c.pass.until) || 0 });
+      res.json({ state, name: c ? String(c.name || '') : '', until: Number(c && c.pass && c.pass.until) || 0 });
       return;
     }
     res.status(404).json({ error: 'not found' });

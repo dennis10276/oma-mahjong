@@ -54,7 +54,7 @@ whose `until` is in the future, any kind of circle), `solo` (`adFree/<pid>/until
    "free"); a founder who wants no ads buys the solo pass (or an extra circle with a Familiepas).
 4. **Next-Gen SDK**, not the old `play-services-ads` (in maintenance mode since 2026; Google's preferred Android SDK).
 5. **Interstitial only**, no rewarded or banner ads.
-6. **iPhone and web: no ads** (the plan). A later option is Google's H5 games ads (AdSense), not built.
+6. **iPhone and web: ads too** (owner, 15 December 2026; the plan had none): see "iPhone and web" below.
 
 ## Decided: in the launch release, switched off (15 December 2026)
 
@@ -72,7 +72,26 @@ reaches 500. Consequences:
   app (`Android.passBuySolo(pid, account)`, `PassBilling.java`), checked by the same Cloud Function as the Familiepas
   (`passApi /play`, `takeSolo` in `functions/index.js`): the player id travels as the obfuscated profile id, the
   ledger writes `adFree/<pid> = { until, ... }` (server-only write, own read; `firebase/rules_circles.js`).
-- Play only: iPhone and web have no ads, and the Android app may not point to payment on the website.
+- In the Android app only through Play (the app may not point to payment on the website). On iPhone and the web the
+  website sells it (below).
+
+## iPhone and web (decided 15 December 2026: built now, switched off)
+
+- Ads: Google's H5 game ads (AdSense, Ad Placement API), `www/js/features/ads/web.js`. It answers like the Android
+  bridge, so every rule above holds on every device. Off until `RULES.ads.web` and a publisher id in `RULES.ads.client`
+  (`ca-pub-...`); only on omajong.nl (AdSense serves only approved sites with ads.txt). `RULES.ads.webTest` = Google's
+  test ads on any host. Google's script loads only after the player picks "play on with ads"; Europe's consent question
+  is AdSense's own message (Privacy & messaging). A "next" break after the win, frequency hint 60 s.
+- H5 game ads is a beta you apply for (adsense.google.com/start/h5-beta), on top of an approved AdSense account.
+- Solo pass on the website: `reclamevrij/` and `en/ad-free/` (`?p=<pid>`, opened by the game), `passApi /player` and
+  `/checkout` with `pid`, Mollie EUR 4.99, the ledger writes `adFree/<pid>`; back on `reclamevrij/klaar/`. Website
+  `soloOnSale` false until the functions run; `adsensePublisherId` writes `/ads.txt`.
+- Privacy page: AdSense named, cookies in the game's browser version only after choosing ads; the site itself has none.
+
+## The test app
+
+The debug build ("Oma's Mahjong test", workflow AAB artifact `phone-test-apk`) has ads on from the first win, whatever the
+switch, counter or level (`Android.adTest()` = `BuildConfig.DEBUG`; Google's test ids only). Grandma mode still none.
 
 ## Switching on (in this order)
 
@@ -84,7 +103,9 @@ reaches 500. Consequences:
 3. Launch release with this code; the Play forms declare ads from the start.
 4. After the Play listing is public, owner: link the AdMob app to it; AdMob reviews it ("app readiness", 2-3 days).
 5. Firebase rules published (the `adGifts` and `adFree` nodes), with the other launch rules.
-6. `RULES.ads.on = true` in a game release (the game updates itself; no app update). From then the counter decides:
+6. Web (when AdSense approves H5 game ads): `RULES.ads.web = true`, `RULES.ads.client`, website `adsensePublisherId`
+   and `soloOnSale: true`.
+7. `RULES.ads.on = true` in a game release (the game updates itself; no app update). From then the counter decides:
    no ads until founders/count reaches 500. Turning it off again stops ads the same way.
 
 Until step 6 nothing changes for players: the app never starts the ad SDK or asks about consent.

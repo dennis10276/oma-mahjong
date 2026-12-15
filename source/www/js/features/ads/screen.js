@@ -17,10 +17,13 @@
    Grandma never reaches any of this: in grandma mode the app is never even asked about consent. */
 'use strict';
 
-const adsApp = () => typeof window.Android === 'object' && !!window.Android && typeof window.Android.adShow === 'function';
+// where the ads come from: the Android app's AdMob bridge, or Google's game ads in the browser (ads/web.js); null = none
+const adsNative = () => typeof window.Android === 'object' && !!window.Android && typeof window.Android.adShow === 'function';
+const adBridge = () => adsNative() ? window.Android : (typeof adWebOk === 'function' && adWebOk() ? adWeb : null);
+const adsApp = () => !!adBridge();
 /* The test app (debug build: it only ever gets Google's test ads) has ads on from the start, whatever the switch, the
    counter or the level say, so the choice and the ads can be tried. Grandma mode still never gets them. */
-const adTestApp = () => adsApp() && typeof window.Android.adTest === 'function' && window.Android.adTest() === true;
+const adTestApp = () => adsNative() && typeof window.Android.adTest === 'function' && window.Android.adTest() === true;
 const adsOn = () => !!(RULES.ads && RULES.ads.on) || adTestApp();
 // what the app told us this session: consent ('' not asked yet, 'asking', 'ok', 'no'), privacy (a settings entry is
 // required), loaded (an ad is ready to show)
@@ -69,7 +72,7 @@ async function adConsent() {
   if (adNative.consent === 'ok') return true;
   if (adNative.consent === 'no' || adNative.consent === 'asking') return false;
   adNative.consent = 'asking';
-  window.Android.adConsent();
+  adBridge().adConsent();
   const e = await adWait(['consent'], 120e3);
   if (!e) { adNative.consent = ''; return false; }
   return adNative.consent === 'ok';
@@ -77,33 +80,37 @@ async function adConsent() {
 // load the next ad in good time: from the second win before it is due
 function adPreload() {
   if (adNative.consent !== 'ok' || adNative.loaded || adWhy() !== '') return;
-  if (AdPlan.fresh(S.ads).wins >= AdPlan.ADS.every - 1) window.Android.adLoad(String((RULES.ads && RULES.ads.unit) || ''));
+  if (AdPlan.fresh(S.ads).wins >= AdPlan.ADS.every - 1) adBridge().adLoad(String((RULES.ads && RULES.ads.unit) || ''));
 }
 
 /* The first time ads apply (and from Settings): three ways to go on.
    keep   play on with an ad after every third win (then Google's consent question)
    fam    a Familiepas: no ads for everyone in the circle (opens the circle's pass screen, or the circles to start one)
    solo   a year without ads for this player alone (Google Play; only shown when Play offers it) */
-const adSoloOn = () => adsApp() && typeof window.Android.passBuySolo === 'function';
+// the solo pass: Google Play in the Android app; on iPhone and the web the website sells it (Mollie, RULES.ads.soloUrl)
+const adSoloWeb = () => !adsNative() && adsApp() && /^https:\/\//.test(String((RULES.ads && RULES.ads.soloUrl) || ''));
+const adSoloOn = () => adSoloWeb() || (adsNative() && typeof window.Android.passBuySolo === 'function');
+const adSoloReady = () => adSoloWeb() || (adSoloOn() && passInfo.soloReady);
+const adSoloPrice = () => adSoloWeb() ? tx('adSoloPriceWeb') : passInfo.soloPrice;
 function adChoice(then, from = 'level') {
   // the choice counts as seen once a way is picked (not when it opens: the start-up consent check must not pop up over it)
   logEvt('ad_choice', { from });
-  if (adSoloOn() && !passInfo.soloReady) window.Android.passConnect();   // Play's price for the solo pass
+  if (adsNative() && adSoloOn() && !passInfo.soloReady) window.Android.passConnect();   // Play's price for the solo pass
+  // always the three ways (owner, 15 Dec: short, no word on how often); one not on sale yet says so when tapped
   const famOk = typeof familyPass === 'object' && familyPass.on();
   const draw = () => {
-    const solo = adSoloOn() && passInfo.soloReady;
+    const solo = adSoloReady(), price = solo ? adSoloPrice() : '';
     openModal(`<h2>${tx('adIntroTitle')}</h2>
-      <p>${tx('adIntroText', AdPlan.ADS.every)}</p>
       <button class="big-btn play" id="adOk"><span class="bb-text"><b>${tx('adKeep')}</b></span></button>
-      ${famOk ? `<button class="big-btn gold" id="adFam"><span class="bb-text"><b>${tx('adFam')}</b></span></button>` : ''}
-      ${solo ? `<button class="big-btn gold" id="adSolo"><span class="bb-text"><b>${tx('adSolo', passInfo.soloPrice)}</b></span></button>` : ''}
-      <p class="note small">${tx('adIntroFree', AdPlan.ADS.giftLevel)}</p>
+      <button class="big-btn gold" id="adFam"><span class="bb-text"><b>${tx('adFam')}</b></span></button>
+      <button class="big-btn gold" id="adSolo"><span class="bb-text"><b>${tx('adSolo')}</b>${price ? `<small>${tx('adSoloPrice', price)}</small>` : ''}</span></button>
       <div class="heart-error" id="adMsg" role="status" hidden></div>`, false);
+    const soon = () => { const m = $('#adMsg'); if (m) { m.textContent = tx('adSoon'); m.hidden = false; } };
     $('#adOk').onclick = () => { logEvt('ad_pick', { k: 'keep' }); adPicked(); closeModal(); adConsent().then(() => { adPreload(); then(); }); };
-    if ($('#adFam')) $('#adFam').onclick = () => { logEvt('ad_pick', { k: 'fam' }); adPicked(); closeModal(); adFamily(); };
-    if ($('#adSolo')) $('#adSolo').onclick = () => { logEvt('ad_pick', { k: 'solo' }); adSoloBuy(then); };
+    $('#adFam').onclick = () => { logEvt('ad_pick', { k: 'fam', ok: famOk ? 1 : 0 }); if (!famOk) return soon(); adPicked(); closeModal(); adFamily(); };
+    $('#adSolo').onclick = () => { logEvt('ad_pick', { k: 'solo', ok: adSoloReady() ? 1 : 0 }); if (!adSoloReady()) return soon(); adSoloBuy(then); };
   };
-  adChoiceRedraw = () => { if ($('#adOk') && !$('#adSolo') && passInfo.soloReady) draw(); };
+  adChoiceRedraw = () => { if ($('#adOk') && !$('#adSolo small') && passInfo.soloReady) draw(); };
   draw();
 }
 let adChoiceRedraw = null;
@@ -119,6 +126,13 @@ function adFamily() {
 // ---------- the solo pass (Play subscription "reclamevrij", one prepaid year; the server writes adFree/<pid>) ----------
 let adSoloThen = null;
 function adSoloBuy(then) {
+  if (adSoloWeb()) {
+    // the website (in Safari or a new tab); back in the game, the pass is read from the database
+    window.open(`${RULES.ads.soloUrl}?p=${encodeURIComponent(S.pid || '')}`, '_blank', 'noopener');
+    adSoloWatch();
+    closeModal(); toast(tx('adSoloWeb'), 6000);
+    return then();
+  }
   adSoloThen = then;
   const b = $('#adSolo'); if (b) b.disabled = true;
   S.passWant = { solo: true, t: Date.now() }; save();
@@ -140,6 +154,16 @@ async function adSoloBought(e) {
     const then = adSoloThen; adSoloThen = null;
     if (then) then();
   } else say(tx(r ? 'passFail' : 'passCheckLater'));
+}
+let adSoloWatching = false;
+function adSoloWatch() {
+  if (adSoloWatching) return;
+  adSoloWatching = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const was = AdPlan.fresh(S.ads).soloUntil || 0;
+    adSoloRead().then(() => { const now = AdPlan.fresh(S.ads).soloUntil || 0; if (now > Date.now() && now !== was) { adPicked(); toast(tx('adSoloDone', dateText(now)), 5000); } });
+  });
 }
 async function adSoloRead() {
   if (!S.pid || !DB_URL) return;
@@ -182,7 +206,7 @@ async function adBeforeNext(dest, then) {
     return then();
   }
   if (adNative.consent !== 'ok' || !adNative.loaded) { adPreload(); return then(); }   // nothing ready: no ad this time
-  window.Android.adShow();
+  adBridge().adShow();
   const e = await adWait(['closed', 'showFail', 'none'], 180e3);
   if (e && e.type === 'closed') {
     S.ads = AdPlan.shown(S.ads); save();
@@ -219,7 +243,7 @@ const adPrivacyBtn = () => (adWhy() === '' && AdPlan.fresh(S.ads).intro ? `<butt
   + (adsApp() && adNative.privacy ? `<button class="link-btn small" id="mAdPrivacy">${tx('adPrivacy')}</button>` : '');
 function adPrivacyBind() {
   const b = $('#mAdPrivacy');
-  if (b) b.onclick = () => { closeModal(); window.Android.adPrivacy(); };
+  if (b) b.onclick = () => { closeModal(); adBridge().adPrivacy(); };
   const f = $('#mAdFree');
   if (f) f.onclick = () => { closeModal(); adChoice(() => { }, 'settings'); };
 }

@@ -1,0 +1,31 @@
+<!--{"title":"Zonder reclame: betaling","desc":"Hoe je betaling ging.","noindex":true}-->
+<section class="page-head felt">
+  <div class="wrap">
+    <h1>Spelen zonder reclame</h1>
+  </div>
+</section>
+<div class="wrap prose" data-pass-done data-api="{{cfg:passApi}}" data-lang="nl">
+  <div data-state="open">
+    <h2>Even geduld…</h2>
+    <p>We kijken of je betaling binnen is. Dat duurt meestal een paar seconden.</p>
+  </div>
+  <div data-state="paid" hidden>
+    <h2>Gelukt!</h2>
+    <p><b data-name></b> speelt zonder reclame tot <b data-until></b>.</p>
+    <p>Je krijgt een bevestiging per e-mail. Ga terug naar het spel; de reclame is nu weg.</p>
+    <p style="margin-top:14px"><a class="btn" href="{{cfg:gameUrl}}">Naar het spel</a></p>
+  </div>
+  <div data-state="failed" hidden>
+    <h2>De betaling is niet gelukt</h2>
+    <p>Er is niets afgeschreven. Je kunt het opnieuw proberen.</p>
+    <p style="margin-top:14px"><a class="btn" href="{{link:adfree}}">Opnieuw proberen</a></p>
+  </div>
+  <div data-state="slow" hidden>
+    <h2>Nog niet binnen</h2>
+    <p>Je betaling is nog niet bij ons binnen. Soms duurt dat even. Kijk over een paar minuten in het spel. Is de reclame er dan nog niet af, mail dan <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
+  </div>
+  <div data-state="unknown" hidden>
+    <h2>Deze betaling kennen we niet</h2>
+    <p>Kom je hier via een oude link? Kijk in het spel of je zonder reclame speelt, of mail <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
+  </div>
+</div>

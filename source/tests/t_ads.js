@@ -112,9 +112,11 @@ module.exports = [
       await p.evaluate(() => document.querySelector('#wNext').click()); await sleep(600);
       await through(p, sleep, 'L90');
       const m = await modal(p);
-      t.eq(m.title, 'Doorspelen: met of zonder reclame?', 'the choice first', m);
-      t.ok(/na elke 3 gewonnen levels/.test(m.text) && /level 85/.test(m.text), 'how it works and the friend month', m.text);
-      t.ok(/Alleen ik zonder reclame: € 4,99 per jaar/.test(m.text), 'the solo pass with Play\'s price', m.text);
+      t.eq(m.title, 'Hoe wil je verder spelen?', 'the choice first', m);
+      t.ok(/Doorspelen met reclame/.test(m.text) && /Familiepas/.test(m.text) && /Solopas: alleen ik zonder reclame\s*€ 4,99 per jaar/.test(m.text), 'three ways, the solo pass with Play\'s price', m.text);
+      t.ok(!/gewonnen levels|na elke/.test(m.text), 'not a word on how often', m.text);
+      await p.evaluate(() => document.querySelector('#adFam').click()); await sleep(200);
+      t.ok(/binnenkort/.test((await modal(p)).text) && await p.evaluate(() => !!document.querySelector('#adOk')), 'a pass not on sale yet says so, the choice stays');
       t.eq(await adCalls(p), [], 'the consent question waits for the tap');
       await p.evaluate(() => document.querySelector('#adOk').click()); await sleep(400);
       await through(p, sleep, 'L90');
@@ -184,7 +186,7 @@ module.exports = [
       await p.waitForSelector('#wNext'); await sleep(200);
       await p.evaluate(() => document.querySelector('#wNext').click()); await sleep(600);
       await through(p, sleep, 'L90');
-      await p.waitForSelector('#adSolo', { timeout: 5000 });
+      await p.waitForSelector('#adSolo small', { timeout: 5000 });
       await p.evaluate(() => document.querySelector('#adSolo').click());
       await p.waitForFunction(() => __mj.G && __mj.G.key === 'L91', null, { timeout: 8000 });
       t.eq((await calls(p)).filter(c => c.startsWith('solo:')), ['solo:test-ann'], 'Play is asked for the solo pass, for this player');
@@ -205,12 +207,51 @@ module.exports = [
       await p.waitForSelector('#wNext'); await sleep(200);
       await p.evaluate(() => document.querySelector('#wNext').click()); await sleep(600);
       await through(p, sleep, 'L5');
-      t.eq((await modal(p)).title, 'Doorspelen: met of zonder reclame?', 'the choice at once');
+      t.eq((await modal(p)).title, 'Hoe wil je verder spelen?', 'the choice at once');
       await p.evaluate(() => document.querySelector('#adOk').click()); await sleep(400);
       t.eq((await adCalls(p))[0], 'consent', 'then the consent question');
       const real = await t.phone({ db: dbWith(FakeDB, 12), routes: on(fakeAndroid + '\nwindow.Android.adTest = () => false;'), state: { level: 5, pid: 'test-ann', name: 'Ann' } });
       await sleep(300);
       t.eq(await real.evaluate(() => adWhy()), 'counter', 'the real app still waits for 500 players');
+    },
+  },
+  {
+    name: 'ads: iPhone and web get Google\'s game ads with the same rules, and the solo pass on the website',
+    async run(t, { FakeDB, sleep, modal, startLevel }) {
+      // Google's script, faked: ready at once, every "next" break is watched
+      const fakeAdsense = `window.__adb = []; (function () { const q = window.adsbygoogle || [];
+        const handle = o => { __adb.push(o.type || 'config'); if (o.onReady) setTimeout(o.onReady, 10);
+          if (o.type) { o.beforeAd && o.beforeAd(); o.afterAd && o.afterAd(); o.adBreakDone && o.adBreakDone({ breakStatus: 'viewed' }); } };
+        q.forEach(handle); window.adsbygoogle = { push: handle }; })();`;
+      const routes = [...on(`RULES.ads.web = true; RULES.ads.client = 'ca-pub-1234567890123456'; RULES.ads.webTest = true;
+        window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; };`),
+        [/pagead2\.googlesyndication\.com/, route => route.fulfill({ status: 200, contentType: 'text/javascript', body: fakeAdsense })]];
+      const db = dbWith(FakeDB, 500);
+      const p = await t.phone({ db, routes, state: { level: 90, pid: 'test-ann', name: 'Ann' } });
+      await p.evaluate(() => fetchCircleRanking()); await sleep(200);
+      t.eq(await p.evaluate(() => [adWhy(), !!document.querySelector('script[src*="googlesyndication"]')]), ['', false], 'ads apply, but nothing goes to Google before the choice');
+      await startLevel(p, 90); await p.evaluate(() => win());
+      await p.waitForSelector('#wNext'); await sleep(200);
+      await p.evaluate(() => document.querySelector('#wNext').click()); await sleep(600);
+      await through(p, sleep, 'L90');
+      const m = await modal(p);
+      t.ok(/Solopas: alleen ik zonder reclame\s*€ 4,99 per jaar/.test(m.text), 'the solo pass, sold on the website', m.text);
+      await p.evaluate(() => document.querySelector('#adOk').click());
+      await p.waitForFunction(() => __mj.G && __mj.G.key === 'L91', null, { timeout: 8000 });
+      t.ok(await p.evaluate(() => !!document.querySelector('script[src*="googlesyndication"][data-adbreak-test="on"]')), 'Google\'s script (test ads) once ads are chosen');
+      await winAndNext(p, sleep);
+      t.eq(await winAndNext(p, sleep), true, 'win 3: the win screen says an ad comes first');
+      t.eq(await p.evaluate(() => [__adb.filter(x => x === 'next').length, S.ads.shown]), [1, 1], 'one "next" break, counted');
+      // the solo pass from Settings: the website with this player, then the pass from the database
+      await p.evaluate(() => adChoice(() => { }, 'settings')); await sleep(200);
+      await p.evaluate(() => document.querySelector('#adSolo').click()); await sleep(200);
+      t.eq(await p.evaluate(() => window.__opened), ['https://omajong.nl/reclamevrij/?p=test-ann'], 'the website opens for this player');
+      db.set('adFree/test-ann', { until: NOW + 365 * DAY });
+      await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await sleep(400);
+      t.eq(await p.evaluate(() => adWhy()), 'solo', 'back in the game: no ads');
+      const ap = await t.phone({ db: dbWith(FakeDB, 500), routes: on(`${fakeAndroid}\nRULES.ads.web = true; RULES.ads.client = 'ca-pub-1234567890123456'; RULES.ads.webTest = true;`), state: { level: 90, pid: 'test-ann', name: 'Ann' } });
+      await sleep(300);
+      t.eq(await ap.evaluate(() => [adBridge() === window.Android, typeof adWebOk === 'function' && adWebOk()]), [true, false], 'the Android app never uses the web ads');
     },
   },
 ];

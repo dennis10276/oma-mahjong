@@ -59,5 +59,6 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `pass.js` the Familiepas: Play Billing in the Android app (window.Android, PassBilling.java), the website (Mollie) in a browser; the server (source/functions) checks every payment and writes circles/<cid>/pass
 
 ## features/ads/
-- `ads.js` who sees an ad and when: after 500 players, past level 100, one per 3 wins, never grandma or a Familiepas circle, a friend's month without ads (plain logic; Node tests load it)
-- `screen.js` the Android app's ad bridge (AdsBridge.java), Google's consent question, the ad on the win screen's "next level" tap, the privacy button in the settings (off until `RULES.ads.on`)
+- `ads.js` who sees an ad and when: after 500 players, past level 85, one per 3 wins, never grandma, a Familiepas circle or a solo pass, a friend's month without ads (plain logic; Node tests load it)
+- `web.js` Google's game ads in the browser (AdSense H5 games, Ad Placement API), answering like the app's bridge (off until `RULES.ads.web`)
+- `screen.js` the choice at level 85 (ads, Familiepas, solo pass: Play in the app, the website elsewhere), the app's ad bridge (AdsBridge.java) or web.js, consent, the ad on the win screen's "next level" tap, the settings buttons (off until `RULES.ads.on`; the test app has them on)

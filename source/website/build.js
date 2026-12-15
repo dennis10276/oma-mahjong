@@ -28,6 +28,8 @@ const PAGES = {
   invite: { nl: 'uitnodiging/', en: 'en/invite/' },
   pass: { nl: 'familiepas/', en: 'en/family-pass/' },
   passDone: { nl: 'familiepas/klaar/', en: 'en/family-pass/done/' },   // Mollie sends the buyer back here (functions/lib/mollie.js)
+  adfree: { nl: 'reclamevrij/', en: 'en/ad-free/' },                  // the solo ad-free pass (the game opens it with ?p=<player>)
+  adfreeDone: { nl: 'reclamevrij/klaar/', en: 'en/ad-free/done/' },
   help: { nl: 'hulp/', en: 'en/help/' },
   privacy: { nl: 'privacy/', en: 'en/privacy/' },
   terms: { nl: 'voorwaarden/', en: 'en/terms/' },
@@ -189,8 +191,13 @@ function build() {
     if (!/^pub-\d{10,20}$/.test(CFG.admobPublisherId)) throw new Error('config.json: admobPublisherId must look like pub-1234567890123456');
     fs.writeFileSync(path.join(OUT, 'app-ads.txt'), `google.com, ${CFG.admobPublisherId}, DIRECT, f08c47fec0942fa0\n`);
   }
+  // ads.txt: AdSense checks the same for the game's ads in the browser (iPhone and web, features/ads/web.js)
+  if (CFG.adsensePublisherId) {
+    if (!/^pub-\d{10,20}$/.test(CFG.adsensePublisherId)) throw new Error('config.json: adsensePublisherId must look like pub-1234567890123456');
+    fs.writeFileSync(path.join(OUT, 'ads.txt'), `google.com, ${CFG.adsensePublisherId}, DIRECT, f08c47fec0942fa0\n`);
+  }
   fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${CFG.site}/sitemap.xml\n`);
-  const urls = written.filter(w => w.key !== '404' && w.key !== 'invite' && w.key !== 'passDone').map(w => `  <url><loc>${CFG.site}/${w.addr}</loc></url>`);
+  const urls = written.filter(w => w.key !== '404' && w.key !== 'invite' && w.key !== 'passDone' && w.key !== 'adfreeDone').map(w => `  <url><loc>${CFG.site}/${w.addr}</loc></url>`);
   fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
   return written;
 }

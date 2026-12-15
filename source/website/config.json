@@ -10,10 +10,14 @@
   "passPriceNl": "€ 19,99",
   "passPriceEn": "€19.99",
   "passOnSale": false,
+  "soloPriceNl": "€ 4,99",
+  "soloPriceEn": "€4.99",
+  "soloOnSale": false,
   "year": "2026",
   "passApi": "https://europe-west1-oma-mahjong.cloudfunctions.net/passApi",
   "_comment_pass": "passOnSale: true once the Cloud Functions run (Firebase Blaze) and the Mollie key is in Secret Manager; then the pass page shows the payment form.",
   "adsOn": true,
   "admobPublisherId": "",
-  "_comment_ads": "adsOn: true from launch (decided 15 Dec: the ad code ships in the launch release, switched off until 500 players); the privacy page then describes the ads. admobPublisherId: the AdMob publisher id (pub-...), writes /app-ads.txt (see source/analysis/ads.md)."
+  "adsensePublisherId": "",
+  "_comment_ads": "adsOn: true from launch (decided 15 Dec: the ad code ships in the launch release, switched off until 500 players); the privacy page then describes the ads. admobPublisherId: the AdMob publisher id (pub-...), writes /app-ads.txt (see source/analysis/ads.md). adsensePublisherId: the AdSense publisher id for the game's ads on iPhone and the web (writes /ads.txt). soloOnSale: true once the website may sell the solo ad-free pass (Cloud Functions live, like passOnSale)."
 }
