@@ -5,9 +5,10 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
+const vm=require('node:vm');
 const {spawnSync}=require('node:child_process');
 
-test('the lab builder reads the reset marker from the split save module',t=>{
+test('the lab boots a split save build and restores the default theme once',t=>{
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'oma-lab-builder-'));
   t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));
   const tools=path.join(tmp,'tools','lab'),www=path.join(tmp,'www'),out=path.join(tmp,'out');
@@ -22,4 +23,37 @@ test('the lab builder reads the reset marker from the split save module',t=>{
   const html=fs.readFileSync(path.join(out,'index.html'),'utf8');
   assert.match(html,/localStorage\.setItem\('omamj\.reset', 'lab-test-marker'\)/);
   assert.match(html,/lab-ideas\.js/);
+
+  const bootstrap=html.match(/<script>\s*(\/\* level lab:[\s\S]*?)<\/script>/)[1];
+  const boot=store=>vm.runInNewContext(bootstrap,{
+    window:{},navigator:{},XMLHttpRequest:function(){},
+    localStorage:{getItem:key=>store.get(key)??null,setItem:(key,value)=>store.set(key,value)},
+  });
+  const saveKey='omamj.v1';
+  const fresh=new Map();
+  boot(fresh);
+  const saved=JSON.parse(fresh.get(saveKey));
+  assert.equal(saved.theme,'sunflower');
+  assert.equal(saved.bg,'sunfield');
+
+  const existing=new Map([[saveKey,JSON.stringify({level:201,theme:'classic',bg:'jade',owned:{tiles:['classic'],bg:['jade']}})],
+    ['omamj.lab.ratings','ratings'],['omamj.cur','in-progress']]);
+  boot(existing);
+  const updated=JSON.parse(existing.get(saveKey));
+  assert.equal(updated.theme,'sunflower');
+  assert.equal(updated.bg,'sunfield');
+  assert.deepEqual(updated.owned.tiles,['classic','sunflower']);
+  assert.deepEqual(updated.owned.bg,['jade','sunfield']);
+  assert.equal(existing.get('omamj.lab.ratings'),'ratings');
+  assert.equal(existing.get('omamj.cur'),'in-progress');
+
+  const custom=new Map([[saveKey,JSON.stringify({theme:'fruit',bg:'forest'})]]);
+  boot(custom);
+  assert.equal(JSON.parse(custom.get(saveKey)).theme,'fruit');
+  assert.equal(JSON.parse(custom.get(saveKey)).bg,'forest');
+
+  existing.set(saveKey,JSON.stringify({...updated,theme:'classic',bg:'jade'}));
+  boot(existing);
+  assert.equal(JSON.parse(existing.get(saveKey)).theme,'classic');
+  assert.equal(JSON.parse(existing.get(saveKey)).bg,'jade');
 });

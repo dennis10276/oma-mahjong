@@ -31,7 +31,20 @@ const guard = `<script>
   if (navigator.sendBeacon) { var b = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = function (u) { return bad(u) ? false : b.apply(null, arguments); }; }
   try {   // a player who knows the game (past the one-time reset, every special explained)
     localStorage.setItem('omamj.reset', '${RESET_ID}');
-    if (!localStorage.getItem('omamj.v1')) localStorage.setItem('omamj.v1', JSON.stringify({ level: 201, seenIntro: true, seenTray: true, seenDown: true, seenSp: { lock: true, ice: true, joker2: true, trayPair: true, clock: true, clockMoves: true } }));
+    var raw = localStorage.getItem('omamj.v1');
+    if (!raw || !localStorage.getItem('omamj.lab.sunflower.v1')) {
+      var state = raw ? JSON.parse(raw) : { level: 201, seenIntro: true, seenTray: true, seenDown: true, seenSp: { lock: true, ice: true, joker2: true, trayPair: true, clock: true, clockMoves: true } };
+      if (!state.theme || state.theme === 'classic') state.theme = 'sunflower';
+      if (!state.bg || state.bg === 'jade') state.bg = 'sunfield';
+      state.sunSeen = true;
+      state.owned = state.owned && !Array.isArray(state.owned) ? state.owned : {};
+      [['tiles', 'sunflower'], ['bg', 'sunfield']].forEach(function (item) {
+        var owned = Array.isArray(state.owned[item[0]]) ? state.owned[item[0]] : [];
+        state.owned[item[0]] = owned.includes(item[1]) ? owned : owned.concat(item[1]);
+      });
+      localStorage.setItem('omamj.v1', JSON.stringify(state));
+      localStorage.setItem('omamj.lab.sunflower.v1', '1');
+    }
   } catch (e) { }
 })();
 </script>`;
