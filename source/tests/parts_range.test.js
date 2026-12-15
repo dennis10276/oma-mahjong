@@ -20,3 +20,12 @@ test('range jobs cover both endpoints and change donors on retry while preservin
   assert.deepEqual(a.slice(0,151).map(r=>[r.layout,r.spare]),b.map(r=>[r.layout,r.spare]));
   assert.notDeepEqual(a[0].donors,b[0].donors);
 });
+test('96-tile growth rotates ordinary templates and excludes the adjacent tenth family',()=>{
+  const board=(layout,count=84)=>({layout,design:{tiles:Array(count)}});
+  const templates=[board(11),board(12),board(13),board(14,96)];
+  assert.deepEqual(range.growthPool(templates,[],350,1).map(b=>b.layout),[11,12,13]);
+  assert.deepEqual(range.growthPool(templates,[],360,1).map(b=>b.layout),[12,13,11]);
+  assert.deepEqual(range.growthPool(templates,[],360,2).map(b=>b.layout),[13,11,12]);
+  const accepted=[{recipe:{level:350},board:board(11,96)}];
+  assert.deepEqual(range.growthPool(templates,accepted,360,1).map(b=>b.layout),[13,12]);
+});

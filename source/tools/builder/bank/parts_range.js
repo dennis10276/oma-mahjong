@@ -14,6 +14,10 @@ const MAX_CLOCK = 30; // Production drafts. Older one-part certificates still us
 
 const {anchorRows, compose, selectEvidence} = require('./replay_compose');
 const {outline} = require('./remix');
+const {expandFinish} = require('./expand_finish');
+const {layoutFailure} = require('../footprint');
+const Fair = require('./fairness');
+const Engine = require('../engine');
 
 function layoutEntry(tiles, level, faces) {
   if ((tiles.length !== 96 && (tiles.length < 72 || tiles.length > 88 || tiles.length%2)) ||
@@ -59,6 +63,14 @@ function random(seed) {
   return () => { v=(Math.imul(v,1664525)+1013904223)>>>0; return v/2**32; };
 }
 
+function growthPool(templates, accepted, level, attempt) {
+  const adjacentFamilies=new Set(accepted.filter(row=>Math.abs(row.recipe.level-level)===10).map(row=>row.board.layout));
+  const candidates=[...templates,...accepted.map(row=>({...row.board,recipe:row.recipe}))]
+    .filter(candidate=>!adjacentFamilies.has(candidate.layout??candidate.source)&&candidate.design?.tiles?.length<96);
+  const offset=(Math.floor((level-350)/10)+attempt-1)%Math.max(candidates.length,1);
+  return candidates.slice(offset).concat(candidates.slice(0,offset));
+}
+
 function recipes(catalog, from, to, generation=0) {
   if (!Number.isInteger(from) || !Number.isInteger(to) || from<350 || to>1000 || from>to) throw Error('Expected levels within 350–1000');
   // Walk from 350 even for a resumed subrange so adjoining jobs share history.
@@ -96,6 +108,29 @@ function recipes(catalog, from, to, generation=0) {
   return result;
 }
 
+function growTemplate(candidate, recipe, players, seed, wallMs) {
+  const {design}=candidate;
+  if(!design?.solution||design.tiles.length<76||design.tiles.length>=96) return {fail:'growthTemplate'};
+  const evidence=candidate.evidence||candidate.sourceParts||[];
+  const sources=candidate.recipe?.donors||evidence.map(w=>({
+    level:w.level??candidate.layout??candidate.source,decision:w.sourceDecision,minutes:w.minutes,tiles:w.wrong,
+  }));
+  if(evidence.length<2||sources.length<2||sources.some(s=>!Number.isInteger(s.level)||!Number.isInteger(s.decision))||
+      !players.every(name=>sources.some(s=>s.minutes?.[name]>0))) return {fail:'growthEvidence'};
+  const g=Engine.game(design), minimum=Engine.clockShortest(g,{nodes:250000,ms:700});
+  if(!minimum||minimum.unsure||minimum.k+recipe.spare>MAX_CLOCK) return {fail:'growthClock'};
+  const resized=expandFinish({...design,clock:{...design.clock,n:minimum.k+recipe.spare}},
+    {seed,wallMs,forks:candidate.novel?[...evidence,candidate.novel]:evidence});
+  if(resized.fail) return resized;
+  const d=resized.design;
+  const problem=layoutFailure(d,{targets:{requireSupportedLayout:true}});
+  if(problem) return {fail:problem};
+  if(Fair.guessFree(d,{ms:3000}).result!=='yes') return {fail:'growthGuessFree'};
+  const matched=resized.evidence;
+  return {board:{...resized,layout:candidate.layout??candidate.source??sources[0].level},
+    matched,recipe:{...recipe,method:'expanded-replay',layout:candidate.layout??candidate.source??sources[0].level,donors:sources}};
+}
+
 function write(file,data) {
   const tmp=file+'.'+process.pid+'.tmp';
   fs.writeFileSync(tmp,JSON.stringify(data)+'\n');
@@ -104,12 +139,13 @@ function write(file,data) {
 
 function main(argv) {
   const {values:v}=parseArgs({args:argv, options:{from:{type:'string'},to:{type:'string'},minutes:{type:'string'},
-    out:{type:'string'},limit:{type:'string',default:'1'},seed:{type:'string'},'plan-only':{type:'boolean'},'wall-ms':{type:'string',default:'45000'}}});
+    out:{type:'string'},limit:{type:'string',default:'1'},seed:{type:'string'},templates:{type:'string'},'plan-only':{type:'boolean'},'wall-ms':{type:'string',default:'45000'}}});
   if (!v.minutes || !v.out) throw Error('Use --minutes report.json --out directory --from 350 --to 500 [--plan-only | --limit N]');
   const limit=Number(v.limit),wallMs=Number(v['wall-ms']), firstSeed=v.seed===undefined?null:Number(v.seed);
   if (!Number.isSafeInteger(limit)||limit<1||!Number.isSafeInteger(wallMs)||wallMs<1 || (firstSeed!==null && !Number.isSafeInteger(firstSeed))) throw Error('Invalid job budget');
   const bytes=fs.readFileSync(v.minutes), rows=JSON.parse(bytes);
   const catalog=catalogue(rows), plan=recipes(catalog,+v.from,+v.to);
+  const templates=v.templates?JSON.parse(fs.readFileSync(v.templates,'utf8')):[];
   const digest=crypto.createHash('sha256').update(bytes).digest('hex');
   fs.mkdirSync(v.out,{recursive:true});
   // Separate invocations share progress by slot. Reserve the output directory so
@@ -147,7 +183,7 @@ function main(argv) {
       if (recipe.shortage) {write(file,{source:digest,recipe,attempt,accepted:false,reason:recipe.shortage});continue;}
       const donors=recipe.donors.map(d=>catalog.donors.find(x=>x.level===d.level && x.decision===d.decision));
       const layout=catalog.layouts.find(l=>l.level===recipe.layout);
-      const seed=(firstSeed??recipe.level)+1009*(attempt-1);
+      const seed=(firstSeed===null?recipe.level:firstSeed+recipe.level-350)+1009*(attempt-1);
       const until=Date.now()+wallMs;
       const previous=acceptedRows.filter(x=>Math.abs(x.recipe.level-recipe.level)<=8);
       const avoid=previous.map(x=>outline(x.board.design));
@@ -158,12 +194,25 @@ function main(argv) {
       const offset=(recipe.level-350+attempt-1)%Math.max(eligible.length,1);
       const ordered=eligible.slice(offset).concat(eligible.slice(0,offset));
       let board, matched;
-      for(const row of ordered) {
+      if(recipe.level%10===0) {
+        for(const candidate of growthPool(templates,acceptedRows,recipe.level,attempt)) {
+          const left=until-Date.now();
+          if(left<=0) break;
+          const result=growTemplate(candidate,recipe,catalog.players,seed,Math.min(left,5500));
+          if(result.fail) {tally[result.fail]=(tally[result.fail]||0)+1;continue;}
+          if(avoid.includes(outline(result.board.design))||selected.has(combination(result.recipe))) continue;
+          ({board,matched,recipe}=result);
+          break;
+        }
+      }
+      for(const row of board?[]:ordered) {
         const remaining=until-Date.now();
         if (remaining<=0) break;
         const candidate=compose(row,{players:catalog.players,spare:recipe.spare,maxClock:MAX_CLOCK,seed,
-          wallMs:Math.min(8000,remaining),avoid,attempts:150});
+          wallMs:Math.min(8000,remaining),avoid,attempts:150,repairTowers:true});
         if (candidate.design) {
+          const shape=layoutFailure(candidate.design,{targets:{requireSupportedLayout:true}});
+          if(shape) {tally[shape]=(tally[shape]||0)+1;continue;}
           const selectedRecipe={...recipe,layout:row.lv,method:'replay',donors:candidate.evidence.map(w=>({
             level:row.lv,decision:w.sourceDecision,tiles:w.wrong,minutes:w.minutes,
           }))};
@@ -183,6 +232,8 @@ function main(argv) {
       if (!board && Date.now()<until && !avoid.includes(outline({tiles:layout.tiles}))) {
         board=build({layout,parts:donors.map(d=>d.part),seed,minClock:10,maxClock:MAX_CLOCK,spare:recipe.spare,
           multipleDecisions:true,wallMs:until-Date.now()});
+        const issue=board.design?layoutFailure(board.design,{targets:{requireSupportedLayout:true}}):null;
+        if(issue&&!board.fail) board.fail=issue;
         matched=board.fail?null:selectEvidence(board.evidence,donors,catalog.players);
       }
       board ??= {fail:'noReplayComposition'};
@@ -196,5 +247,5 @@ function main(argv) {
     }
   } finally { fs.closeSync(handle); fs.unlinkSync(lock); }
 }
-module.exports={recipes,catalogue,selectEvidence};
+module.exports={recipes,catalogue,selectEvidence,growTemplate,growthPool};
 if(require.main===module) main(process.argv.slice(2));

@@ -40,3 +40,12 @@ test('a buried clock with all four corners covered cannot enter synthesis',()=>{
     down:[],obst:{},clock:{i:0,n:4},solution:[1,0,2,3]};
   assert.deepEqual(compose({lv:1,design}),{fail:'hiddenClock'});
 });
+test('a same-position tower is repaired even when its height already fits three layers',()=>{
+  const {restack}=require('../tools/builder/bank/replay_compose');
+  const F=require('../tools/builder/footprint');
+  const original=[[0,0,0],[2,0,0],[4,0,0],[6,0,0],[2,0,1]];
+  const changed=restack(original,()=>0.1,{repairTowers:true});
+  assert.equal(changed.length,original.length);
+  assert.notDeepEqual(changed.at(-1),original.at(-1));
+  assert.equal(F.layoutFailure({tiles:changed},{targets:{requireSupportedLayout:true}}),null);
+});

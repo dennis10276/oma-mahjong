@@ -6,7 +6,7 @@ const FAIR = require('./fairness');
 const {rng, mirror, outline} = require('./remix');
 const {cueForLoss} = require('./trap_calibration');
 const {measureForBuild} = require('../footprint');
-const {valid} = require('./narrow_methods');
+const {valid,supported} = require('./narrow_methods');
 
 const SEARCH = {nodes: 90000, ms: 850};
 const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
@@ -59,18 +59,36 @@ function anchorRows(rows, players) {
 }
 
 const phone={targets:{ordinaryTileFloor:true,bigTileFloor:true}};
-function restack(tiles,r) {
-  const high=tiles.flatMap((t,i)=>t[2]>2?[i]:[]);
-  if (!high.length) return tiles;
-  const kept=tiles.filter(t=>t[2]<=2);
+function restack(tiles,r,{repairTowers=false}={}) {
+  const floor=tiles.filter(t=>t[2]===0);
+  const tower=([x,y,z])=> {
+    if(z===0) return false;
+    const row=floor.filter(t=>Math.abs(t[1]-y)<2);
+    return tiles.some(t=>t[2]===z-1&&t[0]===x&&t[1]===y) ||
+      !row.some(t=>t[0]<x)||!row.some(t=>t[0]>x);
+  };
+  const moved=new Set(tiles.flatMap((t,i)=>t[2]>2||repairTowers&&tower(t)?[i]:[]));
+  if(!moved.size) return tiles;
+  // Drop higher dependents when a supporting tile is being relocated.
+  for(let z=1;z<=2;z++) for(const [i,t] of tiles.entries()) {
+    if(t[2]!==z||moved.has(i)) continue;
+    const under=tiles.filter((p,j)=>p[2]===z-1&&!moved.has(j));
+    if(!supported(under.concat([t]).map(([a,b,c])=>[a,b,c-z+1]))) moved.add(i);
+  }
+  const kept=tiles.filter((_,i)=>!moved.has(i));
   const x0=Math.min(...kept.map(t=>t[0])), x1=Math.max(...kept.map(t=>t[0]));
   const y0=Math.min(...kept.map(t=>t[1])), y1=Math.max(...kept.map(t=>t[1]));
   const result=tiles.slice();
-  for(const id of high) {
+  for(const id of moved) {
     const choices=[];
     for(let z=0;z<=2;z++) for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) {
       if(kept.some(t=>t[2]===z&&Math.abs(t[0]-x)<2&&Math.abs(t[1]-y)<2)) continue;
       const tile=[x,y,z];
+      if(repairTowers&&z>0){
+        if(kept.some(t=>t[0]===x&&t[1]===y&&t[2]===z-1)) continue;
+        const under=kept.filter(t=>t[2]===0&&Math.abs(t[1]-y)<2);
+        if(!under.some(t=>t[0]<x)||!under.some(t=>t[0]>x)) continue;
+      }
       if(valid(kept.concat([tile]))) choices.push(tile);
     }
     const selected=choices[Math.floor(r()*choices.length)];
@@ -146,11 +164,11 @@ function novelChoice(base, d, witness, budget) {
   return null;
 }
 
-function compose(row,{players,spare=0,maxClock=30,seed=1,wallMs=25000,attempts=72,avoid=[]}={}) {
+function compose(row,{players,spare=0,maxClock=30,seed=1,wallMs=25000,attempts=72,avoid=[],repairTowers=false}={}) {
   const end=Date.now()+wallMs;
   const r=rng(seed+row.lv*104729), failures={}, fail=key=>{failures[key]=(failures[key]||0)+1;};
   const source=mirror(row.design);
-  const tiles=restack(source.tiles,r);
+  const tiles=restack(source.tiles,r,{repairTowers});
   if (!tiles) return {fail:'restack'};
   source.tiles=tiles;
   if (!P.seen(source.tiles,source.clock.i)) return {fail:'hiddenClock'};
@@ -193,4 +211,4 @@ function compose(row,{players,spare=0,maxClock=30,seed=1,wallMs=25000,attempts=7
   return {fail:'noComposition',failures};
 }
 
-module.exports={anchorRows,changedChoice,compose,matchingPartners,selectEvidence};
+module.exports={anchorRows,changedChoice,compose,matchingPartners,selectEvidence,restack};
