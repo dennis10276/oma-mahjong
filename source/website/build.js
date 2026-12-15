@@ -137,7 +137,7 @@ ${body.trim()}
       <a href="${L('contact')}">${u.contact}</a>
       <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}">${u.lang}</a>
     </nav>
-    <p class="legal">© ${CFG.year} Omajong · ${lang === 'nl' ? 'KvK' : 'Dutch Chamber of Commerce (KvK)'} <mark class="todo">[KvK-nummer]</mark></p>
+    <p class="legal">© ${CFG.year} Omajong · ${lang === 'nl' ? 'KvK' : 'Dutch Chamber of Commerce (KvK)'} ${CFG.kvk}</p>
   </div>
 </footer>
 <script src="${root}assets/site.js" defer></script>
