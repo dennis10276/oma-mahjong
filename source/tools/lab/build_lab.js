@@ -16,7 +16,10 @@ fs.copyFileSync(path.join(__dirname, 'lab.js'), path.join(out, 'lab.js'));
 fs.copyFileSync(process.argv[3] ? path.resolve(process.argv[3]) : path.join(__dirname, 'lab-ideas.js'), path.join(out, 'lab-ideas.js'));
 
 let html = fs.readFileSync(path.join(WWW, 'index.html'), 'utf8');
-const RESET_ID = (fs.readFileSync(path.join(WWW, 'js', 'core.js'), 'utf8').match(/RESET_ID = '([^']+)'/) || [])[1] || '';
+const RESET_ID = ['js/core/save.js', 'js/core.js'].map(rel => path.join(WWW, rel))
+  .filter(file => fs.existsSync(file))
+  .map(file => fs.readFileSync(file, 'utf8').match(/RESET_ID = '([^']+)'/)?.[1])
+  .find(Boolean) || '';
 const guard = `<script>
 /* level lab: no family database, no self-update, no online news (only the lab's own page data) */
 (function () {
