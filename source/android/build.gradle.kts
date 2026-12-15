@@ -5,6 +5,11 @@
 //   ./gradlew bundleRelease     AAB  -> build/outputs/bundle/release/OmasMahjong-release.aab
 //   ./gradlew assembleDebug     test APK ("Oma's Mahjong test", nl.oma.mahjong.test) for trying a new shell
 //
+// The test app updates itself (src/debug/java/.../TestChannel.java): the "Test app" workflow
+// (tools/test-app.yml) builds it on every branch push, signs it with the app key (so each new build installs
+// over the previous one) and puts it on the GitHub release "test-app". It passes OMA_TEST_CODE (a number that
+// only goes up) and OMA_TEST_FEED (where the release lives). Without them the test app does not look for updates.
+//
 // Signing comes from the environment, never from a file in git:
 //   OMA_SIGN_STORE (path to the .jks), OMA_SIGN_ALIAS, OMA_SIGN_PASSWORD (store and key).
 // The website APK uses the app key (alias "oma"); the Play bundle uses the Play upload key.
@@ -21,6 +26,8 @@ val appVersionCode = Regex("""android:versionCode="(\d+)"""").find(manifestText)
 val appVersionName = Regex("""android:versionName="([^"]*)"""").find(manifestText)!!.groupValues[1]
 
 val signStore: String? = providers.environmentVariable("OMA_SIGN_STORE").orNull
+val testCode: Int? = providers.environmentVariable("OMA_TEST_CODE").orNull?.trim()?.toIntOrNull()
+val testFeed: String = (providers.environmentVariable("OMA_TEST_FEED").orNull ?: "").trim()
 
 android {
     namespace = "nl.oma.mahjong"
@@ -99,5 +106,17 @@ val copyWww = tasks.register<CopyWww>("copyWww") {
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(copyWww, CopyWww::outputDir)
+    }
+}
+
+// The self-updating test app (workflow "Test app", see the top): signed with the app key so every build
+// installs over the last, a build number that only goes up, and where to look for the next build.
+android.buildTypes.getByName("debug") {
+    if (signStore != null) signingConfig = android.signingConfigs.getByName("oma")
+    manifestPlaceholders["omaTestFeed"] = testFeed
+}
+androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
+    if (testCode != null) {
+        variant.outputs.forEach { it.versionCode.set(testCode); it.versionName.set("$appVersionName-test.$testCode") }
     }
 }

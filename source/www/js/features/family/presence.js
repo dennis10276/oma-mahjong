@@ -27,7 +27,8 @@ function presenceSubHTML(presence, hasSubtitle = true) {
   return `${hasSubtitle ? ' ' : ''}<span class="presence-sub">${hasSubtitle ? '· ' : ''}<span class="${online ? 'presence-text' : 'presence-last'}">${text}</span></span>`;
 }
 
-function ensureId() { if (!S.pid) { S.pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); save(); } }
+// the test app plays as a test- player: hidden from everyone's ranking (fetchOnline) and circles
+function ensureId() { if (!S.pid) { S.pid = (IS_TEST_APP ? 'test-' : '') + 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); save(); } }
 async function fetchOnline() {
   if (!DB_URL) return false;
   try {

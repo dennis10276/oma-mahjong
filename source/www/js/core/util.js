@@ -59,6 +59,9 @@ const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 
 // ---------- helpers ----------
 const modalFree = () => $('#modal').classList.contains('hidden');   // no pop-up open
+// the Android test app ("Oma's Mahjong test", src/debug/.../TestChannel.java marks its WebView): a test- player id,
+// which every ranking, circle list and dashboard skips, and no live game updates
+const IS_TEST_APP = /OmaTestApp/.test(navigator.userAgent);
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // play a CSS animation again from the start (optionally remove the class after ms)
 function replay(el, cls, ms = 0) {

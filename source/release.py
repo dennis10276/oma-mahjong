@@ -240,6 +240,7 @@ def main():
         shutil.copy(os.path.join(ROOT, 'tools', 'apk.yml'), os.path.join(REPO, '.github', 'workflows', 'apk.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'aab.yml'), os.path.join(REPO, '.github', 'workflows', 'aab.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'phone-check.yml'), os.path.join(REPO, '.github', 'workflows', 'phone-check.yml'))
+        shutil.copy(os.path.join(ROOT, 'tools', 'test-app.yml'), os.path.join(REPO, '.github', 'workflows', 'test-app.yml'))
         if not IN_REPO:
             shutil.rmtree(os.path.join(REPO, 'source', 'tests'), ignore_errors=True)
             shutil.copytree(os.path.join(ROOT, 'tests'), os.path.join(REPO, 'source', 'tests'), ignore=shutil.ignore_patterns('node_modules'))
