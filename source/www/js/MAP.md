@@ -52,7 +52,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `ranking.js` ranking list and screen, rows, the family at a glance, the climb animation
 - `presence.js` who is online, uploading my score, my id
 - `passed.js` "someone passed you"
-- `profile.js` avatar frames, avatars, asking for the name
+- `profile.js` avatar frames, avatars (owned, earned `AVATAR_EARN`, Familiepas), asking for the name
 - `hearts.js` hearts with a message between family members
 
 ## features/circles/

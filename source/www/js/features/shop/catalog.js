@@ -109,6 +109,7 @@ const STARTER_OWNED = Object.freeze({
   sfx: Object.freeze(['sfx_ivory']),
   frame: Object.freeze(['none']),
   title: Object.freeze([]),
+  avatar: Object.freeze(['av_oma', 'av_opa', 'av_smile', 'av_sun', 'av_cat', 'av_dog', 'av_tulip', 'av_star', 'av_fly', 'av_clover', 'av_hat', 'av_rocket']),
 });
 
 const SHOP_CATALOG = Object.freeze({
@@ -234,6 +235,43 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'ttl_couch', price: 85, icon: '🛋️', nl: 'Bankkoning', en: 'Couch Royalty', subNl: 'Lekker vanaf de bank', subEn: 'Playing from the sofa' },
   ]),
 
+  /* Avatars (a player asked for things to show off with, 2026-12-15; design: project files avatars/design.md).
+     `icon` is what the player wears: S.avatar and scores/<pid>/avatar keep the emoji itself (max 8 characters),
+     so old app versions and the ranking show it as before. Three kinds besides the 12 free ones:
+     price = bought with coins; earnOnly = never sold or given, earned in the game (family/profile.js AVATAR_EARN);
+     pass = comes with the Familiepas (being in a circle with a pass), never sold for coins or given. */
+  avatar: Object.freeze([
+    { id: 'av_oma', price: 0, starter: true, icon: '👵', nl: 'Oma', en: 'Grandma' },
+    { id: 'av_opa', price: 0, starter: true, icon: '👴', nl: 'Opa', en: 'Grandpa' },
+    { id: 'av_smile', price: 0, starter: true, icon: '😊', nl: 'Lach', en: 'Smile' },
+    { id: 'av_sun', price: 0, starter: true, icon: '🌻', nl: 'Zonnebloem', en: 'Sunflower' },
+    { id: 'av_cat', price: 0, starter: true, icon: '🐱', nl: 'Poes', en: 'Cat' },
+    { id: 'av_dog', price: 0, starter: true, icon: '🐶', nl: 'Hond', en: 'Dog' },
+    { id: 'av_tulip', price: 0, starter: true, icon: '🌷', nl: 'Tulp', en: 'Tulip' },
+    { id: 'av_star', price: 0, starter: true, icon: '⭐', nl: 'Ster', en: 'Star' },
+    { id: 'av_fly', price: 0, starter: true, icon: '🦋', nl: 'Vlinder', en: 'Butterfly' },
+    { id: 'av_clover', price: 0, starter: true, icon: '🍀', nl: 'Klavertje', en: 'Clover' },
+    { id: 'av_hat', price: 0, starter: true, icon: '🎩', nl: 'Hoge hoed', en: 'Top hat' },
+    { id: 'av_rocket', price: 0, starter: true, icon: '🚀', nl: 'Raket', en: 'Rocket' },
+    { id: 'av_frog', price: 70, icon: '🐸', nl: 'Kikker', en: 'Frog' },
+    { id: 'av_dino', price: 80, icon: '🦖', nl: 'Dino', en: 'Dino' },
+    { id: 'av_penguin', price: 90, icon: '🐧', nl: 'Pinguïn', en: 'Penguin' },
+    { id: 'av_octopus', price: 100, icon: '🐙', nl: 'Octopus', en: 'Octopus' },
+    { id: 'av_sloth', price: 110, icon: '🦥', nl: 'Luiaard', en: 'Sloth' },
+    { id: 'av_unicorn', price: 120, icon: '🦄', nl: 'Eenhoorn', en: 'Unicorn' },
+    { id: 'av_flamingo', price: 150, icon: '🦩', nl: 'Flamingo', en: 'Flamingo' },
+    { id: 'av_witch', price: 150, icon: '🧙‍♀️', nl: 'Toverheks', en: 'Witch' },
+    { id: 'av_rock', price: 300, rare: true, icon: '🎸', nl: 'Rockoma', en: 'Rock granny' },
+    { id: 'av_dragon', price: 400, rare: true, icon: '🐲', nl: 'Draak', en: 'Dragon' },
+    { id: 'av_owl', price: 0, earnOnly: 'how_av100', icon: '🦉', nl: 'Wijze uil', en: 'Wise owl' },
+    { id: 'av_cool', price: 0, earnOnly: 'how_av300', icon: '😎', nl: 'Level 300-bril', en: 'Level 300 shades' },
+    { id: 'av_ninja', price: 0, earnOnly: 'how_av3weeks', icon: '🥷', nl: 'Stille kampioen', en: 'Silent champion' },
+    { id: 'av_sweet', price: 0, earnOnly: 'how_avHearts', icon: '🧁', nl: 'Lieverd', en: 'Sweetheart' },
+    { id: 'av_family', price: 0, pass: true, icon: '👨‍👩‍👧', nl: 'Familie', en: 'Family' },
+    { id: 'av_peacock', price: 0, pass: true, icon: '🦚', nl: 'Pauw', en: 'Peacock' },
+    { id: 'av_fairy', price: 0, pass: true, icon: '🧚', nl: 'Fee', en: 'Fairy' },
+  ]),
+
   postcard: Object.freeze([
     { id: 'pc_free', price: 0, icon: '❤️', nl: 'Gewoon hartje', en: 'Regular Heart', subNl: 'Altijd gratis', subEn: 'Always free' },
     { id: 'pc_coffee', price: 5, icon: '☕', nl: 'Kopje koffie', en: 'Cup of Coffee', subNl: 'Even samen bijkletsen', subEn: 'Warm coffee break' },
@@ -244,12 +282,17 @@ const SHOP_CATALOG = Object.freeze({
   ]),
 });
 
-const ONE_TIME_CATS = Object.freeze(['tiles', 'finish', 'tray', 'bg', 'fx', 'music', 'sfx', 'frame', 'title']);
+const ONE_TIME_CATS = Object.freeze(['tiles', 'finish', 'tray', 'bg', 'fx', 'music', 'sfx', 'frame', 'title', 'avatar']);
 
 function findCatalogItem(cat, id) {
   const list = SHOP_CATALOG[cat];
   if (!list) return null;
   return list.find(x => x.id === id) || null;
+}
+
+/** The avatar item a player wears (S.avatar / scores avatar hold the emoji itself). */
+function avatarItemByIcon(icon) {
+  return SHOP_CATALOG.avatar.find(x => x.icon === icon) || null;
 }
 
 function isStarterItem(cat, id) {
@@ -269,7 +312,7 @@ function catalogSummary() {
     const items = SHOP_CATALOG[cat];
     let cNew = 0, cNewCoins = 0, cLeg = 0, cLegCoins = 0;
     for (const it of items) {
-      if (it.earnOnly) {
+      if (it.earnOnly || it.pass) {
         continue;
       } else if (it.price === 0) {
         starterCount += 1;
@@ -310,6 +353,7 @@ const catalogExports = {
   giftKey,
   isGiftKey,
   findCatalogItem,
+  avatarItemByIcon,
   isStarterItem,
   catalogSummary,
 };

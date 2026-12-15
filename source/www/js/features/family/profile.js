@@ -16,6 +16,7 @@ const FRAMES = [
 ];
 // the old frames are also in the shop (owner, 2026-12-06): earned for free, or bought
 const owns = id => ShopEconomy.ownsItem(S, 'frame', id);
+owns.avatar = id => ShopEconomy.ownsItem(S, 'avatar', id);
 for (const f of FRAMES) {
   const how = f.how;
   f.ok = () => f.earned() || owns(f.id);
@@ -37,7 +38,25 @@ const avatarHTML = (e, cls = 'ra', online = false) => `<span class="${cls} fr-${
 // a player who won level 1 must choose a name before anything else: then the dashboard sees them
 // (the play log waits on the phone until there is a name, core/telemetry.js)
 const needsName = () => !S.name && S.level >= 2;
-const AVATARS = ['👵', '👴', '😊', '🌻', '🐱', '🐶', '🌷', '⭐', '🦋', '🍀', '🎩', '🚀'];
+// the avatars I can pick: the 12 free ones plus those bought, earned or from the Familiepas (shop/catalog.js `avatar`)
+const AVATARS_FREE = SHOP_CATALOG.avatar.filter(a => a.starter).map(a => a.icon);
+const myAvatars = () => { syncEarnedAvatars(); return SHOP_CATALOG.avatar.filter(a => owns.avatar(a.id)).map(a => a.icon); };
+// avatars that are never sold: earned in the game, or with the Familiepas (being in a circle that has the pass).
+// Once earned they stay yours, also when the pass ends.
+const inPassCircle = () => typeof circleData !== 'undefined' && typeof circlesOn === 'function' && circlesOn()
+  && Object.values(circleData.list || {}).some(c => Circles.state(c).pass);
+const AVATAR_EARN = {
+  av_owl: () => S.level > 100,
+  av_cool: () => S.level > 300,
+  av_ninja: () => (S.weekWins || 0) >= 3,
+  av_sweet: () => (S.stats.hearts || 0) >= 50,
+  av_family: inPassCircle, av_peacock: inPassCircle, av_fairy: inPassCircle,
+};
+function syncEarnedAvatars() {
+  if (!S.owned) return;
+  const own = Array.isArray(S.owned.avatar) ? S.owned.avatar : (S.owned.avatar = []);
+  for (const [id, ok] of Object.entries(AVATAR_EARN)) if (!own.includes(id) && ok()) own.push(id);
+}
 // the line under the frames: the name of the one you tapped, or how to get it
 const frameNote = id => { const f = FRAMES.find(x => x.id === id) || FRAMES[0]; return f.ok() ? f.name : `🔒 ${f.name}: ${f.how()}`; };
 function askName(then) {
@@ -47,7 +66,7 @@ function askName(then) {
     <p>${fx('nameWhy')}</p>
     <input id="nmIn" class="name-in" maxlength="20" value="${cur.replace(/"/g, '')}" placeholder="${tx('namePh')}" autocomplete="off">
     <div class="quick-names fit-row">${tx('quickNames').map(n => `<button class="qn">${n}</button>`).join('')}</div>
-    <div class="avatars">${AVATARS.map(a => `<button class="av${av === a ? ' on' : ''}">${a}</button>`).join('')}</div>
+    <div class="avatars">${myAvatars().map(a => `<button class="av${av === a ? ' on' : ''}">${a}</button>`).join('')}${cur ? `<button class="av av-more" id="avMore" aria-label="${tx('avatarMore')}">➕</button>` : ''}</div>
     ${cur ? `<h3 class="fr-title">${fx('frameTitle')}</h3>
     <div class="frames">${FRAMES.map(f => `<button class="frm${fr === f.id ? ' on' : ''}${f.ok() ? '' : ' locked'}" data-f="${f.id}" aria-label="${esc(f.name)}"><span class="ra fr-${f.id}">${av}</span>${f.ok() ? '' : '<i aria-hidden="true">🔒</i>'}</button>`).join('')}</div>
     <div class="fr-note" id="frNote">${frameNote(fr)}</div>` : ''}
@@ -58,7 +77,13 @@ function askName(then) {
   // or with Google (features/account): a player saved with Google comes back by itself; a new Google account just goes on here
   if (!cur && $('#nmGoogle')) $('#nmGoogle').onclick = () => googleLogin(ok => { if (ok !== true) askName(then); else if (S.name) { closeModal(); if (then) then(); } else askName(then); });
   document.querySelectorAll('.qn').forEach(b => b.onclick = () => { $('#nmIn').value = b.textContent; });
-  document.querySelectorAll('.av').forEach(b => b.onclick = () => { av = b.textContent; document.querySelectorAll('.av').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.frm .ra').forEach(x => x.textContent = av); });
+  // ➕ more avatars: the shop's Avatars tab (what was picked here is kept first)
+  if ($('#avMore')) $('#avMore').onclick = () => {
+    const v = $('#nmIn').value.trim().replace(/[<>]/g, '').slice(0, 20);
+    if (v) { S.name = v; S.avatar = av; S.frame = fr; save(); pushScore(); }
+    closeModal(); shopTab = 'avatars'; show('shop');
+  };
+  document.querySelectorAll('.av:not(.av-more)').forEach(b => b.onclick = () => { av = b.textContent; document.querySelectorAll('.av').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.frm .ra').forEach(x => x.textContent = av); });
   document.querySelectorAll('.frm').forEach(b => b.onclick = () => {
     const f = FRAMES.find(x => x.id === b.dataset.f);
     $('#frNote').textContent = frameNote(f.id);

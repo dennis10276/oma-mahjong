@@ -90,10 +90,16 @@ function allTileHTML(list) {
     <div class="dots">${dots}</div>
     <div class="foot"><span class="now">${tx('tileDone', done, total)}</span><button class="go" id="rkPlay">${tx('tilePlay')}</button></div></div>`;
 }
+// an earned avatar (never sold) says so under the name, in the same quiet line as a nickname. A nickname wins:
+// one label per row at most, so the list stays calm (owner, 2026-12-15: "make sure everything fits and isn't too busy")
+const avTagOf = e => {
+  const it = !e.title && typeof avatarItemByIcon === 'function' && avatarItemByIcon(e.avatar);
+  return it && it.earnOnly ? `🏆 ${isEn() ? it.en : it.nl}` : '';
+};
 // a ranking row: place · photo · name (jij) PERFECT / shop title · presence · points or level · heart
 function rankRowHTML(e, rank, mode) {
   const presence = presenceOf(e), title = titleOf(e);
-  const sub = [title, presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '', isFam(e) ? heartSeenShort(e.id) : ''].filter(Boolean).join(' · ');
+  const sub = [avTagOf(e), title, presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '', isFam(e) ? heartSeenShort(e.id) : ''].filter(Boolean).join(' · ');
   const val = mode === 'week' ? `<span class="rp">${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>level</small>${e.level}</span>`;
   const badge = e.perfect ? `<button class="pf-button" data-perfect="${esc(e.id)}" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
   return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) ? ` data-pid="${esc(e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
