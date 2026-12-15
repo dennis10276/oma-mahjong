@@ -79,7 +79,54 @@ async function main() {
 
     // ops/ only through the database secret
     for (const who of ['ann', 'admin', '']) assert.notEqual((await call('ops/archive', 'PUT', { t: now, ok: false }, who)).status, 200, `${who || 'a visitor'} writes ops/`);
-    console.log('PASS: the live dashboard reads everything as admin, phones and visitors get none of it, ops/ is server-only.');
+    // ---- "Speler verwijderen" (site/dash/remove-player.js) as the admin, under the strict AND the transition rules ----
+    const RemovePlayer = require('../site/dash/remove-player.js');
+    for (const file of ['rules.json', 'rules-transition.json']) {
+      const r2 = JSON.parse(fs.readFileSync(path.join(root, 'firebase', file), 'utf8'));
+      assert.equal((await call('.settings/rules', 'PUT', r2, 'OWNER')).status, 200, 'rules load ' + file);
+      const strict = file === 'rules.json';
+      const world = {
+        admins: { 'u-admin': true }, owners: { ann: { uid: 'u-ann', t: 1 }, bob: { uid: 'u-bob', t: 1 } }, pidOf: { 'u-ann': 'ann', 'u-bob': 'bob' },
+        scores: { ann: { name: 'Ann', avatar: '🙂', points: 1, level: 12, t: now }, bob: { name: 'Bob', avatar: '🙂', points: 1, level: 3, t: now } },
+        plays: { ann: { e1: { k: 'open', t: now } }, 'cfg-ann': { c1: { k: 'cfg', t: now } }, 'msg-bob': { m1: { from: 'ann', k: 'msg', t: now } }, bob: { e1: { k: 'open', t: now } } },
+        hearts: { bob: { ann: { name: 'Ann', t: now } }, ann: { bob: { name: 'Bob', t: now } } },
+        replays: { ann: { a1: { createdAt: now } } },
+        ...(strict ? {
+          circles: { c1: { name: 'Club', owner: 'ann', kind: 'founder', cap: 8, n: 2, t: now, members: { ann: { name: 'Ann', avatar: '🙂', points: 1, level: 12, j: 12, t: 1 }, bob: { name: 'Bob', avatar: '🙂', points: 1, level: 3, j: 3, t: 2 } } } },
+          myCircles: { ann: { c1: now }, bob: { c1: now } }, msgs: { bob: { x1: { from: 'ann', t: now } }, ann: { x2: { from: 'bob', t: now } } }, blocks: { ann: { bob: now } },
+        } : {}),
+      };
+      for (const k of ['circles', 'myCircles', 'msgs', 'blocks', 'deletions', 'ops', 'reports', 'founders', 'passOrders', 'passPending', 'passCheckout']) await call(k, 'DELETE', undefined, 'OWNER');
+      for (const [k, v] of Object.entries(world)) assert.equal((await call(k, 'PUT', v, 'OWNER')).status, 200, `seed ${k} (${file})`);
+      // a phone may not remove someone else
+      assert.notEqual((await call('scores/ann', 'DELETE', undefined, 'bob')).status, 200, `bob removes ann (${file})`);
+      assert.notEqual((await call('plays/ann', 'DELETE', undefined, 'bob')).status, 200, `bob removes ann's history (${file})`);
+      // the dashboard's io: a refused read counts as nothing there (nodes the transition rules do not have yet)
+      const io = {
+        get: async (p, params = {}) => { const r = await call(p, 'GET', undefined, 'admin', params); if (r.status === 401 || r.status === 403) return null; if (r.status !== 200) throw Error('HTTP ' + r.status); return JSON.parse(r.text); },
+        del: async p => { const r = await call(p, 'DELETE', undefined, 'admin'); if (r.status !== 200) throw Error('HTTP ' + r.status + ' ' + r.text.slice(0, 80)); },
+        put: async (p, v) => { const r = await call(p, 'PUT', v, 'admin'); if (r.status !== 200) throw Error('HTTP ' + r.status); },
+      };
+      const res = await RemovePlayer.remove('ann', io);
+      const allowedMissing = strict ? [] : ['msgs/ann', 'myCircles/ann', 'blocks/ann'];   // (no such nodes in the transition rules)
+      assert.deepEqual(res.failed.map(f => f[0]).filter(p => !allowedMissing.includes(p)), [], `admin removes everything (${file}): ${JSON.stringify(res.failed)}`);
+      const left = async p => JSON.parse((await call(p, 'GET', undefined, 'OWNER')).text);
+      for (const p of ['scores/ann', 'plays/ann', 'plays/cfg-ann', 'plays/msg-bob/m1', 'hearts/bob/ann', 'hearts/ann', 'replays/ann', 'owners/ann', 'pidOf/u-ann'])
+        assert.equal(await left(p), null, `${p} is gone (${file})`);
+      assert.ok(await left('scores/bob'), `bob stays (${file})`);
+      if (strict) {
+        const c = await left('circles/c1');
+        assert.ok(c && !c.members.ann && c.members.bob && c.owner === 'bob' && c.n === 1, 'the circle goes on with bob as owner');
+        assert.equal(await left('msgs/bob/x1'), null, 'ann\'s message to bob is gone');
+        assert.equal(await left('blocks/ann'), null, 'her blocks are gone');
+        assert.equal((await call('deletions/ann', 'PUT', { '.sv': 'timestamp' }, 'admin')).status, 200, 'the admin queues the nightly job');
+      } else {
+        assert.equal((await call('deletions/ann', 'PUT', { '.sv': 'timestamp' }, 'admin')).status, 200, 'the admin queues the nightly job (transition)');
+        assert.notEqual((await call('deletions/bob', 'PUT', { '.sv': 'timestamp' }, 'bob')).status, 200, 'a phone does not (transition)');
+      }
+    }
+
+    console.log('PASS: the live dashboard reads everything as admin, phones and visitors get none of it, ops/ is server-only; the admin removes a player under both rule sets.');
   } finally { proc.kill(); }
 }
 main().catch(e => { console.error('FAIL:', e.message); process.exit(1); });

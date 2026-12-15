@@ -427,5 +427,12 @@ Dennis (the owner) uses more than one AI agent on this project. Read this before
   whole box smaller (`--fit`, at least 0.5). It also refits when the text grows or the screen turns, not while someone types
   (the keyboard). Do not add lists that scroll inside a pop-up. The profile shows its frames six in a row; the line under them
   has the name of the tapped one, or how to get it. A new pop-up goes in the list in `tests/t_popups.js`.
+- Removing a player (Dennis, 2026-12-15: "I should be able to remove players from the dashboard as beheerder"): the family
+  dashboard's player settings have "🗑️ Speler verwijderen" (admin only; the name must be typed to confirm). It deletes
+  everything of that player in Firebase with `site/dash/remove-player.js` (the same list the nightly
+  `tools/process_deletions.js` uses for "Mijn gegevens wissen") and writes `deletions/<pid>`, so the nightly job in the hub
+  (`replay-archive.yml`) also removes their archived recordings. The founders seat stays used. Cannot be undone; a phone that
+  still plays comes back as a new line. Rules: admin deletes allowed in `rules.json` and `rules-transition.json`; tested in
+  `tests/dash_rules_emulator.js` (both rule sets) and `t_dash_live.js`.
 - DennisTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.

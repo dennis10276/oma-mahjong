@@ -6,6 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const config = require('./replay-retention.json');
+const RemovePlayer = require('../site/dash/remove-player.js');
 const validKey = k => typeof k === 'string' && k.length > 0 && k.length <= 128 && !/[.#$\[\]/\u0000-\u001f\u007f]/.test(k);
 
 async function processDeletions({ base = config.databaseURL, secret = process.env.FIREBASE_DB_SECRET || '', apply = false, archiveDir = '', request = fetch, log = console.log } = {}) {
@@ -23,27 +24,10 @@ async function processDeletions({ base = config.databaseURL, secret = process.en
   const pids = Object.keys(queue).filter(validKey);
   const stats = { players: pids.length, removed: 0 };
   if (!pids.length) { log('process_deletions: nothing to do'); return stats; }
-  const [hearts, msgs, circles, pidOf, plays] = await Promise.all([
-    get('hearts', { shallow: 'true' }), get('msgs'), get('circles'), get('pidOf'), get('plays', { shallow: 'true' })]);
   for (const pid of pids) {
-    // what they sent: hearts and messages in other players' inboxes (also the old public ones in plays/msg-*)
-    for (const to of Object.keys(hearts || {})) if (to !== pid) await del(`hearts/${to}/${pid}`);
-    for (const [to, box] of Object.entries(msgs || {})) for (const [id, m] of Object.entries(box || {})) if (m && m.from === pid) await del(`msgs/${to}/${id}`);
-    for (const key of Object.keys(plays || {}).filter(k => /^msg-/.test(k))) {
-      const box = await get(`plays/${key}`) || {};
-      for (const [id, m] of Object.entries(box)) if (m && m.from === pid) await del(`plays/${key}/${id}`);
-    }
-    // their line in any circle (an owner's circle goes to the member who joined first; an empty one closes)
-    for (const [cid, c] of Object.entries(circles || {})) {
-      if (!c || !c.members || !c.members[pid]) continue;
-      const rest = Object.entries(c.members).filter(([p]) => p !== pid).sort(([, a], [, b]) => (a.t || 0) - (b.t || 0));
-      if (!rest.length) { await del(`circles/${cid}`); continue; }
-      await del(`circles/${cid}/members/${pid}`);
-      await put(`circles/${cid}/n`, rest.length);
-      if (c.owner === pid) await put(`circles/${cid}/owner`, rest[0][0]);
-    }
-    for (const p of [`scores/${pid}`, `hearts/${pid}`, `msgs/${pid}`, `myCircles/${pid}`, `blocks/${pid}`, `plays/${pid}`, `plays/cfg-${pid}`, `plays/msg-${pid}`, `replays/${pid}`, `owners/${pid}`]) await del(p);
-    for (const [uid, p] of Object.entries(pidOf || {})) if (p === pid) await del(`pidOf/${uid}`);
+    // everything in Firebase: the same list as the dashboard's "Speler verwijderen" (site/dash/remove-player.js)
+    const res = await RemovePlayer.remove(pid, { get, del, put });
+    if (res.failed.length) { log('process_deletions: could not finish ' + pid + ': ' + res.failed.map(f => f.join(' ')).join('; ')); stats.failed = (stats.failed || 0) + 1; continue; }
     // the archive of recordings (git branch archive): the workflow commits and pushes it
     if (archiveDir) {
       const dir = path.join(archiveDir, 'replays', pid);

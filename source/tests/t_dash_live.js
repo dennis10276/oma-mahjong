@@ -137,4 +137,36 @@ module.exports = [
       } finally { await ctx.close(); site.close(); }
     },
   },
+  {
+    name: 'family dashboard: the admin removes a player, only after typing the name (Dennis 2026-12-15)',
+    async run(t, { serve, FakeDB, browser, WWW, sleep }) {
+      const site = await serve(path.join(__dirname, '..', 'site'), { '/play/': WWW });
+      const now = Date.now();
+      const db = new FakeDB({
+        scores: { pGone: { name: 'Dubbel', avatar: '🙂', level: 3, points: 1, t: now }, pAnn: { name: 'Ann', avatar: '🌷', level: 40, points: 9, t: now } },
+        plays: { pGone: { a: { k: 'open', t: now - 6e4, lv: 3 } }, 'cfg-pGone': { c: { k: 'cfg', t: now } }, pAnn: { a: { k: 'open', t: now - 6e4, lv: 40 } }, 'msg-pAnn': { m: { from: 'pGone', k: 'msg', t: now } } },
+        hearts: { pAnn: { pGone: { name: 'Dubbel', t: now } } }, owners: { pGone: { uid: 'u1', t: 1 } }, pidOf: { u1: 'pGone' },
+      });
+      const ctx = await browser.newContext({ viewport: { width: 1200, height: 1000 } });
+      await ctx.route(u => u.hostname.endsWith('firebasedatabase.app'), r => db.handle(r));
+      await ctx.route(u => u.hostname === 'www.gstatic.com', r => r.abort());
+      await ctx.addInitScript(() => { window.__fbKey = 'test-key'; });
+      const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+      const answers = ['dubbel', 'Dubbel'];   // first a wrong name, then the right one
+      p.on('dialog', d => d.type() === 'prompt' ? d.accept(answers.shift()) : d.accept());
+      try {
+        await p.goto(site.url + 'dash/#pGone'); await sleep(1800);
+        t.ok(!(await p.$('[data-remove]')), 'no remove button without the admin sign-in');
+        await p.evaluate(() => { DashAuth.admin = () => true; const el = document.querySelector('#cfgBox'); el.dataset.html = ''; renderCfg(); });
+        await p.evaluate(() => document.querySelector('#cfgBox [data-remove]').click()); await sleep(600);
+        t.ok(db.get('scores/pGone'), 'a wrong name removes nothing');
+        await p.evaluate(() => document.querySelector('#cfgBox [data-remove]').click()); await sleep(1500);
+        t.eq([db.get('scores/pGone'), db.get('plays/pGone'), db.get('plays/cfg-pGone'), db.get('hearts/pAnn/pGone'), db.get('plays/msg-pAnn/m'), db.get('owners/pGone'), db.get('pidOf/u1')],
+          [null, null, null, null, null, null, null], 'everything of the player is gone');
+        t.ok(typeof db.get('deletions/pGone') === 'number', 'the nightly job is told (archive recordings)');
+        t.ok(db.get('scores/pAnn') && db.get('plays/pAnn'), 'the others stay');
+        t.eq(errs, [], 'no errors on the dashboard');
+      } finally { await ctx.close(); site.close(); }
+    },
+  },
 ];
