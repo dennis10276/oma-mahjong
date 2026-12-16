@@ -1,0 +1,69 @@
+name: Omajong free Family Pass
+on:
+  push:
+    branches: ['preview/free-family-pass-20261216']
+    paths: ['.github/workflows/family-launch-check.yml']
+permissions:
+  contents: read
+jobs:
+  offline:
+    name: Family Pass on the website
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TZ: Europe/Amsterdam
+      JOBS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test dependencies
+        working-directory: source/tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Restrict the test browser to local networking
+        shell: bash
+        run: |
+          REAL_CHROME="$(cd source/tests && node -p "require('playwright').chromium.executablePath()")"
+          test -x "$REAL_CHROME"
+          echo "REAL_CHROME=$REAL_CHROME" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/offline-chrome" <<'SH'
+          #!/usr/bin/env bash
+          exec "$REAL_CHROME" --no-proxy-server --disable-background-networking '--host-resolver-rules=EXCLUDE 127.0.0.1, EXCLUDE localhost, MAP * ~NOTFOUND' "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/offline-chrome"
+          echo "CHROME=$RUNNER_TEMP/offline-chrome" >> "$GITHUB_ENV"
+      - name: Build and verify the site, without deployment
+        shell: bash
+        run: |
+          node source/website/build.js --check
+          node source/website/build.js --live
+          python3 source/release.py --web-only source/website/dist/play
+          grep -q 'De gratis Familiepas' source/website/dist/familiepas/index.html
+          grep -q 'The free Family Pass' source/website/dist/en/family-pass/index.html
+          grep -q 'window.__familyLaunch = true' source/website/dist/play/index.html
+          ! grep -q 'data-pass-form' source/website/dist/familiepas/index.html
+      - name: Test free launch and existing circle flows
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/omajong-report"
+          set -o pipefail
+          (
+            set -e
+            node source/tests/run.js t_family_launch
+            node source/tests/run.js t_circles
+            node source/tests/run.js t_pass.js
+          ) |& tee "$RUNNER_TEMP/omajong-report/family-tests.txt"
+      - name: Preserve the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: omajong-family-launch-report
+          path: ${{ runner.temp }}/omajong-report/
+          if-no-files-found: warn
+          retention-days: 14
