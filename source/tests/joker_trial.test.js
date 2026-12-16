@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const {jokerSpend,proveGate}=require('../tools/builder/bank/joker_trial');
 const E=require('../tools/builder/engine');
 const {auditJokerApproach}=require('../tools/builder/bank/joker_approach');
-const {frozenCycle}=require('../tools/builder/bank/joker_variants');
+const {frozenCycle,auditDirectClock}=require('../tools/builder/bank/joker_variants');
 
 const board={tiles:[[0,0,0],[0,0,1],[4,0,0],[8,0,0],[12,0,0],[16,0,0],[20,0,0],
   [24,0,0],[28,0,0],[32,0,0],[36,0,0],[40,0,0],[44,0,0]],
@@ -54,4 +54,14 @@ test('a frozen cover needs two unavailable thaw neighbors to survive a wrong jok
   assert.deepEqual(frozenCycle(E.game(design,{reserveCuts:false}),0),[1,2]);
   const loose={...design,obst:{ice:{0:2}}};
   assert.deepEqual(frozenCycle(E.game(loose,{reserveCuts:false}),0),[]);
+});
+
+test('a direct-clock audit detects a three-move opening and rules it out behind two keys',()=>{
+  const design={tiles:[[1,0,1],[0,0,0],[2,0,0],...Array.from({length:11},(_,i)=>[6+i*4,0,0])],
+    faces:[0,1,1,0,101,2,2,3,3,4,4,5,5,6],obst:{ice:{0:2}},clock:{i:0,n:6}};
+  const gate={kind:'direct',target:0,joker:4};
+  assert.equal(auditDirectClock(design,gate,3).status,'possible');
+  const locked={...design,obst:{...design.obst,keys:[5,6],locks:[3]}};
+  assert.equal(auditDirectClock(locked,gate,4).status,'ruledOut');
+  assert.equal(auditDirectClock(locked,gate,5,{nodes:0}).status,'unknown');
 });

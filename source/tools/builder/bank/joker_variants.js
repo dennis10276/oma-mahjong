@@ -5,6 +5,7 @@ const F = require('../footprint');
 const P = require('./parts');
 const L = require('../../../www/layouts');
 const { jokerSpend, jokerSites } = require('./joker_trial');
+const { makeLowerBound } = require('../../lab/exact');
 
 const JOKER = 101;
 const kinds = new Set(['direct', 'melter', 'late']);
@@ -53,6 +54,46 @@ function verifyVariant(design, { kind, target, joker, hiddenKey }) {
   if (kind === 'melter' && (clockPair.length !== 2 || !clockPair.every(i => game.below[target].includes(i)))) return null;
   const pool = reliefOrder(game).length;
   return pool > game.clock.n ? { cycle, reliefPool: pool } : null;
+}
+
+// Rule out early clock takes even if the Joker could be parked for free and
+// took no tray space. Budget exhaustion is not a proof.
+function auditDirectClock(design, gate, through, { nodes = 180000, ms = 1600 } = {}) {
+  if (gate.kind !== 'direct' || !verifyVariant(design, gate)) return { status: 'unsupported' };
+  const game = gameOf(design);
+  const match = game.faceTiles.get(game.faces[gate.target]);
+  if (match.length !== 2) return { status: 'unsupported' };
+  const mate = match.find(i => i !== gate.target);
+  const bound = makeLowerBound(game, mate);
+  const start = { ...E.start(game), clockTaken: true };
+  start.alive[gate.joker] = 0;
+  const seen = new Set(), path = [];
+  const deadline = Date.now() + ms;
+  let exhausted = false;
+
+  function visit(state) {
+    if (!state.alive[mate]) return true;
+    if (state.moves + bound(state.alive) + 2 > through) return false;
+    const key = Buffer.from(state.alive).toString('base64') + ':' + state.tray.slice().sort((a,b) => a-b).join(',');
+    if (seen.has(key)) return false;
+    if (seen.size >= nodes || Date.now() >= deadline) { exhausted = true; return false; }
+    seen.add(key);
+    const options = E.legal(game, state).flatMap(action => {
+      const after = E.step(game, state, action);
+      return after ? [{ action, after, lower: after.moves + bound(after.alive) }] : [];
+    });
+    options.sort((a,b) => Number(a.after.alive[mate])-Number(b.after.alive[mate]) || a.lower-b.lower || a.after.tray.length-b.after.tray.length);
+    for (const { action, after } of options) {
+      path.push(action);
+      if (visit(after)) return true;
+      path.pop();
+      if (exhausted) break;
+    }
+    return false;
+  }
+
+  if (visit(start)) return { status: 'possible', path, positions: seen.size };
+  return { status: exhausted ? 'unknown' : 'ruledOut', positions: seen.size };
 }
 
 function routeWithJoker(design, route, { kind, target, joker }, waitUntil) {
@@ -197,4 +238,4 @@ function lateLocks(design, under, taken, original, mateOf, ordinaryPair) {
   return choices;
 }
 
-module.exports = { buildJokerVariant, frozenCycle, verifyVariant };
+module.exports = { auditDirectClock, buildJokerVariant, frozenCycle, verifyVariant };
