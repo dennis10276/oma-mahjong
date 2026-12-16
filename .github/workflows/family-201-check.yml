@@ -50,7 +50,7 @@ jobs:
           grep -q 'data-family-spots' source/website/dist/index.html
           grep -q 'data-family-spots' source/website/dist/en/index.html
           grep -q 'window.__familyLaunch = true' source/website/dist/play/index.html
-          grep -Eq '"version" *: *"2.01"' source/website/dist/play/version.json
+          node -e "require('node:assert/strict').equal(require('./source/website/dist/play/version.json').v,'2.01')"
           ! grep -q 'data-pass-form' source/website/dist/familiepas/index.html
       - name: Verify the website counter with synthetic responses
         shell: bash
