@@ -52,7 +52,8 @@ async function flushLog() {
 function lookInfo() {
   if (typeof S === 'undefined' || !S) return {};
   return { th: S.theme, bg: S.bg, fin: S.finish, tray: S.tray, fx: S.winFx, mu: S.music === false ? 'off' : S.musicTrack,
-    mx: S.music !== false && S.musicShuffle ? 1 : undefined, sx: S.sfx === false ? 'off' : S.sfxPack };
+    mx: S.music !== false && S.musicShuffle ? 1 : undefined, sx: S.sfx === false ? 'off' : S.sfxPack,
+    fg: S.figOn && typeof figCode === 'function' ? figCode() : undefined };
 }
 // Store both route values so restoring a player can distinguish steep play from pre-route play.
 const lvInfo = () => G ? (G.mode === 'level' ? { lv: G.level, z: G.o?.sun ? 1 : 0 } : { m: 'd', d: G.date, lv: S.level }) : { lv: S.level };

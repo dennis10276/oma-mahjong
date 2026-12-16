@@ -43,7 +43,8 @@ function shopPage(tab) {
   if (tab === 'avatars') {
     syncEarnedAvatars();   // family/profile.js: earned and Familiepas avatars show as owned
     const av = SHOP_CATALOG.avatar, sec = (key, list) => list.length ? shopSec(key, 'theme-list av-list', list.map(avatarCard).join('')) : '';
-    return sec('shopSecAvBuy', av.filter(a => a.price > 0))
+    return figWardrobeHTML()   // figure/wardrobe.js: the dressable figure first, the emoji avatars below
+      + sec('shopSecAvBuy', av.filter(a => a.price > 0))
       + sec('shopSecAvEarn', av.filter(a => a.earnOnly))
       + (RULES.circles.on && typeof familyPass === 'object' && familyPass.on() ? sec('shopSecAvPass', av.filter(a => a.pass)) : '')   // only once the pass is on sale
       + sec('shopSecAvFree', av.filter(a => a.starter));
@@ -173,6 +174,7 @@ function buyPreview(cat, it) {
   if (cat === 'tray') return big(trayBox(it));
   if (cat === 'frame') return big(frameBox(it));
   if (cat === 'avatar') return big(`<span class="avbig">${it.icon}</span>`);
+  if (cat === 'fig') return big(`<span class="fig-pv">${Figure.figureSVG({ ...myFig(), [it.slot]: it.piece })}</span>`);
   if (cat === 'bg') return `<div class="bgprev" style="background:${it.css}"></div>`;
   return `<div class="bigico">${it.icon}</div>`;
 }
@@ -237,6 +239,8 @@ function bindShopTaps() {
   shopTapsBound = true;
   $('#shopView').addEventListener('click', e => {
     if (shopBusy) return;
+    const fig = e.target.closest('[data-figuse],[data-ftab],[data-fslot]');
+    if (fig) { figTap(fig); return; }
     const act = e.target.closest('[data-act]');
     if (act) { helpAct(act.closest('[data-help]').dataset.help, act.dataset.act); return; }
     const play = e.target.closest('[data-play]');
