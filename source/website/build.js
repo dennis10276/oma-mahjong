@@ -78,9 +78,32 @@ function readPage(lang, key) {
   return { meta: JSON.parse(m[1]), body: text.slice(m[0].length), file };
 }
 
+const CONTENT = JSON.parse(fs.readFileSync(path.join(HERE, 'content.json'), 'utf8'));
+
+function sunnyGallery(lang, addr) {
+  const ui = lang === 'nl' ? ['Vorige afbeelding', 'Volgende afbeelding', 'Afbeelding', 'Veeg voor meer'] : ['Previous image', 'Next image', 'Image', 'Swipe for more'];
+  const copy = CONTENT[lang], slides = CONTENT.slides, root = '../'.repeat(depth(addr));
+  if (!copy || !Array.isArray(slides) || !slides.length || slides.length > 12) throw new Error('content.json: add 1–12 gallery images');
+  const mult = slides.length > 1;
+  return `<div class="wrap sunny-still">
+    <div><p class="sunny-still-kicker">${esc(copy.kicker)}</p><h2 id="shots-h">${esc(copy.heading)}</h2><p class="sunny-still-lead">${esc(copy.intro)}</p></div>
+    <div class="sunny-gallery" data-gallery data-label="${ui[2]}">
+      <div class="sunny-track" ${mult ? 'tabindex="0" role="group" aria-labelledby="shots-h"' : ''}>
+        ${slides.map(({ image, [lang]: text }, index) => {
+          if (!/^[a-zA-Z0-9_-]+\.(webp|png|jpe?g)$/.test(image) || !text?.alt?.trim() ||
+              !fs.existsSync(path.join(HERE, 'assets', image))) throw new Error(`content.json: invalid slide ${index + 1} image or alt text`);
+          return `<figure class="sunny-slide"><img src="${root}assets/${image}" alt="${esc(text.alt)}" loading="lazy" decoding="async" width="1080" height="1920">${text.caption ? `<figcaption>${esc(text.caption)}</figcaption>` : ''}</figure>`;
+        }).join('')}
+      </div>
+      ${mult ? `<div class="sunny-controls" hidden><button type="button" data-prev aria-label="${ui[0]}">←</button><span data-position aria-live="polite">${ui[2]} 1 / ${slides.length}</span><button type="button" data-next aria-label="${ui[1]}">→</button></div><p class="sunny-hint">${ui[3]}</p>` : ''}
+    </div>
+  </div>`;
+}
+
 function fill(text, lang, key, addr, file) {
   const other = LANGS.find(l => l !== lang);
   return text
+    .replace('{{sunnyGallery}}', () => sunnyGallery(lang, addr))
     .replace(/\{\{if:(\w+)\}\}([\s\S]*?)(?:\{\{else\}\}([\s\S]*?))?\{\{end\}\}/g, (_, n, yes, no = '') => {
       if (!(n in CFG)) throw new Error(`${file}: unknown setting {{if:${n}}}`);
       return CFG[n] === true || (typeof CFG[n] === 'string' && CFG[n].trim().length > 0) ? yes : no;

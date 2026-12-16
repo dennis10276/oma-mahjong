@@ -270,3 +270,15 @@ details.q[open] { background: #fffefb; }
 .sunny-still figure { margin: 0; justify-self: center; width: min(100%, 370px); }
 .sunny-still img { display: block; width: 100%; height: auto; border-radius: 22px; box-shadow: 0 10px 24px #23383036; }
 @media (min-width: 700px) { .sunny-still { grid-template-columns: 1fr 1fr; } }
+
+/* Native touch gallery: no automatic rotation and no image crops. */
+.sunny-still > .sunny-gallery { justify-self: center; width: min(100%, 370px); min-width: 0; }
+.sunny-track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 4px 12px; }
+.sunny-track:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 20px; }
+.sunny-still .sunny-slide { width: 100%; scroll-snap-align: center; }
+.sunny-slide img { aspect-ratio: 9 / 16; object-fit: contain; background: #e8f4fd; box-shadow: none; }
+.sunny-slide figcaption { margin-top: 8px; text-align: center; font-size: .95rem; }
+.sunny-controls:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.sunny-controls button { border: 1px solid var(--sky-edge); border-radius: 16px; background: #fff; color: var(--ink); min-width: 44px; min-height: 44px; font-size: 1.25rem; cursor: pointer; }
+.sunny-controls button:disabled { opacity: .48; cursor: default; }
+.sunny-hint { margin: 6px 0 0; text-align: center; font-size: .9rem; }

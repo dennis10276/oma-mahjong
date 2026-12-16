@@ -1,0 +1,25 @@
+{
+  "nl": {
+    "heading": "Oma’s zonnige route",
+    "kicker": "Zo ziet het eruit",
+    "intro": "Rustige levels op haar eigen tempo."
+  },
+  "en": {
+    "heading": "Grandma’s sunny route",
+    "kicker": "What it looks like",
+    "intro": "Gentle levels at her own pace."
+  },
+  "slides": [
+    {
+      "image": "omajong-sunny-route.webp",
+      "nl": {
+        "caption": "",
+        "alt": "Conceptbeeld van het Omajong-startscherm in het Engels, met een bij, zonnebloem en lieveheersbeestje."
+      },
+      "en": {
+        "caption": "",
+        "alt": "Omajong home screen concept with a bee, a sunflower, and a ladybug."
+      }
+    }
+  ]
+}
