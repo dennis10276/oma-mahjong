@@ -235,3 +235,6 @@ details.q > div > * + * { margin-top: 10px; }
 .legal { font-size: 15px; opacity: .8; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+.swipe-track, .x-cards { cursor: grab; }
+.swipe-track.dragging, .x-cards.dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; user-select: none; }
+.swipe-track img, .x-cards img { -webkit-user-drag: none; user-select: none; }
