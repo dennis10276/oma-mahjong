@@ -1,8 +1,12 @@
 # De website zelf aanpassen
 
-Open `editor.html` (in deze map) in **Chrome of Edge** op je computer. Dubbelklikken is genoeg.
+Ga naar **/edit/** op de site (de voorbeeldsite of omajong.nl/edit/). De eerste keer vraagt de editor een GitHub-sleutel
+(fine-grained, alleen oma-mahjong, Contents: Read and write); de stappen staan op het scherm. De sleutel blijft alleen in die
+browser. Opslaan maakt een commit op `editBranch` uit `config.json`; de voorbeeldsite is ±2 minuten later bijgewerkt.
 
-1. Klik op **Map openen** en kies je map `oma-mahjong` (of `source/website` daarin). De browser vraagt één keer of de editor mag opslaan.
+Zonder internet kan het ook: open `editor.html` uit deze map in Chrome of Edge, klik **Map openen** en kies `oma-mahjong`.
+
+1. (Alleen lokaal) kies de map. De browser vraagt één keer of de editor mag opslaan.
 2. Kies **English** of **Nederlands** en de pagina. **Telefoon** en **Computer** laten zien hoe het er op elk scherm uitziet.
 3. Klik op een tekst en typ. Prijzen, e-mailadressen en links (lichtblauw) komen uit `config.json` en veranderen hier niet.
 4. Klik op een blok, afbeelding of regel en zet het met **Omhoog** en **Omlaag** op een andere plek. **Groter blok** pakt het hele stuk eromheen, bijvoorbeeld een hele sectie. **Dupliceren** en **Weg** werken op wat oranje omlijnd is.

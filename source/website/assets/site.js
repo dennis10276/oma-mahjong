@@ -44,6 +44,11 @@
       if (app && android) {
         app.href = 'intent://join?kring=' + encodeURIComponent(code) + '#Intent;scheme=omajong;package=nl.oma.mahjong;S.browser_fallback_url=' +
           encodeURIComponent(new URL(app.getAttribute('href'), location.href).toString()) + ';end';
+        // if the app still has to be installed, the 2.01 app reads this link from the clipboard once at its first start
+        app.addEventListener('click', function () {
+          var link = location.origin + location.pathname + '?c=' + encodeURIComponent(code);
+          try { navigator.clipboard.writeText(link).catch(function () {}); } catch (e) {}
+        });
       }
       var shown = document.querySelector('[data-code]');
       if (shown) { shown.textContent = code; var hid = shown.closest('[hidden]'); if (hid) hid.hidden = false; }
@@ -235,6 +240,40 @@
     var t; track.addEventListener('scroll', function () { cancelAnimationFrame(t); t = requestAnimationFrame(mark); }, { passive: true });
     window.addEventListener('resize', mark);
     mark();
+  });
+})();
+
+/* Swipe with the mouse too: drag a picture strip left or right on a computer, like a finger on a phone. */
+(function () {
+  'use strict';
+  Array.prototype.forEach.call(document.querySelectorAll('.swipe-track, .x-cards'), function (el) {
+    var down = false, moved = false, x0 = 0, s0 = 0, vx = 0, lastX = 0, lastT = 0;
+    el.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    el.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || el.scrollWidth <= el.clientWidth + 2) return;
+      down = true; moved = false; x0 = lastX = e.clientX; s0 = el.scrollLeft; vx = 0; lastT = e.timeStamp;
+      el.classList.add('dragging');
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      var dx = e.clientX - x0;
+      if (Math.abs(dx) > 5) moved = true;
+      el.scrollLeft = s0 - dx;
+      var dt = e.timeStamp - lastT; if (dt > 0) vx = (e.clientX - lastX) / dt;
+      lastX = e.clientX; lastT = e.timeStamp;
+    });
+    window.addEventListener('pointerup', function () {
+      if (!down) return;
+      down = false;
+      var target = el.scrollLeft - vx * 250, kids = Array.prototype.slice.call(el.children), best = null, dist = 1e9;
+      kids.forEach(function (k) {
+        var left = k.offsetLeft - (el.clientWidth - k.offsetWidth) / 2, d = Math.abs(left - target);
+        if (d < dist) { dist = d; best = left; }
+      });
+      el.classList.remove('dragging');
+      if (best !== null) el.scrollTo({ left: best, behavior: 'smooth' });
+    });
+    el.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
   });
 })();
 

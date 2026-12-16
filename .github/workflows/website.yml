@@ -66,8 +66,16 @@ jobs:
         if: steps.mode.outputs.live != 'yes'
         working-directory: source/website
         run: |
-          channel="${{ github.ref_name == 'main' && 'main' || format('b-{0}', github.run_number) }}"
-          npx --yes firebase-tools@14 hosting:channel:deploy "$channel" --expires 7d --project "$PROJECT" --json > deploy.json
+          # one channel per branch (a new channel per run hit the Hosting limit on 16 Dec); old per-run channels b-<n> go
+          branch="${{ github.ref_name }}"
+          channel=$(printf '%s' "${branch##*/}" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9-' '-' | cut -c1-20 | sed 's/-*$//')
+          channel="br-${channel:-x}"
+          npx --yes firebase-tools@14 hosting:channel:list --site omajong --project "$PROJECT" --json > channels.json || cat channels.json
+          olds=$(node -e "const j=require('./channels.json');const r=j.result;const list=Array.isArray(r)?r:(r&&r.channels)||[];console.error('channels:',list.map(c=>(c.name||'').split('/').pop()).join(' '));for(const c of list){const id=(c.name||'').split('/').pop();if(/^b-[0-9]+$/.test(id))console.log(id)}")
+          for old in $olds; do
+            npx --yes firebase-tools@14 hosting:channel:delete "$old" --site omajong --project "$PROJECT" --force || true
+          done
+          if ! npx --yes firebase-tools@14 hosting:channel:deploy "$channel" --expires 7d --project "$PROJECT" --json > deploy.json; then cat deploy.json; exit 1; fi
           url=$(node -e "const r=require('./deploy.json').result||{};console.log(Object.values(r).map(s=>s.url).join(' '))")
           echo "Preview: $url"
           echo "### Preview address (7 days)  $url" >> "$GITHUB_STEP_SUMMARY"
