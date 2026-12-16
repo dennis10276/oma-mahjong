@@ -10,10 +10,10 @@
         <a class="btn btn-ghost" href="{{link:help}}#install">Put it on your phone</a>
       </div>
       <p class="cta-note">Right in your browser, on iPhone and Android. No account, no e-mail address.</p>
-      <div class="founders">
+{{if:circlesPublic}}      <div class="founders">
         <b>The first 500 players get a circle of their own, free forever.</b>
         <p>A circle is your own ranking with family or friends. After that, a new circle needs a Family Pass.</p>
-      </div>
+      </div>{{end}}
     </div>
   </div>
 </section>
@@ -75,18 +75,18 @@
 
 <section class="sec" id="price" aria-labelledby="price-h" style="padding-top:0">
   <div class="wrap">
-    <div class="sec-head"><h2 id="price-h">Playing is free</h2><p>Every level is free, for everyone. You only pay if you want a circle of your own, so the whole family can lose to grandma together.</p></div>
+    <div class="sec-head"><h2 id="price-h">Playing is free</h2><p>Every level is free, for everyone.</p></div>
     <div class="prices">
       <div class="price">
         <div class="price-top"><b>Free</b><span>€0</span></div>
         <ul class="ticks">
           <li>Every level, the daily puzzle and the weekly contest</li>
-          <li>Join every circle you are invited to</li>
-          <li>The first 500 players: a circle of their own too, forever</li>
+{{if:circlesPublic}}          <li>Join every circle you are invited to</li>
+          <li>The first 500 players: a circle of their own too, forever</li>{{end}}
         </ul>
         <a class="btn btn-cream" href="{{cfg:gameUrl}}" data-game>Play free</a>
       </div>
-      <div class="price pass">
+{{if:circlesPublic}}      <div class="price pass">
         <div class="price-top"><b>Family Pass</b><span>{{cfg:passPriceEn}} a year</span></div>
         <ul class="ticks">
           <li>Your own circle for 8 people, with its own ranking</li>
@@ -94,7 +94,7 @@
           <li>One year, then it stops by itself. No subscription.</li>
         </ul>
         <a class="btn" href="{{link:pass}}">About the Family Pass</a>
-      </div>
+      </div>{{end}}
     </div>
   </div>
 </section>

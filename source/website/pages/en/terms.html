@@ -6,11 +6,11 @@
   </div>
 </section>
 <div class="wrap prose">
-  <p class="draft"><b>Draft.</b> Have this checked before it goes live; it is not legal advice. The Dutch version is the one that counts. <mark class="todo">[remove on publication]</mark></p>
-  <p><b>Last updated:</b> <mark class="todo">[date]</mark></p>
+  <p>The Dutch version of these terms takes precedence.</p>
+  <p><b>Last updated:</b> {{if:publicationDateEn}}{{cfg:publicationDateEn}}{{else}}<mark class="todo">[publication date]</mark>{{end}}</p>
 
   <h2>1. Who we are</h2>
-  <p>Omajong is a game by Omajong (sole proprietorship), KvK {{cfg:kvk}}, <mark class="todo">[address]</mark>. Contact: <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
+  <p>Omajong is a game by Omajong (sole proprietorship), KvK {{cfg:kvk}}{{if:postalAddress}}, {{cfg:postalAddress}}{{end}}. Contact: <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
 
   <h2>2. Playing</h2>
   <p>Playing is free. By choosing a player name you agree to these terms. You must be 16 or older, or have a parent's permission.</p>
@@ -34,11 +34,11 @@
   <h2>6. The Family Pass</h2>
   <ul>
     <li>The pass costs {{cfg:passPriceEn}} including VAT and is valid for one year from purchase, for one circle of up to 8 players. It stops by itself and is never renewed automatically.</li>
-    <li>On Android you buy it through Google Play, where Google Play's terms also apply. On the website you buy it through Mollie.</li>
+{{if:passOnSale}}    <li>You can buy the Family Pass through Mollie on this site.</li>{{else}}    <li>The Family Pass is not for sale yet.</li>{{end}}
     <li>The pass is digital content that works straight away. When you buy, we ask your explicit consent to start right away, which ends your 14-day right of withdrawal. If the pass doesn't work as promised, we fix it or refund you.</li>
     <li>If the game stops within the year, you get back the part of the year that is left.</li>
   </ul>
-{{if:adsOn}}  <p><b>Play without ads</b> ({{cfg:soloPriceEn}} including VAT, one year, for one player) works the same way: it stops by itself, on Android you buy it through Google Play and on the website through Mollie, with the same rules on withdrawal and refunds.</p>
+{{if:soloOnSale}}  <p><b>Play without ads</b> ({{cfg:soloPriceEn}} including VAT, one year, for one player) is available on this website through Mollie. It ends automatically; the same withdrawal and refund terms apply.</p>
 {{end}}
   <h2>7. The game changes</h2>
   <p>We keep updating the game: new levels, changed levels, new features. Your progress, stars and passes you bought stay. Coins and items from the in-game shop have no money value and can't be exchanged.</p>

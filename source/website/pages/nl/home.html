@@ -10,10 +10,10 @@
         <a class="btn btn-ghost" href="{{link:help}}#installeren">Op je telefoon zetten</a>
       </div>
       <p class="cta-note">Direct in je browser, op iPhone en Android. Geen account, geen e-mailadres nodig.</p>
-      <div class="founders">
+{{if:circlesPublic}}      <div class="founders">
         <b>De eerste 500 spelers krijgen een eigen kring, voor altijd gratis.</b>
         <p>Een kring is je eigen ranglijst met familie of vrienden. Daarna kost een nieuwe kring een Familiepas.</p>
-      </div>
+      </div>{{end}}
     </div>
   </div>
 </section>
@@ -74,18 +74,18 @@
 
 <section class="sec" id="prijs" aria-labelledby="price-h" style="padding-top:0">
   <div class="wrap">
-    <div class="sec-head"><h2 id="price-h">Spelen is gratis</h2><p>Alle levels zijn gratis, voor iedereen. Je betaalt alleen voor een eigen kring, zodat de hele familie samen van oma kan verliezen.</p></div>
+    <div class="sec-head"><h2 id="price-h">Spelen is gratis</h2><p>Alle levels zijn gratis, voor iedereen.</p></div>
     <div class="prices">
       <div class="price">
         <div class="price-top"><b>Gratis</b><span>€ 0</span></div>
         <ul class="ticks">
           <li>Alle levels, de dagpuzzel en de weekstrijd</li>
-          <li>Meedoen in elke kring waarvoor je wordt uitgenodigd</li>
-          <li>De eerste 500 spelers: ook een eigen kring, voor altijd</li>
+{{if:circlesPublic}}          <li>Meedoen in elke kring waarvoor je wordt uitgenodigd</li>
+          <li>De eerste 500 spelers: ook een eigen kring, voor altijd</li>{{end}}
         </ul>
         <a class="btn btn-cream" href="{{cfg:gameUrl}}" data-game>Speel gratis</a>
       </div>
-      <div class="price pass">
+{{if:circlesPublic}}      <div class="price pass">
         <div class="price-top"><b>Familiepas</b><span>{{cfg:passPriceNl}} per jaar</span></div>
         <ul class="ticks">
           <li>Je eigen kring voor 8 mensen, met een eigen ranglijst</li>
@@ -93,7 +93,7 @@
           <li>Eén jaar, en dan stopt het vanzelf. Geen abonnement.</li>
         </ul>
         <a class="btn" href="{{link:pass}}">Meer over de Familiepas</a>
-      </div>
+      </div>{{end}}
     </div>
   </div>
 </section>

@@ -6,9 +6,8 @@
   </div>
 </section>
 <div class="wrap prose">
-  <p class="draft"><b>Concept.</b> De gele stukjes vult de maker nog in voordat deze pagina live gaat. <mark class="todo">[weghalen bij publicatie]</mark></p>
-  <p><b>Laatst bijgewerkt:</b> <mark class="todo">[datum van publicatie]</mark></p>
-  <p>Omajong is een puzzelspel van één maker: Omajong (eenmanszaak), <mark class="todo">[adres]</mark>, KvK {{cfg:kvk}} ("wij"). Wij zijn verantwoordelijk voor je gegevens. Vragen: <a href="mailto:{{cfg:privacyEmail}}">{{cfg:privacyEmail}}</a>.</p>
+  <p><b>Laatst bijgewerkt:</b> {{if:publicationDateNl}}{{cfg:publicationDateNl}}{{else}}<mark class="todo">[publicatiedatum]</mark>{{end}}</p>
+  <p>Omajong is een puzzelspel van één maker: Omajong (eenmanszaak), {{if:postalAddress}}{{cfg:postalAddress}}, {{end}}KvK {{cfg:kvk}} ("wij"). Wij zijn verantwoordelijk voor je gegevens. Vragen: <a href="mailto:{{cfg:privacyEmail}}">{{cfg:privacyEmail}}</a>.</p>
 
   <h2>Kort</h2>
   <ul>
@@ -28,7 +27,7 @@
     <tr><th>Wat</th><th>Waarvoor</th><th>Wie ziet het</th></tr>
     <tr><td>Spelersnaam (zelf gekozen, max. 24 tekens), plaatje, lijstje en titel, een willekeurig spelersnummer en een willekeurige inlog-ID van het apparaat</td><td>Ranglijst, kringen, hartjes; je voortgang beschermen tegen anderen</td><td>Mensen in je kringen</td></tr>
     <tr><td>Level, punten, sterren, weekpunten, wanneer je laatst online was</td><td>Ranglijst en weekstrijd</td><td>Mensen in je kringen</td></tr>
-    <tr><td>Spellogboek: start, winst of verlies van een level, aantal pogingen, speeltijd, gebruikte hulp, munten, winkelbezoeken, versie van het spel, soort apparaat (Android, iPhone of web) en schermgrootte</td><td>Eerlijkere levels en fouten vinden</td><td>Wij <mark class="todo">[noot A: wie ziet het overzicht?]</mark></td></tr>
+    <tr><td>Spellogboek: start, winst of verlies van een level, aantal pogingen, speeltijd, gebruikte hulp, munten, winkelbezoeken, versie van het spel, soort apparaat (Android, iPhone of web) en schermgrootte</td><td>Eerlijkere levels en fouten vinden</td><td>Wij <mark class="todo">[bevestig wie het overzicht van het spellogboek kan zien]</mark></td></tr>
     <tr><td>Opnames van je pogingen (welke stenen je wanneer aantikte)</td><td>Levels afstemmen, terugkijken</td><td>Wij</td></tr>
     <tr><td>Hartjes en berichten die je stuurt, met je naam</td><td>Ze bezorgen</td><td>De ontvanger, en wij</td></tr>
     <tr><td>Kringen: naam van de kring, wie erin zit, uitnodigingscodes, wie je blokkeerde of meldde</td><td>Kringen laten werken, misbruik tegengaan</td><td>Leden van die kring (meldingen en blokkades alleen wij)</td></tr>
@@ -43,11 +42,11 @@
   </ul>
 
   <h2>Deze website</h2>
-  <p>Deze website gebruikt geen cookies, geen statistieken en geen trackers. Zoals elke website ziet de server je IP-adres en welke pagina je opent; dat staat in een technisch logboek dat na korte tijd wordt gewist. <mark class="todo">[bewaartermijn van de gekozen host]</mark></p>
+  <p>Firebase Hosting verwerkt IP-adressen om de site te leveren en te beveiligen. Volgens Google bewaart Hosting IP-gegevens enkele maanden. Zie <a href="https://firebase.google.com/support/privacy">Firebase en privacy</a>. <mark class="todo">[bevestig of het project apart webverzoeklogs exporteert en hoelang]</mark></p>
 
   <h2>Wie ons helpt</h2>
   <ul>
-    <li><b>Google Firebase</b> (Google Ireland Ltd.): de database staat in de EU (België). Ook het inloggen (een willekeurige ID per apparaat) en <mark class="todo">[de website en het spel, als Firebase Hosting gekozen wordt]</mark>. Zie <a href="https://firebase.google.com/support/privacy">Firebase en privacy</a>.</li>
+    <li><b>Google Firebase</b> (Google Ireland Ltd.): de database staat in de EU (België). Ook het inloggen (een willekeurige ID per apparaat) en de hosting van de website en het browserspel. Zie <a href="https://firebase.google.com/support/privacy">Firebase en privacy</a>.</li>
     <li><b>Mollie B.V.</b> voor betalingen op de website.</li>
     <li><b>Brevo</b> (Sendinblue SAS, Parijs) verstuurt de bevestigingsmail na een aankoop op de website.</li>
     <li><b>Google Play</b> voor de app en aankopen op Android.</li>
@@ -59,7 +58,7 @@
 
   <h2>Hoe lang</h2>
   <ul>
-    <li>Opnames van pogingen gaan na 30 dagen uit de database. Wij bewaren een kopie voor levelanalyse, zonder je naam. <mark class="todo">[noot B: bevestigen, en het archief privé maken]</mark></li>
+    <li>Opnames van pogingen gaan na 30 dagen uit de speldatabase. Voor levelanalyse bewaren we een kopie in een privéarchief. Alleen de eigenaar en AI-hulpmiddelen die de eigenaar voor die analyse machtigt, hebben toegang.</li>
     <li>Je naam, scores en logboek blijven tot je vraagt ze te verwijderen, of tot het spel stopt.</li>
   </ul>
 

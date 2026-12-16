@@ -13,7 +13,7 @@
      {{alt}}          the address of this page in the other language
      {{root}}         the way back to the site root (for /assets, /img)
      {{cfg:<name>}}   a value from config.json
-     {{if:<name>}}...{{else}}...{{end}}   the first part when config.json's <name> is true, else the second (no nesting)
+     {{if:<name>}}...{{else}}...{{end}}   the first part when config.json's <name> is true or a non-empty string, else the second (no nesting)
      <mark class="todo">...</mark>   something the owner still has to fill in (--live refuses these)
    No dependencies: plain Node. */
 'use strict';
@@ -80,7 +80,7 @@ function fill(text, lang, key, addr, file) {
   return text
     .replace(/\{\{if:(\w+)\}\}([\s\S]*?)(?:\{\{else\}\}([\s\S]*?))?\{\{end\}\}/g, (_, n, yes, no = '') => {
       if (!(n in CFG)) throw new Error(`${file}: unknown setting {{if:${n}}}`);
-      return CFG[n] === true ? yes : no;
+      return CFG[n] === true || (typeof CFG[n] === 'string' && CFG[n].trim().length > 0) ? yes : no;
     })
     .replace(/\{\{link:([a-z]+)(#[\w-]+)?\}\}/g, (_, k, hash) => {
       if (!PAGES[k]) throw new Error(`${file}: unknown page {{link:${k}}}`);
@@ -129,7 +129,7 @@ ${meta.noindex ? '<meta name="robots" content="noindex">\n' : ''}</head>
   <div class="wrap top-in">
     <a class="logo" href="${L('home')}" aria-label="${u.home}"><span class="logo-tile" aria-hidden="true">中</span><span>Omajong</span></a>
     <nav class="nav" aria-label="${u.menu}">
-      <a href="${L('pass')}"${key === 'pass' ? ' aria-current="page"' : ''}>${u.pass}</a>
+${CFG.circlesPublic ? `      <a href="${L('pass')}"${key === 'pass' ? ' aria-current="page"' : ''}>${u.pass}</a>` : ''}
       <a href="${L('help')}"${key === 'help' ? ' aria-current="page"' : ''}>${u.help}</a>
       <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}" data-lang="${other}">${u.lang}</a>
       <a class="btn btn-sm" href="${esc(CFG.gameUrl)}" data-game>${u.play}</a>
@@ -146,7 +146,7 @@ ${body.trim()}
       <p class="slogan" lang="en">${u.tag}</p>
     </div>
     <nav class="foot-links" aria-label="${u.menu}">
-      <a href="${L('pass')}">${u.pass}</a>
+${CFG.circlesPublic ? `      <a href="${L('pass')}">${u.pass}</a>` : ''}
       <a href="${L('help')}">${u.help}</a>
       <a href="${L('privacy')}">${u.privacy}</a>
       <a href="${L('terms')}">${u.terms}</a>
