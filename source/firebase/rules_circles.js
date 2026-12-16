@@ -171,6 +171,7 @@ const NODES = {
     },
   },
   invites: {
+    '.read': ADMIN,   // the live dashboard draws who invited whom (invites/<code>.by)
     $code: {
       '.read': 'auth != null',
       // a member makes an invite for their circle; the circle's owner can withdraw it; never for the legacy circle
