@@ -24,11 +24,11 @@ function load(init) {
     'firebase-functions/v2/options': { setGlobalOptions: () => { } },
     'firebase-functions/params': { defineSecret: () => ({ value: () => 'test_key' }), defineString: (n, o) => ({ value: () => (o && o.default) || '' }) },
     'firebase-functions/logger': { info: () => { }, error: () => { }, warn: () => { } },
-    'firebase-admin': {
-      initializeApp: () => { },
-      database: () => ({ ref }),
-      auth: () => ({ verifyIdToken: async t => { if (!/^tok-/.test(t)) throw new Error('bad'); return { uid: t.slice(4) }; } }),
-    },
+    // only the modular entry points: the old namespaced admin.database() is gone in firebase-admin 13+ (it broke
+    // the first deploy, 16 Dec 2026), so 'firebase-admin' itself stays the real package here
+    'firebase-admin/app': { initializeApp: () => { } },
+    'firebase-admin/database': { getDatabase: () => ({ ref }) },
+    'firebase-admin/auth': { getAuth: () => ({ verifyIdToken: async t => { if (!/^tok-/.test(t)) throw new Error('bad'); return { uid: t.slice(4) }; } }) },
   };
   const orig = Module._load;
   Module._load = function (req, ...rest) { return stubs[req] || orig.call(this, req, ...rest); };
@@ -177,4 +177,11 @@ test('the checkout refuses without consent, with a bad e-mail or an unknown code
   assert.strictEqual((await s.call('POST', '/checkout', { body: { code: '', email: 'nope', consent: true } })).error, 'email');
   assert.strictEqual((await s.call('POST', '/checkout', { body: { code: 'QQQQ2345', email: 'a@b.nl', consent: true } })).error, 'code');
   assert.strictEqual(Object.keys(s.pays).length, 0, 'no payment was made');
+});
+
+test('the real firebase-admin has the entry points index.js uses', () => {
+  assert.strictEqual(typeof require('firebase-admin/app').initializeApp, 'function');
+  assert.strictEqual(typeof require('firebase-admin/database').getDatabase, 'function');
+  assert.strictEqual(typeof require('firebase-admin/auth').getAuth, 'function');
+  assert.ok(!/require\('firebase-admin'\)/.test(require('fs').readFileSync(require.resolve('../index.js'), 'utf8')), 'no namespaced import');
 });

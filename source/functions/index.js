@@ -28,7 +28,10 @@ const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions } = require('firebase-functions/v2/options');
 const { defineSecret, defineString } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
-const admin = require('firebase-admin');
+// firebase-admin 13+ has only the modular entry points (the old admin.database() / admin.auth() are gone)
+const { initializeApp } = require('firebase-admin/app');
+const { getDatabase } = require('firebase-admin/database');
+const { getAuth } = require('firebase-admin/auth');
 
 const ledger = require('./lib/ledger');
 const play = require('./lib/play');
@@ -52,16 +55,17 @@ const PRICE_TEXT = { nl: '€ 19,99', en: '€19.99' };
 const SOLO_PRICE_TEXT = { nl: '€ 4,99', en: '€4.99' };
 const DAY = ledger.DAY;
 
-admin.initializeApp({ databaseURL: 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app' });
+initializeApp({ databaseURL: 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app' });
+const rtdb = () => getDatabase();
 
 // the small database interface ledger.js uses
 const db = {
-  get: async p => (await admin.database().ref(p).get()).val(),
-  set: (p, v) => admin.database().ref(p).set(v),
-  remove: p => admin.database().ref(p).remove(),
+  get: async p => (await rtdb().ref(p).get()).val(),
+  set: (p, v) => rtdb().ref(p).set(v),
+  remove: p => rtdb().ref(p).remove(),
   transaction: async (p, fn) => {
     // firebase-admin calls fn with null first when it has no cached value; returning a value is a write
-    const r = await admin.database().ref(p).transaction(cur => { const n = fn(cur); return n === undefined ? cur : n; });
+    const r = await rtdb().ref(p).transaction(cur => { const n = fn(cur); return n === undefined ? cur : n; });
     return { committed: r.committed, value: r.snapshot.val() };
   },
 };
@@ -99,7 +103,7 @@ async function playerOf(req) {
   const m = /^Bearer (.+)$/.exec(req.get('Authorization') || '');
   if (!m) return '';
   try {
-    const t = await admin.auth().verifyIdToken(m[1]);
+    const t = await getAuth().verifyIdToken(m[1]);
     return (await db.get(`pidOf/${t.uid}`)) || '';
   } catch (e) { return ''; }
 }
