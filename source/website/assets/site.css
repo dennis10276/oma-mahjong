@@ -70,21 +70,18 @@ mark.todo { background: #ffe58a; color: #5a3a00; padding: 0 4px; border-radius: 
 .hero .lead { margin-top: 16px; font-size: clamp(19px, 3.6vw, 23px); max-width: 32ch; }
 .cta { display: flex; flex-wrap: wrap; gap: 14px 16px; margin-top: 26px; }
 .cta-note { margin-top: 14px; font-size: 16px; opacity: .92; }
-.tiles { display: flex; justify-content: center; align-items: flex-end; gap: 12px; }
+.hero-art { display: block; width: min(100%, 210px); height: auto; justify-self: center; filter: drop-shadow(0 10px 20px rgba(0,0,0,.24)); }
 .tile { width: 70px; height: 90px; border-radius: 14px; display: grid; place-items: center; font-size: 46px; font-weight: 900; line-height: 1;
   color: var(--ink); background: linear-gradient(#fffef8, #f4ead2); box-shadow: 4px 5px 0 var(--tile-edge), 7px 9px 0 #0f5f47; }
 .tile.r { color: var(--red); } .tile.g { color: var(--felt); }
 .tile svg { width: 60%; height: auto; }
-.tiles .tile:nth-child(1) { transform: rotate(-9deg); }
-.tiles .tile:nth-child(2) { margin-bottom: 22px; }
-.tiles .tile:nth-child(3) { transform: rotate(9deg); }
 .founders { margin-top: 28px; padding: 16px 18px; border-radius: 20px; background: rgba(0,0,0,.25); max-width: 520px; }
 .founders b { display: block; font-size: 19px; font-weight: 900; }
 .founders p { font-size: 16px; margin-top: 4px; opacity: .95; }
 @media (min-width: 880px) {
   .hero { padding: 64px 0 80px; }
   .hero-in { grid-template-columns: 1.25fr 1fr; }
-  .hero .tiles { order: 2; transform: scale(1.35); }
+  .hero-art { order: 2; width: min(100%, 310px); }
 }
 
 /* screenshots */
