@@ -64,6 +64,7 @@ const card = {
   wkV: { '.validate': num(1, 10) },
   perfect: { '.validate': 'newData.isBoolean()' },
   sun: { '.validate': 'newData.isBoolean()' },   // the level is a sunny-route one (2026-12-15)
+  fig: { '.validate': str(24) },   // the dressed figure's code (features/figure/figure.js, 2026-12-16)
   title: { '.validate': str(16) },
   daily: { '.validate': str(10) },
   prevWk: { '.validate': str(10) },
@@ -171,6 +172,7 @@ const NODES = {
     },
   },
   invites: {
+    '.read': ADMIN,   // the live dashboard's "who brought whom" panel reads them all
     $code: {
       '.read': 'auth != null',
       // a member makes an invite for their circle; the circle's owner can withdraw it; never for the legacy circle
