@@ -218,7 +218,12 @@ function build() {
     if (!/^pub-\d{10,20}$/.test(CFG.adsensePublisherId)) throw new Error('config.json: adsensePublisherId must look like pub-1234567890123456');
     fs.writeFileSync(path.join(OUT, 'ads.txt'), `google.com, ${CFG.adsensePublisherId}, DIRECT, f08c47fec0942fa0\n`);
   }
-  fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${CFG.site}/sitemap.xml\n`);
+  // the website editor (BEWERKEN.md) at /edit/: it saves through GitHub with the owner's own key, to config.json's editBranch
+  if (!/^[\w./-]+$/.test(CFG.editBranch || '')) throw new Error('config.json: editBranch must be a branch name');
+  fs.mkdirSync(path.join(OUT, 'edit'), { recursive: true });
+  fs.writeFileSync(path.join(OUT, 'edit', 'index.html'), fs.readFileSync(path.join(HERE, 'editor.html'), 'utf8')
+    .replace(/const DEFAULT_BRANCH = '[^']*'/, `const DEFAULT_BRANCH = '${CFG.editBranch}'`));
+  fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /edit/\nSitemap: ${CFG.site}/sitemap.xml\n`);
   const urls = written.filter(w => w.key !== '404' && w.key !== 'invite' && w.key !== 'passDone' && w.key !== 'adfreeDone').map(w => `  <url><loc>${CFG.site}/${w.addr}</loc></url>`);
   fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
   return written;
