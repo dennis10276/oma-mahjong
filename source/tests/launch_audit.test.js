@@ -6,11 +6,20 @@ const {canonicalBody,coverage,curve,validateFiveMinutes,fiveMinuteTarget,inspect
 const simple={tiles:[[0,0,0],[4,0,0],[8,0,0],[12,0,0],[16,0,0],[20,0,0]],
   faces:[0,1,1,0,1,1],down:[2],obst:{ice:{3:1},keys:[0,5],locks:[4]},clock:{i:4,n:12}};
 test('ordinary drafts cannot qualify in scheduled Joker slots, and experimental Joker proofs stay pending',()=>{
-  const misplaced=inspect({level:350,design:{...simple,solution:[0,1,2,3,4,5]}});
+  const misplaced=inspect({level:399,design:{...simple,solution:[0,1,2,3,4,5]}});
   assert.ok(misplaced.issues.includes('missingScheduledJoker'));
   const joker={...simple,faces:[101,...simple.faces.slice(1)]};
-  assert.ok(inspect({level:375,design:joker}).issues.includes('jokerQualificationPending'));
-  assert.ok(inspect({level:376,design:joker}).issues.includes('unscheduledJoker'));
+  for(const level of [399,450,500,549]) {
+    assert.ok(inspect({level,design:joker}).issues.includes('jokerQualificationPending'));
+    assert.ok(!inspect({level,design:joker}).issues.includes('unscheduledJoker'));
+  }
+  for(const level of [350,375,499,550,1000]) assert.ok(inspect({level,design:joker}).issues.includes('unscheduledJoker'));
+});
+test('only the assigned Joker drafts are exempt from the tenth-slot tile count',()=>{
+  const design={...simple,tiles:Array.from({length:85},(_,i)=>[i%8*2,Math.floor(i/8)*2,0]),
+    faces:Array.from({length:85},(_,i)=>i===0?101:i%36)};
+  assert.ok(!inspect({level:450,jokerDraft:1002,design}).issues.includes('tileCount'));
+  assert.ok(inspect({level:450,jokerDraft:1004,design}).issues.includes('tileCount'));
 });
 test('a free second-set key must have a proved opening trap',()=>{
   const design={tiles:[[0,0,0],[0,0,1],[8,0,0],[12,0,0],[12,0,1],[18,0,0]],

@@ -8,10 +8,17 @@ const fs = require('node:fs'), path = require('node:path');
 const USES = 2, APART = 40, TOP = 10, RECENT = 8;
 const spareFor = level => (level - 350) % 3 === 0 ? 1 : 0;
 const PERMANENT = new Set(['clockOver25', 'sourceClockUnproven']);
+const JOKER_DRAFTS = new Map([
+  [399, { jokerDraft: 1001, jokerTiles: 77 }],
+  [450, { jokerDraft: 1002, jokerTiles: 85 }],
+  [500, { jokerDraft: 1003, jokerTiles: 77 }],
+  [549, { jokerDraft: 1004, jokerTiles: 77 }],
+]);
 
 function jokerReservation(level) {
-  if (level < 350 || level > 1000 || level % 25 !== 0) return null;
-  return { level, jokerRequired: true, tenth: level % 10 === 0, spare: spareFor(level),
+  const draft = JOKER_DRAFTS.get(level);
+  if (!draft) return null;
+  return { level, jokerRequired: true, ...draft, tenth: level % 10 === 0, spare: spareFor(level),
     shortage: 'qualified Joker draft pending' };
 }
 
@@ -26,7 +33,7 @@ function fill({ from, to, ranked, remix, harden, wallMs }) {
     let row = null;
     for (const s of usable) {
       const uses = used.get(s.lv) || [];
-      if (dead.has(s.lv) || (s.design.tiles.length === 96) !== tenth || uses.length >= USES) continue;
+      if (dead.has(s.lv) || s.design.faces?.includes(101) || (s.design.tiles.length === 96) !== tenth || uses.length >= USES) continue;
       if (uses.length && level - uses.at(-1) < APART) continue;
       if (top.has(s.lv) && prev?.top10) continue;
       const r = remix({ level: s.lv, design: s.design, fatal: (s.fatal || []).filter(f => f.before) },

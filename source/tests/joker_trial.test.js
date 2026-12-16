@@ -6,10 +6,20 @@ const {jokerSpend,proveGate}=require('../tools/builder/bank/joker_trial');
 const E=require('../tools/builder/engine');
 const {auditJokerApproach}=require('../tools/builder/bank/joker_approach');
 const {frozenCycle,auditDirectClock}=require('../tools/builder/bank/joker_variants');
+const Hard=require('../www/hard');
 
 const board={tiles:[[0,0,0],[0,0,1],[4,0,0],[8,0,0],[12,0,0],[16,0,0],[20,0,0],
   [24,0,0],[28,0,0],[32,0,0],[36,0,0],[40,0,0],[44,0,0]],
   faces:[0,1,0,1,2,2,3,3,4,4,5,5,101],down:[],obst:{keys:[0,6],locks:[1,3,4,5]},clock:{i:4,n:6}};
+
+test('authored level packing preserves a single Joker and legacy packed Joker faces',()=>{
+  const design={...board,info:{rate:0,strong:0}};
+  const row=Hard.pack(design);
+  assert.equal(row[1].length,board.tiles.length);
+  assert.deepEqual(Hard.unpack(399,row).faces,board.faces);
+  const legacy=Hard.pack({...design,faces:board.faces.map(f=>f===101?63:f)});
+  assert.deepEqual(Hard.unpack(399,legacy).faces,board.faces);
+});
 
 test('a joker removes the harder waiting picture and its covered mate',()=>{
   const game=E.game(board), earliest=E.start(game);

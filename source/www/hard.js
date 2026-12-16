@@ -492,12 +492,13 @@ const Hard = (() => {
      letters (64 per letter). */
   const ASPECT = 1.6;
   const A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const PACKED_JOKER = 63, JOKER_FACE = 101;
   const e1 = v => A64[v], e2 = v => A64[v >> 6] + A64[v & 63];
   const d1 = (s, i) => A64.indexOf(s[i]), d2 = (s, i) => d1(s, i) * 64 + d1(s, i + 1);
   const list2 = s => { const o = []; for (let i = 0; i < s.length; i += 2) o.push(d2(s, i)); return o; };
   function pack(d) {
     const ob = d.obst || {};
-    return [d.tiles.map(([x, y, z]) => e1(x) + e1(y) + e1(z)).join(''), d.faces.map(e1).join(''), d.down.map(e2).join(''), (d.gold || []).map(e2).join(''),
+    return [d.tiles.map(([x, y, z]) => e1(x) + e1(y) + e1(z)).join(''), d.faces.map(f => e1(f === JOKER_FACE ? PACKED_JOKER : f)).join(''), d.down.map(e2).join(''), (d.gold || []).map(e2).join(''),
       Object.entries(ob.ice || {}).map(([i, h]) => e2(+i) + e1(h)).join(''), (ob.locks || []).map(e2).join(''), (ob.keys || []).map(e2).join(''),
       d.clock ? [d.clock.i, d.clock.n] : 0, d.info.rate, d.info.strong, d.solution ? d.solution.map(e2).join('') : '',
       ...((ob.keys2 || []).length ? [(ob.locks2 || []).map(e2).join(''), ob.keys2.map(e2).join('')] : [])];   // the silver key set, only when present
@@ -505,7 +506,10 @@ const Hard = (() => {
   function unpack(level, r) {
     const [t, f, dn, g, ice, locks, keys, ck, rate, strong, proof, locks2, keys2] = r;
     const tiles = []; for (let i = 0; i < t.length; i += 3) tiles.push([d1(t, i), d1(t, i + 1), d1(t, i + 2)]);
-    const faces = []; for (let i = 0; i < f.length; i++) faces.push(d1(f, i));
+    const faces = []; for (let i = 0; i < f.length; i++) {
+      const face = d1(f, i);
+      faces.push(face === PACKED_JOKER ? JOKER_FACE : face);
+    }
     const iceO = {}; for (let i = 0; i < ice.length; i += 3) iceO[d2(ice, i)] = d1(ice, i + 2);
     const obst = ice || keys || keys2 ? { ice: iceO, locks: list2(locks), keys: list2(keys), ...(keys2 ? { locks2: list2(locks2), keys2: list2(keys2) } : {}) } : null;
     return { level, tiles, faces, down: list2(dn), gold: list2(g), obst, clock: ck ? { i: ck[0], n: ck[1] } : null, solution: proof ? list2(proof) : null, info: { rate, strong } };
@@ -545,7 +549,6 @@ const Hard = (() => {
   const earlyV = () => { const T = early(); return T ? T.v : 0; };
   function earlySpec(level) {
     const T = early(), d = unpack(level, T.levels[level - T.from]);
-    d.faces = d.faces.map(f => f === 63 ? 101 : f);
     const tiles = d.tiles.map(([x, y, z]) => ({ x, y, z }));
     return { tiles, kinds: new Set(d.faces).size, seed: level * 104729 + 1, diff: L.difficultyFor(L.effLevel(level)), made: d };
   }

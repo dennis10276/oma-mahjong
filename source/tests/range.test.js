@@ -20,6 +20,13 @@ test('levels ending in 0 come only from 96-tile traps, the others never do', () 
   for (const r of rows.filter(r => r.source)) assert.equal(r.level % 10 === 0, r.tiles === 96, 'level ' + r.level);
 });
 
+test('Joker prototypes are excluded from the ordinary donor rotation', () => {
+  const joker = src(999, 100);
+  joker.design.faces = [101];
+  const [row] = fill({ from: 351, to: 351, ranked: [joker], remix: fake([]) });
+  assert.equal(row.shortage, 'no trap left');
+});
+
 test('a trap is used at most twice, at least 40 levels apart', () => {
   const rows = fill({ from: 350, to: 500, ranked: ranked(), remix: fake([]) });
   const by = {};
@@ -45,9 +52,12 @@ test('the remix is told to avoid the outlines of the 8 levels before', () => {
 test('a slot without a usable trap is reported as a shortage, not thrown', () => {
   const rows = fill({ from: 350, to: 352, ranked: [src(251, 9)], remix: fake([]) });
   assert.equal(rows.filter(r => r.shortage).length, 2);
-  assert.equal(rows[0].shortage, 'qualified Joker draft pending');
-  assert.equal(rows[0].jokerRequired, true);
-  assert.equal(rows[0].tenth, true);
+  assert.equal(rows[0].shortage, 'no 96-tile trap left');
+  const [reservation] = fill({ from: 450, to: 450, ranked: [], remix: fake([]) });
+  assert.equal(reservation.shortage, 'qualified Joker draft pending');
+  assert.equal(reservation.jokerRequired, true);
+  assert.equal(reservation.jokerDraft, 1002);
+  assert.equal(reservation.tenth, true);
 });
 
 test('with a hardener, every draft is hardened and a source that cannot be hardened is skipped', () => {

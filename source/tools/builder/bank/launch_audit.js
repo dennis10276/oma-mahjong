@@ -91,14 +91,17 @@ function inspect(record,model) {
   const {level,design:d}=record;
   const out={level,issues:[],progress:null,progressStatus:'unproven'};
   const joker=d?.faces?.includes(101) || false;
-  const requiresJoker=!!jokerReservation(level);
-  if(requiresJoker&&!joker) out.issues.push('missingScheduledJoker');
-  if(joker&&!requiresJoker) out.issues.push('unscheduledJoker');
+  const reservation=jokerReservation(level);
+  if(reservation&&!joker) out.issues.push('missingScheduledJoker');
+  if(joker&&!reservation) out.issues.push('unscheduledJoker');
   if(!d?.tiles?.length||!d.faces||d.faces.length!==d.tiles.length||!d.clock||(!joker&&!Array.isArray(d.solution))) {
     out.issues.push('missingDesign');return out;
   }
   const problem=name=>out.issues.push(name);
-  if(level%10===0?d.tiles.length!==96:d.tiles.length<72||d.tiles.length>88) problem('tileCount');
+  const assignedJoker=joker&&reservation&&record.jokerDraft===reservation.jokerDraft;
+  const badSize=assignedJoker?d.tiles.length!==reservation.jokerTiles:
+    level%10===0?d.tiles.length!==96:d.tiles.length<72||d.tiles.length>88;
+  if(badSize) problem('tileCount');
   const footprint=F.measureForBuild(d,target);
   out.tilePx=footprint.tilePx;
   if(!footprint.ok) problem('phoneFootprint');
