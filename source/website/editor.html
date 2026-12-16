@@ -283,6 +283,31 @@ function setBody(body) {
     if (el.closest('[data-ed-ce]') || ['SCRIPT', 'STYLE', 'svg', 'IMG', 'X-V'].includes(el.tagName) || el.closest('svg')) return;
     if ([...el.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) { el.contentEditable = 'true'; el.dataset.edCe = ''; }
   });
+  // picture strips: drag left and right with the mouse, like on the site; a drag is not a click
+  let drag = null, dragged = false;
+  root.addEventListener('dragstart', e => { if (e.target.closest('.swipe-track, .x-cards')) e.preventDefault(); });
+  root.addEventListener('pointerdown', e => {
+    const strip = e.target.closest('.swipe-track, .x-cards');
+    dragged = false;
+    if (!strip || e.button !== 0 || strip.scrollWidth <= strip.clientWidth + 2) return;
+    drag = { strip, x: e.clientX, s: strip.scrollLeft };
+    strip.style.scrollSnapType = 'none'; strip.style.scrollBehavior = 'auto'; strip.style.cursor = 'grabbing';
+  });
+  doc.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 5) { dragged = true; e.preventDefault(); }
+    drag.strip.scrollLeft = drag.s - dx;
+  });
+  doc.addEventListener('pointerup', () => {
+    if (!drag) return;
+    const st = drag.strip; drag = null;
+    let best = null, dist = 1e9;
+    for (const k of st.children) { const left = k.offsetLeft - (st.clientWidth - k.offsetWidth) / 2, d = Math.abs(left - st.scrollLeft); if (d < dist) { dist = d; best = left; } }
+    st.style.scrollSnapType = ''; st.style.scrollBehavior = ''; st.style.cursor = '';
+    if (best !== null) st.scrollTo({ left: best, behavior: 'smooth' });
+  });
+  root.addEventListener('click', e => { if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); } }, true);
   root.addEventListener('click', e => { if (e.target.closest('a, button')) e.preventDefault(); select(e.target.closest('#ed-root > *, #ed-root *')); });
   root.addEventListener('beforeinput', () => snapshot(), { capture: true });
   root.addEventListener('input', () => { dirty = true; status(); });
