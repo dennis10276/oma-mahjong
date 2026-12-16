@@ -1060,9 +1060,9 @@ span.fx { font-size: inherit; }
 @media (prefers-reduced-motion: reduce) { .pf-in::after, .pf::before, .pf::after { animation: none; } .pf-in::after { left: -60%; } }
 .pf-hero { font-size: clamp(30px, 10vw, 39px); }   /* the plaque */
 .pf-nudge { font-size: 25px; }   /* the plaque's "Nog 3 levels voor jouw" line: big enough to read as the same badge */
-/* the block: 412 px, rows scroll inside (390 px) and snap to whole rows */
-.rank-block { box-sizing: border-box; height: 412px; padding: 8px 6px; border: 3px solid #ff7aa8; border-radius: 24px; background: linear-gradient(135deg, #ffe9f1, #ffd6e6); box-shadow: 0 5px 0 #e85d8f; overflow: hidden; }
-.rank-block .rl-scroll { height: 390px; overflow-y: auto; display: grid; gap: 6px; align-content: start; overscroll-behavior: contain; scroll-snap-type: y mandatory; scroll-padding: 0; }
+/* the block: at most 412 px, rows scroll inside (390 px) and snap to whole rows; with a few players it ends after the last row (owner 2026-12-16) */
+.rank-block { box-sizing: border-box; max-height: 412px; padding: 8px 6px; border: 3px solid #ff7aa8; border-radius: 24px; background: linear-gradient(135deg, #ffe9f1, #ffd6e6); box-shadow: 0 5px 0 #e85d8f; overflow: hidden; }
+.rank-block .rl-scroll { max-height: 390px; overflow-y: auto; display: grid; gap: 6px; align-content: start; overscroll-behavior: contain; scroll-snap-type: y mandatory; scroll-padding: 0; }
 .rank-block .rl-scroll::-webkit-scrollbar { display: none; }
 .rank-block .rl-scroll .rrow { scroll-snap-align: start; }
 #ranking .rrow.tight { display: grid; min-height: 0; height: 60px; padding: 6px 4px; grid-template-columns: 31px 44px minmax(0, 1fr) auto 34px; grid-template-rows: auto; align-items: center; gap: 0 3px; position: relative; border: 0; border-radius: 16px; background: #fff5f8; box-shadow: 0 2px 0 #edb9cc; }
