@@ -34,12 +34,145 @@ let data = {
     {
       "image": "omajong-sunny-route.webp",
       "nl": {
-        "caption": "",
+        "caption": "Oma’s zonnige route",
         "alt": "Conceptbeeld van het Omajong-startscherm in het Engels, met een bij, zonnebloem en lieveheersbeestje."
       },
       "en": {
-        "caption": "",
+        "caption": "Grandma’s sunny route",
         "alt": "Omajong home screen concept with a bee, a sunflower, and a ladybug."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 25,
+        "y": 358,
+        "w": 231,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "Twee dezelfde, vier vrije vakjes",
+        "alt": "Oma speelt een zonnig mahjongbord op level 18."
+      },
+      "en": {
+        "caption": "Match tiles, keep four slots free",
+        "alt": "Grandma plays a sunny mahjong board on level 18."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 276,
+        "y": 358,
+        "w": 231,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "Oma wint. Alweer.",
+        "alt": "De familieranglijst met weekpunten en oma bovenaan."
+      },
+      "en": {
+        "caption": "Grandma wins. Again.",
+        "alt": "The family leaderboard with weekly points and Grandma at the top."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 527,
+        "y": 358,
+        "w": 231,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "IJs, sloten en een tikkende klok",
+        "alt": "Een moeilijker level met vergrendelde en bevroren stenen."
+      },
+      "en": {
+        "caption": "Ice, locks and a ticking clock",
+        "alt": "A harder level with locked and frozen tiles."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 778,
+        "y": 358,
+        "w": 231,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "Elke dag een nieuwe puzzel",
+        "alt": "De kalender van de dagpuzzel met acht speeldagen op rij."
+      },
+      "en": {
+        "caption": "A new puzzle every day",
+        "alt": "The daily puzzle calendar showing an eight-day streak."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 1029,
+        "y": 358,
+        "w": 231,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "Het begint zo makkelijk…",
+        "alt": "Een klein speelbord op level 4, met dierentegels."
+      },
+      "en": {
+        "caption": "It starts so easy…",
+        "alt": "A small level 4 board with animal tiles."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 1280,
+        "y": 358,
+        "w": 231,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "Oma koos de zonnebloemen",
+        "alt": "De winkel toont verschillende sets speelstenen."
+      },
+      "en": {
+        "caption": "Grandma picked the sunflowers",
+        "alt": "The shop shows different tile sets."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 1530,
+        "y": 358,
+        "w": 232,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "Twee manieren om te spelen",
+        "alt": "Het startscherm met een zonnige en een steile route."
+      },
+      "en": {
+        "caption": "Two ways to play",
+        "alt": "The home screen with the sunny and steep routes."
       }
     }
   ]
@@ -68,14 +201,14 @@ function draw() {
   }
   data.slides.forEach((s,i) => {
     const set = group($('images'),'Afbeelding '+(i+1));
-    field(set,'Bestandsnaam (PNG, JPG of WebP)',s.image,v=>s.image=v.trim());
+    field(set,'Bestandsnaam (PNG, JPG of WebP)',s.image,v=>{const name=v.trim(); if(name!==s.image)delete s.panel; s.image=name;});
     const pick=document.createElement('input'), pic=document.createElement('img'), label=document.createElement('label');
     pick.type='file'; pick.accept='image/png,image/jpeg,image/webp'; label.textContent='Kies een lokaal bestand voor voorbeeld';
     pic.hidden=true; pic.alt='Lokaal voorbeeld';
     pick.addEventListener('change',()=>{
       if (!pick.files[0]) return;
       if (pic.src) URL.revokeObjectURL(pic.src);
-      pic.src=URL.createObjectURL(pick.files[0]); pic.hidden=false; s.image=pick.files[0].name;
+      pic.src=URL.createObjectURL(pick.files[0]); pic.hidden=false; if (s.image!==pick.files[0].name) delete s.panel; s.image=pick.files[0].name;
       set.querySelector('input').value=s.image;
     });
     label.append(pick); set.append(label,pic);

@@ -282,3 +282,7 @@ details.q[open] { background: #fffefb; }
 .sunny-controls button { border: 1px solid var(--sky-edge); border-radius: 16px; background: #fff; color: var(--ink); min-width: 44px; min-height: 44px; font-size: 1.25rem; cursor: pointer; }
 .sunny-controls button:disabled { opacity: .48; cursor: default; }
 .sunny-hint { margin: 6px 0 0; text-align: center; font-size: .9rem; }
+
+/* Show the original Play Store artwork through a viewport; no artwork is altered. */
+.sunny-image-window { display:block; position:relative; isolation:isolate; overflow:hidden; width:100%; aspect-ratio:var(--panel-ratio); border-radius:22px; background:#e8f4fd; }
+.sunny-slide .sunny-image-window img { position:absolute; left:var(--panel-x); top:var(--panel-y); width:var(--panel-width); height:auto; max-width:none; aspect-ratio:auto; border-radius:0; }
