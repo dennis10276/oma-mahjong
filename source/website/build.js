@@ -71,7 +71,7 @@ const rel = (from, to) => {               // relative link from page address `fr
 };
 
 function readPage(lang, key) {
-  const file = path.join(HERE, 'pages', lang, key + '.html');
+  const file = path.join(HERE, 'pages', lang, (key === 'pass' && CFG.familyLaunch && !CFG.passOnSale ? 'passLaunch' : key) + '.html');
   const text = fs.readFileSync(file, 'utf8');
   const m = /^<!--(\{[\s\S]*?\})-->\n/.exec(text);
   if (!m) throw new Error(file + ': first line must be <!--{"title":...,"desc":...}-->');

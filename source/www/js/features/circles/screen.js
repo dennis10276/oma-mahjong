@@ -6,6 +6,8 @@
 'use strict';
 
 const CIRCLE_CACHE = 'omamj.circles';
+const freeFamilyLaunch = () => RULES.circles.launchFree === true;
+const circleState = c => freeFamilyLaunch() && c?.kind === 'extra' ? { id: 'launch' } : Circles.state(c);
 const circlesOn = () => !!(RULES.circles && RULES.circles.on && DB_URL);
 let circleData = (() => { try { return JSON.parse(localStorage.getItem(CIRCLE_CACHE) || 'null') || {}; } catch (e) { return {}; } })();
 circleData.list ??= {}; circleData.f ??= { count: 0, of: 0, free: '' };
@@ -54,7 +56,7 @@ function syncCircles() {
         logEvt('seat', { n: f.of });
       }
       for (const [cid, c] of Object.entries(list)) {
-        if (Circles.trialDue(c) && (await dbSend(`circles/${cid}/trial/start`, { '.sv': 'timestamp' }).catch(() => ({}))).ok) c.trial = { start: Date.now() };
+        if (!freeFamilyLaunch() && Circles.trialDue(c) && (await dbSend(`circles/${cid}/trial/start`, { '.sv': 'timestamp' }).catch(() => ({}))).ok) c.trial = { start: Date.now() };
       }
       circleData = { list, f, at: Date.now() };
       saveCircles();
@@ -66,7 +68,7 @@ function syncCircles() {
 async function fetchCircleRanking() {
   if (!await syncCircles()) return false;
   const c = curCircle();
-  const list = c && Circles.state(c).id !== 'sleeping' ? Circles.entries(c).filter(e => !e.id.startsWith('test-') || S.pid.startsWith('test-')) : [];
+  const list = c && circleState(c).id !== 'sleeping' ? Circles.entries(c).filter(e => !e.id.startsWith('test-') || S.pid.startsWith('test-')) : [];
   localStorage.setItem(LB_CACHE, JSON.stringify(list));
   S.lbOnlineAt = Date.now(); save();
   return true;
@@ -84,11 +86,11 @@ function circleBarHTML() {
   if (!circlesOn()) return '';
   const ids = myCircleIds(), cur = curCircleId();
   const chips = ids.map(cid => `<button class="cb-chip${cid === cur ? ' on' : ''}" data-cid="${esc(cid)}">${esc(circleData.list[cid].name || '?')}</button>`).join('');
-  const c = curCircle(), st = c ? Circles.state(c) : null;
+  const c = curCircle(), st = c ? circleState(c) : null;
   const note = !ids.length ? tx('circleNone')
     : st.id === 'sleeping' ? tx('circleSleeping') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends))
     : st.pass && st.until - Date.now() < 30 * 864e5 && !careMode() ? tx('passEndsSoon', dateText(st.until)) : '';
-  return `<div class="circle-bar">${chips}<button class="cb-chip cb-more" id="cbMore" aria-label="${tx('circlesTitle')}">${ids.length ? '⚙️' : '＋'} ${tx('circlesBtn')}</button></div>${note ? `<p class="note small circle-note">${note}</p>` : ''}`;
+  return `<div class="circle-bar">${chips}<button class="cb-chip cb-more" id="cbMore" aria-label="${tx('circlesTitle')}">${ids.length ? '⚙️' : '＋'} ${tx(freeFamilyLaunch() ? 'familyLaunchTitle' : 'circlesBtn')}</button></div>${note ? `<p class="note small circle-note">${note}</p>` : ''}`;
 }
 function bindCircleBar(root) {
   root.querySelectorAll('.cb-chip[data-cid]').forEach(b => b.onclick = () => {
@@ -111,13 +113,13 @@ function foundersLine() {
 function openCircles() {
   if (gNeeded('circles')) return googleGate('circles', openCircles);   // (features/account: ACCOUNT.need 'circles')
   const c = curCircle(), cid = curCircleId();
-  const st = c ? Circles.state(c) : null, owner = c && c.owner === S.pid;
+  const st = c ? circleState(c) : null, owner = c && c.owner === S.pid;
   const places = c && c.kind !== 'legacy' ? tx('circlePlaces', Circles.count(c), Circles.capOf(c)) : c ? tx('circleMembers', Circles.count(c)) : '';
   const stateLine = !c ? '' : st.id === 'free' ? (st.pass ? tx('circlePassUntil', dateText(st.until)) : tx('circleFree'))
-    : st.id === 'open' ? tx('circleOpen') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends)) : tx('circleSleeping');
-  openModal(`<h2>${c ? esc(c.name) : tx('circlesTitle')}</h2>
-    ${c ? `<p class="note">${places} · ${stateLine}</p>` : `<p>${tx('circlesWhat')}</p>`}
-    <p class="note small founders-line">${foundersLine()}</p>
+    : st.id === 'launch' ? tx('familyLaunchBadge') : st.id === 'open' ? tx('circleOpen') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends)) : tx('circleSleeping');
+  openModal(`<h2>${c ? esc(c.name) : tx(freeFamilyLaunch() ? 'familyLaunchTitle' : 'circlesTitle')}</h2>
+    ${c ? `<p class="note">${places} · ${stateLine}</p>` : `<p>${tx(freeFamilyLaunch() ? 'familyLaunchWhat' : 'circlesWhat')}</p>`}
+    ${freeFamilyLaunch() ? '' : `<p class="note small founders-line">${foundersLine()}</p>`}
     ${c && c.kind !== 'legacy' ? `<button class="big-btn play" id="ciInvite"><span class="bb-text"><b>${tx('circleInvite')}</b></span></button>` : ''}
     ${c && familyPass.on() && c.kind === 'extra' && passOption(c).id !== 'ahead' ? `<button class="big-btn gold" id="ciPass"><span class="bb-text"><b>${tx('passBuy')}</b></span></button>` : ''}
     <div class="btn-row"><button class="btn2" id="ciNew">${tx('circleNew')}</button><button class="btn2" id="ciCode">${tx('circleCode')}</button></div>
@@ -135,9 +137,9 @@ function openCircles() {
 function startCircle() {
   const opt = Circles.startOption(S, circleData.f);
   const free = opt.kind === 'founder';
-  if (!free && !familyPass.available() && !RULES.circles.extraBeforePass) { familyPass.offer(); return; }
+  if (!free && !freeFamilyLaunch() && !familyPass.available() && !RULES.circles.extraBeforePass) { familyPass.offer(); return; }
   openModal(`<h2>${tx('circleNew')}</h2>
-    <p class="note">${free ? tx('circleNewFree', opt.seat) : tx('circleNewExtra')}</p>
+    <p class="note">${freeFamilyLaunch() ? tx('familyLaunchWhat') : free ? tx('circleNewFree', opt.seat) : tx('circleNewExtra')}</p>
     <input id="ciName" maxlength="${Circles.CIRCLES.nameMax}" placeholder="${tx('circleNamePh')}" autocomplete="off">
     <div class="heart-error" id="ciErr" role="status" hidden></div>
     <button class="big-btn play" id="ciMake"><span class="bb-text"><b>${tx('circleMake')}</b></span></button>
@@ -174,7 +176,7 @@ async function inviteCode(cid) {
 async function shareInvite(cid, c) {
   const code = await inviteCode(cid);
   if (!code) { toast(tx('circleFail')); return; }
-  const link = RULES.move.on ? Move.inviteLink(code, S.name) : Circles.inviteLink(RULES.circles.inviteBase || location.href, code);   // after the move: the website's invite page
+  const link = freeFamilyLaunch() ? Circles.inviteLink(new URL('/play/', location.origin).href, code) : RULES.move.on ? Move.inviteLink(code, S.name) : Circles.inviteLink(RULES.circles.inviteBase || location.href, code);   // after the move: the website's invite page
   const text = tx('inviteText', c?.name || '', S.name || '');
   logEvt('invite', { cid });
   if (navigator.share) { try { await navigator.share({ title: 'Omajong', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }

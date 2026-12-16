@@ -1,0 +1,33 @@
+'use strict';
+module.exports = {
+  name: 'family launch: create a free private circle, join by invite, no trial or checkout',
+  async run(t, { FakeDB, sleep, modal, click }) {
+    const db = new FakeDB({ founders: { count: 500 } });
+    const init = () => { window.__familyLaunch = true; };
+    const host = await t.phone({ db, init, state: { level: 5, pid: 'test-host', name: 'Famke' } });
+    await host.evaluate(() => window.__mjBoot);
+    await host.evaluate(() => openCircles());
+    t.ok(/Familiepas/.test((await modal(host) || {}).title || ''), 'Family Pass is the circle entry point');
+    await click(host, '#ciNew');
+    t.ok(/Begin gratis/.test((await modal(host) || {}).text || ''), 'a player can start immediately without a founder seat');
+    await host.fill('#ciName', 'De Zonnebloemen');
+    await click(host, '#ciMake');
+    await host.waitForSelector('#ivClose');
+    const [cid, code] = await host.evaluate(() => [S.circleCur, S.circleCodes[S.circleCur]]);
+    const circle = db.get('circles/' + cid);
+    t.ok(circle && circle.name === 'De Zonnebloemen' && circle.owner === 'test-host', 'the named circle is persisted');
+    t.ok((await modal(host) || {}).text.includes('/play/?kring=' + code), 'the invite points to this site, not the old game');
+    t.eq(db.get('invites/' + code + '/cid'), cid, 'invite resolves to the correct circle');
+    const guest = await t.phone({ db, init, state: { level: 3, pid: 'test-guest', name: 'Sam' } });
+    await guest.goto(new URL('?kring=' + code, guest.url()).href);
+    await guest.waitForSelector('#ivJoin');
+    await click(guest, '#ivJoin');
+    await sleep(900);
+    t.ok(!!db.get('circles/' + cid + '/members/test-guest'), 'Sam joined from the invite');
+    t.eq(await guest.evaluate(() => Circles.entries(curCircle()).map(x => x.name).sort()), ['Famke', 'Sam'], 'only the two members are ranked');
+    t.ok(await guest.evaluate(() => !familyPass.on() && !RULES.ads.on), 'payments and advertising are off');
+    t.ok(!db.get('circles/' + cid + '/trial'), 'the trial timer does not run during the free launch');
+    const old = await t.phone({ state: { level: 5, pid: 'test-old' } });
+    t.ok(await old.evaluate(() => !circlesOn()), 'legacy and Android builds without the web flag are unchanged');
+  },
+};

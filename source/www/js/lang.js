@@ -504,6 +504,9 @@ const TEXT = {
   iosMove: ['Je voortgang in Safari gaat niet vanzelf mee naar het beginscherm. Mail support@omajong.nl met je spelersnaam, dan krijg je een code om hem over te zetten.', "Your progress in Safari doesn't move to the home screen by itself. Write to support@omajong.nl with your player name and you get a code to bring it along."],
 
   // ---------- circles (features/circles) ----------
+  familyLaunchTitle: ['Familiepas', 'Family Pass'],
+  familyLaunchBadge: ['Gratis Familiepas', 'Free Family Pass'],
+  familyLaunchWhat: ['Begin gratis je eigen familiekring. Geef hem een naam en nodig tot zeven anderen uit voor jullie eigen ranglijst.', 'Start your own family circle for free. Give it a name and invite up to seven others to your private leaderboard.'],
   circlesBtn: ['Kringen', 'Circles'],
   circlesTitle: ['Jouw kringen', 'Your circles'],
   circlesWhat: ['Een kring is een eigen ranglijst met de mensen die jij uitnodigt, tot 8 spelers. Meedoen is altijd gratis.', 'A circle is a ranking of your own with the people you invite, up to 8 players. Joining is always free.'],
