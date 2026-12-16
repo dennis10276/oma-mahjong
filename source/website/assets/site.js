@@ -163,3 +163,20 @@
   });
 })();
 
+(function () {
+  var labels = document.querySelectorAll('[data-family-spots]');
+  if (!labels.length) return;
+  var en = document.documentElement.lang === 'en';
+  fetch('https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app/founders/count.json',
+    {cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'})
+    .then(function (r) { if (!r.ok) throw new Error('Count unavailable'); return r.json(); })
+    .then(function (count) {
+      if (count === null) count = 0;
+      if (!Number.isInteger(count) || count < 0 || count > 500) return;
+      var left = 500 - count;
+      var text = en
+        ? (left === 0 ? 'All lifetime spots are taken.' : left === 1 ? '1 free lifetime Family Pass left.' : left + ' free lifetime Family Passes left.')
+        : (left === 0 ? 'Alle levenslange plekken zijn vergeven.' : left === 1 ? 'Nog 1 levenslang gratis Familiepas.' : 'Nog ' + left + ' levenslang gratis Familiepassen.');
+      labels.forEach(function (label) { label.textContent = text; });
+    }).catch(function () {});
+}());
