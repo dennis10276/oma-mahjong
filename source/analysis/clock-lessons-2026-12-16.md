@@ -1,0 +1,67 @@
+# The clock, taught in the game: findings and proposal (2026-12-16)
+
+Status: findings and a design proposal with mockups. Nothing is built. The owner decides. This branch is
+`preview/2.01-family-integration` plus this note.
+
+## Why
+
+A player (PUK, steep route, tablet) stopped playing at level 82. The owner asked for a full revamp of the
+explanations (taught in the game, in context), a better introduction of the clock, a way to prevent this in
+future, and a look at a route between the sunny route (no clock) and the steep route.
+
+## Findings (private replay archive, hub branch `archive`; 162 recorded tries of this player)
+
+| Levels | What | Tries | Result |
+| --- | --- | --- | --- |
+| 59-79 | 21 levels, ice, locks, 30+ face-down tiles, no clock | 27 in total | all won, 16 first try |
+| 80 | first clock: 96 tiles, clock tile under 4 tiles, 10 moves | 27 over 9 days | 19 clock losses, won on try 25 |
+| 81 | clock under 2 tiles, 8 moves | 1 | won |
+| 82 | clock under 3 tiles and closed in on both sides, 8 moves | 27 over 13 days | 21 clock losses, never won |
+
+- On level 80 she did not dig for the clock tile for 18 tries: 10 ordinary taps, the clock rang within a minute,
+  usually still 4 moves from the clock tile.
+- On try 18 she saw a film of her own board with the better move (the old game tips, removed in the refactor).
+  On the next try she dug straight to the clock tile for the first time.
+- On level 82 she dug for the clock and was usually 1-3 moves short (pairs are needed on the way).
+- The same wall shows for every recorded player: level 80 cost 5, 13, 16 and 27 tries, level 82 cost 7, 7, 27
+  (never won) and 102, where 76-79 cost 1-4 (one 9). Ice (35), thick ice (42), locks (45) and the tray pair
+  trick (50) cost 1-3 tries on their first level. The clock is the one introduction that fails.
+- In the 82 recorded clock losses on levels 80-89 the player was never more than 5 moves away from the clock
+  tile when it rang (within 4 in 91%). This count ignores pairs needed for the tray.
+- The fitted test players in `tools/sim/honest` do not model this: they plan for the clock. Do not use them to
+  size clock room for beginners.
+
+## What the game shows today (2.01 preview, level 80)
+
+- Before the first clock level: a 16.5 s film on a 6-tile board that plays by itself (`features/intro.js`).
+- Level 80 is the biggest board type with ice, locks, keys and 38 face-down tiles; the clock tile lies under 4.
+- A buried clock shows as a small badge and a thin orange edge. A tap on it gives a small arrow.
+- When the clock rings: "De wekker ging af! De wekkersteen lag er nog na N zetten" and retry (`board.js checkClock`).
+- No help after repeated losses (automatic tips were removed in 1.68, the coach films in the refactor).
+
+## Proposal
+
+1. Three clock lessons the player plays herself, instead of the film: tiny real boards (the game's own board,
+   tray and rules), a pointing hand, one short sentence at a time, the game waits for her tap. Lesson 1: the
+   clock tile lies free. Lesson 2: one tile on the clock. Lesson 3: two on top, a pair needed, no hand unless
+   she hesitates. Not numbered levels; replayable from the help menu.
+2. On every real clock level: a start view ("De wekker ligt onder 4 stenen"), an orange rim on the tiles lying
+   on the clock, the counter reads "10 zetten", a tap on the clock shows it again.
+3. When the clock rings: the board stays visible, the message says how many tiles still lay on the clock, and a
+   button "Laat zien waar ik begin" plays the first steps of the level's stored solution. Never automatic.
+4. First clock moves from level 80 to 81; level 80 keeps its board without a clock.
+5. The in-between route is a calm clock on the steep route, not a third route: same boards and level number,
+   5 moves extra, offered after the 3rd clock loss on one level, switched back by tapping the clock, a mark in
+   the ranking, PERFECT only with the normal clock. A third route's levels 1-79 would be the steep boards.
+6. Prevention: a rule for every mechanic (a played lesson, a ladder of easy first levels and never a big board,
+   "show me" on the player's own board, a loss message that names the cause, a way out after 3 losses), tests
+   (one list of mechanics with these parts, a beginner robot that must finish every lesson by following only
+   the hand, a first-meeting check on the level table) and a "stuck players" line on the live dashboard
+   (8+ tries on one level, or 5+ losses in a row to the same cause).
+
+Build order: lesson engine and clock lessons, clock help on the level, calm clock, the rule and its tests, then
+ice, locks, the tray pair trick, face-down tiles and level 1 as played lessons, then the dashboard line. The
+pointing hand for level 1 is also planned in the onboarding update (`wip/onboarding`): one engine for both.
+
+Mockups (drawn in the real game with overlays) and the scripts that made them are in the owner's project
+files, folder `puk-clock`.
