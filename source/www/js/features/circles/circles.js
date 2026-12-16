@@ -9,9 +9,10 @@
              'launch'  started while new families were free (2.01 launch, before place 500): free for good
              'extra'   any other circle: open until its free week starts, then it needs the Familiepas.
                        A player's own extra circle becomes 'founder' when they take a seat (freeOnSeat).
-       pass  a running Familiepas (any circle but legacy): room for 20, no ads for anyone in it, the family avatars.
+       pass  a running Familiepas (any circle but legacy): no ads for anyone in it, the family avatars.
              Bought before player 500 it is for life (until 9999): life 'big' (room for 20), 'more' or 'credit'
-             (room: 8, and a 'more' gives its owner 2 more families: lifeCredits/<pid>/left, passApi /life)
+             (room: 8, and a 'more' gives its owner 2 more families: lifeCredits/<pid>/left, passApi /life).
+             A yearly pass (after player 500) keeps the family at its own places (owner, 16 Dec 2026: "stay at 8").
        card  = the player's score line ({ name, avatar, level, points, ... } as in scores/) plus
                j (the level when they joined), t (joined at), via (the invite code they used)
      myCircles/<pid>/<cid> = joined at
@@ -25,7 +26,7 @@
     cap: 8,               // places in a new circle
     bonus: 2,             // extra places when someone invited from this circle starts their own
     maxCap: 20,           // [guess, the plan names no limit] a ranking must still fit a phone
-    passCap: 20,          // places while a Familiepas runs, on any circle but the legacy one (recommended 16 Dec 2026)
+    passCap: 20,          // places with a lifetime pass 'big' (one big family, sold until player 500; owner 16 Dec 2026)
     founders: 500,        // the first 500 players get one circle free forever
     seatLevel: 10,        // a place among the 500 counts once level 10 is won (level 11 open)
     trialDays: 7,         // the free week of a circle that needs the pass
@@ -68,7 +69,7 @@
   // the places: the stored cap (8, plus the invite bonus), or 20 while a Familiepas runs. When the pass ends nobody is
   // removed: the circle is just full until someone leaves or the next year is taken.
   const capOf = (c, now = Date.now()) => !c ? CIRCLES.cap : c.kind === 'legacy' ? Infinity
-    : Math.max(Math.min(CIRCLES.maxCap, Number(c.cap) || CIRCLES.cap), passRuns(c, now) ? Number(c.pass.room) || CIRCLES.passCap : 0);
+    : Math.max(Math.min(CIRCLES.maxCap, Number(c.cap) || CIRCLES.cap), passRuns(c, now) && c.pass.life === 'big' ? CIRCLES.passCap : 0);
   // a Familiepas for life (bought before player 500): until is 1 Jan 9999
   const isLife = c => Number(c && c.pass && c.pass.until) >= Date.UTC(9999, 0, 1);
   // the legacy family circle (today's players) has no cap; only the admin puts players in or out (dashboard)

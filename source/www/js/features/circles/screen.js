@@ -8,7 +8,7 @@
 const CIRCLE_CACHE = 'omamj.circles';
 // familyLaunchOn: this build is the 2.01 family launch (entry points, website links). freeFamilyLaunch: new families are
 // free, which ends by itself once the first 500 lifetime places are taken (owner, 16 Dec 2026: "until the 500 players").
-// Selling the Familiepas does not end it: before place 500 the pass adds room for 20, no ads and lifetime (owner, 16 Dec).
+// Selling the Familiepas does not end it: before place 500 the pass is for life: room for 20 or 2 more families, and no ads (owner, 16 Dec).
 const familyLaunchOn = () => RULES.circles.launchFree === true;
 const foundersFull = () => Number.isInteger(circleData.f.count) && circleData.f.count >= Circles.CIRCLES.founders;
 const freeFamilyLaunch = () => familyLaunchOn() && !foundersFull();
@@ -242,10 +242,10 @@ async function offerInvite(code) {
   const inv = await dbGet(`invites/${code}`);
   if (!inv || !inv.cid) { toast(tx('circleCodeBad')); return; }
   if (circleData.list[inv.cid]) { S.circleCur = inv.cid; save(); toast(tx('circleAlready')); return; }
-  const [name, n, cap, kind, until, room] = await Promise.all(['name', 'n', 'cap', 'kind', 'pass/until', 'pass/room'].map(k => dbGet(`circles/${inv.cid}/${k}`)));
-  const c = { name, n, cap, kind, ...(until ? { pass: { until, ...(room ? { room } : {}) } } : {}) };   // (a running Familiepas gives room for 20)
+  const [name, n, cap, kind, until, life] = await Promise.all(['name', 'n', 'cap', 'kind', 'pass/until', 'pass/life'].map(k => dbGet(`circles/${inv.cid}/${k}`)));
+  const c = { name, n, cap, kind, ...(until ? { pass: { until, ...(life ? { life } : {}) } } : {}) };   // (a lifetime pass 'big' gives room for 20)
   if (!name) { toast(tx('circleCodeBad')); return; }
-  if (Circles.isFull(c)) { openModal(`<h2>${esc(name)}</h2><p>${tx('circleFull')}</p><button class="big-btn play" id="ivOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`); $('#ivOk').onclick = closeModal; return; }
+  if (Circles.isFull(c)) { openModal(`<h2>${esc(name)}</h2><p>${tx('circleFull')}${passSale() && !foundersFull() ? ' ' + tx('circleFullLife') : ''}</p><button class="big-btn play" id="ivOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`); $('#ivOk').onclick = closeModal; return; }
   openModal(`<div class="heart-big sm">🀄</div><h2>${tx('inviteFrom', esc(inv.bn || tx('someone')), esc(name))}</h2>
     <p>${tx('inviteJoinText')}</p>
     ${Move.iosSafari() && /^https:$/.test(location.protocol) ? `<p class="note small">${tx('inviteIosNote', esc(code))}</p>` : ''}

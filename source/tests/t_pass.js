@@ -157,20 +157,20 @@ module.exports = [
     },
   },
   {
-    name: 'family pass: room for 20 with a pass, a lifetime family, and the 2 more families of a lifetime pass',
+    name: 'family pass: room for 20 with a lifetime big pass, a lifetime family, and the 2 more families of a lifetime pass',
     async run(t, { FakeDB, sleep, modal, click }) {
       const LIFE = Date.UTC(9999, 0, 1);
       const eight = Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['test-m' + i, card('M' + i, 10)]));
       const r = await (await t.phone({ db: dbWith(FakeDB, {}), routes: on(), state: { level: 40, pid: 'test-ann', name: 'Ann' } })).evaluate(({ eight, LIFE }) => {
         const c = { kind: 'founder', cap: 8, n: 8, members: eight };
         return {
-          full: Circles.isFull(c), pass: Circles.isFull({ ...c, pass: { until: Date.now() + 864e5 } }),
-          cap: Circles.capOf({ ...c, pass: { until: Date.now() + 864e5 } }), lapsed: Circles.capOf({ ...c, pass: { until: Date.now() - 1 } }),
-          more: Circles.capOf({ ...c, pass: { until: LIFE, room: 8 } }), life: Circles.isLife({ pass: { until: LIFE } }),
+          full: Circles.isFull(c), pass: Circles.isFull({ ...c, pass: { until: LIFE, life: 'big' } }),
+          cap: Circles.capOf({ ...c, pass: { until: LIFE, life: 'big' } }), year: Circles.capOf({ ...c, pass: { until: Date.now() + 864e5 } }), lapsed: Circles.capOf({ ...c, pass: { until: Date.now() - 1 } }),
+          more: Circles.capOf({ ...c, pass: { until: LIFE, life: 'more', room: 8 } }), life: Circles.isLife({ pass: { until: LIFE } }),
           founderPass: Circles.state({ kind: 'founder', pass: { until: LIFE } }).pass, legacy: Circles.capOf({ kind: 'legacy', pass: { until: LIFE } }),
         };
       }, { eight, LIFE });
-      t.eq(r, { full: true, pass: false, cap: 20, lapsed: 8, more: 8, life: true, founderPass: true, legacy: null }, 'places with and without a pass');
+      t.eq(r, { full: true, pass: false, cap: 20, year: 8, lapsed: 8, more: 8, life: true, founderPass: true, legacy: null }, 'places: 20 only with a lifetime big pass; a yearly pass stays at 8 (owner, 16 Dec)');
 
       // Ann bought "2 more families": her own second family gets one right away when she makes it
       const db = dbWith(FakeDB, { kind: 'founder', pass: { until: LIFE, life: 'more', room: 8 } });

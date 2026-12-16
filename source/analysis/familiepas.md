@@ -135,8 +135,9 @@ Decisions (project thread "Sell Familiepasses on the site"):
   A family started before level 10 becomes that free family when the seat comes (`Circles.freeOnSeat`, rule: the owner
   may turn their own `extra` into `founder` with a seat and no free family yet).
 - One Familiepas, same price (EUR 19.99), on ANY family but the legacy one, including a free (founder) family:
-  room for 20 (`CIRCLES.passCap`; rules allow the 21st join only while `pass/until > now` and no `pass/room`), no ads
-  for anyone in it (unchanged: ads.js `pass`), the family avatars. When a yearly pass ends nobody is removed.
+  no ads for anyone in it (unchanged: ads.js `pass`), the family avatars. Room for 20 ONLY with a lifetime `big`
+  (`CIRCLES.passCap`; rules allow joins up to 20 only while `pass/life === 'big'`). A yearly pass (after player 500)
+  keeps the family at its own places (owner, 16 Dec 2026: "stay at 8"). When a pass ends nobody is removed.
 - Until 500 players have their seat, every pass sold is FOR LIFE (`pass.until` = 1 Jan 9999, `ledger.PASS.life`).
   The website buyer chooses: `big` (room for 20) or `more` (the family keeps its room, `pass.room = 8`, and its owner
   gets 2 families to start later: `lifeCredits/<pid> = { left, orders, used }`; the game calls passApi `/life` when the

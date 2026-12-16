@@ -107,10 +107,10 @@ const circle = {
     '.write': or(ADMIN, creating, iJoin, and(SIGNED, someoneLeft, or(`${gone} === ${ME}`, isOwner))),
     '.validate': or(ADMIN,
       and(creating, 'newData.val() === 1'),
-      // a Familiepas that runs gives room for ${PASS_CAP} (the stored cap stays: when the pass ends nobody is removed)
-      // (a lifetime pass used as "2 more families" keeps its room: pass/room)
+      // a lifetime pass 'big' (sold until player 500) gives room for ${PASS_CAP}; a yearly pass and "2 more families" keep
+      // the family's own places (owner, 16 Dec 2026). The stored cap stays: when a pass is taken back nobody is removed.
       and(iJoin, 'newData.val() === data.val() + 1', or(`newData.val() <= ${NEW}.child('cap').val()`,
-        and(`${NEW}.child('pass/until').val() > now`, `!${NEW}.child('pass/room').exists()`, `newData.val() <= ${PASS_CAP}`))),
+        and(`${NEW}.child('pass/until').val() > now`, `${NEW}.child('pass/life').val() === 'big'`, `newData.val() <= ${PASS_CAP}`))),
       and(someoneLeft, 'newData.val() === data.val() - 1', 'newData.val() >= 1')),
   },
   gone: {
@@ -133,11 +133,11 @@ const circle = {
   // the Familiepas: written only by the purchase check (server, as admin), never by a phone
   // (functions/lib/ledger.js: until, who paid, play|mollie, and one entry per payment so a payment counts once)
   pass: {
-    // until: readable before joining (a running pass gives room for ${PASS_CAP}, the invite screen checks it)
+    // until + life: readable before joining (a lifetime 'big' gives room for ${PASS_CAP}, the invite screen checks it)
     '.write': ADMIN, until: { '.read': 'auth != null', '.validate': 'newData.isNumber()' }, by: { '.validate': str(40) }, src: { '.validate': str(8) },
     orders: { $k: { '.validate': 'newData.isNumber()' } },
-    // lifetime passes (sold until player 500): life 'big' | 'more' | 'credit'; room = places when not 20
-    life: { '.validate': "newData.val() === 'big' || newData.val() === 'more' || newData.val() === 'credit'" },
+    // lifetime passes (sold until player 500): life 'big' | 'more' | 'credit'; room = 8 (the family keeps its places)
+    life: { '.read': 'auth != null', '.validate': "newData.val() === 'big' || newData.val() === 'more' || newData.val() === 'credit'" },
     room: { '.read': 'auth != null', '.validate': num(1, MAX_CAP) },
     $other: { '.validate': false },
   },

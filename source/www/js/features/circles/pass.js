@@ -24,7 +24,7 @@ let passInfo = { ready: false, price: '', soloReady: false, soloPrice: '' }, pas
 
 /* What the pass screen can offer for circle c now:
    'free' (the legacy family ranking), 'ahead' (runs longer than 60 days), 'buy' or 'renew'.
-   A founder or launch family (free for good) can take the pass too: it then gets room for 20, no ads and the family avatars
+   A founder or launch family (free for good) can take the pass too: no ads and the family avatars (room for 20 only with a lifetime 'big')
    (Dennis, 16 Dec 2026: the buyer puts the pass on the free family, or on another family of their own). */
 function passOption(c, now = Date.now()) {
   if (!c || !['extra', 'founder', 'launch'].includes(c.kind)) return { id: 'free' };
