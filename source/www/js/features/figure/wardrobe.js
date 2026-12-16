@@ -57,7 +57,7 @@ function figOptions(slot) {
   if (slot === 'hair') return K.map(k => ({ val: k, name: tx('figHair_' + (k || 'own')) }));
   const none = slot === 'glasses' ? [{ val: '', name: tx('figOwnGlasses') }, { val: 'none', name: tx('figNone') }]
     : slot === 'outfit' || slot === 'shoes' ? [] : [{ val: 'none', name: tx('figNone') }];
-  const passOn = RULES.circles.on && RULES.circles.pass;
+  const passOn = RULES.circles.on && familyPass.on();   // the pass looks follow the live sale switch too (circles/pass.js)
   return none.concat(SHOP_CATALOG.fig.filter(it => it.slot === slot && (!it.pass || passOn || figOwns(it))).map(it => ({ val: it.piece, it, name: figName(it) })));
 }
 function figCellHTML(slot, o, cur) {
