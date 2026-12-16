@@ -286,3 +286,8 @@ details.q[open] { background: #fffefb; }
 /* Show the original Play Store artwork through a viewport; no artwork is altered. */
 .sunny-image-window { display:block; position:relative; isolation:isolate; overflow:hidden; width:100%; aspect-ratio:var(--panel-ratio); border-radius:22px; background:#e8f4fd; }
 .sunny-slide .sunny-image-window img { position:absolute; left:var(--panel-x); top:var(--panel-y); width:var(--panel-width); height:auto; max-width:none; aspect-ratio:auto; border-radius:0; }
+
+.sunny-install { margin-top: 20px; }
+.sunny-install [hidden] { display: none; }
+.sunny-install p { margin: .45rem 0 0; font-size: .95rem; }
+.sunny-browser-link { display: inline-block; margin-top: .65rem; font-weight: 800; text-underline-offset: .2em; }
