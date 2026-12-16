@@ -107,7 +107,7 @@ function layout(lang, key, addr, meta, body) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(meta.desc)}">
-<meta name="theme-color" content="#0b4d3c">
+<meta name="theme-color" content="#f4fbff">
 <link rel="canonical" href="${canonical}">
 <link rel="alternate" hreflang="${lang}" href="${canonical}">
 <link rel="alternate" hreflang="${other}" href="${altUrl}">
@@ -127,7 +127,7 @@ ${meta.noindex ? '<meta name="robots" content="noindex">\n' : ''}</head>
 <a class="skip" href="#main">${u.skip}</a>
 <header class="top">
   <div class="wrap top-in">
-    <a class="logo" href="${L('home')}" aria-label="${u.home}"><span class="logo-tile" aria-hidden="true">中</span><span>Omajong</span></a>
+    <a class="logo" href="${L('home')}" aria-label="${u.home}"><img class="brand-icon" src="${root}img/icon.png" alt="" width="44" height="44"><span>Omajong</span></a>
     <nav class="nav" aria-label="${u.menu}">
 ${CFG.circlesPublic ? `      <a href="${L('pass')}"${key === 'pass' ? ' aria-current="page"' : ''}>${u.pass}</a>` : ''}
       <a href="${L('help')}"${key === 'help' ? ' aria-current="page"' : ''}>${u.help}</a>
@@ -142,7 +142,7 @@ ${body.trim()}
 <footer class="foot">
   <div class="wrap foot-in">
     <div>
-      <a class="logo" href="${L('home')}"><span class="logo-tile" aria-hidden="true">中</span><span>Omajong</span></a>
+      <a class="logo" href="${L('home')}"><img class="brand-icon" src="${root}img/icon.png" alt="" width="44" height="44"><span>Omajong</span></a>
       <p class="slogan" lang="en">${u.tag}</p>
     </div>
     <nav class="foot-links" aria-label="${u.menu}">

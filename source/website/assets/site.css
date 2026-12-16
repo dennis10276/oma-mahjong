@@ -197,3 +197,66 @@ details.q > div > * + * { margin-top: 10px; }
 .pass-err { color: #9b2c1c; margin-top: 8px; }
 .pass-circle { color: var(--ink); margin-top: 8px; }
 .btn[disabled] { opacity: .6; cursor: progress; }
+
+/* Zonnebloem: sky, golden sunlight, and the same cream pieces as the game. */
+:root {
+  --felt: #376647; --felt-deep: #234537; --felt-ink: #173a32;
+  --cream: #fffaf0; --paper: #fffdf8; --cream-edge: #e4d8bd; --tile-edge: #d7c6a4;
+  --ink: #233830; --ink-soft: #486153; --green-ink: #265a45;
+  --gold: #f5c64c; --gold-hi: #ffe487; --gold-edge: #bf8524; --gold-ink: #49320b;
+  --sky: #dff3ff; --sky-hi: #f4fbff; --sky-edge: #a7ccdb; --meadow: #eef5d9; --r: 25px;
+}
+body { background: var(--cream); }
+a { overflow-wrap: anywhere; }
+a[href]:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid #185a78; outline-offset: 4px; }
+.foot a[href]:focus-visible { outline-color: #ffe487; }
+.top { background: var(--sky-hi); color: var(--ink); box-shadow: 0 1px 0 #aacbd5, 0 5px 16px #2c5e7114; }
+.top .logo, .nav a:not(.btn) { color: var(--ink); }
+.nav a:not(.btn):hover, .nav a[aria-current] { background: var(--sky); }
+.logo { letter-spacing: -.025em; }
+.brand-icon { display: block; flex: none; width: 44px; height: 44px; border-radius: 12px; box-shadow: 0 2px 6px #173a322c; }
+.felt { color: var(--ink); background: linear-gradient(170deg, var(--sky-hi), var(--sky)); }
+.felt a:not(.btn) { color: var(--green-ink); }
+.felt .sec-head p { color: var(--ink-soft); opacity: 1; }
+.hero { background: url(meadow.svg) center bottom / max(100%, 850px) auto no-repeat, radial-gradient(circle at 79% 24%, #fff1b7 0%, #fff5d4 12%, transparent 36%), linear-gradient(150deg, #f3fbff, #d2efff 75%); padding-bottom: clamp(68px, 13vw, 143px); }
+.hero-in { gap: clamp(20px, 5vw, 66px); }
+.hero h1 { text-shadow: none; letter-spacing: -.055em; font-size: clamp(39px, 7.5vw, 76px); }
+.hero-art { border-radius: 24%; filter: drop-shadow(0 16px 21px #3a554144); }
+@media (min-width:880px) { .hero-art { width: min(100%, 345px); } }
+.hero .lead { color: #355448; }
+.btn { border-radius: 18px; box-shadow: 0 4px 0 var(--gold-edge), 0 7px 14px #4e391923; }
+.btn-ghost { color: var(--ink); background: #ffffffc7; box-shadow: inset 0 0 0 2px #8aafb8; }
+.btn-ghost:hover { color: var(--ink); background: #fff; }
+.btn-cream { color: var(--ink); background: #fffdf8; box-shadow: inset 0 0 0 2px var(--cream-edge); }
+.btn[aria-disabled="true"], .btn[disabled] { opacity: 1; background: #f1e8d1; color: #62563d; }
+.founders, .invite .steps li { background: #ffffffc4; border: 1px solid var(--sky-edge); }
+.shots-sec { background: var(--meadow); padding-top: clamp(26px, 5vw, 60px); padding-bottom: 26px; }
+.shots { scrollbar-color: #668457 #e2ecd4; }
+.shots img { border-radius: 20px; box-shadow: 0 0 0 4px #fffdf8, 0 9px 16px #2338303d; }
+.sec { padding-block: clamp(38px, 7vw, 82px); }
+.sec.felt { background: linear-gradient(140deg, #f3f8dc, #e1efca); }
+.card, .price { box-shadow: inset 0 0 0 1px var(--cream-edge), 0 8px 22px #534b2420; }
+.price.pass { background: #fff2ca; box-shadow: inset 0 0 0 1px var(--gold-edge); }
+.tile, .num { box-shadow: 2px 4px 0 var(--tile-edge), 4px 6px 0 #61805240; }
+.num { color: var(--gold-ink); background: var(--gold-hi); }
+.duel-cell { border: 1px solid var(--cream-edge); }
+.duel-cell.win { background: #e4efcd; box-shadow: inset 0 0 0 2px #71915f; }
+.page-head, .invite { background: radial-gradient(circle at 88% 12%, #fff2bd 0, transparent 37%), linear-gradient(150deg, #f4fbff, #d8effa); border-bottom: 1px solid var(--sky-edge); }
+.page-head { padding-block: clamp(34px, 7vw, 70px); }
+.page-head h1, .invite h1 { letter-spacing: -.035em; }
+.invite-art { border-radius: 24%; box-shadow: 0 12px 24px #263e3833; }
+.prose { line-height: 1.65; }
+.prose h2 { color: var(--green-ink); }
+.prose td, .prose th { overflow-wrap: anywhere; }
+.prose tbody tr:nth-child(even) { background: #f7f4e8; }
+details.q { box-shadow: inset 0 0 0 1px var(--cream-edge), 0 4px 12px #534b2414; }
+details.q[open] { background: #fffefb; }
+.toc a { background: #ffffffc7; border: 1px solid var(--sky-edge); }
+.foot { border-top: 5px solid var(--gold); }
+.field input { width: 100%; }
+@media (max-width:560px) {
+  html { scroll-padding-top: 118px; }
+  .wrap { width: calc(100% - 32px); }
+  .hero-art { width: min(40vw, 172px); }
+  .hero .cta > * { flex: 1 1 100%; }
+}
