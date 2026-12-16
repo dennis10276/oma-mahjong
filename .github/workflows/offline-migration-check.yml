@@ -1,0 +1,87 @@
+name: Omajong offline migration tests
+on:
+  push:
+    branches: ['ci/omajong-offline-migration-20261216']
+    paths: ['.github/workflows/offline-migration-check.yml']
+permissions:
+  contents: read
+jobs:
+  offline:
+    name: Offline release candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      TZ: Europe/Amsterdam
+      JOBS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test dependencies
+        working-directory: source/tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Restrict the test browser to local networking
+        shell: bash
+        run: |
+          REAL_CHROME="$(cd source/tests && node -p "require('playwright').chromium.executablePath()")"
+          test -x "$REAL_CHROME"
+          echo "REAL_CHROME=$REAL_CHROME" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/offline-chrome" <<'SH'
+          #!/usr/bin/env bash
+          exec "$REAL_CHROME" --no-proxy-server --disable-background-networking '--host-resolver-rules=EXCLUDE 127.0.0.1, EXCLUDE localhost, MAP * ~NOTFOUND' "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/offline-chrome"
+          echo "CHROME=$RUNNER_TEMP/offline-chrome" >> "$GITHUB_ENV"
+      - name: Build candidate without a deployment
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          def replace(path, old, new):
+              p = Path(path)
+              text = p.read_text()
+              assert text.count(old) == 1, (path, old)
+              p.write_text(text.replace(old, new))
+          replace('source/www/js/rules.js', 'move: Object.assign({ on: false,', 'move: Object.assign({ on: true,')
+          PY
+          python3 source/release.py 2.0 --no-tests --no-apk
+          python3 source/release.py --web-only "$RUNNER_TEMP/preview/play" --preview-move
+          mkdir -p "$RUNNER_TEMP/omajong-report"
+          git rev-parse HEAD^ > "$RUNNER_TEMP/omajong-report/base-sha.txt"
+          # The production default is still enabled in the candidate. Keep tests that
+          # are unrelated to migration in ordinary play, unless the test opts in.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('source/tests/lib.js')
+          text = p.read_text()
+          hook = '  if (opts.init) await ctx.addInitScript(opts.init, opts.initArg);'
+          assert text.count(hook) == 1
+          p.write_text(text.replace(hook, '  await ctx.addInitScript(() => { if (!window.__move) window.__move = { on: false }; });\n' + hook))
+          PY
+      - name: Run full offline suite
+        shell: bash
+        run: |
+          set -o pipefail
+          node source/tests/run.js |& tee "$RUNNER_TEMP/omajong-report/offline-tests.txt"
+      - name: Publish test summary
+        if: always()
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/omajong-report/offline-tests.txt"
+          if [[ -f "$report" ]]; then
+            { tail -n 16 "$report"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve the full report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: omajong-offline-migration-report
+          path: ${{ runner.temp }}/omajong-report/
+          if-no-files-found: warn
+          retention-days: 14
