@@ -1,157 +1,157 @@
 {
   "nl": {
     "heading": "Oma’s zonnige route",
-    "kicker": "Zo ziet het eruit",
-    "intro": "Rustige levels op haar eigen tempo."
+    "kicker": "Zo speel je Omajong",
+    "intro": "Een vrolijk steentjesspel met twee routes. Speel rustig op je eigen tempo of kies een moeilijker bord."
   },
   "en": {
     "heading": "Grandma’s sunny route",
-    "kicker": "What it looks like",
-    "intro": "Gentle levels at her own pace."
+    "kicker": "See Omajong in play",
+    "intro": "A cheerful tile game with two routes. Play at your own pace or pick a tougher board."
   },
   "slides": [
     {
-      "image": "omajong-sunny-route.webp",
+      "image": "promo-home-nl.webp",
+      "width": 780,
+      "height": 1560,
       "nl": {
-        "caption": "Oma’s zonnige route",
-        "alt": "Conceptbeeld van het Omajong-startscherm in het Engels, met een bij, zonnebloem en lieveheersbeestje."
+        "title": "Oma’s zonnige route",
+        "description": "Een vrolijk steentjesspel met twee routes. Speel rustig op je eigen tempo of kies een moeilijker bord.",
+        "alt": "Het startscherm van Omajong in het zonnige thema, met de knoppen Spelen, Dagpuzzel en Ranglijst.",
+        "caption": ""
       },
       "en": {
-        "caption": "Grandma’s sunny route",
-        "alt": "Omajong home screen concept with a bee, a sunflower, and a ladybug."
+        "image": "promo-home-en.webp",
+        "title": "Grandma’s sunny route",
+        "description": "A cheerful tile game with two routes. Play at your own pace or pick a tougher board.",
+        "alt": "The Omajong home screen in the sunflower theme, with Play, Daily Puzzle and Leaderboard buttons.",
+        "caption": ""
       }
     },
     {
-      "image": "store-overview-en.png",
-      "panel": {
-        "x": 276,
-        "y": 358,
-        "w": 231,
-        "h": 410,
-        "sourceWidth": 2048,
-        "sourceHeight": 793
-      },
+      "image": "promo-ranking-nl.webp",
+      "width": 780,
+      "height": 1560,
       "nl": {
-        "caption": "Oma wint. Alweer.",
-        "alt": "De familieranglijst met weekpunten en oma bovenaan."
+        "title": "Oma wint. Alweer.",
+        "description": "Elke week begint de ranglijst opnieuw. Lukt het jou deze keer om oma in te halen?",
+        "alt": "De weekranglijst van Omajong met een voorbeeldscore en Oma bovenaan.",
+        "caption": ""
       },
       "en": {
-        "caption": "Grandma wins. Again.",
-        "alt": "The family leaderboard with weekly points and Grandma at the top."
+        "image": "promo-ranking-en.webp",
+        "title": "Grandma wins. Again.",
+        "description": "The leaderboard resets every week. Can you catch up to Grandma this time?",
+        "alt": "The weekly Omajong leaderboard with sample scores and Grandma in first place.",
+        "caption": ""
       }
     },
     {
-      "image": "store-overview-en.png",
-      "panel": {
-        "x": 25,
-        "y": 358,
-        "w": 231,
-        "h": 410,
-        "sourceWidth": 2048,
-        "sourceHeight": 793
-      },
+      "image": "promo-pairs-nl.webp",
+      "width": 780,
+      "height": 1560,
       "nl": {
-        "caption": "Twee dezelfde, vier vrije vakjes",
-        "alt": "Oma speelt een zonnig mahjongbord op level 18."
+        "title": "Vind het paar. Hou ruimte over.",
+        "description": "Tik twee dezelfde stenen weg. Hou intussen genoeg plek vrij in je bakje voor de volgende zet.",
+        "alt": "Level 18 met een bord vol dieren en bloemen en vier lege vakjes.",
+        "caption": ""
       },
       "en": {
-        "caption": "Match tiles, keep four slots free",
-        "alt": "Grandma plays a sunny mahjong board on level 18."
+        "image": "promo-pairs-en.webp",
+        "title": "Match a pair. Keep a slot free.",
+        "description": "Tap two matching tiles to clear them. Leave enough room in your tray for whatever comes next.",
+        "alt": "Level 18 with animal and flower tiles and four empty tray slots.",
+        "caption": ""
       }
     },
     {
-      "image": "store-overview-en.png",
-      "panel": {
-        "x": 778,
-        "y": 358,
-        "w": 231,
-        "h": 410,
-        "sourceWidth": 2048,
-        "sourceHeight": 793
-      },
+      "image": "promo-daily-nl.webp",
+      "width": 780,
+      "height": 1560,
       "nl": {
-        "caption": "Elke dag een nieuwe puzzel",
-        "alt": "De kalender van de dagpuzzel met acht speeldagen op rij."
+        "title": "Morgen ligt er weer een puzzel",
+        "description": "Elke dag staat er een nieuw bord klaar. Speel je vaker, dan zie je je reeks groeien op de kalender.",
+        "alt": "De dagpuzzelkalender met zes gespeelde puzzels op rij.",
+        "caption": ""
       },
       "en": {
-        "caption": "A new puzzle every day",
-        "alt": "The daily puzzle calendar showing an eight-day streak."
+        "image": "promo-daily-en.webp",
+        "title": "A fresh puzzle tomorrow",
+        "description": "A new board is ready every day. Come back and watch your streak grow on the calendar.",
+        "alt": "The daily puzzle calendar showing a six-day streak.",
+        "caption": ""
       }
     },
     {
-      "image": "store-overview-en.png",
-      "panel": {
-        "x": 1530,
-        "y": 358,
-        "w": 232,
-        "h": 410,
-        "sourceWidth": 2048,
-        "sourceHeight": 793
-      },
+      "image": "promo-sun-nl.webp",
+      "width": 780,
+      "height": 1560,
       "nl": {
-        "caption": "Twee manieren om te spelen",
-        "alt": "Het startscherm met een zonnige en een steile route."
+        "title": "Geen haast op de zonnige route",
+        "description": "Kies de zonnige route voor een rustig potje. Op de steile route wachten uitdagendere borden.",
+        "alt": "Level 14 op de zonnige route met dieren- en bloemstenen.",
+        "caption": ""
       },
       "en": {
-        "caption": "Two ways to play",
-        "alt": "The home screen with the sunny and steep routes."
+        "image": "promo-sun-en.webp",
+        "title": "Take it easy on the sunny route",
+        "description": "Choose the sunny route for a gentler game. Switch to the steep route when you want tougher boards.",
+        "alt": "Level 14 on the sunny route with animal and flower tiles.",
+        "caption": ""
       }
     },
     {
-      "image": "store-overview-en.png",
-      "panel": {
-        "x": 1029,
-        "y": 358,
-        "w": 231,
-        "h": 410,
-        "sourceWidth": 2048,
-        "sourceHeight": 793
-      },
+      "image": "promo-easy-nl.webp",
+      "width": 780,
+      "height": 1560,
       "nl": {
-        "caption": "Het begint zo makkelijk…",
-        "alt": "Een klein speelbord op level 4, met dierentegels."
+        "title": "Je eerste paar is zo gevonden",
+        "description": "De eerste levels beginnen klein. Zo leer je welke stenen vrijliggen voordat de borden groter worden.",
+        "alt": "Het kleine bord van level 4 met vrolijke dierenstenen.",
+        "caption": ""
       },
       "en": {
-        "caption": "It starts so easy…",
-        "alt": "A small level 4 board with animal tiles."
+        "image": "promo-easy-en.webp",
+        "title": "Your first match comes quickly",
+        "description": "The opening levels start small. Learn which tiles are free before the boards get bigger.",
+        "alt": "The small level 4 board with colourful animal tiles.",
+        "caption": ""
       }
     },
     {
-      "image": "store-overview-en.png",
-      "panel": {
-        "x": 527,
-        "y": 358,
-        "w": 231,
-        "h": 410,
-        "sourceWidth": 2048,
-        "sourceHeight": 793
-      },
+      "image": "promo-challenge-nl.webp",
+      "width": 780,
+      "height": 1560,
       "nl": {
-        "caption": "IJs, sloten en een tikkende klok",
-        "alt": "Een moeilijker level met vergrendelde en bevroren stenen."
+        "title": "Klaar voor ijs en sloten?",
+        "description": "Verderop veranderen ijs, sloten en klokstenen je plan. Soms moet je eerst een heel ander paar wegspelen.",
+        "alt": "Level 80 met bevroren stenen, sloten en klokstenen.",
+        "caption": ""
       },
       "en": {
-        "caption": "Ice, locks and a ticking clock",
-        "alt": "A harder level with locked and frozen tiles."
+        "image": "promo-challenge-en.webp",
+        "title": "Ready for ice and locks?",
+        "description": "Later on, ice, locks and clock tiles change your plan. Sometimes you have to clear a different pair first.",
+        "alt": "Level 80 with frozen tiles, locks and clock tiles.",
+        "caption": ""
       }
     },
     {
-      "image": "store-overview-en.png",
-      "panel": {
-        "x": 1280,
-        "y": 358,
-        "w": 231,
-        "h": 410,
-        "sourceWidth": 2048,
-        "sourceHeight": 793
-      },
+      "image": "promo-shop-nl.webp",
+      "width": 780,
+      "height": 1560,
       "nl": {
-        "caption": "Oma koos de zonnebloemen",
-        "alt": "De winkel toont verschillende sets speelstenen."
+        "title": "Oma koos de zonnebloemen",
+        "description": "Verdien munten tijdens het spelen. Kies in de winkel je favoriete stenen, achtergrond en muziek.",
+        "alt": "De winkel van Omajong met tegelsets zoals Zonnebloem, Hollands en Gezellige keuken.",
+        "caption": ""
       },
       "en": {
-        "caption": "Grandma picked the sunflowers",
-        "alt": "The shop shows different tile sets."
+        "image": "promo-shop-en.webp",
+        "title": "Grandma picked the sunflowers",
+        "description": "Earn coins as you play and use them in the shop for different tiles, backgrounds and music. Make the game your own.",
+        "alt": "The Omajong shop with tile sets including Sunflower, Dutch Icons and Cozy Kitchen.",
+        "caption": ""
       }
     }
   ]

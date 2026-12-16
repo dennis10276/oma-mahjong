@@ -7,3 +7,5 @@
 - De editor verstuurt niets; hij maakt alleen een lokaal bestand. Wacht met eigen of gevoelige afbeeldingen totdat je ze echt openbaar wilt maken.
 
 De zeven Play Store-beelden worden vanuit één overzicht getoond. De uitsnede blijft bewaard als je het bijschrift of de volgorde wijzigt. Vervang je een beeld door een nieuw bestand, dan wordt het losse beeld getoond.
+ 
+Elke dia heeft een eigen kop en korte promotietekst. Beide bewegen mee als iemand swipet. Je kunt voor Engels een ander beeldbestand opgeven; laat het leeg om hetzelfde beeld als in het Nederlands te gebruiken. De huidige beelden zijn scherpe 780 × 1560-opnamen van het spel, met voorbeeldgegevens.

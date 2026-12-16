@@ -170,7 +170,19 @@
     var slides = Array.from(track.querySelectorAll('.sunny-slide')), index = 0;
     var prev = controls.querySelector('[data-prev]'), next = controls.querySelector('[data-next]');
     var position = controls.querySelector('[data-position]');
+    var section = gallery.closest('.sunny-still');
+    var title = section.querySelector('[data-slide-title]'), description = section.querySelector('[data-slide-description]');
+    var last = -1;
     function render() {
+      if (last !== index) {
+        title.textContent = slides[index].dataset.title;
+        description.textContent = slides[index].dataset.description;
+        slides.forEach(function (slide, i) {
+          if (i === index) slide.setAttribute('aria-current', 'true');
+          else slide.removeAttribute('aria-current');
+        });
+        last = index;
+      }
       prev.disabled = index === 0;
       next.disabled = index === slides.length - 1;
       position.textContent = gallery.dataset.label + ' ' + (index + 1) + ' / ' + slides.length;
@@ -178,7 +190,7 @@
     function go(i) {
       index = Math.max(0, Math.min(i, slides.length - 1));
       var left = slides[index].offsetLeft - slides[0].offsetLeft;
-      track.scrollTo({left: left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+      track.scrollTo({left: left, behavior: 'instant'});
       render();
     }
     var timer;
@@ -203,3 +215,4 @@
     render();
   });
 }());
+
