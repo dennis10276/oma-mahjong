@@ -14,29 +14,43 @@
 /* The save, rebuilt from the database. Pure: score = scores/<pid>, events = Object.values(plays/<pid>),
    cfg = this player's dashboard settings, keep = this phone's own choices (sound, language). */
 function buildRestoredSave(pid, score, events, cfg = {}, keep = {}, now = new Date()) {
-  const stars = {}, lvlPts = {}, daily = {}, dayPts = {}, att = {};
-  let bonusStars = 0, maxWon = 0;
+  const s = score || {};
+  const steep = { level: 1, stars: {}, pts: {} }, sun = { level: 1, stars: {}, pts: {}, careAt: {} };
+  const daily = {}, dayPts = {}, att = {};
+  const legacySun = partOn('levels', pid, s.name, cfg);
+  let bonusStars = 0, hasRouteEvents = false;
   for (const e of events || []) {
     if (!e || typeof e !== 'object') continue;
     if (e.k === 'gift') bonusStars += Math.max(0, Number(e.stars) || 0);
-    if (e.k === 'start' && e.m !== 'd' && e.lv) att['L' + e.lv] = Math.max(att['L' + e.lv] || 0, Number(e.at) || 1);
+    const level = Number(e.lv) || 0;
+    const sunny = e.z == null ? legacySun : e.z === 1;
+    if (e.z === 0 || e.z === 1) hasRouteEvents = true;
+    if (e.k === 'start' && e.m !== 'd' && level) {
+      const key = (sunny ? 'Z' : 'L') + level;
+      att[key] = Math.max(att[key] || 0, Number(e.at) || 1);
+      if (sunny && Number.isFinite(e.cp)) sun.careAt[level] = e.cp;
+    }
     if (e.k !== 'end' || e.r !== 'win') continue;
     const st = Math.max(0, Math.min(3, Number(e.st) || 0)), sc = Math.max(0, Number(e.sc) || 0);
     if (e.m === 'd' && e.d) {
       daily[e.d] = Math.max(daily[e.d] || 0, st); dayPts[e.d] = Math.max(dayPts[e.d] || 0, sc);
-    } else if (e.lv) {
-      stars[e.lv] = Math.max(stars[e.lv] || 0, st); lvlPts[e.lv] = Math.max(lvlPts[e.lv] || 0, sc);
-      maxWon = Math.max(maxWon, e.lv);
+    } else if (level && e.m !== 'd') {
+      const route = sunny ? sun : steep;
+      route.stars[level] = Math.max(route.stars[level] || 0, st);
+      route.pts[level] = Math.max(route.pts[level] || 0, sc);
+      route.level = Math.max(route.level, level + 1);
     }
   }
-  const s = score || {};
-  const level = Math.max(1, Number(s.level) || 1, maxWon + 1);
-  const known = sum(lvlPts) + sum(dayPts);
+  const reportedLevel = Math.max(1, Number(s.level) || 1);
+  // Older database rules can omit the sunny flag. In that case the play log can still identify a sunny score.
+  const scoreRoute = s.sun === true || (!hasRouteEvents && legacySun) || (sun.level > steep.level && sun.level === reportedLevel) ? sun : steep;
+  scoreRoute.level = Math.max(scoreRoute.level, reportedLevel);
+  const level = Math.max(steep.level, sun.level), known = sum(steep.pts) + sum(sun.pts) + sum(dayPts);
   const raw = {
     ...keep,
     pid, name: String(s.name || '').slice(0, 24), avatar: String(s.avatar || '😊').slice(0, 8), frame: String(s.frame || 'none').slice(0, 16),
     title: String(s.title || '').slice(0, 16),
-    level, stars, lvlPts, daily, dayPts, att, bonusStars,
+    level: steep.level, stars: steep.stars, lvlPts: steep.pts, sun, sunV: 1, daily, dayPts, att, bonusStars,
     bonusPts: Math.max(0, (Number(s.points) || 0) - known),   // gifts, chests and tasks: the rest of the points on the leaderboard
     seenIntro: true, sunSeen: level > RULES.sunflower.level,
     seenSp: { ...(keep.seenSp || {}), ...(level > 35 ? { ice: true } : {}), ...(level > 45 ? { lock: true } : {}), ...(level > 50 ? { trayPair: true } : {}), ...(level > RULES.hard.clockFrom ? { clock: true, clockMoves: true } : {}) },
@@ -98,11 +112,11 @@ function askRestore(back = null) {
 }
 
 function confirmRestore(next, code, back = null) {
-  const mine = S.level > 1;
+  const mine = topLevel() > 1;
   openModal(`<h2>${tx('rcFound', esc(next.name))}</h2>
     <p style="font-size:40px;margin:6px 0">${esc(next.avatar)}</p>
-    <p>${tx('rcWhat', next.level, totalStarsOf(next))}</p>
-    ${mine ? `<p style="color:#a33">${tx('rcReplace', S.level)}</p>` : ''}
+    <p>${tx('rcWhat', topLevel(next), totalStarsOf(next))}</p>
+    ${mine ? `<p style="color:#a33">${tx('rcReplace', topLevel())}</p>` : ''}
     <button class="big-btn play" id="rcYes"><span class="bb-text"><b>${tx('rcYes')}</b></span></button>
     <button class="link-btn" id="rcNo">${tx('close')}</button>`, true, back);
   $('#rcNo').onclick = closeModal;
@@ -119,4 +133,4 @@ function confirmRestore(next, code, back = null) {
     location.reload();
   };
 }
-const totalStarsOf = s => sum(s.stars) + sum(s.daily) + (s.bonusStars || 0);
+const totalStarsOf = s => sum(s.stars) + sum(s.sun?.stars || {}) + sum(s.daily) + (s.bonusStars || 0);

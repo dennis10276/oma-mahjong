@@ -34,7 +34,7 @@ function sunState() {
   return z;
 }
 const sunLevel = () => sunState().level;
-const topLevel = () => Math.max(Number(S.level) || 1, sunLevel());
+const topLevel = (s = S) => Math.max(Number(s.level) || 1, Number(s.sun?.level) || 1);
 // the level shown in the ranking is a sunny one (🌻 next to it)
 const sunOnTop = () => sunLevel() > (Number(S.level) || 1);
 const sunStars = level => Math.min(3, Math.floor(Number(sunState().stars[level]) || 0));
@@ -55,7 +55,11 @@ function moveCareToSun() {
   if (S.sunV) return;
   S.sunV = 1;
   const was = Number(S.level) || 1;
-  if (!sunFirst() || was <= 1 || (S.sun && S.sun.level > 1)) { sunState(); save(); return; }
+  let c;
+  try { c = JSON.parse(localStorage.getItem(CUR) || 'null'); } catch (e) { }
+  // The old board or its saved difficulty also identifies the care route when settings are missing.
+  const wasCare = sunFirst() || (c?.key === 'L' + was && c.tr === 'care') || S.careAt?.[was] != null;
+  if (!wasCare || was <= 1 || (S.sun && S.sun.level > 1)) { sunState(); save(); return; }
   const z = sunState(), lv = k => Number(String(k).replace(/^L/, ''));
   z.level = was;
   for (const [k, v] of Object.entries(S.stars || {})) if (/^L?\d+$/.test(k)) { z.stars[lv(k)] = Math.max(z.stars[lv(k)] || 0, v); delete S.stars[k]; }
@@ -66,7 +70,6 @@ function moveCareToSun() {
   delete S.momentumLevel;
   S.level = 1;
   try {
-    const c = JSON.parse(localStorage.getItem(CUR) || 'null');
     if (c && /^L\d+$/.test(c.key) && c.tr === 'care') { c.key = 'Z' + c.key.slice(1); localStorage.setItem(CUR, JSON.stringify(c)); }
   } catch (e) { }
   save();

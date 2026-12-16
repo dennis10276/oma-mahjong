@@ -31,3 +31,16 @@ module.exports = names.map(name => ({
     t.ok(p.errors.length === 0, 'no page error', p.errors);
   },
 }));
+
+module.exports.push({
+  name: 'saves: the old care board opens on Sunny Route with missing dashboard settings',
+  async run(t, lib) {
+    const fx = S.read(names.find(name => name.startsWith('cur-') && name.includes('grandma')));
+    fx.v1.name = 'Tester';
+    fx.v1.pid = 'test-uncached-care';
+    delete fx.v1.cfg;
+    const p = await S.openWithSave(t, lib, fx);
+    const key = fx.cur.key.replace(/^L/, 'Z');
+    t.eq(await p.evaluate(() => [S.level, sunLevel(), loadCur()?.key]), [1, fx.expect.level, key], 'the saved care board identifies its route');
+  },
+});
