@@ -78,9 +78,52 @@ function readPage(lang, key) {
   return { meta: JSON.parse(m[1]), body: text.slice(m[0].length), file };
 }
 
+const CONTENT = JSON.parse(fs.readFileSync(path.join(HERE, 'content.json'), 'utf8'));
+
+function installActions(lang, addr) {
+  const nl = lang === 'nl', help = rel(addr, PAGES.help[lang]);
+  return `<div class="sunny-install">
+    <div data-show="ios"><a class="btn" href="${help}#iphone-install">${nl ? 'Zet op beginscherm' : 'Add to Home Screen'}</a><p>${nl ? 'Open in Safari en tik op Deel → Zet op beginscherm.' : 'Open in Safari and tap Share → Add to Home Screen.'}</p></div>
+    <div data-show="android"><a class="btn" href="${esc(CFG.apkUrl)}">${nl ? 'Download de APK' : 'Download the APK'}</a><p><a href="${help}#android-install">${nl ? 'Zo installeer je Omajong op Android' : 'How to install Omajong on Android'}</a></p></div>
+    <div data-show="desktop"><a class="btn" href="${help}#${nl ? 'installeren' : 'install'}">${nl ? 'Zet Omajong op je telefoon' : 'Get Omajong on your phone'}</a></div>
+    <a class="sunny-browser-link" href="${esc(CFG.gameUrl)}" data-game>${nl ? 'Liever eerst spelen in je browser?' : 'Prefer to try it in your browser first?'}</a>
+  </div>`;
+}
+
+function sunnyGallery(lang, addr) {
+  const ui = lang === 'nl' ? ['Vorige afbeelding', 'Volgende afbeelding', 'Afbeelding', 'Veeg voor meer'] : ['Previous image', 'Next image', 'Image', 'Swipe for more'];
+  const copy = CONTENT[lang], slides = CONTENT.slides, root = '../'.repeat(depth(addr));
+  if (!copy || !Array.isArray(slides) || !slides.length || slides.length > 12) throw new Error('content.json: add 1–12 gallery images');
+  const mult = slides.length > 1;
+  return `<div class="wrap sunny-still">
+    <div><p class="sunny-still-kicker">${esc(copy.kicker)}</p><h2 id="shots-h">${esc(copy.heading)}</h2><p class="sunny-still-lead">${esc(copy.intro)}</p>${installActions(lang, addr)}</div>
+    <div class="sunny-gallery" data-gallery data-label="${ui[2]}">
+      <div class="sunny-track" ${mult ? 'tabindex="0" role="group" aria-labelledby="shots-h"' : ''}>
+        ${slides.map(({ image, panel, [lang]: text }, index) => {
+          if (!/^[a-zA-Z0-9_-]+\.(webp|png|jpe?g)$/.test(image) || !text?.alt?.trim() ||
+              !fs.existsSync(path.join(HERE, 'assets', image))) throw new Error(`content.json: invalid slide ${index + 1} image or alt text`);
+          let art = `<img src="${root}assets/${image}" alt="${esc(text.alt)}" loading="lazy" decoding="async" width="1080" height="1920">`;
+          if (panel) {
+            const { x, y, w, h, sourceWidth, sourceHeight } = panel;
+            if (![x, y, w, h, sourceWidth, sourceHeight].every(Number.isInteger) ||
+                x < 0 || y < 0 || w < 1 || h < 1 || x + w > sourceWidth || y + h > sourceHeight) {
+              throw new Error(`content.json: invalid image window at slide ${index + 1}`);
+            }
+            art = `<span class="sunny-image-window" style="--panel-ratio:${w}/${h};--panel-x:${-100*x/w}%;--panel-y:${-100*y/h}%;--panel-width:${100*sourceWidth/w}%"><img src="${root}assets/${image}" alt="${esc(text.alt)}" loading="lazy" decoding="async" width="${sourceWidth}" height="${sourceHeight}"></span>`;
+          }
+          return `<figure class="sunny-slide">${art}${text.caption ? `<figcaption>${esc(text.caption)}</figcaption>` : ''}</figure>`;
+        }).join('')}
+      </div>
+      ${mult ? `<div class="sunny-controls" hidden><button type="button" data-prev aria-label="${ui[0]}">←</button><span data-position aria-live="polite">${ui[2]} 1 / ${slides.length}</span><button type="button" data-next aria-label="${ui[1]}">→</button></div><p class="sunny-hint">${ui[3]}</p>` : ''}
+    </div>
+  </div>`;
+}
+
 function fill(text, lang, key, addr, file) {
   const other = LANGS.find(l => l !== lang);
   return text
+    .replace('{{sunnyGallery}}', () => sunnyGallery(lang, addr))
+    .replace('{{installActions}}', () => installActions(lang, addr))
     .replace(/\{\{if:(\w+)\}\}([\s\S]*?)(?:\{\{else\}\}([\s\S]*?))?\{\{end\}\}/g, (_, n, yes, no = '') => {
       if (!(n in CFG)) throw new Error(`${file}: unknown setting {{if:${n}}}`);
       return CFG[n] === true || (typeof CFG[n] === 'string' && CFG[n].trim().length > 0) ? yes : no;

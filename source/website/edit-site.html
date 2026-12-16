@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omajong website-editor</title>
+<style>
+  body{max-width:750px;margin:2rem auto;padding:0 1rem;background:#fff9e9;color:#203a42;font:1rem/1.5 system-ui,sans-serif}
+  fieldset{margin:1rem 0;padding:1rem;border:1px solid #6797aa;border-radius:12px;background:#fff}
+  label{display:block;margin:.65rem 0} input:not([type=file]){box-sizing:border-box;display:block;width:100%;font:inherit;padding:.45rem}
+  button{font:inherit;min-height:44px;padding:.45rem .75rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+  img{width:125px;max-height:215px;object-fit:contain;display:block;margin:.5rem 0;border-radius:8px}
+  [role=status]{min-height:1.6em}
+</style>
+<h1>Omajong website-editor</h1>
+<p>Pas de tekst en afbeeldingen van Oma’s zonnige route aan. Bewerk je een bestaande versie? Open dan eerst <code>content.json</code>.</p>
+<label>Open content.json <input id="import" type="file" accept=".json,application/json"></label>
+<div id="copy"></div><h2>Afbeeldingen</h2><div id="images"></div>
+<button id="add" type="button">Afbeelding toevoegen</button>
+<button id="save" type="button">Download content.json</button>
+<p id="status" role="status"></p>
+<p>Zet de afbeeldingen in <code>source/website/assets/</code> en vervang <code>source/website/content.json</code> met je download. Dit bestand publiceert niets zelf.</p>
+<script>
+'use strict';
+let data = {
+  "nl": {
+    "heading": "Oma’s zonnige route",
+    "kicker": "Zo ziet het eruit",
+    "intro": "Rustige levels op haar eigen tempo."
+  },
+  "en": {
+    "heading": "Grandma’s sunny route",
+    "kicker": "What it looks like",
+    "intro": "Gentle levels at her own pace."
+  },
+  "slides": [
+    {
+      "image": "omajong-sunny-route.webp",
+      "nl": {
+        "caption": "Oma’s zonnige route",
+        "alt": "Conceptbeeld van het Omajong-startscherm in het Engels, met een bij, zonnebloem en lieveheersbeestje."
+      },
+      "en": {
+        "caption": "Grandma’s sunny route",
+        "alt": "Omajong home screen concept with a bee, a sunflower, and a ladybug."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 276,
+        "y": 358,
+        "w": 231,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "Oma wint. Alweer.",
+        "alt": "De familieranglijst met weekpunten en oma bovenaan."
+      },
+      "en": {
+        "caption": "Grandma wins. Again.",
+        "alt": "The family leaderboard with weekly points and Grandma at the top."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 25,
+        "y": 358,
+        "w": 231,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "Twee dezelfde, vier vrije vakjes",
+        "alt": "Oma speelt een zonnig mahjongbord op level 18."
+      },
+      "en": {
+        "caption": "Match tiles, keep four slots free",
+        "alt": "Grandma plays a sunny mahjong board on level 18."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 778,
+        "y": 358,
+        "w": 231,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "Elke dag een nieuwe puzzel",
+        "alt": "De kalender van de dagpuzzel met acht speeldagen op rij."
+      },
+      "en": {
+        "caption": "A new puzzle every day",
+        "alt": "The daily puzzle calendar showing an eight-day streak."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 1530,
+        "y": 358,
+        "w": 232,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "Twee manieren om te spelen",
+        "alt": "Het startscherm met een zonnige en een steile route."
+      },
+      "en": {
+        "caption": "Two ways to play",
+        "alt": "The home screen with the sunny and steep routes."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 1029,
+        "y": 358,
+        "w": 231,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "Het begint zo makkelijk…",
+        "alt": "Een klein speelbord op level 4, met dierentegels."
+      },
+      "en": {
+        "caption": "It starts so easy…",
+        "alt": "A small level 4 board with animal tiles."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 527,
+        "y": 358,
+        "w": 231,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "IJs, sloten en een tikkende klok",
+        "alt": "Een moeilijker level met vergrendelde en bevroren stenen."
+      },
+      "en": {
+        "caption": "Ice, locks and a ticking clock",
+        "alt": "A harder level with locked and frozen tiles."
+      }
+    },
+    {
+      "image": "store-overview-en.png",
+      "panel": {
+        "x": 1280,
+        "y": 358,
+        "w": 231,
+        "h": 410,
+        "sourceWidth": 2048,
+        "sourceHeight": 793
+      },
+      "nl": {
+        "caption": "Oma koos de zonnebloemen",
+        "alt": "De winkel toont verschillende sets speelstenen."
+      },
+      "en": {
+        "caption": "Grandma picked the sunflowers",
+        "alt": "The shop shows different tile sets."
+      }
+    }
+  ]
+};
+const $ = id => document.getElementById(id);
+function field(root,label,value,onInput) {
+  const name = document.createElement('label'), box = document.createElement('input');
+  name.textContent = label;
+  box.value = value || '';
+  box.addEventListener('input', () => onInput(box.value));
+  name.append(box); root.append(name);
+}
+function group(root, title) {
+  const set = document.createElement('fieldset'), legend = document.createElement('legend');
+  legend.textContent = title; set.append(legend); root.append(set); return set;
+}
+function action(root,title,fn,disabled) {
+  const b = document.createElement('button'); b.type='button'; b.textContent=title; b.disabled=!!disabled;
+  b.addEventListener('click',fn); root.append(b);
+}
+function draw() {
+  $('copy').replaceChildren(); $('images').replaceChildren();
+  for (const [lang,name] of [['nl','Nederlands'],['en','Engels']]) {
+    const set = group($('copy'),name);
+    for(const [key,label] of [['heading','Kop'],['kicker','Bovenregel'],['intro','Korte tekst']]) field(set,label,data[lang][key],v=>data[lang][key]=v);
+  }
+  data.slides.forEach((s,i) => {
+    const set = group($('images'),'Afbeelding '+(i+1));
+    field(set,'Bestandsnaam (PNG, JPG of WebP)',s.image,v=>{const name=v.trim(); if(name!==s.image)delete s.panel; s.image=name;});
+    const pick=document.createElement('input'), pic=document.createElement('img'), label=document.createElement('label');
+    pick.type='file'; pick.accept='image/png,image/jpeg,image/webp'; label.textContent='Kies een lokaal bestand voor voorbeeld';
+    pic.hidden=true; pic.alt='Lokaal voorbeeld';
+    pick.addEventListener('change',()=>{
+      if (!pick.files[0]) return;
+      if (pic.src) URL.revokeObjectURL(pic.src);
+      pic.src=URL.createObjectURL(pick.files[0]); pic.hidden=false; if (s.image!==pick.files[0].name) delete s.panel; s.image=pick.files[0].name;
+      set.querySelector('input').value=s.image;
+    });
+    label.append(pick); set.append(label,pic);
+    for(const [lang,tag] of [['nl','NL'],['en','EN']]){
+      field(set,'Bijschrift '+tag,s[lang].caption,v=>s[lang].caption=v);
+      field(set,'Beschrijving voor schermlezers '+tag,s[lang].alt,v=>s[lang].alt=v);
+    }
+    function move(j){[data.slides[i],data.slides[j]]=[data.slides[j],data.slides[i]];draw();}
+    action(set,'Omhoog',()=>move(i-1),i===0);
+    action(set,'Omlaag',()=>move(i+1),i===data.slides.length-1);
+    action(set,'Verwijderen',()=>{data.slides.splice(i,1);draw();},data.slides.length===1);
+  });
+  $('add').disabled=data.slides.length>=12;
+}
+function valid(candidate, complete) {
+  return ['nl','en'].every(l=>candidate[l]&&['heading','kicker','intro'].every(k=>typeof candidate[l][k]==='string')) &&
+    Array.isArray(candidate.slides)&&candidate.slides.length>0&&candidate.slides.length<=12 &&
+    candidate.slides.every(s=>typeof s.image==='string' && (!complete || /^[a-zA-Z0-9_-]+\.(webp|png|jpe?g)$/.test(s.image)) &&
+      ['nl','en'].every(l=>typeof s[l]?.alt==='string'&&typeof s[l]?.caption==='string'&&(!complete||s[l].alt.trim())));
+}
+$('add').onclick=()=>{data.slides.push({image:'',nl:{caption:'',alt:''},en:{caption:'',alt:''}});draw();};
+$('import').onchange=async e=>{
+  try{const x=JSON.parse(await e.target.files[0].text());if(!valid(x,false))throw Error();data=x;draw();$('status').textContent='Bestand geopend.';}
+  catch{$('status').textContent='Dit is geen geldig Omajong-contentbestand.';}
+};
+$('save').onclick=()=>{
+  if(!valid(data,true)){$('status').textContent='Vul voor elke afbeelding de bestandsnaam en beide beschrijvingen in. Gebruik letters, cijfers, streepjes of underscores in bestandsnamen.';return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));a.download='content.json';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  $('status').textContent='Download klaar. Er is niets gepubliceerd.';
+};
+draw();
+</script></html>

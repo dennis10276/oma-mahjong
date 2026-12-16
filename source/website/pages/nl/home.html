@@ -5,10 +5,7 @@
     <div>
       <h1 lang="en">Beat grandma at her own game!</h1>
       <p class="lead">Terwijl oma heerlijk zit te puzzelen, doen jij en de rest van de familie je uiterste best om haar bij te houden. Succes ermee.</p>
-      <div class="cta">
-        <a class="btn" href="{{cfg:gameUrl}}" data-game><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>Speel gratis</a>
-        <a class="btn btn-ghost" href="{{link:help}}#installeren">Op je telefoon zetten</a>
-      </div>
+      {{installActions}}
       <p class="cta-note">Direct in je browser, op iPhone en Android. Geen account, geen e-mailadres nodig.</p>
 {{if:circlesPublic}}      <div class="founders">
         <b>De eerste 500 spelers krijgen een eigen kring, voor altijd gratis.</b>
@@ -19,10 +16,7 @@
 </section>
 
 <section class="shots-sec" aria-labelledby="shots-h">
-  <div class="wrap sunny-still">
-    <div><p class="sunny-still-kicker">Zo ziet het eruit</p><h2 id="shots-h">Oma’s zonnige route</h2><p class="sunny-still-lead">Rustige levels op haar eigen tempo.</p></div>
-    <figure><img src="{{root}}assets/omajong-sunny-route.webp" alt="Conceptbeeld van het Omajong-startscherm in het Engels, met een bij, zonnebloem en lieveheersbeestje." loading="lazy" decoding="async" width="1080" height="1920"></figure>
-  </div>
+{{sunnyGallery}}
 </section>
 
 <section class="sec" aria-labelledby="how-h">

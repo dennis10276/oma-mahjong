@@ -5,10 +5,7 @@
     <div>
       <h1>Beat grandma at her own game!</h1>
       <p class="lead">While grandma is having a lovely time matching tiles, you and the rest of the family are struggling to keep up with her. Good luck.</p>
-      <div class="cta">
-        <a class="btn" href="{{cfg:gameUrl}}" data-game><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>Play free</a>
-        <a class="btn btn-ghost" href="{{link:help}}#install">Put it on your phone</a>
-      </div>
+      {{installActions}}
       <p class="cta-note">Right in your browser, on iPhone and Android. No account, no e-mail address.</p>
 {{if:circlesPublic}}      <div class="founders">
         <b>The first 500 players get a circle of their own, free forever.</b>
@@ -19,10 +16,7 @@
 </section>
 
 <section class="shots-sec" aria-labelledby="shots-h">
-  <div class="wrap sunny-still">
-    <div><p class="sunny-still-kicker">What it looks like</p><h2 id="shots-h">Grandma’s sunny route</h2><p class="sunny-still-lead">Gentle levels at her own pace.</p></div>
-    <figure><img src="{{root}}assets/omajong-sunny-route.webp" alt="Work-in-progress Omajong home screen with a bee, sunflower and ladybug." loading="lazy" decoding="async" width="1080" height="1920"></figure>
-  </div>
+{{sunnyGallery}}
 </section>
 
 <section class="sec" aria-labelledby="how-h">

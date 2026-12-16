@@ -162,3 +162,44 @@
       .catch(function () { btn.disabled = false; errors('server'); });
   });
 })();
+
+(function () {
+  document.querySelectorAll('[data-gallery]').forEach(function (gallery) {
+    var track = gallery.querySelector('.sunny-track'), controls = gallery.querySelector('.sunny-controls');
+    if (!controls) return;
+    var slides = Array.from(track.querySelectorAll('.sunny-slide')), index = 0;
+    var prev = controls.querySelector('[data-prev]'), next = controls.querySelector('[data-next]');
+    var position = controls.querySelector('[data-position]');
+    function render() {
+      prev.disabled = index === 0;
+      next.disabled = index === slides.length - 1;
+      position.textContent = gallery.dataset.label + ' ' + (index + 1) + ' / ' + slides.length;
+    }
+    function go(i) {
+      index = Math.max(0, Math.min(i, slides.length - 1));
+      var left = slides[index].offsetLeft - slides[0].offsetLeft;
+      track.scrollTo({left: left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+      render();
+    }
+    var timer;
+    track.addEventListener('scroll', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        index = slides.reduce(function (near, slide, i) {
+          var target = slide.offsetLeft - slides[0].offsetLeft;
+          var best = slides[near].offsetLeft - slides[0].offsetLeft;
+          return Math.abs(target - track.scrollLeft) < Math.abs(best - track.scrollLeft) ? i : near;
+        }, 0);
+        render();
+      }, 120);
+    }, {passive: true});
+    prev.addEventListener('click', function () { go(index - 1); });
+    next.addEventListener('click', function () { go(index + 1); });
+    track.addEventListener('keydown', function (e) {
+      var to = {ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: slides.length - 1};
+      if (Object.prototype.hasOwnProperty.call(to, e.key)) { e.preventDefault(); go(to[e.key]); }
+    });
+    controls.hidden = false;
+    render();
+  });
+}());
