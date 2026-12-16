@@ -321,7 +321,7 @@ function openReport(pid, name, text) {
 function needTerms(then) {
   if (S.termsOk || !circlesOn()) return then();
   openModal(`<h2>${tx('termsTitle')}</h2><p style="text-align:left">${tx('termsText')}</p>
-    <p class="note small"><a href="${RULES.move.on ? Move.siteUrl('terms') : RULES.circles.termsUrl}" target="_blank" rel="noopener">${tx('termsRead')}</a></p>
+    <p class="note small"><a href="${RULES.move.on || freeFamilyLaunch() ? Move.siteUrl('terms') : RULES.circles.termsUrl}" target="_blank" rel="noopener">${tx('termsRead')}</a></p>
     <button class="big-btn play" id="tmOk"><span class="bb-text"><b>${tx('termsAgree')}</b></span></button>
     <button class="link-btn" id="tmNo">${tx('backPlain')}</button>`, true, null, 'circles-panel');
   $('#tmNo').onclick = closeModal;
