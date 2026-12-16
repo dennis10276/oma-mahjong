@@ -539,6 +539,8 @@ const TEXT = {
   familyCountMany: [n => `Nog ${n} levenslang gratis Familiepassen`, n => `${n} free lifetime Family Passes left`],
   familyFounderRule: [n => `Haal level ${n} om je plek te claimen zolang er plekken zijn`, n => `Beat level ${n} to claim a spot while they last`],
   familySeatReserved: [n => `Jouw gratis plek: ${n}`, n => `Your free spot: ${n}`],
+  familyPromoCreate: ['Speel met je familie: maak gratis jullie eigen ranglijst', 'Play with your family: make your own free leaderboard'],
+  familyPromoInvite: ['Nodig je familie uit voor jullie ranglijst', 'Invite your family to your leaderboard'],
   familyLaunchWhat: ['Maak gratis je eigen familie. Geef jullie groep een naam en nodig tot zeven anderen uit voor jullie eigen ranglijst.', 'Start your own family for free. Give your group a name and invite up to seven others to your private leaderboard.'],
   circlesBtn: ['Kringen', 'Circles'],
   circlesTitle: ['Jouw kringen', 'Your circles'],

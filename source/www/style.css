@@ -948,6 +948,7 @@ span.fx { font-size: inherit; }
 #ranking .rk { flex-shrink: 0; }
 #ranking .header .chip { font-size: 16px; }
 #wRanking { font-size: 15px; margin: 4px auto; padding: 3px 10px; }
+.fam-promo { display: block; font-size: 14px; font-weight: 800; margin: 2px auto 4px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 214, 90, .22); color: inherit; text-decoration: none; }
 @keyframes rankRise { from { transform: translateY(12px); background: #ffe58a; } to { transform: translateY(0); } }
 .win-rank-rise { animation: rankRise .8s ease-out; }
 .win-family .fam-row.me.glow { animation: meGlow 1s ease-in-out 2; }

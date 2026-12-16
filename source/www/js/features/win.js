@@ -1,4 +1,4 @@
-// uses: core/*, rules, lang, board, looks, trophies, rewards/*, family/*
+// uses: core/*, rules, lang, board, looks, trophies, rewards/*, family/*, circles/screen (familyWinPromo, showSeatNews, openCircles)
 /* Omajong — finishing a level: the win screen and the rewards that follow it. */
 'use strict';
 
@@ -101,13 +101,14 @@ function win() {
   const cups = weekReward.unlockedCups.map(cup =>
     `<div class="win-cup-reached">${tx('cupReached', cup.ico, cup.id === 'pr' ? tx('weekPersonalBest') : cupName(cup), cup.coins)}</div>`).join('');
   const momentum = streakResult.momentumArmed ? `<div class="win-momentum">${tx('momentumReady', streakResult.winStreak, nextLevel)}</div>` : '';
+  const famPromo = G.film ? '' : familyWinPromo();   // (features/circles) start or fill a family, while that is free
   setTimeout(() => {
     openModal(`<h2>${title}</h2>
       <div class="stars"><span class="st">★</span><span class="st">★</span><span class="st">★</span></div>
       <div class="win-stats"><div class="win-payout"><b>+${earnedCoins} 🪙 · +${weekReward.ptAdded} pt</b></div><div>${tx('timeWord')}<b>${mins}:${pad(secs)}</b></div></div>
       <div class="perfect" id="wPerfect">${stars === 3 && !sun ? tx('perfect') : ''}</div>
       ${cups}${momentum}${extra}<div id="wStanding"${climbsInBox && climbMode === 'week' ? ' class="wait"' : ''}>${standingsText()}</div><div id="wFamily">${famNow}</div>
-      <button class="link-btn" id="wRanking">${tx('fullRanking')}</button>
+      <button class="link-btn" id="wRanking">${tx('fullRanking')}</button>${famPromo}
       <div class="goal" id="wGoal"></div>
       ${adNoteHTML()}<button class="big-btn play pulse" id="wNext"><span class="bb-text"><b>${nextLbl}</b></span></button>
       <div class="win-links">${daily ? `<button class="link-btn" id="wCalendar">📅 ${tx('dailyCalendar')}</button>` : ''}<button class="link-btn" id="wMenu">${tx('menu')}</button></div>`, false, null, 'compact');
@@ -152,16 +153,19 @@ function win() {
       closeModal();
       const finish = () => {
         if (updateReady) {   // a new version is waiting: switch now, then carry on where we were going
-          S.afterUpdate = dest === 'next' ? { level: nextLevel, sun: nextSun || undefined } : { show: dest === 'calendar' ? 'daily' : dest === 'ranking' ? 'ranking' : 'home' };
+          S.afterUpdate = dest === 'next' ? { level: nextLevel, sun: nextSun || undefined } : { show: dest === 'calendar' ? 'daily' : dest === 'ranking' || dest === 'family' ? 'ranking' : 'home' };
           save(); updateReady = false; toast(tx('newVersion'), 1500);
           return setTimeout(() => location.reload(), 900);
         }
         if (dest === 'next') startRoute(nextSun, nextLevel);
+        else if (dest === 'family') { show('ranking'); openCircles(); }
         else show(dest === 'calendar' ? 'daily' : dest === 'ranking' ? 'ranking' : 'home');
       };
       heartsP.then(() => {
         const all = S.pendingHearts;
         if (all.length) { S.pendingHearts = []; save(); rewards.unshift({ type: 'hearts', list: all }); }
+        // the win just took one of the first 500 places (features/circles syncCircles): say so now, not at the next start
+        if (S.seatNews && circlesOn()) rewards.push({ type: 'seat' });
         // after level 1 every way out of the win screen first asks for a name (owner, 2026-11-27)
         const after = () => adBeforeNext(dest, finish);   // an ad, at most one per 3 wins, only on "next level" (features/ads)
         if (needsName()) askName(() => runRewards(rewards, after)); else runRewards(rewards, after);
@@ -169,6 +173,7 @@ function win() {
     };
     if (climbMode && !climbsInBox) familyNode.querySelector('.me')?.classList.add('win-rank-rise');
     $('#wRanking').onclick = () => go('ranking');
+    if ($('#wFamPromo')) $('#wFamPromo').onclick = () => go('family');
     $('#wNext').onclick = () => go('next');
     $('#wMenu').onclick = () => go('menu');
     if (daily) $('#wCalendar').onclick = () => go('calendar');
@@ -183,6 +188,7 @@ function runRewards(queue, then) {
   else if (r.type === 'rank') { if (!S.name) askName(() => showClimb(r.from, r.to, next, r.mode)); else showClimb(r.from, r.to, next, r.mode); }
   else if (r.type === 'tools') showToolsUnlock(next);
   else if (r.type === 'trophies') showTrophies(r.list, next);
+  else if (r.type === 'seat') showSeatNews(next);
 }
 function showToolsUnlock(then) {
   S.toolsSeen = true; save();

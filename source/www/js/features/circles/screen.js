@@ -376,5 +376,21 @@ function showSeatNews(then) {
     <button class="big-btn play" id="stGo"><span class="bb-text"><b>${tx(freeFamilyLaunch() ? 'familyLaunchCreate' : 'circleNew')}</b></span></button>
     <button class="link-btn" id="stLater">${tx('notNow')}</button>`, true, then);
   $('#stLater').onclick = closeModal;
-  $('#stGo').onclick = () => { closeModal(); show('ranking'); startCircle(); };
+  // "start one" leaves whatever was to follow (after a win: the next level), so drop it before closing
+  $('#stGo').onclick = () => { modalOnClose = null; closeModal(); show('ranking'); startCircle(); };
+}
+
+/* After a win (features/win): while families are free at launch, a short line that asks to start one, or to
+   invite someone into the one you started alone. Once a day at most, from level 3, never in grandma mode,
+   and not for a player whose own family already has others in it. */
+function familyWinPromo() {
+  if (!circlesOn() || !freeFamilyLaunch() || careMode() || topLevel() < 3) return '';
+  const own = myCircleIds().map(cid => circleData.list[cid]).filter(c => c && c.owner === S.pid && c.kind !== 'legacy');
+  if (own.some(c => Circles.count(c) > 1)) return '';
+  const today = todayKey();
+  if (S.famPromoDay === today) return '';
+  S.famPromoDay = today; save();
+  const left = founderCountFresh ? Circles.placesLeft(circleData.f) : -1;
+  const count = left > 0 && !circleData.f.of ? ' · ' + tx(left === 1 ? 'familyCountOne' : 'familyCountMany', left) : '';
+  return `<button class="link-btn fam-promo" id="wFamPromo">🌻 ${tx(own.length ? 'familyPromoInvite' : 'familyPromoCreate')}${count}</button>`;
 }
