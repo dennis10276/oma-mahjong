@@ -56,15 +56,19 @@ function renderHome() {
    sunny one; the other way round in grandma mode or when the sunny level is higher (playSun). */
 function renderRoutes(cur = loadCur()) {
   const first = playSun(), zl = sunLevel();
-  const label = (sun, n) => sun ? (cur && cur.key === 'Z' + n ? tx('routeContinue', '🌻', n) : tx('routeLevel', '🌻', n))
-    : levelBlocked(n) ? fx('levelOnHold', n) : cur && cur.key === 'L' + n ? fx('continueLevel', n) : fx('levelN', n);
+  function label(sun, n) {
+    if (levelBlocked(n)) return fx('levelOnHold', n);
+    if (sun) return cur?.key === 'Z' + n ? tx('routeContinue', '🌻', n) : tx('routeLevel', '🌻', n);
+    return cur?.key === 'L' + n ? fx('continueLevel', n) : fx('levelN', n);
+  }
   $('#btnPlay').classList.toggle('sun', first);
   $('#playLabel').innerHTML = first ? `${tx('routeSun')} · ${label(true, zl).replace('🌻 ', '')}` : label(false, S.level);
   const btn = $('#btnRoute');
   btn.className = 'route-btn ' + (first ? 'steep' : 'sun');
   $('#routeIcon').textContent = first ? '⛰️' : '🌻';
   $('#routeName').textContent = tx(first ? 'routeSteepShort' : 'routeSunShort');
-  $('#routeLabel').textContent = first ? (levelBlocked(S.level) ? '🔒' : '') + S.level : zl;
+  const otherLevel = first ? S.level : zl;
+  $('#routeLabel').textContent = (levelBlocked(otherLevel) ? '🔒' : '') + otherLevel;
   btn.setAttribute('aria-label', `${tx(first ? 'routeSteep' : 'routeSun')} · ${(first ? label(false, S.level) : label(true, zl)).replace(/^🌻 /, '').replace(/<[^>]+>/g, '')}`);
 }
 // grandma mode, doing well on the sunny route: once in a while, a nudge to try the steep route
@@ -143,7 +147,7 @@ function renderSunLevels() {
   const N = Math.max(24, Math.ceil((zl + 8) / 12) * 12);
   const grid = $('#levelGrid'); grid.innerHTML = '';
   for (let i = 1; i <= N; i++) {
-    const b = document.createElement('button'), st = sunStars(i), locked = i > zl;
+    const b = document.createElement('button'), st = sunStars(i), locked = i > zl || levelBlocked(i);
     b.className = 'lv' + (i === zl ? ' current' : '') + (locked ? ' locked' : '');
     b.innerHTML = locked ? `🔒<small style="color:rgba(255,255,255,.6)">${i}</small>` : `${i}<small>${i === zl && !st ? '▶' : starsStr(st)}</small>`;
     b.disabled = locked;

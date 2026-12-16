@@ -73,6 +73,7 @@ const boardVer = o => o.mode !== 'level' ? null : Hard.applies(o.level, o.track)
 function begin(o, restart = false) {
   // closed levels (RULES.levels.blockedFrom): checked before a saved board is loaded, a deal is made or a try is counted
   if (o.mode === 'level' && levelBlocked(o.level)) {
+    levelsSun = !!o.sun;
     show('levels');
     toast(tx('levelsOnHold', RULES.levels.blockedFrom), 4500);
     return;

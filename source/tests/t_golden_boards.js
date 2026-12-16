@@ -52,7 +52,8 @@ module.exports = [{
         db = new FakeDB({ scores: {}, plays: { [cfgPath(GRANDMA.pid)]: cfgEvents(GRANDMA_CFG) } });
         state = { ...GRANDMA, seenSp: SPECIALS };
       } else { db = new FakeDB({ scores: {} }); state = { seenSp: SPECIALS }; }
-      const p = await t.phone({ state: { seenTray: true, seenDown: true, ...state }, size: set.size, db });
+      // Check future boards too, including those temporarily closed in the published game.
+      const p = await t.phone({ state: { seenTray: true, seenDown: true, ...state }, size: set.size, db, tune: { RULES: { levels: { blockedFrom: null } } } });
       if (grandma) await p.waitForFunction(() => Object.keys(S.cfg || {}).length >= 10, null, { timeout: 8000 });
       const res = await p.evaluate(dealAll, { levels: set.levels, dates: set.dates, sun: grandma });
       const prefix = `${set.who}/${set.size.join('x')}/`;

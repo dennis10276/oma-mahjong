@@ -49,21 +49,21 @@ module.exports = [
     await startLevel(p, 328);
     await p.evaluate(() => {
       const [a, b] = __mj.solveNow(250000);
-      const score = $('#score');
+      const meter = $('#flowMeter');
       const observer = new MutationObserver(() => {
         observer.disconnect();
         requestAnimationFrame(() => {
-          window.firstMatchFrame = { score: score.textContent, particles: document.querySelectorAll('#fxl .fxp').length };
+          window.firstMatchFrame = { charge: meter.querySelectorAll('.pip.on').length, particles: document.querySelectorAll('#fxl .fxp').length };
         });
       });
-      observer.observe(score, { childList: true });
+      observer.observe(meter, { attributes: true, attributeFilter: ['class'], subtree: true });
       for (const i of [a, b]) {
         __mj.onTap(i);
         if (G.alive[i]) __mj.onTap(i);
       }
     });
     await p.waitForFunction(() => window.firstMatchFrame, null, { timeout: 3000 });
-    t.eq(await p.evaluate(() => window.firstMatchFrame), { score: '10', particles: 0 }, 'the score is ready to paint before laying out the particles');
+    t.eq(await p.evaluate(() => window.firstMatchFrame), { charge: 1, particles: 0 }, 'the flow meter is ready to paint before laying out the particles');
     await p.waitForFunction(() => document.querySelectorAll('#fxl .fxp').length > 0, null, { timeout: 3000 });
     t.ok(await p.evaluate(() => [...document.querySelectorAll('#fxl .fxp')].every(el => el.getAnimations().length === 1)), 'the match particles still animate');
   }},
