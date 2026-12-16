@@ -109,6 +109,7 @@ const STARTER_OWNED = Object.freeze({
   sfx: Object.freeze(['sfx_ivory']),
   frame: Object.freeze(['none']),
   title: Object.freeze([]),
+  fig: Object.freeze(['outfit_tulip', 'outfit_sky', 'hat_curlers', 'glasses_round', 'glasses_square', 'hand_coffee', 'shoes_normal']),
   avatar: Object.freeze(['av_oma', 'av_opa', 'av_smile', 'av_sun', 'av_cat', 'av_dog', 'av_tulip', 'av_star', 'av_fly', 'av_clover', 'av_hat', 'av_rocket']),
 });
 
@@ -272,6 +273,55 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'av_fairy', price: 0, pass: true, icon: '🧚', nl: 'Fee', en: 'Fairy' },
   ]),
 
+  /* The dressable figure's pieces (route B, owner 2026-12-16; art in features/figure/figure.js). `slot` + `piece` say
+     what it puts on. Figures, skin and hair colour are always free and not listed here. The ladder (owner: "It should be
+     hard to be fully dressed with cool stuff not buyable but with steil levels"):
+       steep = the steep route's levels (S.level passed): the coolest, never sold or given
+       sun = the sunny route's levels (sunLevel() passed): nice, less cool
+       weeks = week wins (trophy for 1, the bigger crown for 3: "kroon ... mag wel later")
+       pass = with the Familiepas; price = coins: only everyday things. */
+  fig: Object.freeze([
+    { id: 'outfit_tulip', slot: 'outfit', piece: 'tulip', price: 0, starter: true, nl: 'Tulpenroze', en: 'Tulip pink' },
+    { id: 'outfit_sky', slot: 'outfit', piece: 'sky', price: 0, starter: true, nl: 'Hemelsblauw', en: 'Sky blue' },
+    { id: 'outfit_sun', slot: 'outfit', piece: 'sun', price: 60, nl: 'Zonnig geel', en: 'Sunny yellow' },
+    { id: 'outfit_delft', slot: 'outfit', piece: 'delft', price: 60, nl: 'Delfts blauw', en: 'Delft blue' },
+    { id: 'outfit_sage', slot: 'outfit', piece: 'sage', price: 60, nl: 'Saliegroen', en: 'Sage green' },
+    { id: 'outfit_velvet', slot: 'outfit', piece: 'velvet', price: 60, nl: 'Bordeaux', en: 'Burgundy' },
+    { id: 'outfit_leather', slot: 'outfit', piece: 'leather', price: 0, earnOnly: 'how_fig', steep: 200, nl: 'Leren jack', en: 'Leather jacket' },
+    { id: 'outfit_gold', slot: 'outfit', piece: 'gold', price: 0, earnOnly: 'how_fig', steep: 300, nl: 'Gouden pak', en: 'Gold suit' },
+    { id: 'outfit_pimp', slot: 'outfit', piece: 'pimp', price: 0, earnOnly: 'how_fig', steep: 325, nl: 'Pimpjas', en: 'Fur coat' },
+    { id: 'hat_curlers', slot: 'hat', piece: 'curlers', price: 0, starter: true, nl: 'Krulspelden', en: 'Curlers' },
+    { id: 'hat_beanie', slot: 'hat', piece: 'beanie', price: 90, nl: 'Wollen muts', en: 'Wool hat' },
+    { id: 'hat_chef', slot: 'hat', piece: 'chef', price: 110, nl: 'Bakmuts', en: "Baker's hat" },
+    { id: 'hat_straw', slot: 'hat', piece: 'straw', price: 0, earnOnly: 'how_fig', sun: 25, nl: 'Strohoed', en: 'Straw hat' },
+    { id: 'hat_party', slot: 'hat', piece: 'party', price: 0, earnOnly: 'how_fig', sun: 100, nl: 'Feesthoedje', en: 'Party hat' },
+    { id: 'hat_headphones', slot: 'hat', piece: 'headphones', price: 0, earnOnly: 'how_fig', steep: 150, nl: 'Koptelefoon', en: 'Headphones' },
+    { id: 'hat_crown', slot: 'hat', piece: 'crown', price: 0, earnOnly: 'how_fig', weeks: 3, nl: 'Kroon', en: 'Crown' },
+    { id: 'hat_flowers', slot: 'hat', piece: 'flowers', price: 0, pass: true, nl: 'Bloemenkrans', en: 'Flower crown' },
+    { id: 'glasses_round', slot: 'glasses', piece: 'round', price: 0, starter: true, nl: 'Ronde bril', en: 'Round glasses' },
+    { id: 'glasses_square', slot: 'glasses', piece: 'square', price: 0, starter: true, nl: 'Hoekige bril', en: 'Square glasses' },
+    { id: 'glasses_star', slot: 'glasses', piece: 'star', price: 0, earnOnly: 'how_fig', sun: 50, nl: 'Sterrenbril', en: 'Star glasses' },
+    { id: 'glasses_heart', slot: 'glasses', piece: 'heart', price: 0, earnOnly: 'how_fig', steep: 50, nl: 'Hartjesbril', en: 'Heart glasses' },
+    { id: 'glasses_sun', slot: 'glasses', piece: 'sun', price: 0, earnOnly: 'how_fig', steep: 100, nl: 'Zonnebril', en: 'Sunglasses' },
+    { id: 'hand_coffee', slot: 'hand', piece: 'coffee', price: 0, starter: true, nl: 'Koffie', en: 'Coffee' },
+    { id: 'hand_cookie', slot: 'hand', piece: 'cookie', price: 50, nl: 'Koekje', en: 'Cookie' },
+    { id: 'hand_tea', slot: 'hand', piece: 'tea', price: 60, nl: 'Theepot', en: 'Teapot' },
+    { id: 'hand_phone', slot: 'hand', piece: 'phone', price: 70, nl: 'Telefoon', en: 'Phone' },
+    { id: 'hand_flower', slot: 'hand', piece: 'flower', price: 0, earnOnly: 'how_fig', sun: 75, nl: 'Zonnebloem', en: 'Sunflower' },
+    { id: 'hand_knit', slot: 'hand', piece: 'knit', price: 0, earnOnly: 'how_fig', sun: 150, nl: 'Breiwerk', en: 'Knitting' },
+    { id: 'hand_mic', slot: 'hand', piece: 'mic', price: 0, earnOnly: 'how_fig', steep: 250, nl: 'Microfoon', en: 'Microphone' },
+    { id: 'hand_trophy', slot: 'hand', piece: 'trophy', price: 0, earnOnly: 'how_fig', weeks: 1, nl: 'Beker', en: 'Trophy' },
+    { id: 'pet_cat', slot: 'pet', piece: 'cat', price: 120, nl: 'Kat', en: 'Cat' },
+    { id: 'pet_dog', slot: 'pet', piece: 'dog', price: 120, nl: 'Hond', en: 'Dog' },
+    { id: 'pet_chick', slot: 'pet', piece: 'chick', price: 0, pass: true, nl: 'Kuiken', en: 'Chick' },
+    { id: 'shoes_normal', slot: 'shoes', piece: 'normal', price: 0, starter: true, nl: 'Gewone schoenen', en: 'Plain shoes' },
+    { id: 'shoes_slippers', slot: 'shoes', piece: 'slippers', price: 50, nl: 'Pantoffels', en: 'Slippers' },
+    { id: 'shoes_sneakers', slot: 'shoes', piece: 'sneakers', price: 60, nl: 'Sneakers', en: 'Sneakers' },
+    { id: 'shoes_boots', slot: 'shoes', piece: 'boots', price: 70, nl: 'Regenlaarzen', en: 'Rain boots' },
+    { id: 'shoes_clogs', slot: 'shoes', piece: 'clogs', price: 0, earnOnly: 'how_fig', sun: 125, nl: 'Klompen', en: 'Clogs' },
+    { id: 'shoes_gold', slot: 'shoes', piece: 'gold', price: 0, earnOnly: 'how_fig', steep: 175, nl: 'Gouden sneakers', en: 'Gold sneakers' },
+  ]),
+
   postcard: Object.freeze([
     { id: 'pc_free', price: 0, icon: '❤️', nl: 'Gewoon hartje', en: 'Regular Heart', subNl: 'Altijd gratis', subEn: 'Always free' },
     { id: 'pc_coffee', price: 5, icon: '☕', nl: 'Kopje koffie', en: 'Cup of Coffee', subNl: 'Even samen bijkletsen', subEn: 'Warm coffee break' },
@@ -282,7 +332,7 @@ const SHOP_CATALOG = Object.freeze({
   ]),
 });
 
-const ONE_TIME_CATS = Object.freeze(['tiles', 'finish', 'tray', 'bg', 'fx', 'music', 'sfx', 'frame', 'title', 'avatar']);
+const ONE_TIME_CATS = Object.freeze(['tiles', 'finish', 'tray', 'bg', 'fx', 'music', 'sfx', 'frame', 'title', 'avatar', 'fig']);
 
 function findCatalogItem(cat, id) {
   const list = SHOP_CATALOG[cat];

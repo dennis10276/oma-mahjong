@@ -276,6 +276,9 @@
           "sun": {
             ".validate": "newData.isBoolean()"
           },
+          "fig": {
+            ".validate": "newData.isString() && newData.val().length <= 24"
+          },
           "title": {
             ".validate": "newData.isString() && newData.val().length <= 16"
           },
@@ -602,6 +605,9 @@
               },
               "sun": {
                 ".validate": "newData.isBoolean()"
+              },
+              "fig": {
+                ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 24"
               },
               "title": {
                 ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 16"

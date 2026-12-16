@@ -96,3 +96,17 @@ Changes from the mockups after the owner's review ("make it like the rest of the
 Earned and Familiepas avatars use the app's existing gold "Alleen via" pill in the shop. In the ranking an earned avatar shows
 its name as `🏆 <name>` in the normal quiet sub line, only when the player has no nickname (one label per row at most);
 bought, free and Familiepas avatars show nothing extra. The buy popup's Cadeau button gives an avatar (no 🎁 on the small cards).
+
+## Built (route B, the dressable figure, 16 Dec 2026)
+
+The owner approved the figure art (v2: 12 bases, skin and hair as separate choices) with three changes: shoes, a fur coat
+("pimpjas"), and the crown later than the trophy (trophy at 1 week won, crown at 3). "Rest is okay and this can go in 2.01".
+
+- Code: `www/js/features/figure/figure.js` (art + code), `figure/wardrobe.js` (wardrobe, earning, card, podium).
+- Ladder: coins (plain outfits, beanie, chef's hat, cookie, tea, phone, cat, dog, slippers, sneakers, boots);
+  steep route past 50 heart glasses, 100 sunglasses, 150 headphones, 175 gold shoes, 200 leather jacket, 250 microphone,
+  300 gold suit, 325 fur coat; sunny route past 25 straw hat, 50 star glasses, 75 flower, 100 party hat, 125 clogs,
+  150 knitting; week wins 1 trophy, 3 crown; Familiepas flower crown and chick.
+- Shows: the shop's Avatars tab (wardrobe first, "Gebruik als mijn plaatje"), the head in every avatar ring, the figure card
+  on a tap in the family ranking, the week podium.
+- Needs the new rules.json published (field `fig` under `scores/` and circle cards).

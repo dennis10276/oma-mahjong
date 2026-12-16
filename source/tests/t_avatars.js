@@ -7,7 +7,7 @@ module.exports = [
       const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-av1', level: 12, econV: 2, coins: 200, avatar: '🐱' } });
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => [...document.querySelectorAll('#shop .shop-tabs button')].find(b => b.textContent === 'Avatars').click()); await sleep(500);
-      t.eq(await p.evaluate(() => [...document.querySelectorAll('#shop .scroll[data-tab="avatars"] h3.sec')].map(h => h.textContent)), ['Te koop', 'Niet te koop: verdien ze', 'Gratis'], 'sections (no Familiepas section while the pass is off)');
+      t.eq(await p.evaluate(() => [...document.querySelectorAll('#shop .scroll[data-tab="avatars"] h3.sec')].map(h => h.textContent)), ['Mijn poppetje', 'Te koop', 'Niet te koop: verdien ze', 'Gratis'], 'sections: the figure first (no Familiepas section while the pass is off)');
       t.ok(await p.evaluate(() => document.querySelector('#shop .th[data-cat="avatar"][data-id="av_cat"]').classList.contains('on')), 'the cat she wears is marked');
       await p.evaluate(() => document.querySelector('#shop .th[data-cat="avatar"][data-id="av_dino"]').click()); await sleep(200);
       await click(p, '#buyOk'); await sleep(300);
@@ -43,7 +43,7 @@ module.exports = [
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => [...document.querySelectorAll('#shop .shop-tabs button')].find(b => b.textContent === 'Avatars').click()); await sleep(500);
       const r = await p.evaluate(() => {
-        const page = document.querySelector('#shop .scroll[data-tab="avatars"]'), cards = [...page.querySelectorAll('.th')];
+        const page = document.querySelector('#shop .scroll[data-tab="avatars"]'), cards = [...page.querySelectorAll('.th:not(.fig-cell)')];
         const tops = new Set(cards.slice(0, 3).map(c => Math.round(c.getBoundingClientRect().top)));
         const tabs = [...document.querySelectorAll('#shopTabs button')].map(b => b.scrollWidth <= b.clientWidth + 1);
         return { row: tops.size, wide: cards.some(c => [...c.children].some(k => k.getBoundingClientRect().right > c.getBoundingClientRect().right + 1 || k.scrollWidth > k.clientWidth + 1)), tabs: tabs.every(Boolean) };

@@ -30,6 +30,7 @@ function circleScore() {
     title: (S.title || '').slice(0, 16), perfect: !perfectBlockers().length && S.level > 1, stars: Math.min(100000, mainStars()),
     daily: S.daily[today] ? today : '', prevWk: S.prevWk?.id || '', prevWkPts: Math.min(100000, S.prevWk?.pts || 0),
     sun: sunOnTop() || null,   // 🌻: the level is a sunny-route one (null removes it)
+    fig: (typeof figCode === 'function' && figCode()) || null,   // my dressed figure (null removes it)
   };
 }
 
@@ -259,7 +260,7 @@ function openPlayer(pid) {
   const e = onlineEntries('all').find(x => x.id === pid);
   if (!e) return;
   const c = curCircle(), owner = c && c.owner === S.pid && c.kind !== 'legacy', blocked = isBlocked(pid);
-  openModal(`${avatarHTML(e, 'ra big')}<h2>${esc(e.name)}</h2><p class="note">${levelText(e)}</p>
+  openModal(`${figPlayerHTML(e)}
     ${blocked ? '' : `<button class="big-btn play" id="plHeart"><span class="bb-text"><b>${tx('sendHeartLbl')} 💛</b></span></button>`}
     <div class="btn-row"><button class="btn2" id="plBlock">${tx(blocked ? 'unblock' : 'block')}</button><button class="btn2" id="plReport">${tx('report')}</button></div>
     ${owner ? `<button class="link-btn" id="plRemove">${tx('circleRemove')}</button>` : ''}
