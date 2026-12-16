@@ -54,7 +54,8 @@ function lookInfo() {
   return { th: S.theme, bg: S.bg, fin: S.finish, tray: S.tray, fx: S.winFx, mu: S.music === false ? 'off' : S.musicTrack,
     mx: S.music !== false && S.musicShuffle ? 1 : undefined, sx: S.sfx === false ? 'off' : S.sfxPack };
 }
-const lvInfo = () => G ? (G.mode === 'level' ? { lv: G.level } : { m: 'd', d: G.date, lv: S.level }) : { lv: S.level };
+// Store both route values so restoring a player can distinguish steep play from pre-route play.
+const lvInfo = () => G ? (G.mode === 'level' ? { lv: G.level, z: G.o?.sun ? 1 : 0 } : { m: 'd', d: G.date, lv: S.level }) : { lv: S.level };
 // something happened in the level being played: which level, which try, after how long, tiles left
 function logLvl(k, extra = {}) { if (G.film) return;   // (the intro film logs nothing: js/intro.js)
   syncClock(); logEvt(k, { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, s: Math.round(G.elapsed), left: aliveCount(), ...extra }); }
@@ -133,9 +134,12 @@ function replayMark(kind, data = null) {
   try {
     const rp = G && G.rp;
     if (!rp || rp.cut || rp.closed) return;
-    const e = [replayTime(), kind, data], size = JSON.stringify(e).length;
+    // Keep recordings ordered when a page resumes or its active clock is rebased between events.
+    const lastMs = rp.lastMs ?? rp.events[rp.events.length - 1]?.[0] ?? 0;
+    const ms = rp.lastMs = Math.max(lastMs, replayTime());
+    const e = [ms, kind, data], size = JSON.stringify(e).length;
     if (rp.chars + size > REPLAY.attemptChars || rp.events.length >= REPLAY.pending) {
-      rp.cut = true; rp.events.push([replayTime(), 'truncated', null]);
+      rp.cut = true; rp.events.push([ms, 'truncated', null]);
     } else { rp.events.push(e); rp.chars += size; }
     if (rp.events.length >= REPLAY.batch) { clearTimeout(replayTimer); replayTimer = null; }
     if (!replayTimer) {

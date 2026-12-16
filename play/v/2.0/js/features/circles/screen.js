@@ -1,0 +1,365 @@
+// uses: core/*, rules, lang, family/*, circles/circles, settings
+/* Omajong — circles on screen: the circle buttons on the ranking, starting and joining a circle, invite links,
+   the counter to the first 500, a player's card (heart, block, report, remove) and "delete my data".
+   Off until RULES.circles.on (the database rules and the sign-in from the database lock must be live first);
+   until then the ranking reads scores/ as before. The logic and every database write are in circles/circles.js. */
+'use strict';
+
+const CIRCLE_CACHE = 'omamj.circles';
+const circlesOn = () => !!(RULES.circles && RULES.circles.on && DB_URL);
+let circleData = (() => { try { return JSON.parse(localStorage.getItem(CIRCLE_CACHE) || 'null') || {}; } catch (e) { return {}; } })();
+circleData.list ??= {}; circleData.f ??= { count: 0, of: 0, free: '' };
+const saveCircles = () => { try { localStorage.setItem(CIRCLE_CACHE, JSON.stringify(circleData)); } catch (e) { } };
+const myCircleIds = () => Object.keys(circleData.list).sort((a, b) => {
+  const A = circleData.list[a], B = circleData.list[b];
+  return (B.kind === 'legacy') - (A.kind === 'legacy') || (A.t || 0) - (B.t || 0);
+});
+const curCircleId = () => circleData.list[S.circleCur] ? S.circleCur : myCircleIds()[0] || '';
+const curCircle = () => circleData.list[curCircleId()] || null;
+const isBlocked = pid => !!(S.blocked && S.blocked[pid]);
+const patchRoot = async w => { try { return (await dbSend('', w, 'PATCH')).ok; } catch (e) { return false; } };
+
+// my line in a circle: the same fields as scores/<pid>, without t (in a circle t is when I joined)
+function circleScore() {
+  const today = todayKey();
+  return {
+    name: (S.name || '?').slice(0, 24), avatar: (S.avatar || '😊').slice(0, 8), points: myPoints(), level: topLevel(),
+    frame: (S.frame || 'none').slice(0, 16), wk: ensureWeek().id, wkPts: S.wk.pts, wkV: S.wk.v, online: document.hidden ? 0 : Date.now(),
+    title: (S.title || '').slice(0, 16), perfect: !perfectBlockers().length && S.level > 1, stars: Math.min(100000, mainStars()),
+    daily: S.daily[today] ? today : '', prevWk: S.prevWk?.id || '', prevWkPts: Math.min(100000, S.prevWk?.pts || 0),
+    sun: sunOnTop() || null,   // 🌻: the level is a sunny-route one (null removes it)
+  };
+}
+
+/* Read my circles and my place among the first 500; take a seat or start a free week when it is due. */
+let circleSync = null;
+function syncCircles() {
+  if (!circlesOn() || !S.pid) return Promise.resolve(false);
+  return circleSync ??= (async () => {
+    try {
+      const mine = await dbGet(`myCircles/${S.pid}`);
+      if (mine === null && !navigator.onLine) return false;
+      const list = {};
+      await Promise.all(Object.keys(mine || {}).map(async cid => {
+        const c = await dbGet(`circles/${cid}`);
+        if (c && c.members && c.members[S.pid]) list[cid] = c;
+        else dbSend(`myCircles/${S.pid}/${cid}`, null, 'DELETE').catch(() => { });   // removed by the owner, or closed
+      }));
+      const [count, of, free] = await Promise.all([dbGet('founders/count'), dbGet(`founders/of/${S.pid}`), dbGet(`founders/free/${S.pid}`)]);
+      const f = { count: Number(count) || 0, of: Number(of) || 0, free: free || '' };
+      // my free circle was closed: I may start it again (the rules allow this only when it is really gone)
+      if (f.free && !list[f.free] && (await dbSend(`founders/free/${S.pid}`, null, 'DELETE').catch(() => ({}))).ok) f.free = '';
+      if (S.name && Circles.canTakeSeat(topLevel(), f) && await patchRoot(Circles.seatWrite(f, S.pid))) {
+        f.of = f.count + 1; f.count = f.of;
+        S.seatNews = f.of; save();
+        logEvt('seat', { n: f.of });
+      }
+      for (const [cid, c] of Object.entries(list)) {
+        if (Circles.trialDue(c) && (await dbSend(`circles/${cid}/trial/start`, { '.sv': 'timestamp' }).catch(() => ({}))).ok) c.trial = { start: Date.now() };
+      }
+      circleData = { list, f, at: Date.now() };
+      saveCircles();
+      return true;
+    } catch (e) { return false; } finally { circleSync = null; }
+  })();
+}
+// the ranking's players: the people in the circle on screen (fetchOnline calls this when circles are on)
+async function fetchCircleRanking() {
+  if (!await syncCircles()) return false;
+  const c = curCircle();
+  const list = c && Circles.state(c).id !== 'sleeping' ? Circles.entries(c).filter(e => !e.id.startsWith('test-') || S.pid.startsWith('test-')) : [];
+  localStorage.setItem(LB_CACHE, JSON.stringify(list));
+  S.lbOnlineAt = Date.now(); save();
+  return true;
+}
+// after a win and on the presence beat: my line in every circle I am in
+function pushCircleCards(fields = null) {
+  if (!circlesOn() || !S.name) return Promise.resolve();
+  const cids = myCircleIds().filter(cid => circleData.list[cid].members?.[S.pid]);
+  if (!cids.length) return Promise.resolve();
+  return patchRoot(Circles.cardWrite(cids, S.pid, fields || circleScore()));
+}
+
+// ---------- the circle buttons above the ranking ----------
+function circleBarHTML() {
+  if (!circlesOn()) return '';
+  const ids = myCircleIds(), cur = curCircleId();
+  const chips = ids.map(cid => `<button class="cb-chip${cid === cur ? ' on' : ''}" data-cid="${esc(cid)}">${esc(circleData.list[cid].name || '?')}</button>`).join('');
+  const c = curCircle(), st = c ? Circles.state(c) : null;
+  const note = !ids.length ? tx('circleNone')
+    : st.id === 'sleeping' ? tx('circleSleeping') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends))
+    : st.pass && st.until - Date.now() < 30 * 864e5 && !careMode() ? tx('passEndsSoon', dateText(st.until)) : '';
+  return `<div class="circle-bar">${chips}<button class="cb-chip cb-more" id="cbMore" aria-label="${tx('circlesTitle')}">${ids.length ? '⚙️' : '＋'} ${tx('circlesBtn')}</button></div>${note ? `<p class="note small circle-note">${note}</p>` : ''}`;
+}
+function bindCircleBar(root) {
+  root.querySelectorAll('.cb-chip[data-cid]').forEach(b => b.onclick = () => {
+    S.circleCur = b.dataset.cid; save();
+    fetchCircleRanking().then(() => { if (curScreen === 'ranking') renderRanking(); });
+    renderRanking();
+  });
+  const more = root.querySelector('#cbMore');
+  if (more) more.onclick = () => openCircles();
+}
+const dateText = t => { const d = new Date(t); return `${d.getDate()} ${tx('months')[d.getMonth()]}`; };
+
+// ---------- my circles: invite, members, leave, start one, type a code ----------
+function foundersLine() {
+  const f = circleData.f, left = Circles.placesLeft(f);
+  if (f.of) return tx('foundersYou', f.of);
+  if (!left) return tx('foundersFull');
+  return topLevel() > Circles.CIRCLES.seatLevel ? tx('foundersLeft', left) : tx('foundersWin', left, Circles.CIRCLES.seatLevel);
+}
+function openCircles() {
+  if (gNeeded('circles')) return googleGate('circles', openCircles);   // (features/account: ACCOUNT.need 'circles')
+  const c = curCircle(), cid = curCircleId();
+  const st = c ? Circles.state(c) : null, owner = c && c.owner === S.pid;
+  const places = c && c.kind !== 'legacy' ? tx('circlePlaces', Circles.count(c), Circles.capOf(c)) : c ? tx('circleMembers', Circles.count(c)) : '';
+  const stateLine = !c ? '' : st.id === 'free' ? (st.pass ? tx('circlePassUntil', dateText(st.until)) : tx('circleFree'))
+    : st.id === 'open' ? tx('circleOpen') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends)) : tx('circleSleeping');
+  openModal(`<h2>${c ? esc(c.name) : tx('circlesTitle')}</h2>
+    ${c ? `<p class="note">${places} · ${stateLine}</p>` : `<p>${tx('circlesWhat')}</p>`}
+    <p class="note small founders-line">${foundersLine()}</p>
+    ${c && c.kind !== 'legacy' ? `<button class="big-btn play" id="ciInvite"><span class="bb-text"><b>${tx('circleInvite')}</b></span></button>` : ''}
+    ${c && familyPass.on() && c.kind === 'extra' && passOption(c).id !== 'ahead' ? `<button class="big-btn gold" id="ciPass"><span class="bb-text"><b>${tx('passBuy')}</b></span></button>` : ''}
+    <div class="btn-row"><button class="btn2" id="ciNew">${tx('circleNew')}</button><button class="btn2" id="ciCode">${tx('circleCode')}</button></div>
+    ${c ? `<button class="link-btn" id="ciLeave">${tx(owner && Circles.count(c) > 1 ? 'circleLeaveOwner' : 'circleLeave')}</button>` : ''}
+    <button class="link-btn" id="ciClose">${tx('close')}</button>`, true, null, 'circles-panel');
+  $('#ciClose').onclick = closeModal;
+  $('#ciNew').onclick = () => startCircle();
+  $('#ciCode').onclick = () => askInviteCode();
+  if ($('#ciInvite')) $('#ciInvite').onclick = () => shareInvite(cid, c);
+  if ($('#ciPass')) $('#ciPass').onclick = () => familyPass.offer(cid, c);
+  if ($('#ciLeave')) $('#ciLeave').onclick = () => confirmLeave(cid, c);
+}
+/* The Familiepas: circles/pass.js (familyPass). */
+
+function startCircle() {
+  const opt = Circles.startOption(S, circleData.f);
+  const free = opt.kind === 'founder';
+  if (!free && !familyPass.available() && !RULES.circles.extraBeforePass) { familyPass.offer(); return; }
+  openModal(`<h2>${tx('circleNew')}</h2>
+    <p class="note">${free ? tx('circleNewFree', opt.seat) : tx('circleNewExtra')}</p>
+    <input id="ciName" maxlength="${Circles.CIRCLES.nameMax}" placeholder="${tx('circleNamePh')}" autocomplete="off">
+    <div class="heart-error" id="ciErr" role="status" hidden></div>
+    <button class="big-btn play" id="ciMake"><span class="bb-text"><b>${tx('circleMake')}</b></span></button>
+    <button class="link-btn" id="ciBack">${tx('backPlain')}</button>`, true, null, 'circles-panel');
+  $('#ciBack').onclick = closeModal;
+  $('#ciMake').onclick = async () => {
+    const name = Circles.cleanName($('#ciName').value);
+    if (!name) { $('#ciName').focus(); return; }
+    $('#ciMake').disabled = true;
+    const cid = Circles.newCid(), code = Circles.newCode();
+    // invited from another circle? that circle gets 2 extra places (once)
+    const fromCid = myCircleIds().find(id => circleData.list[id].members?.[S.pid]?.via && circleData.list[id].owner !== S.pid && !circleData.list[id].bonus?.[S.pid]);
+    const from = fromCid ? circleData.list[fromCid] : null;
+    const w = { ...Circles.createWrite({ cid, name, pid: S.pid, score: circleScore(), kind: opt.kind, from: fromCid, code }),
+      ...(from ? Circles.bonusWrite({ from, fromCid, pid: S.pid, cid }) : {}) };
+    if (await patchRoot(w)) {
+      S.circleCur = cid; S.circleCodes = { ...(S.circleCodes || {}), [cid]: code }; save();
+      logEvt('circle_new', { cid, kind: opt.kind, from: fromCid || undefined });
+      await fetchCircleRanking();
+      closeModal(); if (curScreen === 'ranking') renderRanking();
+      shareInvite(cid, circleData.list[cid]);
+    } else { $('#ciMake').disabled = false; $('#ciErr').textContent = tx('circleFail'); $('#ciErr').hidden = false; }
+  };
+}
+async function inviteCode(cid) {
+  const known = S.circleCodes?.[cid];
+  if (known) return known;
+  const code = Circles.newCode();
+  const ok = (await dbSend(`invites/${code}`, { cid, by: S.pid, bn: (S.name || '').slice(0, 24), t: { '.sv': 'timestamp' } }).catch(() => ({}))).ok;
+  if (!ok) return '';
+  S.circleCodes = { ...(S.circleCodes || {}), [cid]: code }; save();
+  return code;
+}
+async function shareInvite(cid, c) {
+  const code = await inviteCode(cid);
+  if (!code) { toast(tx('circleFail')); return; }
+  const link = RULES.move.on ? Move.inviteLink(code, S.name) : Circles.inviteLink(RULES.circles.inviteBase || location.href, code);   // after the move: the website's invite page
+  const text = tx('inviteText', c?.name || '', S.name || '');
+  logEvt('invite', { cid });
+  if (navigator.share) { try { await navigator.share({ title: 'Omajong', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  openModal(`<h2>${tx('circleInvite')}</h2><p>${tx('inviteCopy')}</p>
+    <p class="invite-link"><b>${esc(link)}</b></p><p class="note">${tx('inviteCodeIs', code)}</p>
+    <button class="big-btn play" id="ivCopy"><span class="bb-text"><b>${tx('inviteCopyBtn')}</b></span></button>
+    <button class="link-btn" id="ivClose">${tx('close')}</button>`, true, null, 'circles-panel');
+  $('#ivClose').onclick = closeModal;
+  $('#ivCopy').onclick = () => { navigator.clipboard?.writeText(`${text} ${link}`).then(() => toast(tx('inviteCopied'))).catch(() => { }); };
+}
+function askInviteCode() {
+  openModal(`<h2>${tx('circleCode')}</h2><p class="note">${tx('circleCodeAsk')}</p>
+    <input id="ivCode" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="ABCD2345">
+    <div class="heart-error" id="ivErr" role="status" hidden></div>
+    <button class="big-btn play" id="ivGo"><span class="bb-text"><b>${tx('circleJoin')}</b></span></button>
+    <button class="link-btn" id="ivBack">${tx('backPlain')}</button>`, true, null, 'circles-panel');
+  $('#ivBack').onclick = closeModal;
+  $('#ivGo').onclick = () => { const code = Circles.cleanCode($('#ivCode').value); if (code.length === Circles.CIRCLES.codeLen) offerInvite(code); else { $('#ivErr').textContent = tx('circleCodeBad'); $('#ivErr').hidden = false; } };
+}
+/* Opened with ?kring=CODE (or the code typed): who invites you, then join. Joining is always free. */
+async function offerInvite(code) {
+  if (gNeeded('circles')) return googleGate('circles', () => offerInvite(code));   // (code stays in S.inviteCode until then)
+  S.inviteCode = ''; save();
+  const inv = await dbGet(`invites/${code}`);
+  if (!inv || !inv.cid) { toast(tx('circleCodeBad')); return; }
+  if (circleData.list[inv.cid]) { S.circleCur = inv.cid; save(); toast(tx('circleAlready')); return; }
+  const [name, n, cap, kind] = await Promise.all(['name', 'n', 'cap', 'kind'].map(k => dbGet(`circles/${inv.cid}/${k}`)));
+  const c = { name, n, cap, kind };
+  if (!name) { toast(tx('circleCodeBad')); return; }
+  if (Circles.isFull(c)) { openModal(`<h2>${esc(name)}</h2><p>${tx('circleFull')}</p><button class="big-btn play" id="ivOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`); $('#ivOk').onclick = closeModal; return; }
+  openModal(`<div class="heart-big sm">🀄</div><h2>${tx('inviteFrom', esc(inv.bn || tx('someone')), esc(name))}</h2>
+    <p>${tx('inviteJoinText')}</p>
+    <div class="heart-error" id="ivErr" role="status" hidden></div>
+    <button class="big-btn play" id="ivJoin"><span class="bb-text"><b>${tx('circleJoin')}</b></span></button>
+    <button class="link-btn" id="ivNo">${tx('notNow')}</button>`, true, null, 'circles-panel');
+  $('#ivNo').onclick = closeModal;
+  $('#ivJoin').onclick = async () => {
+    $('#ivJoin').disabled = true;
+    if (await patchRoot(Circles.joinWrite({ cid: inv.cid, c, pid: S.pid, score: circleScore(), code }))) {
+      S.circleCur = inv.cid; save(); logEvt('circle_join', { cid: inv.cid, by: inv.by });
+      await fetchCircleRanking(); closeModal(); show('ranking');
+    } else { $('#ivJoin').disabled = false; $('#ivErr').textContent = tx('circleFail'); $('#ivErr').hidden = false; }
+  };
+}
+// a waiting invite (from the link) is offered once the player has a name
+function maybeOfferInvite() {
+  if (!circlesOn() || !S.inviteCode || !modalFree()) return;
+  if (!S.name) return askName(() => offerInvite(S.inviteCode));
+  offerInvite(S.inviteCode);
+}
+function confirmLeave(cid, c) {
+  openModal(`<h2>${tx('circleLeaveQ', esc(c.name))}</h2><p>${tx('circleLeaveText')}</p>
+    <button class="big-btn play" id="lvNo"><span class="bb-text"><b>${tx('circleStay')}</b></span></button>
+    <button class="reset-btn" id="lvYes">${tx('circleLeave')}</button>`);
+  $('#lvNo').onclick = closeModal;
+  $('#lvYes').onclick = async () => {
+    if (await patchRoot(Circles.leaveWrite({ cid, c, pid: S.pid }))) {
+      delete circleData.list[cid]; saveCircles(); logEvt('circle_leave', { cid });
+      await fetchCircleRanking(); closeModal(); if (curScreen === 'ranking') renderRanking();
+    } else toast(tx('circleFail'));
+  };
+}
+
+// ---------- a player in the ranking: heart, block, report, remove ----------
+function openPlayer(pid) {
+  const e = onlineEntries('all').find(x => x.id === pid);
+  if (!e) return;
+  const c = curCircle(), owner = c && c.owner === S.pid && c.kind !== 'legacy', blocked = isBlocked(pid);
+  openModal(`${avatarHTML(e, 'ra big')}<h2>${esc(e.name)}</h2><p class="note">${levelText(e)}</p>
+    ${blocked ? '' : `<button class="big-btn play" id="plHeart"><span class="bb-text"><b>${tx('sendHeartLbl')} 💛</b></span></button>`}
+    <div class="btn-row"><button class="btn2" id="plBlock">${tx(blocked ? 'unblock' : 'block')}</button><button class="btn2" id="plReport">${tx('report')}</button></div>
+    ${owner ? `<button class="link-btn" id="plRemove">${tx('circleRemove')}</button>` : ''}
+    <button class="link-btn" id="plClose">${tx('close')}</button>`, true, null, 'circles-panel');
+  $('#plClose').onclick = closeModal;
+  if ($('#plHeart')) $('#plHeart').onclick = () => { closeModal(); sendHeart(pid, e.name, null); };
+  $('#plBlock').onclick = () => blocked ? setBlocked(pid, false).then(closeModal) : confirmBlock(pid, e.name);
+  $('#plReport').onclick = () => openReport(pid, e.name, '');
+  if ($('#plRemove')) $('#plRemove').onclick = async () => {
+    if (await patchRoot(Circles.leaveWrite({ cid: curCircleId(), c, pid, by: S.pid }))) { await fetchCircleRanking(); closeModal(); renderRanking(); }
+    else toast(tx('circleFail'));
+  };
+}
+function confirmBlock(pid, name) {
+  openModal(`<h2>${tx('blockQ', esc(name))}</h2><p>${tx('blockText')}</p>
+    <button class="big-btn play" id="bkNo"><span class="bb-text"><b>${tx('backPlain')}</b></span></button>
+    <button class="reset-btn" id="bkYes">${tx('block')}</button>`);
+  $('#bkNo').onclick = closeModal;
+  $('#bkYes').onclick = async () => { await setBlocked(pid, true); closeModal(); toast(tx('blocked', name)); if (curScreen === 'ranking') renderRanking(); };
+}
+async function setBlocked(pid, on) {
+  S.blocked = { ...(S.blocked || {}) };
+  if (on) S.blocked[pid] = Date.now(); else delete S.blocked[pid];
+  save(); logEvt(on ? 'block' : 'unblock', { who: pid });
+  if (circlesOn()) await dbSend(`blocks/${S.pid}/${pid}`, on ? S.blocked[pid] : null, on ? 'PUT' : 'DELETE').catch(() => { });
+}
+/* A report goes to the admin dashboard with a copy of what was shown. The other player is not told. */
+function openReport(pid, name, text) {
+  const reasons = ['name', 'avatar', 'message', 'other'];
+  openModal(`<h2>${tx('reportQ', esc(name))}</h2><p class="note">${tx('reportText')}</p>
+    <div class="msg-pick">${reasons.map(r => `<button class="mp" data-r="${r}">${tx('report_' + r)}</button>`).join('')}</div>
+    <button class="link-btn" id="rpBack">${tx('backPlain')}</button>`, true, null, 'circles-panel');
+  $('#rpBack').onclick = closeModal;
+  $('#modalBox').querySelectorAll('[data-r]').forEach(b => b.onclick = async () => {
+    const what = b.dataset.r, e = onlineEntries('all').find(x => x.id === pid) || {};
+    const shown = what === 'name' ? e.name : what === 'avatar' ? e.avatar : text;
+    const r = { by: S.pid, about: pid, what, text: String(shown || '').slice(0, 300), cid: curCircleId(), t: { '.sv': 'timestamp' } };
+    const ok = circlesOn() && (await dbSend('reports', r, 'POST').catch(() => ({}))).ok;
+    logEvt('report', { who: pid, what });
+    closeModal();
+    if (ok) openModal(`<h2>${tx('reported')}</h2><p>${tx('reportedText')}</p><button class="big-btn play" id="rpOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>
+      ${isBlocked(pid) ? '' : `<button class="link-btn" id="rpBlock">${tx('alsoBlock', esc(name))}</button>`}`);
+    else { toast(tx('circleFail')); return; }
+    $('#rpOk').onclick = closeModal;
+    if ($('#rpBlock')) $('#rpBlock').onclick = () => confirmBlock(pid, name);
+  });
+}
+
+// ---------- terms, once before the first message typed by hand ----------
+function needTerms(then) {
+  if (S.termsOk || !circlesOn()) return then();
+  openModal(`<h2>${tx('termsTitle')}</h2><p style="text-align:left">${tx('termsText')}</p>
+    <p class="note small"><a href="${RULES.move.on ? Move.siteUrl('terms') : RULES.circles.termsUrl}" target="_blank" rel="noopener">${tx('termsRead')}</a></p>
+    <button class="big-btn play" id="tmOk"><span class="bb-text"><b>${tx('termsAgree')}</b></span></button>
+    <button class="link-btn" id="tmNo">${tx('backPlain')}</button>`, true, null, 'circles-panel');
+  $('#tmNo').onclick = closeModal;
+  $('#tmOk').onclick = () => { S.termsOk = Date.now(); save(); logEvt('terms', {}); closeModal(); then(); };
+}
+
+// ---------- heart messages: a private inbox, only between people who share a circle ----------
+const inboxPath = pid => circlesOn() ? `msgs/${pid}` : `plays/${msgKey(pid)}`;
+// the circle both players are in (messages need it), the one on screen first
+const sharedCircle = pid => [curCircleId(), ...myCircleIds()].find(cid => circleData.list[cid]?.members?.[pid]) || '';
+const inboxExtra = pid => circlesOn() ? { c: sharedCircle(pid) } : {};
+
+// ---------- delete my data ----------
+function confirmDeleteData() {
+  openModal(`<h2>${tx('delTitle')}</h2><p style="text-align:left">${tx('delText')}</p>
+    <p style="font-size:17px;color:#a33">${tx('delWarn')}</p>
+    <div class="heart-error" id="delErr" role="status" hidden></div>
+    <button class="big-btn play" id="delNo"><span class="bb-text"><b>${tx('wipeNo')}</b></span></button>
+    <button class="reset-btn" id="delYes">${tx('delYes')}</button>`, true, null, 'circles-panel');
+  $('#delNo').onclick = closeModal;
+  $('#delYes').onclick = async () => {
+    $('#delYes').disabled = $('#delNo').disabled = true; modalClosable = false;
+    const ok = await deleteMyData();
+    modalClosable = true;
+    if (!ok) { $('#delYes').disabled = $('#delNo').disabled = false; $('#delErr').textContent = tx('delFail'); $('#delErr').hidden = false; return; }
+    wipeLocal();
+    closeModal(); show('home'); toast(tx('delDone'), 4000);
+  };
+}
+/* Everything the phone may remove itself; the nightly job finishes the rest (hearts and messages I sent to
+   others, archived recordings) from deletions/<pid>. Nothing is wiped on the phone unless the request is stored. */
+async function deleteMyData() {
+  if (!DB_URL || !S.pid) return true;
+  const pid = S.pid, del = path => dbSend(path, null, 'DELETE').then(r => r.ok, () => false);
+  if (circlesOn()) {
+    if (!(await dbSend(`deletions/${pid}`, { '.sv': 'timestamp' }).catch(() => ({}))).ok) return false;
+    await syncCircles();
+    for (const cid of myCircleIds()) await patchRoot(Circles.leaveWrite({ cid, c: circleData.list[cid], pid }));
+    await Promise.all([`blocks/${pid}`, `myCircles/${pid}`, `msgs/${pid}`].map(del));
+  }
+  logEvt('delete', {}); try { await flushLog(); } catch (e) { }
+  await Promise.all([`hearts/${pid}`, `scores/${pid}`, `plays/${pid}`, `plays/${cfgKey(pid)}`, `plays/${msgKey(pid)}`, `replays/${pid}`].map(del));
+  if (circlesOn()) await del(`owners/${pid}`);
+  await Auth.deleteAccount();   // the sign-in account itself (and with it a linked Google account's e-mail address)
+  return true;
+}
+function wipeLocal() {
+  const keep = { sfx: S.sfx, music: S.music, vibrate: S.vibrate, lang: S.lang };
+  Object.keys(S).forEach(k => delete S[k]);
+  Object.assign(S, defaults(), keep);
+  circleData = { list: {}, f: { count: 0, of: 0, free: '' } };
+  try { localStorage.removeItem(CIRCLE_CACHE); localStorage.removeItem(LB_CACHE); } catch (e) { }
+  save(); clearCur(); G = null;
+  applyTheme(); applyBg();
+}
+
+// a seat among the first 500 was just taken: say so once
+function showSeatNews(then) {
+  const n = S.seatNews; S.seatNews = 0; save();
+  openModal(`<div class="heart-big sm">🎉</div><h2>${tx('seatTitle', n)}</h2><p>${tx('seatText')}</p>
+    <button class="big-btn play" id="stGo"><span class="bb-text"><b>${tx('circleNew')}</b></span></button>
+    <button class="link-btn" id="stLater">${tx('notNow')}</button>`, true, then);
+  $('#stLater').onclick = closeModal;
+  $('#stGo').onclick = () => { closeModal(); show('ranking'); startCircle(); };
+}

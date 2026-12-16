@@ -1,7 +1,7 @@
 /* Omajong — the Winkel (shop) screen: header, four tabs that swipe, one page per tab. */
 'use strict';
 
-const SHOP_TABS = ['bord', 'muziek', 'familie', 'hulpen'];
+const SHOP_TABS = ['bord', 'muziek', 'familie', 'avatars', 'hulpen'];
 let shopTab = 'bord', shopPlaying = '', shopBusy = false, shopBound = false, shopTapsBound = false;
 const shopLabel = tab => tx('shop' + tab[0].toUpperCase() + tab.slice(1));
 
@@ -11,7 +11,7 @@ const shopOwns = (cat, id) => ShopEconomy.ownsItem(S, cat, id);
 const shopOn = (cat, it) => ShopEconomy.resolveEquippedItem(S, cat) === it.id ? ' on' : '';
 // the items of a category: the ids in `lead` first (the stills' order), then the rest of the catalogue
 const shopItems = (cat, lead = []) => { const all = SHOP_CATALOG[cat]; return lead.map(id => all.find(x => x.id === id)).concat(all.filter(x => !lead.includes(x.id))).filter(Boolean); };
-const buyBits = (cat, it) => shopOwns(cat, it.id) ? '' : it.earnOnly ? `<span class="buy"><span class="earn-only">🏆 ${tx('shopEarnOnly', tx(it.earnOnly))}</span></span>` : `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span>${ShopEconomy.canGiftShopItem(cat, it.id) ? '<span class="gift">🎁</span>' : ''}</span>`;
+const buyBits = (cat, it) => shopOwns(cat, it.id) ? '' : it.pass ? `<span class="buy"><span class="earn-only">${tx('shopAvPass')}</span></span>` : it.earnOnly ? `<span class="buy"><span class="earn-only">🏆 ${tx('shopEarnOnly', tx(it.earnOnly))}</span></span>` : `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span>${ShopEconomy.canGiftShopItem(cat, it.id) ? '<span class="gift">🎁</span>' : ''}</span>`;
 const finStyle = it => `background:${it.tileBg};border:2px solid ${it.tileBorder};--lip:${it.tileLip}`;
 const minis = (theme, ks, style = '') => ks.map(k => `<div class="mini${style ? ' fin' : ''}"${style ? ` style="${style}"` : ''}>${Tiles.faceHTML(theme, k)}</div>`).join('');
 const trayBox = it => `<div class="trayprev" style="background:${it.trayBg}"><i></i><i></i><i></i><i></i></div>`;
@@ -21,6 +21,8 @@ const tileCard = it => card('tiles', it, `<div class="pv">${minis(it.id, it.id =
 const finCard = it => card('finish', it, `<div class="pv">${minis('sunflower', [0, 5, 13], finStyle(it))}</div>`);
 const trayCard = it => card('tray', it, trayBox(it));
 const frameCard = it => card('frame', it, frameBox(it));
+// an avatar card: the emoji big; a rare one says so under its price
+const avatarCard = it => card('avatar', it, `<span class="avbig">${it.icon}</span>`).replace('</button>', `${it.rare && !shopOwns('avatar', it.id) ? `<small class="rare">${tx('shopAvRare')}</small>` : ''}</button>`);
 const bgCard = it => `<button class="bgc${shopOn('bg', it)}${shopOwns('bg', it.id) ? '' : ' pay'}" data-cat="bg" data-id="${it.id}" style="background:${it.css}">${shopName(it)}${buyBits('bg', it)}</button>`;
 const titleRow = it => `<button class="row-item${shopOn('title', it)}" data-cat="title" data-id="${it.id}"><span class="ico">${it.icon}</span><span class="tx"><b>${shopName(it)}</b><small>${shopSub(it)}</small></span>${buyBits('title', it)}</button>`;
 const musicRow = (cat, it) => `<button class="row-item${shopOn(cat, it)}" data-cat="${cat}" data-id="${it.id}"><span class="pbtn" data-play="${it.id}">${shopPlaying === it.id ? '■' : '▶'}</span><span class="tx"><b>${shopName(it)}</b><small>${shopSub(it)}</small></span>${buyBits(cat, it)}</button>`;
@@ -38,6 +40,14 @@ function shopPage(tab) {
   if (tab === 'familie') return shopSec('shopSecFrame', 'theme-list', L('frame').map(frameCard).join(''))
     + shopSec('shopSecTitle', 'row-list', L('title').map(titleRow).join(''))
     + shopSec('shopSecPostcard', 'row-list', paidPostcards().map(postcardRow).join(''));
+  if (tab === 'avatars') {
+    syncEarnedAvatars();   // family/profile.js: earned and Familiepas avatars show as owned
+    const av = SHOP_CATALOG.avatar, sec = (key, list) => list.length ? shopSec(key, 'theme-list av-list', list.map(avatarCard).join('')) : '';
+    return sec('shopSecAvBuy', av.filter(a => a.price > 0))
+      + sec('shopSecAvEarn', av.filter(a => a.earnOnly))
+      + (RULES.circles.on && RULES.circles.pass ? sec('shopSecAvPass', av.filter(a => a.pass)) : '')   // only once the pass is on sale
+      + sec('shopSecAvFree', av.filter(a => a.starter));
+  }
   if (tab === 'muziek') return shopSec('shopSecMusic', 'row-list', L('music', ['mus_sunflower', 'mus_piano']).map(it => musicRow('music', it)).join(''))
     + (SHOP_SFX_READY ? shopSec('shopSecSfx', 'row-list', L('sfx', ['sfx_ivory', 'sfx_mahjong_clack']).map(it => musicRow('sfx', it)).join('')) : '');
   return helpCard('undo') + helpCard('peek');
@@ -162,6 +172,7 @@ function buyPreview(cat, it) {
   if (cat === 'finish') return big(minis('sunflower', [0, 5, 13, 20], finStyle(it)));
   if (cat === 'tray') return big(trayBox(it));
   if (cat === 'frame') return big(frameBox(it));
+  if (cat === 'avatar') return big(`<span class="avbig">${it.icon}</span>`);
   if (cat === 'bg') return `<div class="bgprev" style="background:${it.css}"></div>`;
   return `<div class="bigico">${it.icon}</div>`;
 }
@@ -237,7 +248,8 @@ function bindShopTaps() {
     const { cat, id } = card.dataset;
     if (e.target.closest('.gift')) giftPicker(cat, id);
     else if (shopOwns(cat, id)) equipLook(cat, id);
-    else if ((findCatalogItem(cat, id) || {}).earnOnly) { toast(tx('frameHow', tx(findCatalogItem(cat, id).earnOnly))); Sound.blocked(); }
+    else if ((findCatalogItem(cat, id) || {}).pass) { toast(tx('avatarPassHow')); Sound.blocked(); }
+    else if ((findCatalogItem(cat, id) || {}).earnOnly) { toast(tx(cat === 'avatar' ? 'avatarHow' : 'frameHow', tx(findCatalogItem(cat, id).earnOnly))); Sound.blocked(); }
     else buyPopup(cat, id);
   });
 }

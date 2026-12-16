@@ -23,10 +23,11 @@ const patchRoot = async w => { try { return (await dbSend('', w, 'PATCH')).ok; }
 function circleScore() {
   const today = todayKey();
   return {
-    name: (S.name || '?').slice(0, 24), avatar: (S.avatar || '😊').slice(0, 8), points: myPoints(), level: S.level,
+    name: (S.name || '?').slice(0, 24), avatar: (S.avatar || '😊').slice(0, 8), points: myPoints(), level: topLevel(),
     frame: (S.frame || 'none').slice(0, 16), wk: ensureWeek().id, wkPts: S.wk.pts, wkV: S.wk.v, online: document.hidden ? 0 : Date.now(),
     title: (S.title || '').slice(0, 16), perfect: !perfectBlockers().length && S.level > 1, stars: Math.min(100000, mainStars()),
     daily: S.daily[today] ? today : '', prevWk: S.prevWk?.id || '', prevWkPts: Math.min(100000, S.prevWk?.pts || 0),
+    sun: sunOnTop() || null,   // 🌻: the level is a sunny-route one (null removes it)
   };
 }
 
@@ -48,7 +49,7 @@ function syncCircles() {
       const f = { count: Number(count) || 0, of: Number(of) || 0, free: free || '' };
       // my free circle was closed: I may start it again (the rules allow this only when it is really gone)
       if (f.free && !list[f.free] && (await dbSend(`founders/free/${S.pid}`, null, 'DELETE').catch(() => ({}))).ok) f.free = '';
-      if (S.name && Circles.canTakeSeat(S.level, f) && await patchRoot(Circles.seatWrite(f, S.pid))) {
+      if (S.name && Circles.canTakeSeat(topLevel(), f) && await patchRoot(Circles.seatWrite(f, S.pid))) {
         f.of = f.count + 1; f.count = f.of;
         S.seatNews = f.of; save();
         logEvt('seat', { n: f.of });
@@ -106,7 +107,7 @@ function foundersLine() {
   const f = circleData.f, left = Circles.placesLeft(f);
   if (f.of) return tx('foundersYou', f.of);
   if (!left) return tx('foundersFull');
-  return S.level > Circles.CIRCLES.seatLevel ? tx('foundersLeft', left) : tx('foundersWin', left, Circles.CIRCLES.seatLevel);
+  return topLevel() > Circles.CIRCLES.seatLevel ? tx('foundersLeft', left) : tx('foundersWin', left, Circles.CIRCLES.seatLevel);
 }
 function openCircles() {
   if (gNeeded('circles')) return googleGate('circles', openCircles);   // (features/account: ACCOUNT.need 'circles')
@@ -243,7 +244,7 @@ function openPlayer(pid) {
   const e = onlineEntries('all').find(x => x.id === pid);
   if (!e) return;
   const c = curCircle(), owner = c && c.owner === S.pid && c.kind !== 'legacy', blocked = isBlocked(pid);
-  openModal(`${avatarHTML(e, 'ra big')}<h2>${esc(e.name)}</h2><p class="note">${tx('levelWord', e.level)}</p>
+  openModal(`${avatarHTML(e, 'ra big')}<h2>${esc(e.name)}</h2><p class="note">${levelText(e)}</p>
     ${blocked ? '' : `<button class="big-btn play" id="plHeart"><span class="bb-text"><b>${tx('sendHeartLbl')} 💛</b></span></button>`}
     <div class="btn-row"><button class="btn2" id="plBlock">${tx(blocked ? 'unblock' : 'block')}</button><button class="btn2" id="plReport">${tx('report')}</button></div>
     ${owner ? `<button class="link-btn" id="plRemove">${tx('circleRemove')}</button>` : ''}

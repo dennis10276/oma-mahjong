@@ -42,7 +42,8 @@ $('#btnRestart').onclick = () => {
   $('#rNo').onclick = closeModal;
 };
 $('#btnHome').onclick = () => { saveCur(); if (G && !G.done) logLvl('pause'); show('home'); };
-$('#btnPlay').onclick = () => startLevel(S.level);
+$('#btnPlay').onclick = () => startRoute(playSun());
+$('#btnRoute').onclick = () => startRoute(!playSun());
 $('#btnDaily').onclick = () => startDaily(todayKey());
 $('#btnCalendar').onclick = () => { selDate = todayKey(); const n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); show('daily'); };
 $('#btnLevels').onclick = () => show('levels');
@@ -111,7 +112,7 @@ Move.boot();   // the move to omajong.nl: the old address points on, the new one
 window.__mjReady = true;   // the boot script and the load-error banner look at this
 // dashboard: app opened, and how long it stays on screen
 let fgStart = Date.now();
-logEvt('open', { lv: S.level, name: S.name || '', vw: innerWidth, vh: innerHeight, ...lookInfo() });
+logEvt('open', { lv: S.level, zl: sunLevel(), name: S.name || '', vw: innerWidth, vh: innerHeight, ...lookInfo() });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { logEvt('hide', { fg: Math.round((Date.now() - fgStart) / 1000), scr: curScreen, ...(curScreen === 'game' && G && !G.done ? lvInfo() : {}) }); if (curScreen === 'shop') shopVisitEnd('hide'); }
   else { fgStart = Date.now(); logEvt('show', { scr: curScreen }); if (curScreen === 'shop') shopVisitStart('back'); }
@@ -142,6 +143,6 @@ setTimeout(checkUpdate, 2500);
 setTimeout(() => { try { Tiles.warm(S.theme); } catch (e) { } }, 1200);   // the tile pictures, before the first level (tiles.js)
 setInterval(checkUpdate, 60 * 1000);          // every minute while the app is open
 // just updated between two levels: continue with the next level
-if (S.afterUpdate) { const a = S.afterUpdate; S.afterUpdate = null; save(); setTimeout(() => { if (a.level) startLevel(a.level); else if (a.show && a.show !== 'home') show(a.show); toast(tx('updatedTo', APP_VERSION), 2200); }, 300); }
+if (S.afterUpdate) { const a = S.afterUpdate; S.afterUpdate = null; save(); setTimeout(() => { if (a.level) startRoute(!!a.sun, a.level); else if (a.show && a.show !== 'home') show(a.show); toast(tx('updatedTo', APP_VERSION), 2200); }, 300); }
 // for the automated tests
-window.__mj = { get G() { return G; }, S, startLevel, startDaily, onTap, Layouts, restart, pickTile, show, ranking, myPoints, showClimb, ensureTasks, taskProgress, openChest, openTasks, weekInfo, checkLastWeek, fetchHearts, maybeLucky, renderHome, sendHeart, pushScore, solveNow, canTake };
+window.__mj = { get G() { return G; }, S, startLevel, startSun, startDaily, onTap, Layouts, restart, pickTile, show, ranking, myPoints, showClimb, ensureTasks, taskProgress, openChest, openTasks, weekInfo, checkLastWeek, fetchHearts, maybeLucky, renderHome, sendHeart, pushScore, solveNow, canTake };

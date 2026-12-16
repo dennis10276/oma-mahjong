@@ -8,7 +8,7 @@ const RULES = {
   // shape). Levels 51 and 53-69 come ready-made (levels-early.js): the boards Gerda played (51 and 53
   // switched); 1-50 and 52 are still made for each screen; grandma's own levels follow her screen.
   // blockedFrom: a level number closes that level and all above it (e.g. while new levels wait for approval); null = all open
-  levels: { blockedFrom: null, aspect: 1.6 },
+  levels: { blockedFrom: 350, aspect: 1.6 },
   tools: { fromLevel: 15,                      // 💡 Hint and 🔀 Schudden: one of each per level from here
     earn: { every: 5, stars: 3 } },            // from HELP.toolsGoneFrom on they have to be earned, per block of 5 levels (see board.js)
   // from this level: when no order of the remaining taps can fill the tray any more, the rest plays itself
@@ -60,7 +60,10 @@ const RULES = {
     typeof window !== 'undefined' && window.__move || {}),
 };
 
-const levelBlocked = level => RULES.levels.blockedFrom != null && level >= RULES.levels.blockedFrom;
+let globalLevelLock = null;
+const blockedFrom = () => globalLevelLock ? globalLevelLock.from || null : RULES.levels.blockedFrom;
+const levelBlocked = level => { const from = blockedFrom(); return from != null && level >= from; };
+const blockedMessage = () => globalLevelLock?.message || tx('levelsOnHold', blockedFrom());
 
 /* Help: what every player gets. (Grandma's extra help is gone; she keeps only her own, easier levels:
    PARTS below.) */
@@ -77,7 +80,7 @@ const HELP = {
    on (by default only for grandma, see GRANDMA). Old settings for parts that no longer exist
    (gentle, adapt, retry, rescue, nudge, shuffleLater, lucky, keepTools, pro, news) are simply ignored. */
 const PARTS = [
-  { id: 'levels', group: 'easy', label: 'Eigen, makkelijkere levels', note: 'langzamer moeilijker, weinig omgedraaide stenen' },
+  { id: 'levels', group: 'easy', label: 'Zonnige route als hoofdknop', note: 'Spelen start de zonnige route (langzamer moeilijker, geen wekker); de steile route staat eronder' },
 ];
 const PART_GROUPS = { easy: 'Makkelijker spelen' };
 

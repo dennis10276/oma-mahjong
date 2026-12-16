@@ -102,11 +102,11 @@ async function gSwitch(other, then) {
   if (!score) { toast(tx('gFail'), 3500); if (then) then(false); return false; }
   const keep = { sfx: S.sfx, music: S.music, musicShuffle: !!S.musicShuffle, vibrate: S.vibrate, highlight: S.highlight, nums: S.nums, lang: S.lang, seenSp: S.seenSp, seenTray: S.seenTray, seenDown: S.seenDown };
   const next = buildRestoredSave(other.pid, score, Object.values(plays || {}), playerCfg(Object.values(cfg || {})), keep);
-  const mine = S.level > 1 && S.pid !== other.pid;
+  const mine = topLevel() > 1 && S.pid !== other.pid;
   openModal(`<h2>${tx('rcFound', esc(next.name))}</h2>
     <p style="font-size:40px;margin:6px 0">${esc(next.avatar)}</p>
-    <p>${tx('rcWhat', next.level, totalStarsOf(next))}</p>
-    ${mine ? `<p style="color:#a33">${tx('rcReplace', S.level)}</p>` : ''}
+    <p>${tx('rcWhat', topLevel(next), totalStarsOf(next))}</p>
+    ${mine ? `<p style="color:#a33">${tx('rcReplace', topLevel())}</p>` : ''}
     <button class="big-btn play" id="gsYes"><span class="bb-text"><b>${tx('rcYes')}</b></span></button>
     <button class="link-btn" id="gsNo">${tx('gKeepHere')}</button>`, false);
   return new Promise(resolve => {
@@ -159,7 +159,7 @@ function googleGate(kind, then) {
 function maybeOfferGoogle() {
   if (!googleOn() || !gApp() || Auth.linked() || curScreen !== 'home' || !modalFree()) return false;
   if (ACCOUNT.need === 'play') { if (S.gSkip) return false; askGoogle(null, true); return true; }
-  if (S.gOffer || S.level < ACCOUNT.offerFrom || needsName()) return false;
+  if (S.gOffer || topLevel() < ACCOUNT.offerFrom || needsName()) return false;
   S.gOffer = Date.now(); save();
   logEvt('google', { r: 'offer' });
   askGoogle(null, false);

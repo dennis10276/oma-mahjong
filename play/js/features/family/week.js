@@ -21,7 +21,7 @@ function weekLeftText() {
   return tx('weekLeft', d, h);
 }
 
-const myPoints = () => sum(S.lvlPts) + sum(S.dayPts) + S.bonusPts;
+const myPoints = () => sum(S.lvlPts) + sunPts() + sum(S.dayPts) + S.bonusPts;   // (both routes count)
 const myWeekPts = () => ensureWeek().pts;
 
 // A rollover is judged only against a fresh successful score read. Keep it available
@@ -110,6 +110,15 @@ const WeekEconomy = (() => {
     return { id: 'post_' + index, pt: diamond.pt + index * cupRules.repeatStep, coins: cupRules.repeatCoins, ico: '✨' };
   }
 
+  // A Daily gives week points once: a day of this week, up to today, not counted before.
+  // Days of older weeks give none: their week is over.
+  function dailyCounts(wk, date) {
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    const [y, m, d] = date.split('-').map(Number);
+    if (ShopEconomy.weekIdOf(new Date(y, m - 1, d)) !== wk.id || date > wk.day) return false;
+    return date !== wk.dailyDone && !(Array.isArray(wk.dailyDays) && wk.dailyDays.includes(date));
+  }
+
   function awardWin(state, { mode, fresh, date }, now = new Date()) {
     const wk = ensureWeek(state, now);
     const oldPts = count(wk.pts);
@@ -117,8 +126,11 @@ const WeekEconomy = (() => {
     if (fresh && mode === 'level') {
       wk.dayWins = count(wk.dayWins) + 1;
       ptAdded = weekRules.steps[wk.dayWins - 1] ?? weekRules.minStep;
-    } else if (fresh && mode === 'daily' && date === wk.day && date !== wk.dailyDone) {
-      wk.dailyDone = date;
+    } else if (fresh && mode === 'daily' && dailyCounts(wk, date)) {
+      // every Daily of this week counts once, also one caught up from the calendar later in the week
+      // (owner, 2026-12-15: "It feels bad if you played the daily puzzle but get no + points")
+      if (date === wk.day) wk.dailyDone = date;
+      wk.dailyDays = [...(Array.isArray(wk.dailyDays) ? wk.dailyDays : []), date];
       ptAdded = weekRules.dailyPt;
     }
 
@@ -205,5 +217,5 @@ const WeekEconomy = (() => {
     return { weekId: last.id, myPts, online, activeCount: ranked.length, myRank, wonWeek, podium: online ? ranked.slice(0, 3) : [] };
   }
 
-  return { ensureWeek, awardWin, getCupGoalState, evaluateLastWeekPodium };
+  return { ensureWeek, awardWin, dailyCounts, getCupGoalState, evaluateLastWeekPodium };
 })();
