@@ -17,11 +17,14 @@
      <mark class="todo">...</mark>   something the owner still has to fill in (--live refuses these)
    No dependencies: plain Node. */
 'use strict';
-const fs = require('fs'), path = require('path'), os = require('os');
+const fs = require('fs'), path = require('path'), os = require('os'), { createHash } = require('crypto');
 
 const HERE = __dirname, SOURCE = path.join(HERE, '..'), REPO = path.join(SOURCE, '..');
 const CFG = JSON.parse(fs.readFileSync(path.join(HERE, 'config.json'), 'utf8'));
 if (CFG.gameOnSite) CFG.gameUrl = '/play/';   // the game lives on this site (README.md, "Moving the game")
+// Bust long-lived asset caches whenever the content changes.
+const assetVersion = f => createHash('sha256').update(fs.readFileSync(path.join(HERE, 'assets', f))).digest('hex').slice(0, 12);
+const CSS_VERSION = assetVersion('site.css'), JS_VERSION = assetVersion('site.js');
 const LANGS = ['nl', 'en'];
 // key -> address per language ('' = the root of that language)
 const PAGES = {
@@ -121,7 +124,7 @@ ${lang === 'nl' ? langRedirect(rel(addr, PAGES[key].en)) : ''}
 <link rel="icon" href="${root}favicon.png">
 <link rel="apple-touch-icon" href="${root}img/icon180.png">
 <link rel="preload" href="${root}assets/fonts/nunito-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${root}assets/site.css">
+<link rel="stylesheet" href="${root}assets/site.css?v=${CSS_VERSION}">
 ${meta.noindex ? '<meta name="robots" content="noindex">\n' : ''}</head>
 <body class="p-${key}">
 <a class="skip" href="#main">${u.skip}</a>
@@ -157,7 +160,7 @@ ${CFG.circlesPublic ? `      <a href="${L('pass')}">${u.pass}</a>` : ''}
     <p class="legal">© ${CFG.year} Omajong · ${lang === 'nl' ? 'KvK' : 'Dutch Chamber of Commerce (KvK)'} ${CFG.kvk}</p>
   </div>
 </footer>
-<script src="${root}assets/site.js" defer></script>
+<script src="${root}assets/site.js?v=${JS_VERSION}" defer></script>
 </body>
 </html>
 `;

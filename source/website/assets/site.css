@@ -230,11 +230,11 @@ a[href]:focus-visible, button:focus-visible, summary:focus-visible { outline: 3p
 .btn-cream { color: var(--ink); background: #fffdf8; box-shadow: inset 0 0 0 2px var(--cream-edge); }
 .btn[aria-disabled="true"], .btn[disabled] { opacity: 1; background: #f1e8d1; color: #62563d; }
 .founders, .invite .steps li { background: #ffffffc4; border: 1px solid var(--sky-edge); }
-.shots-sec { background: var(--meadow); padding-top: clamp(26px, 5vw, 60px); padding-bottom: 26px; }
+.shots-sec { background: #fff7de; padding-top: clamp(26px, 5vw, 60px); padding-bottom: 26px; }
 .shots { scrollbar-color: #668457 #e2ecd4; }
 .shots img { border-radius: 20px; box-shadow: 0 0 0 4px #fffdf8, 0 9px 16px #2338303d; }
 .sec { padding-block: clamp(38px, 7vw, 82px); }
-.sec.felt { background: linear-gradient(140deg, #f3f8dc, #e1efca); }
+.sec.felt { background: linear-gradient(140deg, #fffbea, #ffeebd); }
 .card, .price { box-shadow: inset 0 0 0 1px var(--cream-edge), 0 8px 22px #534b2420; }
 .price.pass { background: #fff2ca; box-shadow: inset 0 0 0 1px var(--gold-edge); }
 .tile, .num { box-shadow: 2px 4px 0 var(--tile-edge), 4px 6px 0 #61805240; }
@@ -252,7 +252,7 @@ a[href]:focus-visible, button:focus-visible, summary:focus-visible { outline: 3p
 details.q { box-shadow: inset 0 0 0 1px var(--cream-edge), 0 4px 12px #534b2414; }
 details.q[open] { background: #fffefb; }
 .toc a { background: #ffffffc7; border: 1px solid var(--sky-edge); }
-.foot { border-top: 5px solid var(--gold); }
+.foot { background: #17374b; border-top: 5px solid var(--gold); }
 .field input { width: 100%; }
 @media (max-width:560px) {
   html { scroll-padding-top: 118px; }
