@@ -31,7 +31,7 @@ function clockState() {
   const i = G.clock.i;
   return onClock().length ? 'on' : !free(i) ? 'side' : frozen(i) ? 'ice' : lockedT(i) ? 'lock' : 'free';
 }
-const clockLine = () => { const st = clockState(); return `${tx('ck_' + st, onClock().length)} ${tx(st === 'free' ? 'ck_within' : 'ck_have', clockLeft())}`; };
+const clockLine = () => { const st = clockState(); return `${tx('clk_' + st, onClock().length)} ${tx(st === 'free' ? 'clk_within' : 'clk_have', clockLeft())}`; };
 
 // ---------- the sheet: a pop-up at the edge of the screen, the pile stays in view ----------
 // (at the bottom; at the top when it would lie over the tile it talks about)
@@ -39,7 +39,9 @@ function openSheet(html, closable, onClose, cls, keep = -1) {
   openModal(html, closable, onClose, 'sheet ' + cls);
   const box = $('#modalBox'), el = keep >= 0 && G.tiles[keep] && G.tiles[keep].el;
   if (!el) return;
+  box.style.animation = 'none';                    // (measured where it comes to rest, not where it slides in from)
   const b = box.getBoundingClientRect(), t = el.getBoundingClientRect();
+  box.style.animation = '';
   if (t.bottom > b.top + 6) box.classList.add('top');
 }
 
@@ -56,8 +58,8 @@ function clockCard(start, after = null) {
   let done = false;
   const close = () => { if (done) return; done = true; $('#modal').removeEventListener('pointerdown', outside); boardHandOff(); };
   const outside = e => { if (!start && e.target.id === 'modal') { e.preventDefault(); closeModal(); } };   // (a tap beside it: play on)
-  openSheet(`<h2>⏰ ${tx('ck_cardTitle')}</h2><p>${clockLine()}</p>
-    <button class="big-btn play" id="ckGo"><span class="bb-text"><b>${tx(start ? 'ck_cardGo' : 'ck_cardOk')}</b></span></button>
+  openSheet(`<h2>⏰ ${tx('clk_cardTitle')}</h2><p>${clockLine()}</p>
+    <button class="big-btn play" id="ckGo"><span class="bb-text"><b>${tx(start ? 'clk_cardGo' : 'clk_cardOk')}</b></span></button>
     ${canCalm ? `<button class="link-btn" id="ckCalm">${tx(S.calm ? 'calmOff' : 'calmOn', RULES.clockHelp.calmExtra)}</button>` : ''}`,
     !start, close, 'clock-sheet', G.clock.i);
   boardHand(G.clock.i);
@@ -94,13 +96,13 @@ function clockRoute() {
   return sol.slice(0, end + 1);
 }
 function ringSheet(grit) {
+  // (not logged as a help message: since 1.62 the dashboard counts only real explanations; the lost try's end event has ck and on)
   const st = clockState(), route = clockRoute();
-  openSheet(`<h2>⏰ ${tx('clockTitle')}</h2><p>${tx('ck_rang_' + st, onClock().length)}</p>
+  openSheet(`<h2>⏰ ${tx('clockTitle')}</h2><p>${tx('clk_rang_' + st, onClock().length)}</p>
     ${retryFlower(grit)}
     <button class="big-btn play" id="sRetry"><span class="bb-text"><b>${tx('tryAgain')}</b></span></button>
-    ${route ? `<button class="btn2 ck-show" id="sShow">👆 ${tx('ck_show')}</button>` : ''}
+    ${route ? `<button class="btn2 ck-show" id="sShow">👆 ${tx('clk_show')}</button>` : ''}
     <button class="link-btn" id="sMenu">${tx('menu')}</button>`, false, null, 'clock-help');
-  recordHelpMessage('clockRing', st);
   $('#sRetry').onclick = () => { closeModal(); restart(); };
   if (route) $('#sShow').onclick = () => { closeModal(); restart(); clockGuide(); };
   $('#sMenu').onclick = () => { closeModal(); clearCur(); G.done = true; show('home'); };
@@ -130,7 +132,7 @@ const calmOpen = () => !!(S.seenSp && S.seenSp.clock) && S.level >= RULES.hard.c
 // a new try: the calm clock gives its extra moves (board.js begin; a resumed level keeps what it had)
 function calmApply() { if (G.clock && S.calm && !G.film && !G.clock.calm) { G.clock.n += RULES.clockHelp.calmExtra; G.clock.calm = 1; } }
 function setCalm(on, why) {
-  S.calm = !!on; S.calmWins = 0; save();
+  S.calm = !!on; S.calmWins = 0; S.calmSeen = true; save();   // (calmSeen: Settings shows the switch from now on)
   logEvt('calm', { on: S.calm ? 1 : 0, why, lv: G && !G.film && curScreen === 'game' ? G.level : undefined });
   // switched on while she plays: this try gets the extra moves at once (off: from her next try, the star is gone anyway)
   if (S.calm && curScreen === 'game' && G && !G.film && !G.done && clockOn()) { calmApply(); clockBadge(); saveCur(); }
@@ -142,6 +144,7 @@ function calmOffer(grit) {
     <p class="note">${tx('calmNote1')} ${perfectSticker()} ${tx('calmNote2')}</p>
     <button class="big-btn play" id="calmYes"><span class="bb-text"><b>🌤️ ${tx('calmYes')}</b></span></button>
     <button class="link-btn" id="calmNo">${tx('calmNo')}</button>`, false, null, 'snug calm-offer');
+  S.calmSeen = true; save();
   recordHelpMessage('calm', 'offer');
   $('#calmYes').onclick = () => { closeModal(); setCalm(true, 'offer'); restart(); };
   $('#calmNo').onclick = () => { closeModal(); ringSheet(grit); };

@@ -70,7 +70,7 @@ module.exports = [
       await click(p, '#sRetry');
       t.eq(await modal(p), null, 'lost try restarts without a tip');
     }
-    await startLevel(p, 80);
+    await startLevel(p, 81);
     await p.evaluate(() => { G.clock.n = G.mv; checkClock(); });
     await sleep(800);
     t.eq((await modal(p)).buttons, ['sRetry', 'sShow', 'sMenu'], 'clock loss keeps normal actions; the way to the clock only shows when she asks (features/clock/clock.js)');

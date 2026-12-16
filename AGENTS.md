@@ -164,6 +164,29 @@ The owner uses more than one AI agent on this project. Read this before changing
   clock. After 3 levels won at the first try the game asks whether the ordinary clock may come back (then after 6, 12).
   It is not a third route and has no mark in the ranking (that would need a new field in the database rules).
   Events: `calm { on, why }`, `guide`, help messages `clockCard`, `clockRing`, `calm`. Tests: `t_clock_help.js`.
+- The clock rule (owner, 2026-12-16: "we shouldn't have a deep unseeable clock like this so early. Maybe even at all. In 350+
+  I even made the decision I always want to see a corner and big digging is not wanted"; "81 was doable and 80 and 82 made
+  [her] give up"). `source/tools/sim/clock_rule.js` measures a level (`facts`, `check`): a corner of the clock tile always
+  shows, and at most `cap(level)` tiles lie on it (0 on 81-83, 1 on 84-89, 2 on 90-109, 3 from 110); through 109 those
+  tiles are also face-up, not locked or frozen, each with a twin she can take at the start, and so is the clock's own twin.
+  Level 80 has no clock: the first clock is 81.
+- Clocks of 80-109 moved in 2.01 (`source/tools/sim/clock_ladder.js`, report `source/analysis/clock-ladder-2026-12-16.json`):
+  the SAME boards (tiles, pictures, face-down, ice, locks, keys untouched), only the clock sits on another tile, with a new
+  count (the lesson's way: take what lies on it with its twin, then the clock; plus 7 moves on 81-83, 5 on 84-89, 4 on 90-99,
+  3 on 100-109), new stored chances (fields 8, 9) and a new stored solution (field 10). 20 clocks lie free, 8 have one tile
+  on them, 1 has two; 97, 98, 103 and 104 could not meet "twin in reach" with any tile of their board (listed in the test).
+  Never harder for the test players than the buried clock was. Saved games on 80-109 start again (`boardVersions` 14);
+  progress and stars stay: say so in the release notes. The older release gates (`t_gate2_versions`, `t_refit_versions`,
+  `t_reorder_honest`) judge the rows as released, through `clock_ladder.released()`. Test player's first-try win over 80-109:
+  sensible 24% -> 42%, strong 41% -> 61%. Boards 80, 82, 84 and 86 stay hard with any clock (the tray, not the clock):
+  easing them means swapping pictures, which is not done.
+- NOT done from 110: 59 levels there still hide the clock's corner or have more than 3 tiles on it (9 of them hand-designed
+  boards in 250-349, whose trap is built on the clock). They are the `KNOWN` list in `tests/t_clock_rule.js`, which may only
+  get shorter; `node source/tools/sim/clock_ladder.js --from 110 --to 249` reports them without writing.
+- For whoever makes levels (350+, a re-made board) or a new mechanic: every clock level must pass
+  `clock_rule.check(level, d)` (the test fails otherwise: a level that is not on the KNOWN list has no excuse), and every
+  clock level keeps a stored solution that reaches the clock in time. A new mechanic that can lie on a clock tile counts as
+  "closed" in `facts()`; teach it with a played lesson (`LESSONS.<kind>`), not a film.
 - Mockups and screenshots for the owner are always in the sunflower look, never the classic tiles (owner, 2026-12-16).
 
 ## Predictions on the dashboard

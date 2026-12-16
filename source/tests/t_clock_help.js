@@ -33,8 +33,8 @@ module.exports = [
         shown++;
         const st = await p.evaluate(() => ({ n: onClock().length, st: clockState(), left: clockLeft(), intro: G.introducing, hand: G.handAt === G.clock.i && document.querySelectorAll('.board-hand').length, rims: G.tiles.filter(t => t.el.classList.contains('on-clock')).length }));
         t.eq([st.intro, st.hand, st.rims], [true, 1, st.n], `the level waits, a hand is on the clock tile, the tiles on it have the rim (${lv} ${lang})`);
-        t.eq(m.title, '⏰ ' + await plain(p, 'ck_cardTitle'), 'title ' + lang);
-        t.ok(m.text.includes(await plain(p, 'ck_' + st.st, st.n)) && m.text.includes(await plain(p, st.st === 'free' ? 'ck_within' : 'ck_have', st.left)), `the sentence says what lies on the clock and the moves (${lv} ${lang})`, m.text);
+        t.eq(m.title, '⏰ ' + await plain(p, 'clk_cardTitle'), 'title ' + lang);
+        t.ok(m.text.includes(await plain(p, 'clk_' + st.st, st.n)) && m.text.includes(await plain(p, st.st === 'free' ? 'clk_within' : 'clk_have', st.left)), `the sentence says what lies on the clock and the moves (${lv} ${lang})`, m.text);
         t.eq(await sheetOk(p), [true, true, true, true], `a sheet inside the screen, nothing scrolls, the clock tile stays in view (${lv} ${lang})`);
         t.eq(await p.evaluate(() => { handleBack(); return modalFree(); }), false, 'the back button does not skip it');
         await p.evaluate(() => onTap(G.tiles.findIndex((t, i) => canTake(i)))); 
@@ -53,9 +53,9 @@ module.exports = [
   }},
   { name: 'clock help: a tap on a covered clock tile opens the sheet with what it needs; a tap beside it plays on; a free clock tile is simply taken', async run(t, { startLevel, modal }) {
     const p = await t.phone({ state: { name: 'Daan', pid: 'test-clock-tap', level: 95, sunSeen: true, seenSp: seen } });
-    await startLevel(p, 83);
+    await startLevel(p, 90);
     const n = await p.evaluate(() => onClock().length);
-    if (!t.ok(n > 0, 'level 83: tiles lie on the clock')) return;
+    if (!t.ok(n > 0, 'level 90: a tile lies on the clock')) return;
     const c = await p.evaluate(() => { const r = G.tiles[G.clock.i].el.getBoundingClientRect(), br = $('#board').getBoundingClientRect();
       // a point of the clock tile that shows (no tile above it under the finger)
       for (let y = r.top + 3; y < r.bottom; y += 4) for (let x = r.left + 3; x < r.right; x += 4) if (pickTile(x, y) === G.clock.i) return [x, y];
@@ -63,10 +63,11 @@ module.exports = [
     if (t.ok(c, 'a part of the clock tile shows')) await p.mouse.click(c[0], c[1]); else await p.evaluate(() => onTap(G.clock.i));
     await sleep(800);
     const m = await modal(p);
-    t.ok(m && m.buttons.includes('ckGo') && m.text.includes(await plain(p, 'ck_on', n)), 'the sheet says how many tiles lie on it', m);
+    t.ok(m && m.buttons.includes('ckGo') && m.text.includes(await plain(p, 'clk_on', n)), 'the sheet says how many tiles lie on it', m);
     t.eq(await sheetOk(p), [true, true, true, true], 'the sheet leaves the clock tile in view');
     t.eq(await p.evaluate(() => [G.mv, G.tray.length, G.introducing, G.handAt === G.clock.i]), [0, 0, false, true], 'nothing is taken, no move is counted, the hand shows the tile');
-    await p.mouse.click(8, 8); await sleep(200);
+    const beside = await p.evaluate(() => { const b = $('#modalBox').getBoundingClientRect(); return [innerWidth / 2, b.top > innerHeight - b.bottom ? b.top / 2 : (b.bottom + innerHeight) / 2]; });
+    await p.mouse.click(beside[0], beside[1]); await sleep(200);
     t.eq(await p.evaluate(() => [modalFree(), document.querySelectorAll('.board-hand').length]), [true, 0], 'a tap beside the sheet closes it');
     // a free clock tile: taken like any tile
     await p.evaluate(() => { for (const j of onClock()) { G.alive[j] = 0; G.tiles[j].el.classList.add('hidden'); } for (const j of [...G.nb.left[G.clock.i], ...G.nb.right[G.clock.i]]) { G.alive[j] = 0; G.tiles[j].el.classList.add('hidden'); } clockBadge(); });
@@ -78,12 +79,12 @@ module.exports = [
   { name: 'clock help: the ring message says what lay on the clock; "show me where to begin" restarts with a hand on the stored solution up to the clock', async run(t, { startLevel, click, modal }) {
     const pid = 'test-clock-ring';
     const p = await t.phone({ size: [360, 640], state: { name: 'Daan', pid, level: 95, sunSeen: true, seenSp: seen } });
-    await startLevel(p, 83);
+    await startLevel(p, 90);
     const n = await p.evaluate(() => onClock().length);
     await ring(p);
     let m = await modal(p);
     t.eq([m.title, m.buttons], ['⏰ ' + await plain(p, 'clockTitle'), ['sRetry', 'sShow', 'sMenu']], 'the clock rang: try again, show me, menu');
-    t.ok(m.text.includes(await plain(p, 'ck_rang_on', n)), 'it says how many tiles still lay on the clock', m.text);
+    t.ok(m.text.includes(await plain(p, 'clk_rang_on', n)), 'it says how many tiles still lay on the clock', m.text);
     t.eq((await sheetOk(p)).slice(0, 3), [true, true, true], 'a sheet inside the screen, nothing scrolls');
     t.eq(await p.evaluate(() => [document.querySelectorAll('.board-hand').length, !!G.guide]), [0, false], 'nothing points by itself');
     await click(p, '#sShow'); await sleep(900);
@@ -100,7 +101,8 @@ module.exports = [
     t.eq(await p.evaluate(() => [clockOn(), G.tray.length <= 1, document.querySelectorAll('.board-hand').length, G.done, modalFree()]), [false, true, 0, false, true], 'the clock tile is gone in time, the tray is nearly empty, the hand is gone: the rest is hers');
     await drain(p);
     t.eq(p.db.plays(pid).filter(e => e.k === 'guide').length, 2, 'the dashboard sees that she asked the way');
-    t.eq(p.db.plays(pid).filter(e => e.k === 'help_msg' && e.topic === 'clockRing').length, 1, 'and the ring message');
+    t.eq(p.db.plays(pid).filter(e => e.k === 'help_msg').length, 0, 'the ring message itself is not logged as an explanation (1.62)');
+    t.eq(p.db.plays(pid).filter(e => e.k === 'end' && e.ck).map(e => e.on), [n], 'the lost try says how many tiles lay on the clock');
     t.eq(p.errors, [], 'no browser errors');
   }},
   { name: 'clock help: every stored solution leads the hand to the clock tile in time (all clock levels)', async run(t) {
@@ -161,13 +163,11 @@ module.exports = [
     await p.evaluate(() => restart()); await sleep(700);
     t.eq(await p.evaluate(() => [S.calm, G.clock.n, !!G.clock.calm, $('#clockBadge').classList.contains('calm'), starsFor(G)]), [false, base84, false, false, 3], 'switched off in Settings: the ordinary clock, three stars possible');
     // the sheet on the clock tile switches it on in the middle of a try
-    if (await p.evaluate(() => onClock().length > 0)) {
-      await p.evaluate(() => { onTap(G.tiles.findIndex((t, i) => i !== G.clock.i && G.alive[i] && !G.down[i] && canTake(i))); }); await sleep(500);
-      await p.evaluate(() => clockCard(false));
-      t.ok((await modal(p)).buttons.includes('ckCalm'), 'the sheet has the switch');
-      await click(p, '#ckCalm'); await sleep(200);
-      t.eq(await p.evaluate(() => [S.calm, G.clock.n, G.clock.calm, G.mv, modalFree()]), [true, base84 + 5, 1, 1, true], 'on at once: five moves more in this try');
-    }
+    await p.evaluate(() => { onTap(G.tiles.findIndex((t, i) => i !== G.clock.i && G.alive[i] && !G.down[i] && canTake(i))); }); await sleep(500);
+    await p.evaluate(() => clockCard(false));
+    t.ok((await modal(p)).buttons.includes('ckCalm'), 'the sheet has the switch');
+    await click(p, '#ckCalm'); await sleep(200);
+    t.eq(await p.evaluate(() => [S.calm, G.clock.n, G.clock.calm, G.mv, modalFree()]), [true, base84 + 5, 1, 1, true], 'on at once: five moves more in this try');
     // three levels won at the first try: the ordinary clock is offered back before the next clock level
     await p.evaluate(() => { S.calm = true; S.calmWins = 3; clearCur(); startLevel(85); }); await sleep(900);
     let m = await modal(p);

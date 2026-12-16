@@ -3,7 +3,7 @@
 'use strict';
 
 function openSettings() {
-  const rows = ['sfx', 'music', 'musicShuffle', 'vibrate', 'highlight', ...(calmOpen() ? ['calm'] : [])];   // (calm: the calm clock, features/clock/clock.js)   // no corner-numbers row: the classic tiles never show them (owner, 2026-11-26)
+  const rows = ['sfx', 'music', 'musicShuffle', 'vibrate', 'highlight', ...(S.calm || S.calmSeen ? ['calm'] : [])];   // (calm: the calm clock once she was offered it or switched it, features/clock/clock.js)   // no corner-numbers row: the classic tiles never show them (owner, 2026-11-26)
   const cur = langOf(S);
   openModal(`<h2>${tx('settings')}</h2>
     <div class="set-row">${fx('set_lang')}<span class="lang-pick">${Object.entries(LANGS).map(([c, n]) => `<button class="lp${c === cur ? ' on' : ''}" data-lang="${c}">${n}</button>`).join('')}</span></div>

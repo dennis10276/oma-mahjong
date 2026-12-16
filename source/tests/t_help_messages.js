@@ -32,7 +32,7 @@ module.exports = [
       await click(p, '#lessonClose'); await p.evaluate(() => closeModal()); await drain();
       // the plain loss window (no film) is not a lesson and is not logged as help
       const before = messages().length;
-      await p.evaluate(() => { clearCur(); __mj.startLevel(80); });
+      await p.evaluate(() => { clearCur(); __mj.startLevel(81); });   // (the first level with a clock)
       await p.evaluate(() => { G.clock.n = G.mv; checkClock(); });
       await p.waitForSelector('#sMenu', { state: 'visible' }); await drain();
       t.eq(await p.evaluate(() => !!$('#introPanel')), false, 'no film after a timeout');
