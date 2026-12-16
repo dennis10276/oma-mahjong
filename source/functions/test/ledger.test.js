@@ -171,3 +171,34 @@ test('a lifetime pass on a family with a running year covers it', async () => {
   const g = await L.grant(db, { src: 'mollie', order: 'tr_life', cid: 'c1', life: 'big', now: NOW + DAY });
   assert.strictEqual(g.until, L.PASS.life);
 });
+
+test('bought without a family: a pass code, once per order, put on an own family later', async () => {
+  const db = fakeDb({ circles: { c1: circle(), c9: circle({ owner: 'p2' }), c8: circle({ kind: 'legacy' }) } });
+  const a = await L.issueVoucher(db, { src: 'mollie', order: 'tr_v1', life: 'big', now: NOW });
+  const b = await L.issueVoucher(db, { src: 'mollie', order: 'tr_v1', life: 'big', now: NOW + 5 });   // webhook twice
+  assert.strictEqual(a.state, 'voucher');
+  assert.match(a.code, /^[A-Z2-9]{8}$/);
+  assert.strictEqual(b.code, a.code);
+  assert.strictEqual((await L.redeemVoucher(db, { code: 'NOPE2345', pid: 'p1', cid: 'c1', now: NOW })).state, 'none');
+  assert.strictEqual((await L.redeemVoucher(db, { code: a.code, pid: 'p1', cid: 'c9', now: NOW })).state, 'not-yours');
+  assert.strictEqual((await L.redeemVoucher(db, { code: a.code, pid: 'p1', cid: 'c8', now: NOW })).state, 'free');
+  const r = await L.redeemVoucher(db, { code: a.code.toLowerCase(), pid: 'p1', cid: 'c1', now: NOW });
+  assert.strictEqual(r.state, 'granted');
+  assert.strictEqual((await db.get('circles/c1/pass')).until, L.PASS.life);
+  assert.strictEqual((await db.get('circles/c1/pass')).life, 'big');
+  assert.strictEqual((await L.redeemVoucher(db, { code: a.code, pid: 'p2', cid: 'c9', now: NOW })).state, 'used');
+  // a refund afterwards takes it back from that family
+  assert.strictEqual((await L.revoke(db, { src: 'mollie', order: 'tr_v1', now: NOW + 9 })).state, 'refunded');
+  assert.ok(!((await db.get('circles/c1/pass')).until > NOW + 9));
+});
+
+test('a pass code that is refunded before use stops working; "more" gives the 2 families on use', async () => {
+  const db = fakeDb({ circles: { c1: circle() } });
+  const a = await L.issueVoucher(db, { src: 'mollie', order: 'tr_v2', life: 'big', now: NOW });
+  assert.strictEqual((await L.revoke(db, { src: 'mollie', order: 'tr_v2', now: NOW })).state, 'refunded');
+  assert.strictEqual((await L.redeemVoucher(db, { code: a.code, pid: 'p1', cid: 'c1', now: NOW })).state, 'void');
+  const m = await L.issueVoucher(db, { src: 'mollie', order: 'tr_v3', life: 'more', now: NOW });
+  assert.strictEqual((await L.redeemVoucher(db, { code: m.code, pid: 'p1', cid: 'c1', now: NOW })).state, 'granted');
+  assert.strictEqual((await db.get('circles/c1/pass')).room, 8);
+  assert.strictEqual((await db.get('lifeCredits/p1')).left, 2);
+});

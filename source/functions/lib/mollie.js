@@ -21,19 +21,20 @@ async function call(key, method, path, body, fetchImpl = fetch) {
 
 /* { id, url } of a new payment for one year of pass on circle cid (or a lifetime pass: life 'big' | 'more', the same
    price, sold until player 500), or (pid) of the solo ad-free pass for one player. */
-async function create(key, { ref, cid, pid, life, circleName, playerName, lang, site, webhook }, fetchImpl) {
+async function create(key, { ref, cid, pid, life, voucher, circleName, playerName, lang, site, webhook }, fetchImpl) {
   const en = lang === 'en';
   const back = `${site}${pid ? (en ? '/en/ad-free/done/' : '/reclamevrij/klaar/') : (en ? '/en/family-pass/done/' : '/familiepas/klaar/')}?ref=${encodeURIComponent(ref)}`;
   const p = await call(key, 'POST', '/payments', {
     amount: pid ? SOLO_PRICE : PRICE,
     description: pid ? (en ? 'Omajong without ads, 1 year: ' : 'Omajong zonder reclame, 1 jaar: ') + String(playerName || '').slice(0, 24)
+      : voucher ? (life ? (en ? 'Omajong Family Pass for life' : 'Omajong Familiepas voor altijd') : (en ? 'Omajong Family Pass, 1 year' : 'Omajong Familiepas, 1 jaar'))
       : life ? (en ? 'Omajong Family Pass for life: ' : 'Omajong Familiepas voor altijd: ') + String(circleName || '').slice(0, 24)
       : (en ? 'Omajong Family Pass, 1 year: ' : 'Omajong Familiepas, 1 jaar: ') + String(circleName || '').slice(0, 24),
     redirectUrl: back,
     cancelUrl: back,
     webhookUrl: webhook,
     locale: en ? 'en_US' : 'nl_NL',
-    metadata: pid ? { ref, pid } : life ? { ref, cid, life } : { ref, cid },
+    metadata: pid ? { ref, pid } : voucher ? { ref, voucher: '1', ...(life ? { life } : {}) } : life ? { ref, cid, life } : { ref, cid },
   }, fetchImpl);
   return { id: p.id, url: p._links && p._links.checkout && p._links.checkout.href };
 }
@@ -48,6 +49,7 @@ async function read(key, id, fetchImpl) {
     refunded: cents(p.amountRefunded) > 0 || cents(p.amountChargedBack) > 0,
     cid: (p.metadata && p.metadata.cid) || '', pid: (p.metadata && p.metadata.pid) || '', ref: (p.metadata && p.metadata.ref) || '',
     life: ['big', 'more'].includes(p.metadata && p.metadata.life) ? p.metadata.life : '',
+    voucher: !!(p.metadata && p.metadata.voucher),
     test: p.mode === 'test',
   };
 }
