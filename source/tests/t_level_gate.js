@@ -37,6 +37,32 @@ module.exports = [
     },
   },
   {
+    name: 'level gate: the dashboard overrides both routes, updates its message and remembers an explicit unlock offline',
+    async run(t, { FakeDB, click, startLevel }) {
+      const path = 'plays/cfg-global';
+      const db = new FakeDB({ plays: { 'cfg-global': { a: { k: 'cfg', t: 1, blockedFrom: 348, m0: 'On hold ', m1: '<temporarily>', m2: ' 🔒' } } } });
+      const p = await t.phone({ db, state: { level: 350, sun: { level: 350 }, lang: 'en' } });
+      await p.evaluate(() => loadCfg());
+      t.eq(await p.evaluate(() => [levelBlocked(347), levelBlocked(348)]), [false, true], 'both routes use the live boundary');
+      await click(p, '#btnPlay');
+      t.eq(await p.locator('#toast').textContent(), 'On hold <temporarily> 🔒', 'message parts reconnect as plain text in the toast');
+      t.eq(await p.locator('#levelHold').textContent(), 'On hold <temporarily> 🔒', 'the levels picker keeps the custom message visible');
+      await click(p, '#lvRoute [data-sun="1"]');
+      t.eq(await p.evaluate(() => [levelsSun, $('#levelGrid').children[346].disabled, $('#levelGrid').children[347].disabled]), [true, false, true], 'the Sunny picker respects the same boundary');
+      db.set(path + '/b', { k: 'cfg', t: 2, blockedFrom: 349, m0: 'Please wait', m1: '', m2: '' });
+      await p.evaluate(() => loadCfg());
+      t.eq(await p.locator('#levelHold').textContent(), 'Please wait', 'a shorter message replaces every old segment');
+      db.set(path + '/c', { k: 'cfg', t: 3, blockedFrom: 0, m0: '', m1: '', m2: '' });
+      await p.evaluate(() => loadCfg());
+      t.eq(await p.locator('#levelHold').isVisible(), false, 'unlock hides the message');
+      await p.ctx.route('**/plays/cfg-global.json*', r => r.abort());
+      await p.reload();
+      await p.waitForFunction(() => window.__mjReady === true);
+      await startLevel(p, 350);
+      t.eq(await p.evaluate(() => G.key), 'L350', 'the explicit unlock survives a reload with no dashboard connection');
+    },
+  },
+  {
     name: 'level gate: clearing the temporary hold makes level 350 playable again',
     async run(t, { startLevel }) {
       const p = await t.phone({ state: { level: 350 }, tune: { RULES: { levels: { blockedFrom: null } } } });

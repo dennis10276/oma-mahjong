@@ -94,7 +94,11 @@ function renderLevels() {
     `<button type="button" data-sun="${z ? 1 : ''}" class="${z === sun ? 'on' : ''}" aria-pressed="${z === sun}">${ico} ${tx(k)}</button>`).join('') : '';
   routes.querySelectorAll('button').forEach(b => b.onclick = () => { levelsSun = !!b.dataset.sun; renderLevels(); });
   $('#levelsFilter').hidden = sun;
-  if (sun) return renderSunLevels();
+  const N = Math.max(24, Math.ceil(((sun ? sunLevel() : S.level) + 8) / 12) * 12);
+  const hold = $('#levelHold');
+  hold.hidden = !levelBlocked(N);
+  hold.textContent = hold.hidden ? '' : blockedMessage();
+  if (sun) return renderSunLevels(N);
   const blockers = new Set(perfectBlockers());
   const filter = $('#levelsFilter'), jump = $('#lvReplay');
   const all = $('#lvAll'), missing = $('#lvMissing');
@@ -118,7 +122,6 @@ function renderLevels() {
   if (replay) $('#lvPlayMissing').onclick = () => startLevel(replay);
   const area = $('#levels .scroll');
   area.scrollTop = 0;
-  const N = Math.max(24, Math.ceil((S.level + 8) / 12) * 12);
   const grid = $('#levelGrid'); grid.innerHTML = '';
   for (let i = 1; i <= N; i++) {
     if (onlyMissingStars && !blockers.has(i)) continue;
@@ -140,11 +143,10 @@ function renderLevels() {
 }
 
 // the sunny route's levels: the same grid, without the PERFECT filter (that is for the steep route only)
-function renderSunLevels() {
+function renderSunLevels(N) {
   $('#lvReplay').innerHTML = '';
   const area = $('#levels .scroll'), zl = sunLevel();
   area.scrollTop = 0;
-  const N = Math.max(24, Math.ceil((zl + 8) / 12) * 12);
   const grid = $('#levelGrid'); grid.innerHTML = '';
   for (let i = 1; i <= N; i++) {
     const b = document.createElement('button'), st = sunStars(i), locked = i > zl || levelBlocked(i);
