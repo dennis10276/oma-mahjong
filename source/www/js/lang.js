@@ -543,7 +543,7 @@ const TEXT = {
   familyLaunchTitle: ['Familie', 'Family'],
   familyLaunchCreate: ['➕ Nieuwe familie', '➕ New family'],
   familyHomeTitle: ['Speel met je familie', 'Play with your family'],
-  familyLaunchBadge: ['Gratis bij de lancering', 'Free at launch'],
+  familyLaunchBadge: ['Gratis tot de 500 plekken op zijn', 'Free until the 500 places are gone'],
   familyCountUnavailable: ['Aantal levenslange plekken tijdelijk niet beschikbaar', 'Lifetime spots temporarily unavailable'],
   familyCountZero: ['Alle levenslange plekken zijn vergeven', 'All lifetime spots are taken'],
   familyCountOne: ['Nog 1 levenslang gratis Familiepas', '1 free lifetime Family Pass left'],

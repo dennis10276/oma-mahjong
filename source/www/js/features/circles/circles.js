@@ -6,6 +6,7 @@
                        bonus?: { <pid>: <cid they started> }, lastBonus?, members: { <pid>: card } }
        kind  'legacy'  today's family ranking, made once from the dashboard (no cap, closed while 8+)
              'founder' the free-forever circle of one of the first 500 players
+             'launch'  started while new families were free (2.01 launch, before place 500): free for good
              'extra'   any other circle: open until its free week starts, then it needs the Familiepas
        card  = the player's score line ({ name, avatar, level, points, ... } as in scores/) plus
                j (the level when they joined), t (joined at), via (the invite code they used)
@@ -70,7 +71,7 @@
      sleeping the free week is over and nobody bought the pass: members stay, the ranking pauses */
   function state(c, now = Date.now()) {
     if (!c) return { id: 'none' };
-    if (c.kind === 'legacy' || c.kind === 'founder') return { id: 'free' };
+    if (c.kind === 'legacy' || c.kind === 'founder' || c.kind === 'launch') return { id: 'free' };
     const until = Number(c.pass && c.pass.until) || 0;
     if (until > now) return { id: 'free', pass: true, until };
     const start = Number(c.trial && c.trial.start) || 0;

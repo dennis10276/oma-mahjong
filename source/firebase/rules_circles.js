@@ -91,6 +91,8 @@ const circle = {
     '.read': 'auth != null',
     '.write': or(ADMIN, creating),
     '.validate': or(ADMIN, "newData.val() === 'extra'",
+      // a family started during the free launch (2.01) stays free; only while fewer than 500 lifetime places are taken
+      and("newData.val() === 'launch'", "!(root.child('founders/count').val() >= 500)"),
       // the founder circle: only with a seat among the first 500, once (founders/free is set in the same write)
       and("newData.val() === 'founder'", `root.child('founders/of/' + ${ME}).exists()`, `!root.child('founders/free/' + ${ME}).exists()`)),
   },

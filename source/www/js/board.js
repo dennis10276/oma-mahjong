@@ -39,7 +39,7 @@ function resumeClock() { if (G && !G.tStart && !G.done && !G.introducing && curS
 // levels follow the phone's screen
 const sameShape = tr => tr ? null : RULES.levels.aspect;
 function startLevel(level) {
-  if (needsName()) return askName(() => startLevel(level));   // no level 2 without a name (Dennis 2026-11-27)
+  if (needsName()) return askName(() => startLevel(level));   // no level 2 without a name (owner, 2026-11-27)
   const hard = Hard.applies(level, ''), early = !hard && Hard.appliesEarly(level, '');
   begin({ mode: 'level', level, key: 'L' + level, track: '', title: tx('levelN', level), fixedAspect: early ? sameShape('') : null,
     // (ready-made levels, the same for everyone on any screen: 51 and 53-69 in levels-early.js, from 70 the designed ones)

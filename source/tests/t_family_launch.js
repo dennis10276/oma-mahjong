@@ -2,12 +2,12 @@
 module.exports = {
   name: 'family launch: create a free private circle, join by invite, no trial or checkout',
   async run(t, { FakeDB, sleep, modal, click }) {
-    const db = new FakeDB({ founders: { count: 500 } });
+    const db = new FakeDB({ founders: { count: 120 } });
     const init = () => { window.__familyLaunch = true; };
     const host = await t.phone({ db, init, state: { level: 5, pid: 'test-host', name: 'Famke' } });
     await host.evaluate(() => window.__mjBoot);
     await host.waitForSelector('#btnHomeFamily');
-    t.ok((await host.locator('#homeFamilyCount').textContent()).includes('vergeven'), 'home shows that there are no lifetime spots left');
+    t.ok((await host.locator('#homeFamilyCount').textContent()).includes('Nog 380 '), 'home shows how many lifetime spots are left');
     await click(host, '#btnHomeFamily');
     t.ok(/Familie/.test((await modal(host) || {}).title || ''), 'Family Pass is the circle entry point');
     await click(host, '#ciNew');
@@ -18,6 +18,8 @@ module.exports = {
     const [cid, code] = await host.evaluate(() => [S.circleCur, S.circleCodes[S.circleCur]]);
     const circle = db.get('circles/' + cid);
     t.ok(circle && circle.name === 'De Zonnebloemen' && circle.owner === 'test-host', 'the named circle is persisted');
+    t.eq(circle.kind, 'launch', 'a family made during the free launch is marked to stay free');
+    t.eq(await host.evaluate(c => Circles.state(c).id, circle), 'free', 'and stays free after place 500 too');
     t.ok((await modal(host) || {}).text.includes('omajong.nl/uitnodiging/?c=' + code), 'the invite points to the website invite page, not the old game');
     t.eq(db.get('invites/' + code + '/cid'), cid, 'invite resolves to the correct circle');
     const guest = await t.phone({ db, init, state: { level: 3, pid: 'test-guest', name: 'Sam' } });
@@ -37,6 +39,15 @@ module.exports = {
     t.ok(true, 'the running app offers the invite it was opened with');
     await app.evaluate(() => window.joinInvite('<script>'));
     t.ok(await app.evaluate(() => !S.inviteCode || S.inviteCode.length === 8), 'a bad code is ignored');
+    // all 500 lifetime places taken: new families are no longer free (the pass, once on sale), joining stays free
+    const full = await t.phone({ db: new FakeDB({ founders: { count: 500 } }), init, state: { level: 5, pid: 'test-late', name: 'Bas' } });
+    await full.evaluate(() => window.__mjBoot);
+    await full.waitForSelector('#btnHomeFamily');
+    t.ok((await full.locator('#homeFamilyCount').textContent()).includes('vergeven'), 'home says the lifetime spots are gone');
+    await click(full, '#btnHomeFamily');
+    await click(full, '#ciNew'); await sleep(300);
+    t.ok(!await full.$('#ciName'), 'after 500 a new family is not free any more');
+    t.ok(await full.evaluate(() => !freeFamilyLaunch() && familyLaunchOn()), 'the free launch ended by itself, the family entry stays');
     const priority = await t.phone({ db: new FakeDB({ founders: { count: 498 } }), init, state: { level: 11, pid: 'test-priority', name: 'Noor' } });
     await priority.evaluate(() => window.__mjBoot);
     t.ok((await priority.locator('#homeFamilyCount').textContent()).includes('Nog 1 '), 'claiming a lifetime place updates the remaining counter');
