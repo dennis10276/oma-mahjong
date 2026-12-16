@@ -59,7 +59,7 @@ function renderRoutes(cur = loadCur()) {
   const label = (sun, n) => sun ? (cur && cur.key === 'Z' + n ? tx('routeContinue', '🌻', n) : tx('routeLevel', '🌻', n))
     : levelBlocked(n) ? fx('levelOnHold', n) : cur && cur.key === 'L' + n ? fx('continueLevel', n) : fx('levelN', n);
   $('#btnPlay').classList.toggle('sun', first);
-  $('#playLabel').innerHTML = first ? `${tx('routeSun')} · ${label(true, zl).replace('🌻 ', '')}` : label(false, S.level);
+  $('#playLabel').innerHTML = first ? label(true, zl) : label(false, S.level);   // (gold + 🌻 already say sunny: short enough for one line)
   const btn = $('#btnRoute');
   btn.className = 'route-btn ' + (first ? 'steep' : 'sun');
   $('#routeIcon').textContent = first ? '⛰️' : '🌻';

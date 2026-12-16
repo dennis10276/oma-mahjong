@@ -14,7 +14,7 @@ module.exports = names.map(name => ({
     // grandma's saves (her own levels, track 'care'): since 2026-12-15 those levels are her sunny route, the big
     // Spelen button, at the same level and with the same half-played board (saved as 'Z<level>'); her steep route starts at 1
     const sunny = name.includes('grandma') || (fx.cur && fx.cur.tr === 'care');
-    t.eq(h.home, sunny ? `Zonnige route · ${fx.expect.home}` : fx.expect.home, 'home label');
+    t.eq(h.home, sunny ? `🌻 ${fx.expect.home}` : fx.expect.home, 'home label');
     t.eq(sunny ? [h.sun, h.level] : h.level, sunny ? [fx.expect.level, 1] : fx.expect.level, 'level');
     if (fx.cur) {
       const key = sunny ? fx.cur.key.replace(/^L/, 'Z') : fx.cur.key;
