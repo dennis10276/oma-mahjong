@@ -8,9 +8,11 @@ module.exports = [
     async run(t, { click, startLevel }) {
       for (const name of ['Daan', 'Oma']) {
         const p = await t.phone({ state: { name, pid: 'test-gate-' + name, level: 90, lang: 'en' }, tune: { RULES: { levels: { blockedFrom: 75 } } } });
-        await p.evaluate(() => renderHome());
-        t.ok((await p.locator('#playLabel').textContent()).includes('🔒'), 'home shows the hold');
-        await click(p, '#btnPlay');
+        // (in grandma mode Spelen is the sunny route, which has no gate: the steep route is the tile beside it)
+        const steep = name === 'Oma' ? ['#routeLabel', '#btnRoute'] : ['#playLabel', '#btnPlay'];
+        await p.evaluate(() => { levelsSun = false; renderHome(); });
+        t.ok((await p.locator(steep[0]).textContent()).includes('🔒'), 'home shows the hold');
+        await click(p, steep[1]);
         t.eq(await p.evaluate(() => [curScreen, __mj.G, __mj.S.att.L90 || 0]), ['levels', null, 0], 'Play cannot start a later level');
         for (const level of [75, 76, 90, 100]) {
           const result = await p.evaluate(level => {

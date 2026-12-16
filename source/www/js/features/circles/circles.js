@@ -163,6 +163,7 @@
       wk: m.wk || '', wkPts: Number(m.wkPts) || 0, wkV: Number(m.wkV) || 0, online: Number(m.online) || 0, t: Number(m.t) || 0,
       stars: Number(m.stars) || 0, daily: m.daily || '', prevWk: m.prevWk || '', prevWkPts: Number(m.prevWkPts) || 0,
       ...(m.title ? { title: String(m.title).slice(0, 16) } : {}), ...(m.perfect === true ? { perfect: true } : {}),
+      ...(m.sun === true ? { sun: true } : {}),
     }));
   }
 

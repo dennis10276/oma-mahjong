@@ -77,7 +77,7 @@ const HELP = {
    on (by default only for grandma, see GRANDMA). Old settings for parts that no longer exist
    (gentle, adapt, retry, rescue, nudge, shuffleLater, lucky, keepTools, pro, news) are simply ignored. */
 const PARTS = [
-  { id: 'levels', group: 'easy', label: 'Eigen, makkelijkere levels', note: 'langzamer moeilijker, weinig omgedraaide stenen' },
+  { id: 'levels', group: 'easy', label: 'Zonnige route als hoofdknop', note: 'Spelen start de zonnige route (langzamer moeilijker, geen wekker); de steile route staat eronder' },
 ];
 const PART_GROUPS = { easy: 'Makkelijker spelen' };
 

@@ -36,7 +36,7 @@ function adWhy(now = Date.now()) {
   return AdPlan.why({
     on: adsOn(), app: adsApp(), care: careMode(),
     founders: adTestApp() ? AdPlan.ADS.founders : circleData && circleData.f && circleData.f.count,
-    won: adTestApp() ? Math.max((S.level || 1) - 1, AdPlan.ADS.fromLevel) : (S.level || 1) - 1,
+    won: adTestApp() ? Math.max(topLevel() - 1, AdPlan.ADS.fromLevel) : topLevel() - 1,   // either route (owner 2026-12-15)
     pass: adPassCircle(), solo: S.ads.soloUntil, freeUntil: S.ads.freeUntil, now,
   });
 }
@@ -219,7 +219,7 @@ async function adBeforeNext(dest, then) {
 // When I have won level 85 and came in through someone's invite: both of us get a month (once).
 let adGiftBusy = false;
 async function adGiftSend() {
-  if (adGiftBusy || !circlesOn() || !S.pid || (S.level || 1) - 1 < AdPlan.ADS.giftLevel || AdPlan.fresh(S.ads).sent) return;
+  if (adGiftBusy || !circlesOn() || !S.pid || topLevel() - 1 < AdPlan.ADS.giftLevel || AdPlan.fresh(S.ads).sent) return;
   const code = AdPlan.myInvite(circleData.list, S.pid);
   if (!code) return;
   adGiftBusy = true;

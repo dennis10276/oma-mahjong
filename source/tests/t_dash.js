@@ -234,7 +234,7 @@ module.exports = [
         t.eq(await p.evaluate(() => document.querySelector('#cfgBox details').open), true, 'grandma: settings open');
         const oma = await sw();
         t.eq(oma, { levels: 'Aan' }, 'grandma: one switch, her own levels, on');
-        t.ok(await p.evaluate(() => document.querySelector('#cfgBox').innerText.includes('Eigen, makkelijkere levels')), 'with its label');
+        t.ok(await p.evaluate(() => document.querySelector('#cfgBox').innerText.includes('Zonnige route als hoofdknop')), 'with its label');
         t.ok(!(await p.evaluate(() => [...document.querySelectorAll('#who option')].some(o => o.value.startsWith('cfg-')))), 'settings are not a player in the list');
         await p.evaluate(() => document.querySelector('#cfgBox .sw[data-k="levels"]').click()); await sleep(400);
         const post = db.log.find(l => l.m === 'POST' && /plays\/cfg-pOma/.test(l.p));

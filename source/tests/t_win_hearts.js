@@ -49,6 +49,7 @@ module.exports = [
       const p = await t.phone({ db, state: { name: 'OmaHanny', pid: 'pOma', avatar: '👵', level: 12 } });
       await startLevel(p, 12); t.ok(await solve(p, 3500), 'won the level');
       await p.waitForFunction(() => document.querySelector('#wPerfect.on'));
+      await p.waitForFunction(() => document.querySelector('#wFamily:not(.climbing)'));   // the climb has played (t_week_win)
       await sleep(400);
       const now = await p.evaluate(() => Date.now());
       db.set('scores/pDen/online', now); db.set('scores/pAnna/online', now - 90001);

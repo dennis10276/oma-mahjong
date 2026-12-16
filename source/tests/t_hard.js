@@ -126,7 +126,8 @@ module.exports = [
       await p.evaluate(() => __mj.startLevel(77)); await sleep(800);
       t.eq(await p.evaluate(() => ({ faces: __mj.G.tiles.map(t => t.face).join(), mv: __mj.G.mv })), before, 'resumed exactly');
       const g = await t.phone({ state: { name: 'OmaHanny', pid: 'test-oma', level: 85 } });
-      await startLevel(g, 85);
+      await g.evaluate(() => { localStorage.removeItem('omamj.cur'); __mj.startSun(85); });   // her levels are the sunny route
+      await g.waitForFunction(() => __mj.G && __mj.G.key === 'Z85', null, { timeout: 30000 }); await sleep(700);
       t.ok(await g.evaluate(() => !__mj.G.o.spec.made && !__mj.G.clock && __mj.G.o.track === 'care'), 'grandma: her own gentle level, no clock');
       t.eq([...p.errors, ...g.errors], [], 'no errors');
     },

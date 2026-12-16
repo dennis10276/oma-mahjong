@@ -14,7 +14,7 @@ let S = progress.S;
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); return true; } catch (e) { return false; } };   // true when stored (the shop waits for it before a gift counts as paid)
 if (progress.migrated) save();
 
-const totalStars = () => sum(S.stars) + sum(S.daily) + S.bonusStars;
+const totalStars = () => sum(S.stars) + sum(sunState().stars) + sum(S.daily) + S.bonusStars;   // (sunState: grandma/grandma.js, the sunny route)
 function mainLevelStars(level) {
   return Math.min(3, Math.floor(Math.max(0, Number(S.stars[level]) || 0, Number(S.stars['L' + level]) || 0)));
 }

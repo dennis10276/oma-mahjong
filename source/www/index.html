@@ -43,10 +43,16 @@
       <div class="tip-box home-tip" id="homeTip" hidden></div>
     </div>
     <div class="home-buttons">
-      <button class="big-btn play" id="btnPlay">
-        <span class="bb-icon">▶</span>
-        <span class="bb-text"><b data-t="play">Spelen</b><small id="playLabel">Level 1</small></span>
-      </button>
+      <div class="play-row">
+        <button class="big-btn play" id="btnPlay">
+          <span class="bb-icon">▶</span>
+          <span class="bb-text"><b data-t="play">Spelen</b><small id="playLabel">Level 1</small></span>
+        </button>
+        <button class="route-btn sun" id="btnRoute">
+          <span class="rt-icon" id="routeIcon">🌻</span>
+          <b id="routeName">Zonnig</b><small id="routeLabel">1</small>
+        </button>
+      </div>
       <div class="daily-shortcuts">
         <button class="big-btn daily" id="btnDaily">
           <span class="bb-text">
@@ -97,6 +103,7 @@
   <!-- LEVELS -->
   <section id="levels" class="screen">
     <div class="header"><button class="icon-btn back">←</button><h2 data-t="levels">Levels</h2><div class="chip" id="lvStars">⭐ 0</div></div>
+    <div class="lv-route" id="lvRoute" hidden></div>
     <div class="shop-tabs" id="levelsFilter" role="group">
       <button id="lvAll" type="button" data-t="levelsAll">Alle</button>
       <button id="lvMissing" type="button">Geen 3★</button>
