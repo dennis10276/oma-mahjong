@@ -9,23 +9,29 @@ module.exports=[
       const p=await t.phone({size:[360,640],state:{name:'Daan',pid:'test-clock-help-'+lang,level:81,sunSeen:true,lang,seenSp:{clock:1,ice:1,lock:1,gold:1,joker2:1}}});
       await startLevel(p,79);t.eq(await modal(p),null,'no clock popup before 80 '+lang);
       await p.evaluate(()=>__mj.startLevel(80));
-      t.ok((await modal(p)).buttons.includes('ntGo'),'explanation is present before the first move '+lang);
-      t.eq(await p.evaluate(()=>[G.mv,!!S.seenSp.clockMoves]),[0,false],'acknowledgment required '+lang);
-      const text=await p.evaluate(()=>['nt_clock_text'].map(k=>tx(k).replace(/<[^>]+>/g,'')));
-      const full=await p.evaluate(()=>$('#modalBox').textContent);
-      for(const part of text)t.ok(full.includes(part),'the film line is shown '+lang);
-      await sleep(1400);t.ok((await modal(p)).buttons.includes('ntGo'),'other tile tips do not replace the clock explanation '+lang);
-      t.ok(await p.evaluate(()=>$('#modalBox').scrollHeight<=$('#modalBox').clientHeight+1),'intro and acknowledgment fit on a small phone '+lang);
-      await p.waitForFunction(() => !$('#ntGo').disabled, null, { timeout: 60000 });
-      await click(p,'#ntGo');
+      await p.waitForFunction(()=>introRun&&introRun.lesson&&$('#lessonSay').textContent);
+      t.eq(await p.evaluate(()=>[$('#lessonTitle').textContent,!!$('#lessonClose')]),[await p.evaluate(()=>tx('ls_clock_title',1,LESSONS.clock.length)),false],'the played clock lessons open before the first move, with no way around them '+lang);
+      t.eq(await p.evaluate(()=>[introRun.real.mv,!!S.seenSp.clockMoves]),[0,false],'acknowledgment required '+lang);
+      await sleep(1400);t.ok(await p.evaluate(()=>!!(introRun&&introRun.lesson)&&!!$('#introPanel.lesson')),'other tile tips do not replace the clock lessons '+lang);
+      t.ok(await p.evaluate(()=>$('#modalBox').scrollHeight<=$('#modalBox').clientHeight+1),'the lesson fits on a small phone '+lang);
+      // play the three lessons the way the hand shows them (the lessons themselves: t_lessons.js)
+      for(let n=0;n<3;n++){
+        for(let k=0;k<40&&!(await p.evaluate(()=>introRun.lesson.over));k++){
+          const c=await p.evaluate(()=>{const L=introRun.lesson,sp=LESSONS[L.kind][L.n],id=sp.free?sp.route.find(id=>{const i=sp.tiles.findIndex(t=>t[0]===id);return G.alive[i]&&!G.tray.includes(i);}):sp.tiles[L.at][0],r=G.tiles[sp.tiles.findIndex(t=>t[0]===id)].el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2];});
+          await p.mouse.click(c[0],c[1]);await sleep(750);
+        }
+        t.ok(await p.evaluate(()=>introRun.lesson.over&&!$('#ntGo').hidden),'lesson '+(n+1)+' can be finished '+lang);
+        await click(p,'#ntGo');await sleep(300);
+      }
+      await p.waitForFunction(()=>!G.film&&!introRun);
       t.ok(await p.evaluate(()=>JSON.parse(localStorage.getItem(STORE)).seenSp.clockMoves),'remember acknowledgment '+lang);
       await startLevel(p,80);t.eq(await modal(p),null,'normal starts do not repeat the acknowledged tip '+lang);
       for(let attempt=0;attempt<2;attempt++){
         await p.evaluate(()=>{const i=G.tiles.findIndex((t,i)=>i!==G.clock.i&&G.alive[i]&&!G.down[i]&&canTake(i));if(i<0)throw Error('No free non-clock tile');G.clock.n=G.mv+1;__mj.onTap(i);});
         await sleep(900);
         const m=await modal(p);t.eq(m.title,await p.evaluate(()=>tx('clockTitle')),'clock timeout explains the loss '+lang);
-        t.ok(await p.evaluate(()=>!$('#modalBox .lesson-demo')&&$('#modalBox').innerText.includes(tx('clockText',G.clock.n).replace(/<[^>]+>/g,''))),'what happened, no lesson after timeout '+lang);
-        t.eq(m.buttons,['sRetry','sMenu'],'retry and menu are available '+lang);
+        t.ok(await p.evaluate(()=>!$('#modalBox .lesson-demo')&&!$('#introPanel')&&$('#modalBox').innerText.includes(tx('ck_rang_'+clockState(),onClock().length).replace(/<[^>]+>/g,''))),'what still lay on the clock, no lesson after timeout '+lang);
+        t.eq(m.buttons,['sRetry','sShow','sMenu'],'retry, show me where to begin (only when she asks) and menu '+lang);
         t.ok(await p.evaluate(()=>$('#modalBox').scrollHeight<=$('#modalBox').clientHeight+1),'explanation, retry and menu fit on a small phone '+lang);
         if(!attempt){await click(p,'#sRetry');await sleep(1400);t.eq(await modal(p),null,'retry starts directly after explanation '+lang);}
       }

@@ -73,7 +73,8 @@ module.exports = [
     await startLevel(p, 80);
     await p.evaluate(() => { G.clock.n = G.mv; checkClock(); });
     await sleep(800);
-    t.eq((await modal(p)).buttons, ['sRetry', 'sMenu'], 'clock loss keeps normal actions');
+    t.eq((await modal(p)).buttons, ['sRetry', 'sShow', 'sMenu'], 'clock loss keeps normal actions; the way to the clock only shows when she asks (features/clock/clock.js)');
+    t.eq(await p.evaluate(() => [document.querySelectorAll('.board-hand').length, !!G.guide]), [0, false], 'nothing points by itself');
     t.eq(p.errors, [], 'no browser errors');
   }},
 ];

@@ -140,6 +140,32 @@ The owner uses more than one AI agent on this project. Read this before changing
   starts at 1. The daily puzzle is one for everyone. Ads, the founders seat, the sunflower frame and level trophies use the
   higher route. Design: project files `grandma-mode/design.md`. Tests: `t_routes.js`, `t_grandma.js`.
 
+## The alarm clock, taught in the game (owner, 2026-12-16; from 2.01)
+
+- Why: a family player quit at the clock (27 tries on level 80, 27 on 82, never won 82; 40 of her 54 tries ended with the
+  clock ringing). The film did not teach it and the level gave no sign of where to begin. The owner: "full revamp of that
+  and how we prevent this in the future", "This goes in 2.01". Findings and numbers: `source/analysis/clock-lessons-2026-12-16.md`.
+- Played lessons (`www/js/features/lessons.js`): the first clock level opens three tiny levels she plays herself, in her own
+  tiles and background, on the whole screen. A hand points at the next tile, one sentence at a time, only the tile under
+  the hand answers; the third lesson she plays alone (the hand comes after 4 s). A lost lesson starts again; "skip" shows
+  after two lost tries. Nothing of a lesson is saved, logged or counted (`G.film.lesson`). The clock film is gone; ice,
+  lock and the tray pair are still films (`features/intro.js`); the same engine can carry them (`LESSONS.<kind>`). Tests: `t_lessons.js`.
+- On the level (`www/js/features/clock/clock.js`, `board.js clockBadge`): the tiles lying on the clock tile have an orange
+  rim (`.on-clock`, `onClock()`), the counter says "8 zetten". On a player's first 5 clock levels (`RULES.clockHelp.cards`)
+  a sheet at the edge of the screen says where the clock lies and what lies on it; the same sheet opens on a tap on a
+  clock tile that cannot be taken. A sheet (`openSheet`) never covers the tile it talks about.
+- The ring message says what still lay on the clock. "Laat zien waar ik begin" starts the level again with the hand on the
+  level's own stored solution up to the clock tile and on until the tray is nearly empty (`clockGuide`). Only when she
+  asks: the 1.68 rule (no automatic tips between tries) stands. Every clock level needs a stored solution that reaches the
+  clock in time (`t_clock_help.js` plays them all).
+- The calm clock (`S.calm`; owner: "calm clock fine but not with a blue thingy", so the counter is the Play button's green):
+  5 moves more on every clock (`RULES.clockHelp.calmExtra`), offered after the 3rd ring on one level, switched in Settings or
+  in the sheet on the clock tile. It costs the third star like a helper (`win.js starsFor`), so PERFECT needs the ordinary
+  clock. After 3 levels won at the first try the game asks whether the ordinary clock may come back (then after 6, 12).
+  It is not a third route and has no mark in the ranking (that would need a new field in the database rules).
+  Events: `calm { on, why }`, `guide`, help messages `clockCard`, `clockRing`, `calm`. Tests: `t_clock_help.js`.
+- Mockups and screenshots for the owner are always in the sunflower look, never the classic tiles (owner, 2026-12-16).
+
 ## Predictions on the dashboard
 
 - Off since 2026-10-22 (owner: not good enough). The Voorspelling card is gone and predict*.json is not
