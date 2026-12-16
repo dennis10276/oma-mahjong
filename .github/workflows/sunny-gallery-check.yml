@@ -36,16 +36,18 @@ jobs:
       - name: Check phone controls, keyboard and editor export
         shell: bash
         run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory source/website/dist > /tmp/omajong-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           node - <<'JS'
           const { chromium } = require('./source/tests/node_modules/playwright');
           const path = require('node:path');
           const fs = require('node:fs/promises');
           const assert = require('node:assert/strict');
           (async () => {
-            const browser = await chromium.launch({args:['--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND']});
+            const browser = await chromium.launch({args:['--disable-background-networking','--no-proxy-server','--host-resolver-rules=EXCLUDE 127.0.0.1, MAP * ~NOTFOUND']});
             try {
-              const page = await browser.newPage({viewport:{width:390,height:820}, hasTouch:true, reducedMotion:'reduce'});
-              await page.goto('file://' + path.resolve('source/website/dist/index.html'));
+              const page = await browser.newPage({viewport:{width:390,height:820}, hasTouch:true, reducedMotion:'reduce', locale:'nl-NL'});
+              await page.goto('http://127.0.0.1:8765/');
               const position = page.locator('[data-position]');
               await page.locator('[data-next]').click();
               await page.waitForFunction(()=>document.querySelector('[data-position]').textContent.endsWith('2 / 8'));
@@ -54,12 +56,12 @@ jobs:
               assert.match(await position.textContent(), /1 \/ 8/);
               await page.locator('.sunny-track').evaluate(el=>{el.scrollLeft=el.scrollWidth});
               await page.waitForFunction(()=>document.querySelector('[data-position]').textContent.endsWith('8 / 8'));
-              const href = 'file://' + path.resolve('source/website/dist/index.html');
-              const iphone = await browser.newPage({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', hasTouch:true});
+              const href = 'http://127.0.0.1:8765/';
+              const iphone = await browser.newPage({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', hasTouch:true, locale:'nl-NL'});
               await iphone.goto(href);
               assert.equal(await iphone.getByRole('link',{name:'Zet op beginscherm',exact:true}).count(),2);
               assert.equal(await iphone.getByRole('link',{name:'Download de APK',exact:true}).count(),0);
-              const android = await browser.newPage({userAgent:'Mozilla/5.0 (Linux; Android 15; Pixel 8)', hasTouch:true});
+              const android = await browser.newPage({userAgent:'Mozilla/5.0 (Linux; Android 15; Pixel 8)', hasTouch:true, locale:'nl-NL'});
               await android.goto(href);
               assert.equal(await android.getByRole('link',{name:'Download de APK',exact:true}).count(),2);
               assert.match(await android.getByRole('link',{name:'Download de APK',exact:true}).first().getAttribute('href'), /\.apk$/);
