@@ -20,7 +20,7 @@ const crypto = require('crypto');
 const PASS = {
   days: 365,            // one pass = one year (the plan: EUR 19.99 a year, stops by itself)
   buyWithinDays: 60,    // a circle can buy the next year once its pass ends within 60 days (or it has none)
-  kinds: ['extra', 'founder'],   // a free family can take the pass too (room for 20, no ads); the legacy family can't
+  kinds: ['extra', 'founder', 'launch'],   // a free family (founder, or started in the free launch) can take the pass too (room for 20, no ads); the legacy family can't
   founders: 500,        // until this many players have their seat, every pass sold is for life (Dennis, 16 Dec 2026)
   life: Date.UTC(9999, 0, 1),   // "until" of a lifetime pass
   lifeMore: 2,          // a lifetime pass used as "2 more families" gives two families the buyer starts later
@@ -130,12 +130,12 @@ async function revoke(db, { src, order, now = Date.now() }) {
 
 const findOrder = (db, src, order) => db.get(`passOrders/${orderKey(src, order)}`);
 
-/* "2 more families": the owner puts one of their credits on a family of their own (kind extra, no lifetime pass yet).
+/* "2 more families": the owner puts one of their credits on a family of their own (kind extra or launch, no lifetime pass yet).
    { state: 'granted' | 'none' (no credit left) | 'not-yours' | 'has-life' | 'gone' } */
 async function useCredit(db, { pid, cid, now = Date.now() }) {
   const c = await db.get(`circles/${cid}`);
   if (!c || !c.owner) return { state: 'gone' };
-  if (c.owner !== pid || c.kind !== 'extra') return { state: 'not-yours' };
+  if (c.owner !== pid || (c.kind !== 'extra' && c.kind !== 'launch')) return { state: 'not-yours' };
   if (isLife(c)) return { state: 'has-life' };
   let took = false;
   await db.transaction(`lifeCredits/${pid}`, cur => {

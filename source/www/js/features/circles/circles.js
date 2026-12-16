@@ -6,6 +6,7 @@
                        bonus?: { <pid>: <cid they started> }, lastBonus?, members: { <pid>: card } }
        kind  'legacy'  today's family ranking, made once from the dashboard (no cap, closed while 8+)
              'founder' the free-forever circle of one of the first 500 players
+             'launch'  started while new families were free (2.01 launch, before place 500): free for good
              'extra'   any other circle: open until its free week starts, then it needs the Familiepas.
                        A player's own extra circle becomes 'founder' when they take a seat (freeOnSeat).
        pass  a running Familiepas (any circle but legacy): room for 20, no ads for anyone in it, the family avatars.
@@ -83,7 +84,7 @@
     if (!c) return { id: 'none' };
     if (c.kind === 'legacy') return { id: 'free' };
     const until = Number(c.pass && c.pass.until) || 0;
-    if (c.kind === 'founder') return until > now ? { id: 'free', pass: true, until } : { id: 'free' };
+    if (c.kind === 'founder' || c.kind === 'launch') return until > now ? { id: 'free', pass: true, until } : { id: 'free' };
     if (until > now) return { id: 'free', pass: true, until };
     const start = Number(c.trial && c.trial.start) || 0;
     if (!start) return { id: 'open', lapsed: until > 0 };

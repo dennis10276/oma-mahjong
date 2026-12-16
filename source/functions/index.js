@@ -90,7 +90,7 @@ const foundersCount = async () => Number(await db.get('founders/count')) || 0;
 const circleInfo = async (cid, c) => {
   const b = ledger.buyable(c);
   return { name: String(c.name || ''), members: Number(c.n) || Object.keys(c.members || {}).length,
-    until: Number(c.pass && c.pass.until) || 0, buyable: b.ok, why: b.why || '', kind: c.kind === 'founder' ? 'free' : 'extra',
+    until: Number(c.pass && c.pass.until) || 0, buyable: b.ok, why: b.why || '', kind: c.kind === 'founder' || c.kind === 'launch' ? 'free' : 'extra',
     life: ledger.lifeOnSale(await foundersCount()) };
 };
 
