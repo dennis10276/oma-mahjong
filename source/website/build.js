@@ -165,7 +165,7 @@ ${CFG.circlesPublic ? `      <a href="${L('pass')}">${u.pass}</a>` : ''}
       <a href="${L('contact')}">${u.contact}</a>
       <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}" data-lang="${other}">${u.lang}</a>
     </nav>
-    <p class="legal">© ${CFG.year} Omajong · ${lang === 'nl' ? 'KvK' : 'Dutch Chamber of Commerce (KvK)'} ${CFG.kvk}</p>
+    <p class="legal">© ${CFG.year} Omajong · ${lang === 'nl' ? 'KvK' : 'Dutch Chamber of Commerce (KvK)'} ${CFG.kvk}${CFG.vatId ? ` · ${lang === 'nl' ? 'btw-id' : 'VAT ID'} ${esc(CFG.vatId)}` : ''}</p>
   </div>
 </footer>
 <script src="${root}assets/site.js?v=${JS_VERSION}" defer></script>

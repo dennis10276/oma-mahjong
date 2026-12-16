@@ -34,13 +34,13 @@
 {{if:familyLaunch}}  <p>Bij de lancering kun je gratis een eigen familie maken. Er is geen betaling of abonnement.</p>{{end}}
 {{if:passOnSale}}
   <ul>
-    <li>De pas kost {{cfg:passPriceNl}} inclusief btw en geldt één jaar vanaf de aankoop voor één familie van maximaal 8 spelers. Hij stopt vanzelf en wordt nooit automatisch verlengd.</li>
+    <li>De pas kost {{cfg:passPriceNl}} {{if:kor}}(geen btw, kleineondernemersregeling){{else}}inclusief btw{{end}} en geldt één jaar vanaf de aankoop voor één familie van maximaal 8 spelers. Hij stopt vanzelf en wordt nooit automatisch verlengd.</li>
     <li>Je koopt de Familiepas via Mollie op deze site.</li>
     <li>De pas is digitale inhoud die meteen werkt. Bij de aankoop vragen we je uitdrukkelijk akkoord om meteen te beginnen; daarmee vervalt je herroepingsrecht van 14 dagen. Werkt de pas niet zoals beloofd, dan lossen we het op of krijg je je geld terug.</li>
     <li>Stopt het spel binnen het jaar, dan krijg je het deel van het jaar dat over is terug.</li>
   </ul>
 {{end}}
-{{if:soloOnSale}}  <p><b>Spelen zonder reclame</b> ({{cfg:soloPriceNl}} inclusief btw, één jaar, voor één speler) is via Mollie te koop op deze website. Het stopt vanzelf; dezelfde regels voor herroepen en terugbetalen gelden.</p>
+{{if:soloOnSale}}  <p><b>Spelen zonder reclame</b> ({{cfg:soloPriceNl}}{{if:kor}}{{else}} inclusief btw{{end}}, één jaar, voor één speler) is via Mollie te koop op deze website. Het stopt vanzelf; dezelfde regels voor herroepen en terugbetalen gelden.</p>
 {{end}}
   <h2>7. Het spel verandert</h2>
   <p>We werken het spel steeds bij: nieuwe levels, andere levels, nieuwe onderdelen. Je voortgang, sterren en gekochte passen blijven daarbij. Munten en spullen uit de winkel in het spel hebben geen geldwaarde en kun je niet inwisselen.</p>

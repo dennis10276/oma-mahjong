@@ -10,14 +10,5 @@
     <div class="card"><h3>Vragen over het spel</h3><p><a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a></p><p class="small">Kijk ook even bij <a href="{{link:help}}">Hulp</a>.</p></div>
     <div class="card"><h3>Privacy en je gegevens</h3><p><a href="mailto:{{cfg:privacyEmail}}">{{cfg:privacyEmail}}</a></p><p class="small">Of lees <a href="{{link:delete}}">Gegevens verwijderen</a>.</p></div>
   </div>
-  <h2>Bedrijfsgegevens</h2>
-  <table>
-    <tr><th scope="row">Naam</th><td>Omajong (eenmanszaak)</td></tr>
-    {{if:postalAddress}}<tr><th scope="row">Postadres</th><td>{{cfg:postalAddress}}</td></tr>{{end}}
-    <tr><th scope="row">KvK-nummer</th><td>{{cfg:kvk}}</td></tr>
-    <tr><th scope="row">Telefoon</th><td><a href="tel:{{cfg:phoneIntl}}">{{cfg:phone}}</a></td></tr>
-    <tr><th scope="row">E-mail</th><td><a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a></td></tr>
-{{if:vatId}}    <tr><th scope="row">Btw-id</th><td>{{cfg:vatId}}</td></tr>
-{{end}}  </table>
-  <p class="small">Een webwinkel moet deze gegevens tonen. Mail ons het liefst; dan helpen we je het snelst. Bezoek alleen op afspraak.</p>
+  <p class="legal-small">Omajong (eenmanszaak){{if:postalAddress}} · {{cfg:postalAddress}}{{end}} · KvK {{cfg:kvk}}{{if:vatId}} · btw-id {{cfg:vatId}}{{end}} · <a href="tel:{{cfg:phoneIntl}}">{{cfg:phone}}</a> · <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a></p>
 </div>

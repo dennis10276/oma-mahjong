@@ -8,6 +8,8 @@
   "playStoreUrl": "",
   "postalAddress": "",
   "vatId": "",
+  "kor": true,
+  "_comment_kor": "kor: true while Omajong uses the small business scheme (KOR): prices say no VAT is charged instead of including VAT.",
   "publicationDateNl": "16 december 2026",
   "publicationDateEn": "16 December 2026",
   "supportEmail": "support@omajong.nl",

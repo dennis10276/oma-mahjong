@@ -10,14 +10,5 @@
     <div class="card"><h3>Questions about the game</h3><p><a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a></p><p class="small">Also have a look at <a href="{{link:help}}">Help</a>.</p></div>
     <div class="card"><h3>Privacy and your data</h3><p><a href="mailto:{{cfg:privacyEmail}}">{{cfg:privacyEmail}}</a></p><p class="small">Or read <a href="{{link:delete}}">Delete my data</a>.</p></div>
   </div>
-  <h2>Business details</h2>
-  <table>
-    <tr><th scope="row">Name</th><td>Omajong (sole proprietorship)</td></tr>
-    {{if:postalAddress}}<tr><th scope="row">Postal address</th><td>{{cfg:postalAddress}}, the Netherlands</td></tr>{{end}}
-    <tr><th scope="row">Chamber of Commerce (KvK)</th><td>{{cfg:kvk}}</td></tr>
-    <tr><th scope="row">Phone</th><td><a href="tel:{{cfg:phoneIntl}}">{{cfg:phone}}</a></td></tr>
-    <tr><th scope="row">E-mail</th><td><a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a></td></tr>
-{{if:vatId}}    <tr><th scope="row">VAT ID</th><td>{{cfg:vatId}}</td></tr>
-{{end}}  </table>
-  <p class="small">A shop must show these details. E-mail is the quickest way to reach us. Visits by appointment only.</p>
+  <p class="legal-small">Omajong (sole proprietorship){{if:postalAddress}} · {{cfg:postalAddress}}, the Netherlands{{end}} · KvK {{cfg:kvk}}{{if:vatId}} · VAT ID {{cfg:vatId}}{{end}} · <a href="tel:{{cfg:phoneIntl}}">{{cfg:phone}}</a> · <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a></p>
 </div>
