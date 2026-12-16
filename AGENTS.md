@@ -349,6 +349,11 @@ The owner uses more than one AI agent on this project. Read this before changing
   `source/site/dash/live/` (`stats.js` the numbers, `live.js` fetch and draw), notes in `source/analysis/live-dashboard.md`.
   It only reads. Never make it read all of `plays/`. A new private node it reads needs an admin `.read` on that node
   and a line in `tests/dash_rules_emulator.js`. Tests: `t_dash_live.js`.
+- Stuck players (owner, 2026-12-16, after a family player quit on the clock unseen): the Spelers panel lists "Vastgelopen":
+  whoever's last level try was not a win on try 8 or later (`LiveStats.stuck`, `STUCK_TRIES`), with how many of their last
+  lost tries on that level were the clock, and "gestopt" after a week of silence (then also on the to-do list). For that the
+  page reads the last 10 events of the newest 40 players who went quiet 1-6 weeks ago, once per visit; still never a whole
+  history.
 - Who brought whom (Dennis, 2026-12-16): `LiveStats.network()` follows `members[pid].via` (invite code) to
   `invites/<code>.by`, falling back to the circle owner when the invite was deleted.
 - What players have on (Dennis, 2026-12-15: "We need to record the background of players"): every `open` and `start`
