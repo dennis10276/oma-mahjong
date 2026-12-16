@@ -61,6 +61,8 @@ const POPUPS = {
   // the pass screen (features/circles/pass.js): a long circle name, a pass that runs out soon, the website note (browser)
   'family pass': () => { RULES.circles.on = true; RULES.circles.pass = true; const c = { name: 'Familie van Elisabeth-Marie', owner: S.pid, kind: 'extra', cap: 10, n: 9, t: 1, pass: { until: Date.now() + 20 * 864e5 }, members: { [S.pid]: { name: S.name } } }; circleData = { list: { c1: c }, f: {} }; familyPass.offer('c1', c); },
   'enter a code': () => askInviteCode(),
+  'a figure card': () => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.forEach(e => { e.fig = '1491234524'; e.perfect = true; }); localStorage.setItem('omamj.lb', JSON.stringify(lb)); openFigCard('pfam1'); },
+  'a figure in a circle': () => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.forEach(e => { e.fig = '1000000000'; }); localStorage.setItem('omamj.lb', JSON.stringify(lb)); RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openPlayer('pfam1'); },
   'a player in a circle': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openPlayer('pfam1'); },
   'block a player': () => confirmBlock('pfam1', 'Elisabeth-Marie'),
   'report a player': () => openReport('pfam1', 'Elisabeth-Marie', LONG),

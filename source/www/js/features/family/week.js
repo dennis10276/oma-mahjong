@@ -53,7 +53,9 @@ function checkLastWeek() {
   const tier = [...SHOP_RULES.cups.tiers].reverse().find(c => result.myPts >= c.pt);
   const family = result.activeCount > 1;
   const roster = family ? result.podium.map(e => ({ ...e, id: e.pid, points: e.pts })) : [];
-  const rows = family ? famHTML('week', roster, tx('famLastWeek'), false, true) : '';
+  // when someone on the podium wears a figure (figure/wardrobe.js), the three stand on the blocks instead of in rows
+  const figs = family && typeof figPodiumHTML === 'function' ? figPodiumHTML(roster) : '';
+  const rows = figs || (family ? famHTML('week', roster, tx('famLastWeek'), false, true) : '');
   const award = result.wonWeek ? newTrophies() : [];
   Sound.unlock();
   openModal(`<div class="podium-icon">${result.wonWeek ? '👑' : '📅'}</div>
@@ -199,13 +201,13 @@ const WeekEconomy = (() => {
           ? count(entry.wkPts)
           : entry.prevWk === last.id ? count(entry.prevWkPts) : 0;
         if (pts > (byId.get(pid)?.pts ?? 0)) {
-          byId.set(pid, { pid, name: entry.name || '', avatar: entry.avatar || '😊', pts, me: false });
+          byId.set(pid, { pid, name: entry.name || '', avatar: entry.avatar || '😊', fig: entry.fig || '', pts, me: false });
         }
       }
     }
 
     const myPts = count(last.pts);
-    const me = { pid: state.pid || '', name: state.name || 'Jij', avatar: state.avatar || '😊', pts: myPts, me: true };
+    const me = { pid: state.pid || '', name: state.name || 'Jij', avatar: state.avatar || '😊', fig: typeof figCode === 'function' ? figCode() : '', pts: myPts, me: true };
     const ranked = [me, ...byId.values()].sort((a, b) => b.pts - a.pts);
     const myRank = ranked.indexOf(me) + 1;
     const wonWeek = online && Boolean(state.pid) && ranked.length > 1 && myRank === 1 && state.lastWeekAwarded !== last.id;

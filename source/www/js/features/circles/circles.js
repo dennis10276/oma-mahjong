@@ -164,6 +164,7 @@
       stars: Number(m.stars) || 0, daily: m.daily || '', prevWk: m.prevWk || '', prevWkPts: Number(m.prevWkPts) || 0,
       ...(m.title ? { title: String(m.title).slice(0, 16) } : {}), ...(m.perfect === true ? { perfect: true } : {}),
       ...(m.sun === true ? { sun: true } : {}),
+      ...(typeof m.fig === 'string' && m.fig ? { fig: m.fig.slice(0, 24) } : {}),
     }));
   }
 

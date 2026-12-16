@@ -459,8 +459,18 @@ The owner uses more than one AI agent on this project. Read this before changing
   circle with a Familiepas gets them and keeps them; the shop shows that section only while `RULES.circles.pass` is on).
   Earned and pass avatars are never sold for coins or given. An avatar is worn as its emoji (`S.avatar`, scores `avatar`,
   max 8 characters), so no rule change and old app versions show it. New shop tab "Avatars"; the profile shows owned ones
-  plus ➕ to the shop. The ranking tags earned (purple) and pass (orange) avatars under the name. No random packs, ever;
-  no avatars for real money before 500 players. Route B (a dressable figure) is next and needs a new `fig` field.
-  Test: `t_avatars.js`.
+  plus ➕ to the shop. The ranking names an earned avatar quietly in the sub line ("🏆 <name>"), only when there is no
+  nickname; no purple anywhere (owner: "make it like the rest of the app"). No random packs, ever; no avatars for real
+  money before 500 players. Test: `t_avatars.js`.
+- Dressable figure, route B (owner, 2026-12-16: "Rest is okay and this can go in 2.01"; `features/figure/`): 12 bases
+  (girl, boy, woman/man 20+..50+, oma, opa), skin and hair as free choices, and pieces in `SHOP_CATALOG.fig`: plain ones for
+  coins, the cool ones only earned on the ⛰️ steep route (`steep: N` = past level N, up to the fur coat at 325), nice ones on
+  the 🌻 sunny route (`sun: N`), the trophy at 1 week won and the crown at 3 (owner: the bigger crown comes later), two with
+  the Familiepas. Earned and pass pieces are never sold or given. `S.fig` (one choice per slot), `S.figOn` (the figure is my
+  picture instead of the emoji). Others see it through `scores/<pid>/fig` and circle cards (`Figure.encodeFig`, 10
+  characters; only ever APPEND to `Figure.FIG_KEYS`, old codes must keep their meaning). Rule field added in `rules.json`,
+  `rules-transition.json` and `rules_circles.js`: the owner must publish the new rules.json; until then the phone sends without
+  `fig`. The head shows in every avatar ring, a tap on a family row opens the figure card (with circles on: the circle player
+  card shows it), the week podium puts the top three on blocks. Telemetry `lookInfo().fg`. Test: `t_figure.js`.
 - OmajongTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.

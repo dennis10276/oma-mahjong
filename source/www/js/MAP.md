@@ -55,6 +55,10 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `profile.js` avatar frames, avatars (owned, earned `AVATAR_EARN`, Familiepas), asking for the name
 - `hearts.js` hearts with a message between family members
 
+## features/figure/
+- `figure.js` the dressable figure as SVG (12 bases, skin, hair, clothes, hat, glasses, in-hand, shoes, pet), `encodeFig`/`decodeFig` for `scores/<pid>/fig` (also loads in Node)
+- `wardrobe.js` the wardrobe on the shop's Avatars tab, earning pieces (steep/sunny levels, week wins, Familiepas), `figCode`, a player's figure card, the figures on the week podium
+
 ## features/circles/
 - `circles.js` circles: private rankings of up to 8, invites, the first-500 counter, the free week (plain logic and every database write; also loaded by the dashboard and Node tests)
 - `screen.js` circles on screen: circle buttons on the ranking, start/join/leave, invite links, a player's card (block, report), the terms, "delete my data" (off until `RULES.circles.on`)

@@ -1155,6 +1155,35 @@ span.fx { font-size: inherit; }
 .avbig { font-size: 40px; line-height: 1.15; }
 .pvbig .avbig { font-size: 64px; }
 .th .rare { font-size: 12px; color: #8a6a2a; margin-top: 2px; }
+/* the dressable figure (figure/wardrobe.js): cream cards and gold like the rest of the shop */
+.ra.has-fig { overflow: hidden; background: #fff3c4; }
+.ra svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
+.fig-stage { display: flex; align-items: center; gap: 12px; background: var(--cream); border-radius: 20px; padding: 8px 12px; margin-bottom: 12px; box-shadow: 0 6px 0 var(--cream2), 0 8px 12px rgba(0,0,0,.2); }
+.fig-stage > svg { width: 96px; height: 140px; flex: none; }
+.fig-use { flex: 1; padding: 10px 8px; border-radius: 16px; background: #fff1c2; color: #8a5a00; font-size: 16px; font-weight: 900; box-shadow: inset 0 0 0 2px #e0a800; line-height: 1.15; }
+.fig-use.on { background: var(--green); color: #fff; box-shadow: 0 3px 0 var(--green-d); }
+.fig-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+.fig-tabs button { background: var(--cream); color: var(--ink); border-radius: 12px; padding: 4px 2px; font-size: 11.5px; font-weight: 900; line-height: 1.1; box-shadow: 0 3px 0 var(--cream2); display: flex; flex-direction: column; align-items: center; overflow-wrap: anywhere; }
+.fig-tabs button span { font-size: 20px; line-height: 1.2; }
+.fig-tabs button.on { background: #ffe58a; box-shadow: 0 0 0 3px var(--gold); }
+.fig-cell .fig-pv { display: block; height: 76px; margin-bottom: 4px; }
+.fig-cell .fig-pv svg { height: 100%; width: 100%; }
+.fig-cell.locked .fig-pv { filter: grayscale(1); opacity: .55; }
+.pvbig .fig-pv svg { height: 150px; width: auto; }
+.fig-card svg { height: 190px; width: auto; display: block; margin: 0 auto -4px; }
+.fig-vit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 14px; }
+.fig-vit div { background: #fff1c2; border-radius: 14px; padding: 6px 4px; font-size: 14px; font-weight: 900; color: #8a5a00; line-height: 1.15; overflow-wrap: anywhere; box-shadow: inset 0 0 0 2px #e0a800; }
+.fig-vit span { display: block; font-size: 20px; }
+.fig-podium { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 6px; margin: 4px 0 6px; }
+.fp { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.fp b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-fig svg { height: 92px; width: auto; display: block; }
+.fp.p1 .fp-fig svg { height: 116px; }
+.fp-emo { font-size: 46px; line-height: 1.6; }
+.fp-blk { width: 100%; border-radius: 10px 10px 4px 4px; background: linear-gradient(#ffe07a, var(--gold)); color: #5a3a00; font-weight: 900; font-size: 20px; box-shadow: 0 3px 0 var(--gold-d); height: 30px; display: grid; place-items: center; }
+.fp.p1 .fp-blk { height: 46px; }
+.fp.p3 .fp-blk { height: 22px; background: linear-gradient(#f6e9c8, #e8d3a0); box-shadow: 0 3px 0 #c9b07a; }
+.fig-salt { font-size: 14px; opacity: .8; margin: 2px 0 8px; }
 .av.av-more { font-size: 22px; background: #fff3c4; box-shadow: inset 0 0 0 2px var(--gold); }
 .gift { display: inline-grid; place-items: center; width: 38px; height: 34px; border-radius: 12px; background: #ffe3a0; box-shadow: 0 3px 0 #dfb85c; font-size: 19px; }
 .bgc.pay { align-items: flex-start; }   /* name on top, the price at the bottom: they never cover each other */
