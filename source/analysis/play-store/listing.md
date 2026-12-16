@@ -32,7 +32,7 @@ WAT ZIT ERIN
 • Speelt ook zonder internet
 • In het Nederlands en het Engels
 
-Omajong is in de familie gemaakt, voor oma en iedereen die met haar meespeelt. Er is geen reclame.
+Omajong is in de familie gemaakt, voor oma en iedereen die met haar meespeelt.
 ```
 
 ## English (en-US)
@@ -62,12 +62,13 @@ WHAT'S INSIDE
 • Plays offline
 • In English and Dutch
 
-Omajong was made in the family, for Oma and everyone who plays along with her. There are no ads.
+Omajong was made in the family, for Oma and everyone who plays along with her.
 ```
 
 Checks for the owner **[GUESS]**: "extra duidelijke kleuren" / "extra-clear colour option" is taken from the
-download page, check it is still in Instellingen. The last line ("made in the family", "no ads") is a
-guess at the story you want to tell, and "no ads" must go if the monetization thread adds ads. The
+download page, check it is still in Instellingen. The last line ("made in the family") is a guess at the
+story you want to tell. "No ads" is gone for good (Dennis, 16 Dec 2026): ads come after the first 500 players. The
+current listing texts are in the project files (play-store/listing.md). The
 family lines depend on README section 3, blocker 1.
 
 ## Other listing fields

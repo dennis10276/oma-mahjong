@@ -7,7 +7,12 @@
 
 const CIRCLE_CACHE = 'omamj.circles';
 const freeFamilyLaunch = () => RULES.circles.launchFree === true;
-const circleState = c => freeFamilyLaunch() && c?.kind === 'extra' ? { id: 'launch' } : Circles.state(c);
+/* Is the Familiepas on sale? RULES.circles.pass (a release), or the live switch sale/pass that only the admin writes
+   (dashboard or Firebase console), so the pass goes on sale the day the payments work, without a new release. */
+const passSale = () => !!(RULES.circles && RULES.circles.pass) || circleData.sale === true;
+// while the launch runs and the pass is not on sale yet, every extra family is free; once it is on sale, an extra
+// family follows the normal path (free week, then the pass)
+const circleState = c => freeFamilyLaunch() && !passSale() && c?.kind === 'extra' ? { id: 'launch' } : Circles.state(c);
 const circlesOn = () => !!(RULES.circles && RULES.circles.on && DB_URL);
 let circleData = (() => { try { return JSON.parse(localStorage.getItem(CIRCLE_CACHE) || 'null') || {}; } catch (e) { return {}; } })();
 circleData.list ??= {}; circleData.f ??= { count: 0, of: 0, free: '' };
@@ -47,7 +52,8 @@ function syncCircles() {
         if (c && c.members && c.members[S.pid]) list[cid] = c;
         else dbSend(`myCircles/${S.pid}/${cid}`, null, 'DELETE').catch(() => { });   // removed by the owner, or closed
       }));
-      const [count, of, free] = await Promise.all([dbGet('founders/count', { strict: true }).catch(() => undefined), dbGet(`founders/of/${S.pid}`), dbGet(`founders/free/${S.pid}`)]);
+      const [count, of, free, sale, credits] = await Promise.all([dbGet('founders/count', { strict: true }).catch(() => undefined), dbGet(`founders/of/${S.pid}`), dbGet(`founders/free/${S.pid}`),
+        dbGet('sale/pass').catch(() => null), dbGet(`lifeCredits/${S.pid}/left`).catch(() => null)]);
       const countKnown = count === null || (Number.isInteger(count) && count >= 0 && count <= Circles.CIRCLES.founders);
       const f = { count: countKnown ? (count ?? 0) : null, known: countKnown, of: Number(of) || 0, free: free || '' };
       // my free circle was closed: I may start it again (the rules allow this only when it is really gone)
@@ -57,11 +63,17 @@ function syncCircles() {
         S.seatNews = f.of; save();
         logEvt('seat', { n: f.of });
       }
+      // seated, but my first family was started before level 10: that one becomes my free family for life
+      const firstOwn = Circles.freeOnSeat(list, S.pid, f);
+      if (firstOwn && await patchRoot(Circles.freeWrite(firstOwn, S.pid))) {
+        list[firstOwn] = { ...list[firstOwn], kind: 'founder' }; f.free = firstOwn;
+        logEvt('circle_free', { cid: firstOwn });
+      }
       for (const [cid, c] of Object.entries(list)) {
-        if (!freeFamilyLaunch() && Circles.trialDue(c) && (await dbSend(`circles/${cid}/trial/start`, { '.sv': 'timestamp' }).catch(() => ({}))).ok) c.trial = { start: Date.now() };
+        if ((!freeFamilyLaunch() || sale === true || RULES.circles.pass) && Circles.trialDue(c) && (await dbSend(`circles/${cid}/trial/start`, { '.sv': 'timestamp' }).catch(() => ({}))).ok) c.trial = { start: Date.now() };
       }
       founderCountFresh = f.known;
-      circleData = { list, f, at: Date.now() };
+      circleData = { list, f, sale: sale === true, credits: Number(credits) || 0, at: Date.now() };
       saveCircles();
       return true;
     } catch (e) { return false; } finally { circleSync = null; }
@@ -92,7 +104,7 @@ function circleBarHTML() {
   const c = curCircle(), st = c ? circleState(c) : null;
   const note = !ids.length ? tx('circleNone')
     : st.id === 'sleeping' ? tx('circleSleeping') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends))
-    : st.pass && st.until - Date.now() < 30 * 864e5 && !careMode() ? tx('passEndsSoon', dateText(st.until)) : '';
+    : st.pass && !Circles.isLife(c) && st.until - Date.now() < 30 * 864e5 && !careMode() ? tx('passEndsSoon', dateText(st.until)) : '';
   return `<div class="circle-bar">${chips}<button class="cb-chip cb-more" id="cbMore" aria-label="${tx('circlesTitle')}">${ids.length ? '⚙️' : '＋'} ${tx(freeFamilyLaunch() ? 'familyLaunchTitle' : 'circlesBtn')}</button></div>${note ? `<p class="note small circle-note">${note}</p>` : ''}`;
 }
 function bindCircleBar(root) {
@@ -129,13 +141,14 @@ function openCircles() {
   const c = curCircle(), cid = curCircleId();
   const st = c ? circleState(c) : null, owner = c && c.owner === S.pid;
   const places = c && c.kind !== 'legacy' ? tx('circlePlaces', Circles.count(c), Circles.capOf(c)) : c ? tx('circleMembers', Circles.count(c)) : '';
-  const stateLine = !c ? '' : st.id === 'free' ? (st.pass ? tx('circlePassUntil', dateText(st.until)) : tx('circleFree'))
+  const stateLine = !c ? '' : st.id === 'free' ? (st.pass ? (Circles.isLife(c) ? tx('circlePassLife') : tx('circlePassUntil', dateText(st.until))) : tx('circleFree'))
     : st.id === 'launch' ? tx('familyLaunchBadge') : st.id === 'open' ? tx('circleOpen') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends)) : tx('circleSleeping');
   openModal(`<h2>${c ? esc(c.name) : tx(freeFamilyLaunch() ? 'familyLaunchTitle' : 'circlesTitle')}</h2>
     ${c ? `<p class="note">${places} · ${stateLine}</p>` : `<p>${tx(freeFamilyLaunch() ? 'familyLaunchWhat' : 'circlesWhat')}</p>`}
     <p class="note small founders-line">${freeFamilyLaunch() ? founderPlaceLine() : foundersLine()}</p>
     ${c && c.kind !== 'legacy' ? `<button class="big-btn play" id="ciInvite"><span class="bb-text"><b>${tx('circleInvite')}</b></span></button>` : ''}
-    ${c && familyPass.on() && c.kind === 'extra' && passOption(c).id !== 'ahead' ? `<button class="big-btn gold" id="ciPass"><span class="bb-text"><b>${tx('passBuy')}</b></span></button>` : ''}
+    ${c && owner && c.kind === 'extra' && !Circles.isLife(c) && lifeLeft() > 0 ? `<button class="big-btn gold" id="ciLife"><span class="bb-text"><b>${tx('passLifeUse')}</b><small>${tx('passLifeLeft', lifeLeft())}</small></span></button>` : ''}
+    ${c && familyPass.on() && c.kind !== 'legacy' && !['ahead', 'life'].includes(passOption(c).id) ? `<button class="big-btn gold" id="ciPass"><span class="bb-text"><b>${tx('passBuy')}</b></span></button>` : ''}
     <div class="btn-row"><button class="btn2" id="ciNew">${tx(freeFamilyLaunch() ? 'familyLaunchCreate' : 'circleNew')}</button><button class="btn2" id="ciCode">${tx('circleCode')}</button></div>
     ${c ? `<button class="link-btn" id="ciLeave">${tx(owner && Circles.count(c) > 1 ? 'circleLeaveOwner' : 'circleLeave')}</button>` : ''}
     <button class="link-btn" id="ciClose">${tx('close')}</button>`, true, null, 'circles-panel');
@@ -144,16 +157,21 @@ function openCircles() {
   $('#ciCode').onclick = () => askInviteCode();
   if ($('#ciInvite')) $('#ciInvite').onclick = () => shareInvite(cid, c);
   if ($('#ciPass')) $('#ciPass').onclick = () => familyPass.offer(cid, c);
+  if ($('#ciLife')) $('#ciLife').onclick = async () => { $('#ciLife').disabled = true; const r = await passUseLife(cid); if (!r || r.state !== 'granted') toast(tx('circleFail')); closeModal(); };
   if ($('#ciLeave')) $('#ciLeave').onclick = () => confirmLeave(cid, c);
 }
 /* The Familiepas: circles/pass.js (familyPass). */
 
+// no seat yet, places left and no family of my own: this one becomes my free family once I win level 10 (freeOnSeat)
+const firstFamilyLater = () => !circleData.f.of && Circles.placesLeft(circleData.f) > 0
+  && !Object.values(circleData.list).some(c => c.owner === S.pid && c.kind !== 'legacy');
 function startCircle() {
   const opt = Circles.startOption(S, circleData.f);
   const free = opt.kind === 'founder';
-  if (!free && !freeFamilyLaunch() && !familyPass.available() && !RULES.circles.extraBeforePass) { familyPass.offer(); return; }
+  if (!free && !firstFamilyLater() && !freeFamilyLaunch() && !familyPass.available() && !RULES.circles.extraBeforePass) { familyPass.offer(); return; }
   openModal(`<h2>${tx(freeFamilyLaunch() ? 'familyLaunchCreate' : 'circleNew')}</h2>
-    <p class="note">${free ? tx('circleNewFree', opt.seat) : freeFamilyLaunch() ? tx('familyLaunchWhat') : tx('circleNewExtra')}</p>
+    <p class="note">${free ? tx('circleNewFree', opt.seat) : lifeLeft() > 0 ? tx('circleNewLife', lifeLeft()) : firstFamilyLater() ? tx('circleNewFirst', Circles.CIRCLES.seatLevel)
+      : freeFamilyLaunch() && !passSale() ? tx('familyLaunchWhat') : tx('circleNewExtra')}</p>
     <input id="ciName" maxlength="${Circles.CIRCLES.nameMax}" placeholder="${tx('circleNamePh')}" autocomplete="off">
     <div class="heart-error" id="ciErr" role="status" hidden></div>
     <button class="big-btn play" id="ciMake"><span class="bb-text"><b>${tx('circleMake')}</b></span></button>
@@ -172,6 +190,7 @@ function startCircle() {
     if (await patchRoot(w)) {
       S.circleCur = cid; S.circleCodes = { ...(S.circleCodes || {}), [cid]: code }; save();
       logEvt('circle_new', { cid, kind: opt.kind, from: fromCid || undefined });
+      if (opt.kind === 'extra' && lifeLeft() > 0) await passUseLife(cid);   // one of my "2 more families" (lifetime pass)
       await fetchCircleRanking();
       closeModal(); if (curScreen === 'ranking') renderRanking();
       shareInvite(cid, circleData.list[cid]);
@@ -218,8 +237,8 @@ async function offerInvite(code) {
   const inv = await dbGet(`invites/${code}`);
   if (!inv || !inv.cid) { toast(tx('circleCodeBad')); return; }
   if (circleData.list[inv.cid]) { S.circleCur = inv.cid; save(); toast(tx('circleAlready')); return; }
-  const [name, n, cap, kind] = await Promise.all(['name', 'n', 'cap', 'kind'].map(k => dbGet(`circles/${inv.cid}/${k}`)));
-  const c = { name, n, cap, kind };
+  const [name, n, cap, kind, until, room] = await Promise.all(['name', 'n', 'cap', 'kind', 'pass/until', 'pass/room'].map(k => dbGet(`circles/${inv.cid}/${k}`)));
+  const c = { name, n, cap, kind, ...(until ? { pass: { until, ...(room ? { room } : {}) } } : {}) };   // (a running Familiepas gives room for 20)
   if (!name) { toast(tx('circleCodeBad')); return; }
   if (Circles.isFull(c)) { openModal(`<h2>${esc(name)}</h2><p>${tx('circleFull')}</p><button class="big-btn play" id="ivOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`); $('#ivOk').onclick = closeModal; return; }
   openModal(`<div class="heart-big sm">🀄</div><h2>${tx('inviteFrom', esc(inv.bn || tx('someone')), esc(name))}</h2>

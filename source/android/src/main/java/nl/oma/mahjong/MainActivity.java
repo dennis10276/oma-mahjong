@@ -122,6 +122,21 @@ public class MainActivity extends Activity {
             } catch (Exception e) { }
         }
 
+        // Who installed the app: "com.android.vending" = Google Play. The game sells the Familiepas through Play only
+        // then; the APK from the website pays on the website (circles/pass.js passFromPlay).
+        @JavascriptInterface
+        public String installer() {
+            try {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    String p = getPackageManager().getInstallSourceInfo(getPackageName()).getInstallingPackageName();
+                    return p == null ? "" : p;
+                }
+                @SuppressWarnings("deprecation")
+                String p = getPackageManager().getInstallerPackageName(getPackageName());
+                return p == null ? "" : p;
+            } catch (Exception e) { return ""; }
+        }
+
         // The Familiepas (PassBilling.java): answers come back as window.passEvent(json)
         @JavascriptInterface
         public void passConnect() { runOnUiThread(() -> pass.connect()); }

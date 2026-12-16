@@ -29,7 +29,7 @@
     <div>
       <h2>Play with your family. Lose to Grandma together.</h2>
       <p class="x-lead">One link and the whole family is on the same leaderboard.</p>
-{{if:familyLaunch}}      <p class="x-spots" data-family-spots role="status">500 free lifetime Family Passes</p>
+{{if:familyLaunch}}      <p class="x-spots" data-family-spots role="status">500 free lifetime families</p>
 {{end}}      <a class="btn" href="{{link:pass}}">Play with your family</a>
     </div>
     <div class="x-board" role="img" aria-label="Family leaderboard: Grandma 242, Henk 231, Lisa 210, Tim 160">
@@ -69,15 +69,15 @@
         <ul class="ticks">
           <li>Every level and the daily puzzle</li>
           <li>Join any family you're invited to</li>
-          <li>No account, no ads in your way</li>
+          <li>No account needed</li>
         </ul>
         <a class="btn btn-cream" href="{{cfg:gameUrl}}" data-game>Play free</a>
       </div>
       <div class="x-plan x-plan-pass">
         <h3>Family Pass</h3>
         <ul class="ticks">
-          <li>Your own family of up to eight</li>
-{{if:familyLaunch}}          <li>Free for life for the first 500 players to beat level 10</li>
+          <li>Room for 20, and no ads for the whole family</li>
+{{if:familyLaunch}}          <li>Until player 500: yours for life, {{cfg:passPriceEn}} once</li>
 {{else}}          <li>{{cfg:passPriceEn}} a year, no subscription</li>
 {{end}}        </ul>
         <a class="btn" href="{{link:pass}}">Family Pass</a>
@@ -91,7 +91,7 @@
     <img src="{{root}}img/icon.png" alt="" width="140" height="140" loading="lazy">
     <div>
       <h2>Made for one grandma</h2>
-      <p class="x-lead">It began as a little game without ads for one grandma. Then the family wanted to beat her. We're still trying.</p>
+      <p class="x-lead">It began as a little game for one grandma. Then the family wanted to beat her. We're still trying.</p>
     </div>
   </div>
 </section>

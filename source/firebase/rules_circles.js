@@ -21,7 +21,7 @@ const or = (...a) => a.map(x => `(${x})`).join(' || ');
 const and = (...a) => a.map(x => `(${x})`).join(' && ');
 const str = (max, min = 0) => `newData.isString() && newData.val().length >= ${min} && newData.val().length <= ${max}`;
 const num = (lo, hi) => `newData.isNumber() && newData.val() >= ${lo} && newData.val() <= ${hi}`;
-const CIRCLE_NAME = 24, CAP = 8, BONUS = 2, MAX_CAP = 20, FOUNDERS = 500, SEAT_LEVEL = 10, GIFT_LEVEL = 85;
+const CIRCLE_NAME = 24, CAP = 8, BONUS = 2, MAX_CAP = 20, PASS_CAP = 20, FOUNDERS = 500, SEAT_LEVEL = 10, GIFT_LEVEL = 85;
 
 // inside circles/$cid/<field>: the circle before and after this write
 const OLD = "data.parent()", NEW = "newData.parent()";
@@ -88,7 +88,9 @@ const circle = {
   },
   kind: {
     '.read': 'auth != null',
-    '.write': or(ADMIN, creating),
+    // creating; or the owner's own extra circle becomes their free one when they take a seat among the first 500
+    // (a family started before level 10; circles.js freeOnSeat). The founder checks below apply to both.
+    '.write': or(ADMIN, creating, and(isOwner, "data.val() === 'extra'", "newData.val() === 'founder'")),
     '.validate': or(ADMIN, "newData.val() === 'extra'",
       // the founder circle: only with a seat among the first 500, once (founders/free is set in the same write)
       and("newData.val() === 'founder'", `root.child('founders/of/' + ${ME}).exists()`, `!root.child('founders/free/' + ${ME}).exists()`)),
@@ -103,7 +105,10 @@ const circle = {
     '.write': or(ADMIN, creating, iJoin, and(SIGNED, someoneLeft, or(`${gone} === ${ME}`, isOwner))),
     '.validate': or(ADMIN,
       and(creating, 'newData.val() === 1'),
-      and(iJoin, 'newData.val() === data.val() + 1', `newData.val() <= ${NEW}.child('cap').val()`),
+      // a Familiepas that runs gives room for ${PASS_CAP} (the stored cap stays: when the pass ends nobody is removed)
+      // (a lifetime pass used as "2 more families" keeps its room: pass/room)
+      and(iJoin, 'newData.val() === data.val() + 1', or(`newData.val() <= ${NEW}.child('cap').val()`,
+        and(`${NEW}.child('pass/until').val() > now`, `!${NEW}.child('pass/room').exists()`, `newData.val() <= ${PASS_CAP}`))),
       and(someoneLeft, 'newData.val() === data.val() - 1', 'newData.val() >= 1')),
   },
   gone: {
@@ -126,8 +131,13 @@ const circle = {
   // the Familiepas: written only by the purchase check (server, as admin), never by a phone
   // (functions/lib/ledger.js: until, who paid, play|mollie, and one entry per payment so a payment counts once)
   pass: {
-    '.write': ADMIN, until: { '.validate': 'newData.isNumber()' }, by: { '.validate': str(40) }, src: { '.validate': str(8) },
-    orders: { $k: { '.validate': 'newData.isNumber()' } }, $other: { '.validate': false },
+    // until: readable before joining (a running pass gives room for ${PASS_CAP}, the invite screen checks it)
+    '.write': ADMIN, until: { '.read': 'auth != null', '.validate': 'newData.isNumber()' }, by: { '.validate': str(40) }, src: { '.validate': str(8) },
+    orders: { $k: { '.validate': 'newData.isNumber()' } },
+    // lifetime passes (sold until player 500): life 'big' | 'more' | 'credit'; room = places when not 20
+    life: { '.validate': "newData.val() === 'big' || newData.val() === 'more' || newData.val() === 'credit'" },
+    room: { '.read': 'auth != null', '.validate': num(1, MAX_CAP) },
+    $other: { '.validate': false },
   },
   // the inviter's bonus: bonus/<pid> = the circle <pid> started after being invited from here, once per player
   bonus: {
@@ -268,6 +278,18 @@ const NODES = {
         $piece: { '.validate': "($piece.matches(/^m[0-9]$/) && newData.isString() && newData.val().length <= 40) || ($piece.matches(/^(gid|pc|day)$/) && newData.isString() && newData.val().length <= 40)" },
       },
     },
+  },
+  // what is on sale now: written only from the admin dashboard or the Firebase console, read by every game and the
+  // website, so the Familiepas goes on sale without a new release (features/circles passSale, website site.js)
+  sale: {
+    '.read': true,
+    '.write': ADMIN,
+    pass: { '.validate': 'newData.isBoolean()' },
+    $other: { '.validate': false },
+  },
+  // "2 more families" of a lifetime Familiepas: how many its owner can still give; only the server writes it
+  lifeCredits: {
+    $pid: { '.read': or(ADMIN, own('$pid')), '.write': ADMIN },
   },
   // the solo ad-free pass (features/ads): only the server writes it (functions/lib/ledger.js); the player reads their own
   adFree: {

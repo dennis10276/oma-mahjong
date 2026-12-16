@@ -61,7 +61,22 @@
   function dateText(t, lang) { return new Date(t).toLocaleDateString(lang === 'en' ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }); }
   function getJSON(url) { return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); }); }
 
+  /* Until player 500 every pass is for life (Dennis, 16 Dec 2026): [data-life] parts show, [data-year] parts hide,
+     and the other way round once the public counter says 500. The pass goes on sale with ONE switch, sale/pass in the
+     database (admin only), the same one the game reads; data-on-sale="true" (config passOnSale) only lets this page follow it. */
+  var DB = 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app/';
+  if (document.querySelector('[data-life], [data-year]') && window.fetch) {
+    fetch(DB + 'founders/count.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) {
+      if (!(Number(n) >= 500)) return;
+      show(document, '[data-life]', false); show(document, '[data-year]', true);
+    }).catch(function () { });
+  }
   if (box && box.getAttribute('data-on-sale') === 'true' && window.fetch) {
+    fetch(DB + 'sale/pass.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (on) {
+      if (on === true) passForm();
+    }).catch(function () { });
+  }
+  function passForm() {
     var api = box.getAttribute('data-api'), lang = box.getAttribute('data-lang');
     var form = box.querySelector('[data-pass-form]');
     show(box, '[data-soon]', false); form.hidden = false;
@@ -76,10 +91,10 @@
       getJSON(api + '/circle?code=' + c).then(function (j) {
         if (clean(code.value) !== c) return;
         if (!j.found) { errors('code'); return; }
-        circle.textContent = (lang === 'en' ? 'Circle: ' : 'Kring: ') + j.name + ' (' + j.members + (lang === 'en' ? ' players)' : ' spelers)');
+        circle.textContent = (lang === 'en' ? 'Family: ' : 'Familie: ') + j.name + ' (' + j.members + (lang === 'en' ? ' players)' : ' spelers)');
         circle.hidden = false;
         if (!j.buyable) {
-          errors(j.why === 'ahead' ? 'ahead' : 'free');
+          errors(j.why === 'ahead' || j.why === 'life' ? j.why : 'free');
           var u = box.querySelector('[data-until]'); if (u && j.until) u.textContent = dateText(j.until, lang);
         }
       }).catch(function () { });
@@ -90,15 +105,16 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var c = clean(code.value), email = form.elements.email.value.trim(), ok = form.elements.consent.checked;
+      var use = form.querySelector('input[name="life"]:checked'), life = use && !use.closest('[hidden]') ? use.value : '';
       if (c.length !== 8 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !ok) { errors('form'); return; }
       var btn = form.querySelector('button[type="submit"]'); btn.disabled = true; errors('');
       fetch(api + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: c, email: email, consent: true, lang: lang }) })
+        body: JSON.stringify({ code: c, email: email, consent: true, lang: lang, life: life }) })
         .then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); })
         .then(function (j) {
           if (j.url) { location.href = j.url; return; }
           btn.disabled = false;
-          errors(j.error === 'code' ? 'code' : j.error === 'free' ? 'free' : j.error === 'ahead' ? 'ahead' : j.error === 'email' || j.error === 'consent' ? 'form' : 'server');
+          errors(j.error === 'code' ? 'code' : j.error === 'free' ? 'free' : j.error === 'ahead' || j.error === 'life' ? j.error : j.error === 'email' || j.error === 'consent' ? 'form' : 'server');
         })
         .catch(function () { btn.disabled = false; errors('server'); });
     });
@@ -113,9 +129,10 @@
       if (!ref) { state('unknown'); return; }
       getJSON(dapi + '/status?ref=' + encodeURIComponent(ref)).then(function (j) {
         if (j.state === 'paid') {
-          done.querySelector('[data-name]').textContent = j.name || '';
-          done.querySelector('[data-until]').textContent = j.until ? dateText(j.until, dlang) : '';
-          state('paid');
+          Array.prototype.forEach.call(done.querySelectorAll('[data-name]'), function (el) { el.textContent = j.name || ''; });
+          var u = done.querySelector('[data-until]'); if (u) u.textContent = j.until ? dateText(j.until, dlang) : '';
+          show(done, '[data-life-more]', j.life === 'more');
+          state(j.life ? 'paid-life' : 'paid');
         } else if (j.state === 'failed' || j.state === 'refunded') state('failed');
         else if (j.state === 'unknown' || j.httpStatus === 404) state('unknown');
         else if (++tries < 20) setTimeout(ask, 3000);
@@ -227,8 +244,8 @@
       if (!Number.isInteger(count) || count < 0 || count > 500) return;
       var left = 500 - count;
       var text = en
-        ? (left === 0 ? 'All lifetime spots are taken.' : left === 1 ? '1 free lifetime Family Pass left.' : left + ' free lifetime Family Passes left.')
-        : (left === 0 ? 'Alle levenslange plekken zijn vergeven.' : left === 1 ? 'Nog 1 levenslang gratis Familiepas.' : 'Nog ' + left + ' levenslang gratis Familiepassen.');
+        ? (left === 0 ? 'All lifetime spots are taken.' : left === 1 ? '1 free lifetime family left.' : left + ' free lifetime families left.')
+        : (left === 0 ? 'Alle levenslange plekken zijn vergeven.' : left === 1 ? 'Nog 1 levenslang gratis familie.' : 'Nog ' + left + ' levenslang gratis families.');
       labels.forEach(function (label) { label.textContent = text; });
     }).catch(function () {});
 }());

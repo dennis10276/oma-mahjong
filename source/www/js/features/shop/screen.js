@@ -45,7 +45,7 @@ function shopPage(tab) {
     const av = SHOP_CATALOG.avatar, sec = (key, list) => list.length ? shopSec(key, 'theme-list av-list', list.map(avatarCard).join('')) : '';
     return sec('shopSecAvBuy', av.filter(a => a.price > 0))
       + sec('shopSecAvEarn', av.filter(a => a.earnOnly))
-      + (RULES.circles.on && RULES.circles.pass ? sec('shopSecAvPass', av.filter(a => a.pass)) : '')   // only once the pass is on sale
+      + (RULES.circles.on && typeof familyPass === 'object' && familyPass.on() ? sec('shopSecAvPass', av.filter(a => a.pass)) : '')   // only once the pass is on sale
       + sec('shopSecAvFree', av.filter(a => a.starter));
   }
   if (tab === 'muziek') return shopSec('shopSecMusic', 'row-list', L('music', ['mus_sunflower', 'mus_piano']).map(it => musicRow('music', it)).join(''))

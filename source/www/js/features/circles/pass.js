@@ -16,12 +16,19 @@
 const PASS_BUY_WITHIN = 60 * 864e5;                           // the next year can be bought in the last 60 days
 const passInApp = () => typeof window.Android === 'object' && !!window.Android;
 const passBridge = () => passInApp() && typeof window.Android.passBuy === 'function';
+/* Installed from Google Play? Only then does the app sell through Play, and only then must it never point to the
+   website (Play's payments rule). The APK from the website pays on the website like a browser does. An app without
+   the installer() bridge (2.0 and older) never came from Play: none was on Play yet. */
+const passFromPlay = () => { try { return passInApp() && typeof window.Android.installer === 'function' && window.Android.installer() === 'com.android.vending'; } catch (e) { return false; } };
 let passInfo = { ready: false, price: '', soloReady: false, soloPrice: '' }, passOpen = null;  // passOpen: the circle whose pass screen is showing
 
 /* What the pass screen can offer for circle c now:
-   'free' (legacy/founder), 'ahead' (runs longer than 60 days), 'buy' or 'renew' */
+   'free' (the legacy family ranking), 'ahead' (runs longer than 60 days), 'buy' or 'renew'.
+   A founder family (free for life) can take the pass too: it then gets room for 20, no ads and the family avatars
+   (Dennis, 16 Dec 2026: the buyer puts the pass on the free family, or on another family of their own). */
 function passOption(c, now = Date.now()) {
-  if (!c || c.kind !== 'extra') return { id: 'free' };
+  if (!c || (c.kind !== 'extra' && c.kind !== 'founder')) return { id: 'free' };
+  if (Circles.isLife(c)) return { id: 'life' };
   const until = Number(c.pass && c.pass.until) || 0;
   if (until - now > PASS_BUY_WITHIN) return { id: 'ahead', until, from: until - PASS_BUY_WITHIN };
   return { id: until > now ? 'renew' : 'buy', until };
@@ -34,11 +41,11 @@ function passAccount(pid) {
 }
 
 const familyPass = {
-  on: () => !!(RULES.circles && RULES.circles.pass) && !careMode(),
+  on: () => passSale() && !careMode(),   // (circles/screen.js: RULES.circles.pass or the live switch sale/pass)
   // is the pass on sale? (an extra circle may then be started; its free week comes first)
   available: () => familyPass.on(),
   // how this device pays: 'play' (the app), 'web' (a browser), '' (an app too old for the pass, or not on sale)
-  way: () => !familyPass.on() ? '' : passInApp() ? (passBridge() ? 'play' : '') : (RULES.circles.passUrl ? 'web' : ''),
+  way: () => !familyPass.on() ? '' : passFromPlay() ? (passBridge() ? 'play' : '') : (RULES.circles.passUrl ? 'web' : ''),
   price: () => familyPass.way() === 'play' ? passInfo.price : tx('passPriceWeb'),
   offer(cid, c) {
     if (!familyPass.on() || !cid || !c) { openModal(`<h2>${tx('passTitle')}</h2><p>${tx('passSoon')}</p><button class="big-btn play" id="psOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`); $('#psOk').onclick = closeModal; return; }
@@ -50,23 +57,46 @@ const familyPass = {
 
 function passScreen(cid, c, note = '') {
   const opt = passOption(c), way = familyPass.way(), price = familyPass.price();
-  const has = opt.until > Date.now() ? `<p class="note">${tx('passHas', dateText(opt.until))}</p>` : '';
-  let action = '';
+  const has = opt.id !== 'life' && opt.until > Date.now() ? `<p class="note">${tx('passHas', dateText(opt.until))}</p>` : '';
+  // until player 500 every pass is for life (Dennis, 16 Dec 2026); the website lets the buyer choose: room for 20 or 2 more families
+  const lifeNow = opt.id !== 'life' && opt.id !== 'free' && founderCountFresh && Circles.placesLeft(circleData.f) > 0;
+  let action = lifeNow ? `<p class="note"><b>${tx(way === 'play' ? 'passLifeNowPlay' : 'passLifeNow')}</b></p>` : '';
   if (opt.id === 'free') action = `<p class="note">${tx('passFreeCircle')}</p>`;
+  else if (opt.id === 'life') action = `<p class="note">${tx('passLifeHas')}</p>`;
   else if (opt.id === 'ahead') action = `<p class="note">${tx('passNextFrom', dateText(opt.from))}</p>`;
-  else if (!way) action = `<p class="note">${tx(passInApp() ? 'passUpdateApp' : 'passSoon')}</p>`;
+  else if (!way) action = `<p class="note">${tx(passFromPlay() ? 'passUpdateApp' : 'passSoon')}</p>`;
   else if (way === 'play' && !passInfo.ready) action = `<p class="note">${tx('passBusy')}</p>`;
-  else action = `${way === 'web' ? `<p class="note small">${tx('passWeb')}</p>` : ''}
+  else action += `${way === 'web' ? `<p class="note small">${tx('passWeb')}</p>` : ''}
     <button class="big-btn gold" id="psBuy"><span class="bb-text"><b>${tx(opt.id === 'renew' ? 'passRenew' : 'passBuyPrice', price)}</b></span></button>`;
   openModal(`<h2>${tx('passTitle')}</h2>
-    <p>${tx('passWhat')}</p>
-    <p class="note">${tx('passOnce')}</p>
+    <p>${tx(c.kind === 'founder' ? 'passWhatFree' : 'passWhat')}</p>
+    <p class="note">${tx(lifeNow || opt.id === 'life' ? 'passOnceLife' : 'passOnce')}</p>
     ${has}${action}
     <div class="heart-error" id="psMsg" role="status"${note ? '' : ' hidden'}>${esc(note)}</div>
     <button class="link-btn" id="psClose">${tx('close')}</button>`, true, null, 'circles-panel');
   $('#psClose').onclick = () => { passOpen = null; closeModal(); };
   if ($('#psBuy')) $('#psBuy').onclick = () => passBuy(cid, c);
 }
+/* "2 more families" of a lifetime pass: put one on a family of my own (the server checks and writes it). */
+async function passUseLife(cid) {
+  if (!RULES.circles.passApi) return null;
+  try {
+    await Auth.ready();
+    if (!DB_AUTH) return null;
+    const r = await fetch(`${RULES.circles.passApi}/life`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${DB_AUTH}` }, body: JSON.stringify({ cid }),
+    });
+    const j = r.status >= 500 ? null : await r.json().catch(() => null);
+    if (j && j.state === 'granted') {
+      logEvt('life_used', { cid });
+      await fetchCircleRanking();
+      if (curScreen === 'ranking') renderRanking();
+      toast(tx('passLifeUsed'), 4000);
+    }
+    return j;
+  } catch (e) { return null; }
+}
+const lifeLeft = () => Number(circleData.credits) || 0;
 const passShowing = () => !!(passOpen && $('#psClose'));    // the pass screen is the pop-up on screen now
 function passSay(text) {
   const m = $('#psMsg');

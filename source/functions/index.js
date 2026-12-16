@@ -5,7 +5,9 @@
                   POST /play       the Android app hands over a Google Play purchase (signed-in player)
                   GET  /circle     the website shows which circle an invite code belongs to
                   GET  /player     the website shows which player a solo ad-free pass is for (?p=<pid>, from the game)
-                  POST /checkout   the website starts a Mollie payment (a circle's code, or pid for the solo pass)
+                  POST /checkout   the website starts a Mollie payment (a circle's code, or pid for the solo pass);
+                                   until player 500 every Familiepas is for life: life 'big' | 'more' (lib/ledger.js)
+                  POST /life       the game puts one of its owner's "2 more families" on a family (signed-in player)
                   POST /mollie     Mollie's webhook (payment paid, refunded, charged back)
                   GET  /status     the website's thank-you page asks how the payment went
    playNotice   Google Play's real-time developer notices (Pub/Sub topic play-billing): purchases the app
@@ -84,10 +86,12 @@ async function playerById(pid) {
   const ahead = until - Date.now() > ledger.PASS.buyWithinDays * DAY;
   return { pid, name, until, buyable: !ahead, why: ahead ? 'ahead' : '' };
 }
-const circleInfo = (cid, c) => {
+const foundersCount = async () => Number(await db.get('founders/count')) || 0;
+const circleInfo = async (cid, c) => {
   const b = ledger.buyable(c);
   return { name: String(c.name || ''), members: Number(c.n) || Object.keys(c.members || {}).length,
-    until: Number(c.pass && c.pass.until) || 0, buyable: b.ok, why: b.why || '' };
+    until: Number(c.pass && c.pass.until) || 0, buyable: b.ok, why: b.why || '', kind: c.kind === 'founder' ? 'free' : 'extra',
+    life: ledger.lifeOnSale(await foundersCount()) };
 };
 
 // ---------- Google Play ----------
@@ -117,7 +121,10 @@ async function takePlayPurchase(token, cid, by) {
     logger.warn('Play purchase without a circle', { order: p.order, cid: target });
     return { state: 'no-circle' };                                // not acknowledged: Google refunds it after 3 days
   }
-  const g = await ledger.grant(db, { src: 'play', order: p.order, cid: target, by: by || 'play' });
+  // until player 500 every pass is for life (Dennis, 16 Dec 2026); in the app it is always the big family (room for 20).
+  // Play itself shows a prepaid year that is not renewed; our ledger gives more than that, never less.
+  const life = !known && ledger.lifeOnSale(await foundersCount()) ? 'big' : '';
+  const g = await ledger.grant(db, { src: 'play', order: p.order, cid: target, life, by: by || 'play' });
   if (!p.acknowledged) await play.acknowledge(token);
   await db.remove(`passPending/${hash(token)}`);
   logger.info('Familiepas from Play', { cid: g.cid, state: g.state, test: p.test });
@@ -150,7 +157,8 @@ async function takeMolliePayment(id) {
   const order = p.ref ? await db.get(`passCheckout/${clean(p.ref, 24)}`) : null;
   const pid = (order && order.pid) || clean(p.pid, 40);
   const cid = pid ? '' : (order && order.cid) || clean(p.cid, 40);
-  const g = await ledger.grant(db, pid ? { src: 'mollie', order: p.id, pid, by: 'web' } : { src: 'mollie', order: p.id, cid, by: 'web' });
+  const life = pid ? '' : (order && order.life) || p.life || '';   // what the buyer was shown at checkout counts
+  const g = await ledger.grant(db, pid ? { src: 'mollie', order: p.id, pid, by: 'web' } : { src: 'mollie', order: p.id, cid, life, by: 'web' });
   logger.info(pid ? 'Solo pass from the website' : 'Familiepas from the website', { state: g.state, test: p.test });
   if (order && order.email && !order.mailed && g.state === 'granted') {
     try {
@@ -158,7 +166,7 @@ async function takeMolliePayment(id) {
       const who = pid ? await db.get(`scores/${pid}/name`) : '';
       const prices = pid ? SOLO_PRICE_TEXT : PRICE_TEXT;
       const sent = await mail.send({ host: SMTP_HOST.value(), port: SMTP_PORT.value(), user: SMTP_USER.value(), password: SMTP_PASSWORD.value(),
-        from: SMTP_FROM.value(), to: order.email, lang: order.lang, kind: pid ? 'solo' : 'pass',
+        from: SMTP_FROM.value(), to: order.email, lang: order.lang, kind: pid ? 'solo' : 'pass', life,
         circleName: c || '', playerName: who || '',
         until: g.until, paymentId: p.id, priceText: prices[order.lang] || prices.nl, support: SUPPORT });
       // the address is only kept until the confirmation is out (privacy policy)
@@ -195,7 +203,7 @@ exports.passApi = onRequest({ secrets: [MOLLIE_API_KEY, SMTP_PASSWORD], cors: fa
     if (route === '/circle' && req.method === 'GET') {
       const f = await circleByCode(req.query.code);
       if (!f) { res.status(404).json({ found: false }); return; }
-      res.json({ found: true, ...circleInfo(f.cid, f.c) });
+      res.json({ found: true, ...(await circleInfo(f.cid, f.c)) });
       return;
     }
     if (route === '/player' && req.method === 'GET') {
@@ -224,11 +232,23 @@ exports.passApi = onRequest({ secrets: [MOLLIE_API_KEY, SMTP_PASSWORD], cors: fa
       if (!f) { res.status(404).json({ error: 'code' }); return; }
       const b = ledger.buyable(f.c);
       if (!b.ok) { res.status(409).json({ error: b.why, until: b.until || 0 }); return; }
+      // until player 500 the pass is for life; the buyer chose how to use it (the page shows the choice then)
+      const life = ledger.lifeOnSale(await foundersCount()) ? (body.life === 'more' ? 'more' : 'big') : '';
       const ref = crypto.randomBytes(12).toString('base64url');
       const site = SITE.value();
-      const p = await mollie.create(MOLLIE_API_KEY.value(), { ref, cid: f.cid, circleName: f.c.name, lang, site, webhook: `${API_URL.value()}/mollie` });
-      await db.set(`passCheckout/${ref}`, { cid: f.cid, pay: p.id, t: Date.now(), lang, consent: Date.now(), ...(email ? { email } : {}) });
+      const p = await mollie.create(MOLLIE_API_KEY.value(), { ref, cid: f.cid, life, circleName: f.c.name, lang, site, webhook: `${API_URL.value()}/mollie` });
+      await db.set(`passCheckout/${ref}`, { cid: f.cid, pay: p.id, t: Date.now(), lang, consent: Date.now(), ...(life ? { life } : {}), ...(email ? { email } : {}) });
       res.json({ url: p.url });
+      return;
+    }
+    if (route === '/life' && req.method === 'POST') {
+      const pid = await playerOf(req);
+      if (!pid) { res.status(401).json({ state: 'signed-out' }); return; }
+      const cid = clean(body.cid, 40);
+      if (!cid) { res.status(400).json({ state: 'bad' }); return; }
+      const r = await ledger.useCredit(db, { pid, cid });
+      logger.info('Lifetime family credit', { state: r.state });
+      res.json(r);
       return;
     }
     if (route === '/mollie' && req.method === 'POST') {
@@ -251,7 +271,7 @@ exports.passApi = onRequest({ secrets: [MOLLIE_API_KEY, SMTP_PASSWORD], cors: fa
         return;
       }
       const c = await db.get(`circles/${order.cid}`);
-      res.json({ state, name: c ? String(c.name || '') : '', until: Number(c && c.pass && c.pass.until) || 0 });
+      res.json({ state, name: c ? String(c.name || '') : '', until: Number(c && c.pass && c.pass.until) || 0, life: order.life || '' });
       return;
     }
     res.status(404).json({ error: 'not found' });
