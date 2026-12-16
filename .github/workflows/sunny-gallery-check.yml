@@ -1,0 +1,83 @@
+name: Omajong sunny gallery preview checks
+on:
+  push:
+    branches: ['preview/sunny-gallery']
+    paths: ['.github/workflows/sunny-gallery-check.yml']
+permissions:
+  contents: read
+jobs:
+  gallery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate the site with the real supplied still
+        run: |
+          node source/website/build.js --check
+          node source/website/build.js --live
+          grep -q 'omajong-sunny-route.webp' source/website/dist/index.html
+          grep -q 'omajong-sunny-route.webp' source/website/dist/en/index.html
+          ! grep -q 'data-next' source/website/dist/index.html
+      - name: Test multiple slides without publishing any placeholders
+        run: |
+          node - <<'JS'
+          const fs = require('fs'), p = 'source/website/content.json';
+          const data = JSON.parse(fs.readFileSync(p));
+          data.slides.push({...data.slides[0], nl: {alt:'Alleen test', caption:'Testbijschrift'}, en: {alt:'Test only', caption:'Test caption'}});
+          fs.writeFileSync(p, JSON.stringify(data));
+          JS
+          node source/website/build.js --check
+          node source/website/build.js --live
+          grep -q 'Testbijschrift' source/website/dist/index.html
+          grep -q 'Test caption' source/website/dist/en/index.html
+          grep -q 'data-next' source/website/dist/index.html
+      - name: Install Chromium for local-only interaction checks
+        working-directory: source/tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Check phone controls, keyboard and editor export
+        shell: bash
+        run: |
+          node - <<'JS'
+          const { chromium } = require('./source/tests/node_modules/playwright');
+          const path = require('node:path');
+          const fs = require('node:fs/promises');
+          const assert = require('node:assert/strict');
+          (async () => {
+            const browser = await chromium.launch({args:['--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND']});
+            try {
+              const page = await browser.newPage({viewport:{width:390,height:820}, hasTouch:true, reducedMotion:'reduce'});
+              await page.goto('file://' + path.resolve('source/website/dist/index.html'));
+              const position = page.locator('[data-position]');
+              await page.locator('[data-next]').click();
+              await page.waitForFunction(()=>document.querySelector('[data-position]').textContent.endsWith('2 / 2'));
+              assert.match(await position.textContent(), /2 \/ 2/);
+              await page.locator('.sunny-track').press('Home');
+              assert.match(await position.textContent(), /1 \/ 2/);
+              await page.locator('.sunny-track').evaluate(el=>{el.scrollLeft=el.scrollWidth});
+              await page.waitForFunction(()=>document.querySelector('[data-position]').textContent.endsWith('2 / 2'));
+              await page.goto('file://' + path.resolve('source/website/edit-site.html'));
+              await page.getByLabel('Kop',{exact:true}).first().fill('Nieuwe kop');
+              const exportEvent=page.waitForEvent('download');
+              await page.getByText('Download content.json',{exact:true}).click();
+              const download=await exportEvent;
+              const content=JSON.parse(await fs.readFile(await download.path(),'utf8'));
+              assert.equal(content.nl.heading,'Nieuwe kop');
+              assert.equal(content.slides.length,1);
+              console.log('Gallery: arrows, keyboard, horizontal scrolling, editor JSON export passed.');
+            } finally { await browser.close(); }
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+      - name: Package the offline content editor
+        uses: actions/upload-artifact@v4
+        with:
+          name: omajong-site-editor
+          path: |
+            source/website/edit-site.html
+            source/website/BEWERKEN.md
