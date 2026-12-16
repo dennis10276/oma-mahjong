@@ -133,7 +133,7 @@ const LiveStats = (() => {
   }
   // the same states as the game (features/circles/circles.js state()), named for the dashboard
   function stateOf(c, now) {
-    if (c.kind === 'legacy' || c.kind === 'founder') return 'free';
+    if (c.kind === 'legacy' || c.kind === 'founder' || c.kind === 'launch') return 'free';
     if ((Number(c.pass && c.pass.until) || 0) > now) return 'pass';
     const start = Number(c.trial && c.trial.start) || 0;
     if (!start) return 'open';

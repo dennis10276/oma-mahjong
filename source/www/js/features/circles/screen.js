@@ -171,11 +171,13 @@ function startCircle() {
     // invited from another circle? that circle gets 2 extra places (once)
     const fromCid = myCircleIds().find(id => circleData.list[id].members?.[S.pid]?.via && circleData.list[id].owner !== S.pid && !circleData.list[id].bonus?.[S.pid]);
     const from = fromCid ? circleData.list[fromCid] : null;
-    const w = { ...Circles.createWrite({ cid, name, pid: S.pid, score: circleScore(), kind: opt.kind, from: fromCid, code }),
+    // during the free launch a family that is not the player's own lifetime one is marked 'launch': it stays free for good (owner, 16 Dec 2026)
+    const kind = opt.kind === 'extra' && freeFamilyLaunch() ? 'launch' : opt.kind;
+    const w = { ...Circles.createWrite({ cid, name, pid: S.pid, score: circleScore(), kind, from: fromCid, code }),
       ...(from ? Circles.bonusWrite({ from, fromCid, pid: S.pid, cid }) : {}) };
     if (await patchRoot(w)) {
       S.circleCur = cid; S.circleCodes = { ...(S.circleCodes || {}), [cid]: code }; save();
-      logEvt('circle_new', { cid, kind: opt.kind, from: fromCid || undefined });
+      logEvt('circle_new', { cid, kind, from: fromCid || undefined });
       await fetchCircleRanking();
       closeModal(); if (curScreen === 'ranking') renderRanking();
       shareInvite(cid, circleData.list[cid]);

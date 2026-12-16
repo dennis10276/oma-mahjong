@@ -18,6 +18,8 @@ module.exports = {
     const [cid, code] = await host.evaluate(() => [S.circleCur, S.circleCodes[S.circleCur]]);
     const circle = db.get('circles/' + cid);
     t.ok(circle && circle.name === 'De Zonnebloemen' && circle.owner === 'test-host', 'the named circle is persisted');
+    t.eq(circle.kind, 'launch', 'a family made during the free launch is marked to stay free');
+    t.eq(await host.evaluate(c => Circles.state(c).id, circle), 'free', 'and stays free after place 500 too');
     t.ok((await modal(host) || {}).text.includes('omajong.nl/uitnodiging/?c=' + code), 'the invite points to the website invite page, not the old game');
     t.eq(db.get('invites/' + code + '/cid'), cid, 'invite resolves to the correct circle');
     const guest = await t.phone({ db, init, state: { level: 3, pid: 'test-guest', name: 'Sam' } });

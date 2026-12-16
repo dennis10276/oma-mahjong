@@ -263,7 +263,7 @@
         "kind": {
           ".read": "auth != null",
           ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (!data.parent().child('owner').exists() && newData.parent().child('owner').val() === root.child('pidOf/' + auth.uid).val() && auth != null && root.child('pidOf/' + auth.uid).exists())",
-          ".validate": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (newData.val() === 'extra') || ((newData.val() === 'founder') && (root.child('founders/of/' + root.child('pidOf/' + auth.uid).val()).exists()) && (!root.child('founders/free/' + root.child('pidOf/' + auth.uid).val()).exists()))"
+          ".validate": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (newData.val() === 'extra') || ((newData.val() === 'launch') && (!(root.child('founders/count').val() >= 500))) || ((newData.val() === 'founder') && (root.child('founders/of/' + root.child('pidOf/' + auth.uid).val()).exists()) && (!root.child('founders/free/' + root.child('pidOf/' + auth.uid).val()).exists()))"
         },
         "cap": {
           ".read": "auth != null",
@@ -811,7 +811,7 @@
           "kind": {
             ".read": "auth != null",
             ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (!data.parent().child('owner').exists() && newData.parent().child('owner').val() === root.child('test/pidOf/' + auth.uid).val() && auth != null && root.child('test/pidOf/' + auth.uid).exists())",
-            ".validate": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (newData.val() === 'extra') || ((newData.val() === 'founder') && (root.child('test/founders/of/' + root.child('test/pidOf/' + auth.uid).val()).exists()) && (!root.child('test/founders/free/' + root.child('test/pidOf/' + auth.uid).val()).exists()))"
+            ".validate": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (newData.val() === 'extra') || ((newData.val() === 'launch') && (!(root.child('test/founders/count').val() >= 500))) || ((newData.val() === 'founder') && (root.child('test/founders/of/' + root.child('test/pidOf/' + auth.uid).val()).exists()) && (!root.child('test/founders/free/' + root.child('test/pidOf/' + auth.uid).val()).exists()))"
           },
           "cap": {
             ".read": "auth != null",
