@@ -3,6 +3,9 @@
    The pile itself (shapes, deals, the 4-slot tray, when ice and locks start) lives in layouts.js. */
 'use strict';
 
+// The site passes its launch flag in its generated HTML; the installed Android app has a native bridge.
+const FAMILY_201 = typeof window !== 'undefined' && (window.__familyLaunch === true ||
+  (typeof window.Android === 'object' && !!window.Android && /Android/i.test(navigator.userAgent || '')));
 const RULES = {
   // aspect: ready-made levels and the daily puzzle are the same on every phone (made for this screen
   // shape). Levels 51 and 53-69 come ready-made (levels-early.js): the boards Gerda played (51 and 53
@@ -35,7 +38,7 @@ const RULES = {
   // extraBeforePass: allow circles that need the pass before it is on sale (tests). inviteBase: the address in invite links.
   // passApi: the purchase check (source/functions, needs Firebase Blaze); passUrl: the website's pass page (browsers only,
   // never shown in the Android app: Play's payments policy).
-  circles: { on: false, pass: false, extraBeforePass: false, inviteBase: 'https://dennis10276.github.io/oma-mahjong/play/', termsUrl: 'https://dennis10276.github.io/oma-mahjong/terms.html#voorwaarden',
+  circles: { on: FAMILY_201, launchFree: FAMILY_201, pass: false, extraBeforePass: false, inviteBase: 'https://dennis10276.github.io/oma-mahjong/play/', termsUrl: 'https://dennis10276.github.io/oma-mahjong/terms.html#voorwaarden',
     passApi: 'https://europe-west1-oma-mahjong.cloudfunctions.net/passApi', passUrl: 'https://omajong.nl/familiepas/' },
   // ads (features/ads, plan 2026-12-07): only in the Android app, only once founders/count reaches 500, only past level 100,
   // never in grandma mode or for a circle with a Familiepas. on: the switch for the whole game (also needs the APK with
@@ -147,9 +150,10 @@ async function dbSend(path, body, method = 'PUT', signal) {
   await dbAuthReady();
   return fetch(dbUrl(path), { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
 }
-async function dbGet(path) {
+async function dbGet(path, { strict = false } = {}) {
   await dbAuthReady();
   const r = await fetch(dbUrl(path), { cache: 'no-store' });
+  if (strict && !r.ok) throw new Error('Database read unavailable');
   return r.ok ? r.json() : null;
 }
 
