@@ -1,4 +1,4 @@
-/* Test helpers for Oma's Mahjong: a small web server for www/, a fake database (so tests never
+/* Test helpers for Omajong: a small web server for www/, a fake database (so tests never
    touch the real one), and shortcuts for setting up a player and playing a level. */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -20,8 +20,9 @@ fs.writeFileSync(BLANK, '<!doctype html><title>blank</title>');
 // mounts: { '/play/': WWW } serves that url prefix from another folder (the dashboard loads ../play/js/rules.js)
 const SERVER_CODE = `
 const http = require('http'), fs = require('fs'), path = require('path'), { parentPort, workerData } = require('worker_threads');
-const { dir, mounts, types } = workerData;
+const { dir, mounts, types, hang } = workerData;
 const srv = http.createServer((req, res) => {
+  if (hang.includes(req.url)) return;
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p.endsWith('/')) p += 'index.html';
   const m = Object.keys(mounts).find(pre => p.startsWith(pre));
@@ -32,10 +33,10 @@ const srv = http.createServer((req, res) => {
 });
 srv.listen(0, '127.0.0.1', () => parentPort.postMessage(srv.address().port));`;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
-function serve(dir, mounts = {}) {
+function serve(dir, mounts = {}, { hang = [] } = {}) {
   const { Worker } = require('worker_threads');
   return new Promise(resolve => {
-    const w = new Worker(SERVER_CODE, { eval: true, workerData: { dir, mounts, types: TYPES } });
+    const w = new Worker(SERVER_CODE, { eval: true, workerData: { dir, mounts, types: TYPES, hang } });
     w.once('message', port => resolve({ url: `http://127.0.0.1:${port}/`, close: () => w.terminate() }));
   });
 }
@@ -99,6 +100,23 @@ function fakeAuth(route, db) {
   if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
   if (a.fail) return route.fulfill({ status: 503, headers: { ...cors, 'Content-Type': 'application/json' }, body: '{"error":{"message":"UNAVAILABLE"}}' });
   const json = o => route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
+  // Google login (Auth.google): a fake Google ID token is a JWT whose payload has { sub, email, nonce }; a.links = { sub: uid }
+  if (req.url().includes('accounts:signInWithIdp')) {
+    const b = JSON.parse(req.postData() || '{}'), gt = new URLSearchParams(b.postBody || '').get('id_token') || '';
+    let g = {}; try { g = JSON.parse(Buffer.from(gt.split('.')[1], 'base64url').toString()); } catch (e) { }
+    a.links = a.links || {}; a.idp = (a.idp || 0) + 1;
+    const bad = msg => route.fulfill({ status: 400, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify({ error: { message: msg } }) });
+    if (!g.sub) return bad('INVALID_IDP_RESPONSE');
+    const me = b.idToken ? String(b.idToken).replace(/^tok-/, '').replace(/-[^-]+$/, '') : '';
+    if (me && a.links[g.sub] && a.links[g.sub] !== me) return bad('FEDERATED_USER_ID_ALREADY_LINKED');
+    const uid = me || a.links[g.sub] || 'u' + (++a.n);
+    a.links[g.sub] = uid;
+    return json({ idToken: 'tok-' + uid + '-g' + a.idp, refreshToken: 'ref-' + uid, expiresIn: '3600', localId: uid, email: g.email || '', federatedId: 'https://accounts.google.com/' + g.sub, providerId: 'google.com' });
+  }
+  if (req.url().includes('accounts:delete')) {
+    const b = JSON.parse(req.postData() || '{}'); a.deleted = (a.deleted || []).concat(String(b.idToken || '').replace(/^tok-/, '').replace(/-[^-]+$/, ''));
+    return json({});
+  }
   if (req.url().includes('accounts:signUp')) {
     const uid = 'u' + (++a.n); a.signUps++;
     return json({ idToken: 'tok-' + uid + '-1', refreshToken: 'ref-' + uid, expiresIn: '3600', localId: uid });
@@ -133,7 +151,7 @@ async function phone(opts = {}) {
   if (opts.routes) for (const [pat, fn] of opts.routes) await ctx.route(pat, fn);
   // sign-in (js/core/auth.js) is off in tests unless a test turns it on (t_auth.js sets window.__fbKey itself):
   // many tests match database addresses exactly, without the ?auth= token
-  await ctx.addInitScript(() => { if (typeof window.__fbKey !== 'string') window.__fbKey = ''; });
+  await ctx.addInitScript(() => { if (typeof window.__fbKey !== 'string') window.__fbKey = ''; if (typeof window.__gClient !== 'string') window.__gClient = ''; });
   if (opts.init) await ctx.addInitScript(opts.init, opts.initArg);   // runs before every page script, on every page of the context
   const page = await ctx.newPage();
   page.errors = [];
@@ -144,7 +162,8 @@ async function phone(opts = {}) {
     // write the saved progress from an empty page of the same site first: if the game itself
     // were open, it could save its own state over ours while reloading
     await page.goto(url.startsWith('file:') ? 'file://' + BLANK : new URL('__blank__', url).href);
-    const st = Object.assign({ name: 'Tester', seenIntro: true, seenTray: true, seenDown: true, toolsSeen: true, sfx: false, music: false, vibrate: false, level: 5, since: TODAY, iosTip: true, giftDay: opts.clock === false ? realToday() : TODAY, seenSp: { gold: 1, gift: 1, joker: 1, joker2: 1, ice: 1, lock: 1, clock: 1, clockMoves: 1, trayPair: 1 } }, opts.state || {});
+    // (sunV: 1 = the one-time move of a grandma's levels to her sunny route is done; tests of that move leave it out)
+    const st = Object.assign({ name: 'Tester', sunV: 1, seenIntro: true, seenTray: true, seenDown: true, toolsSeen: true, sfx: false, music: false, vibrate: false, level: 5, since: TODAY, iosTip: true, giftDay: opts.clock === false ? realToday() : TODAY, seenSp: { gold: 1, gift: 1, joker: 1, joker2: 1, ice: 1, lock: 1, clock: 1, clockMoves: 1, trayPair: 1 } }, opts.state || {});
     await page.evaluate(([st, lb, today]) => {
       localStorage.clear(); localStorage.setItem('omamj.reset', today);
       localStorage.setItem('omamj.v1', JSON.stringify(st));
@@ -183,6 +202,13 @@ async function startLevel(page, L, fresh = true) {
   await page.evaluate(([L, fresh]) => { if (fresh) localStorage.removeItem('omamj.cur'); __mj.startLevel(L); }, [L, fresh]);
   // (a designed level, hard.js, may first be built: wait for it)
   await page.waitForFunction(L => !document.querySelector('#buildMsg') && __mj.G && __mj.G.key === 'L' + L, L, { timeout: 30000 });
+  await sleep(700);
+  await closeModal(page);
+}
+// a level of the sunny route (grandma/grandma.js): saved as 'Z<level>'
+async function startSun(page, L, fresh = true) {
+  await page.evaluate(([L, fresh]) => { if (fresh) localStorage.removeItem('omamj.cur'); __mj.startSun(L); }, [L, fresh]);
+  await page.waitForFunction(L => __mj.G && __mj.G.key === 'Z' + L, L, { timeout: 30000 });
   await sleep(700);
   await closeModal(page);
 }
@@ -235,4 +261,4 @@ function buildBundle(v) {
   return { v, css: fs.readFileSync(path.join(WWW, 'style.css'), 'utf8'), body, js };
 }
 
-module.exports = { PARTS_OFF, GRANDMA, GRANDMA_CFG, cfgEvents, cfgPath, ROOT, WWW, CHROME, TODAY, IPHONE_UA, sleep, serve, FakeDB, setup, teardown, phone, tune, startLevel, closeModal, solve, fillTray, modal, click, buildBundle, get browser() { return browser; }, get server() { return server; } };
+module.exports = { PARTS_OFF, GRANDMA, GRANDMA_CFG, cfgEvents, cfgPath, ROOT, WWW, CHROME, TODAY, IPHONE_UA, sleep, serve, FakeDB, setup, teardown, phone, tune, startLevel, startSun, closeModal, solve, fillTray, modal, click, buildBundle, get browser() { return browser; }, get server() { return server; } };

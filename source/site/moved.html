@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Omajong is verhuisd naar omajong.nl</title>
+<meta name="description" content="Omajong woont nu op omajong.nl. Omajong now lives at omajong.nl.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://omajong.nl/">
+<meta name="theme-color" content="#0b4d3c">
+<!-- The old download page after the move (release.py publishes this as index.html once RULES.move.on is set).
+     Stays online for at least six months. A home-screen icon made from the old download page still goes
+     straight to the game (sw-home.js), which then shows "Omajong verhuist" with the handover code. -->
+<script>
+  (function () {
+    var app = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    if (!app) return;
+    document.write('<style>body{visibility:hidden;background:#0b4d3c}</style>');
+    var done = false, go = function () { if (!done) { done = true; location.replace('play/'); } };
+    setTimeout(go, 1500);
+    if ('serviceWorker' in navigator && /^http/.test(location.protocol)) {
+      navigator.serviceWorker.register('sw-home.js').then(function () { return navigator.serviceWorker.ready; }).then(go, go);
+    } else go();
+  })();
+</script>
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="img/icon180.png">
+<style>
+@font-face { font-family: Nunito; font-weight: 800; src: url(play/fonts/nunito-latin-800-normal.woff2) format('woff2'); }
+@font-face { font-family: Nunito; font-weight: 900; src: url(play/fonts/nunito-latin-900-normal.woff2) format('woff2'); }
+:root { --felt: #0f5e49; --felt-deep: #083d30; --cream: #fff8e8; --cream-edge: #e6d6ac; --ink: #3b2a14; --ink-soft: #7c6440;
+  --go: #2bb673; --go-edge: #178a52; --gold: #ffc531; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { background: var(--felt-deep); }
+body { margin: 0; font-family: Nunito, 'Segoe UI', Roboto, Arial, sans-serif; font-weight: 800; color: #fff; line-height: 1.45;
+  background: radial-gradient(ellipse at 50% 0%, #2ea47f 0%, var(--felt) 38%, var(--felt-deep) 100%) fixed, var(--felt-deep);
+  padding: max(24px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); min-height: 100vh; }
+main { max-width: 540px; margin: 0 auto; display: grid; gap: 20px; text-align: center; }
+.tile { width: 96px; height: 112px; margin: 8px auto 0; border-radius: 18px; background: var(--cream); color: #c8321f; font-size: 64px;
+  display: grid; place-items: center; box-shadow: 0 8px 0 var(--cream-edge), 0 14px 24px rgba(0,0,0,.35); font-weight: 900; }
+h1 { font-size: clamp(32px, 9vw, 46px); font-weight: 900; line-height: 1.1; margin: 10px 0 0; text-wrap: balance; }
+p { margin: 0; font-size: 19px; }
+.go { display: block; padding: 18px 20px; border-radius: 24px; background: linear-gradient(#45d28a, var(--go)); color: #fff;
+  text-decoration: none; font-size: 26px; font-weight: 900; box-shadow: 0 7px 0 var(--go-edge), 0 12px 22px rgba(0,0,0,.3); }
+.go:focus-visible, a:focus-visible { outline: 4px solid var(--gold); outline-offset: 4px; }
+.card { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 18px 20px; text-align: left;
+  box-shadow: 0 6px 0 var(--cream-edge); }
+.card h2 { margin: 0 0 6px; font-size: 21px; font-weight: 900; }
+.card p { font-size: 17px; color: var(--ink); }
+.card a { color: #0b6b50; }
+.en { opacity: .9; }
+hr { border: 0; border-top: 2px solid rgba(255,255,255,.2); margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="tile" aria-hidden="true">中</div>
+  <h1>Omajong is verhuisd naar omajong.nl</h1>
+  <p>Het spel, de Familiepas en alle hulp vind je nu op het nieuwe adres.</p>
+  <a class="go" href="https://omajong.nl/">Naar omajong.nl</a>
+  <div class="card">
+    <h2>Speelde je hier al?</h2>
+    <p>Open het spel op de oude plek: <a href="play/">het oude spel</a>. Het maakt een <b>verhuiscode</b> en neemt je
+      levels, sterren en munten mee naar omajong.nl. Op een iPhone zet je daarna de nieuwe Omajong op je beginscherm
+      en vul je daar de code in. Hulp: <a href="https://omajong.nl/hulp/">omajong.nl/hulp</a>.</p>
+  </div>
+  <div class="card">
+    <h2>Android-app</h2>
+    <p>De app op je telefoon verhuist vanzelf: je hoeft niets te doen.</p>
+  </div>
+  <hr>
+  <div class="en" lang="en">
+    <p><b>Omajong has moved to <a href="https://omajong.nl/en/">omajong.nl</a>.</b> Played here before? Open
+      <a href="play/">the old game</a>: it gives you a moving code that takes your progress along. The Android app moves by itself.</p>
+  </div>
+</main>
+</body>
+</html>

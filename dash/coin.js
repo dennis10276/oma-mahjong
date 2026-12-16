@@ -1,4 +1,4 @@
-/* The dashboard shows 🪙 as the game's own gold coin with the star (Dennis 2026-12-03: "The coins are golden with
+/* The dashboard shows 🪙 as the game's own gold coin with the star (owner, 2026-12-03: "The coins are golden with
    star right? Not with a house"): Windows draws the 🪙 emoji as a coin with a building. This is the same code as in
    the game (www/js/core/util.js, the COIN_URL picture and the block after it); tests/t_coin.js checks they match. */
 'use strict';

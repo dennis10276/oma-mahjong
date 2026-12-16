@@ -1,4 +1,4 @@
-/* Oma's Mahjong — the test player and the harder levels (from RULES.hard.from).
+/* Omajong — the test player and the harder levels (from RULES.hard.from).
 
    THE TEST PLAYER plays a level the way a sensible person does, so we can measure how hard a level
    really is (the old test player in layouts.js could see under face-down tiles and ignored ice and

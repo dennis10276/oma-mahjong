@@ -1,8 +1,8 @@
 // uses: core/*, layouts, rules, lang, family/week
-/* Oma's Mahjong — rewards/tasks: the daily tasks: three a day, each a few coins; all three open the chest. */
+/* Omajong — rewards/tasks: the daily tasks: three a day, each a few coins; all three open the chest. */
 'use strict';
 
-// ---------- daily tasks: 3 a day, each +coins (no stars: those come only from levels, Dennis 2026-11-30); all 3 open the chest ----------
+// ---------- daily tasks: 3 a day, each +coins (no stars: those come only from levels, owner 2026-11-30); all 3 open the chest ----------
 // (texts in lang.js: task_<id>)
 const taskType = id => PrepBoard.TASK_TYPES_V2.find(t => t.id === id);
 const taskArg = (id, goal) => id === 'points' ? fmtN(goal) : goal;

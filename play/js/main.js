@@ -1,5 +1,5 @@
 // uses: tiles, core/*, layouts, lang, board, specials, intro, settings, rewards/*, family/*, win
-/* Oma's Mahjong — wiring: buttons, touch, app lifecycle and start-up. */
+/* Omajong — wiring: buttons, touch, app lifecycle and start-up. */
 'use strict';
 
 // ---------- wiring ----------
@@ -42,7 +42,8 @@ $('#btnRestart').onclick = () => {
   $('#rNo').onclick = closeModal;
 };
 $('#btnHome').onclick = () => { saveCur(); if (G && !G.done) logLvl('pause'); show('home'); };
-$('#btnPlay').onclick = () => startLevel(S.level);
+$('#btnPlay').onclick = () => startRoute(playSun());
+$('#btnRoute').onclick = () => startRoute(!playSun());
 $('#btnDaily').onclick = () => startDaily(todayKey());
 $('#btnCalendar').onclick = () => { selDate = todayKey(); const n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); show('daily'); };
 $('#btnLevels').onclick = () => show('levels');
@@ -79,8 +80,9 @@ applyLang();
 applyTheme();
 applyBg();
 ensureId();
+{ const code = Circles.codeFromUrl(location.href); if (code) { S.inviteCode = code; save(); try { history.replaceState(null, '', location.pathname); } catch (e) { } } }
 // (window.__mjBoot: tests wait for it, so a stuck gift is settled before they look at the wallet)
-window.__mjBoot = fetchOnline().then(async ok => { if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } });
+window.__mjBoot = fetchOnline().then(async ok => { if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } maybeOfferInvite(); if (S.seatNews && curScreen === 'home' && modalFree()) showSeatNews(); setTimeout(maybeOfferGoogle, 1800); });
 // back to the app after a while (phones keep it in memory): the same as opening it again
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
@@ -104,12 +106,13 @@ setInterval(() => {
   if (curScreen === 'home') checkSentHearts();
   if (curScreen === 'ranking' && modalFree()) renderRanking();
 }, 30000);
-document.body.classList.add('nonum');   // the classic tiles never show corner numbers (Dennis 2026-11-26)
+document.body.classList.add('nonum');   // the classic tiles never show corner numbers (owner, 2026-11-26)
 show('home');
+Move.boot();   // the move to omajong.nl: the old address points on, the new one takes the progress in (features/move)
 window.__mjReady = true;   // the boot script and the load-error banner look at this
 // dashboard: app opened, and how long it stays on screen
 let fgStart = Date.now();
-logEvt('open', { lv: S.level, name: S.name || '', vw: innerWidth, vh: innerHeight });
+logEvt('open', { lv: S.level, zl: sunLevel(), name: S.name || '', vw: innerWidth, vh: innerHeight, ...lookInfo() });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { logEvt('hide', { fg: Math.round((Date.now() - fgStart) / 1000), scr: curScreen, ...(curScreen === 'game' && G && !G.done ? lvInfo() : {}) }); if (curScreen === 'shop') shopVisitEnd('hide'); }
   else { fgStart = Date.now(); logEvt('show', { scr: curScreen }); if (curScreen === 'shop') shopVisitStart('back'); }
@@ -121,12 +124,15 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.se
 // home screen opens the saved copy at once instead of asking the internet first (see sw.js)
 if (/[?&]v=/.test(location.search) && history.replaceState) try { history.replaceState(null, '', location.pathname); } catch (e) { }
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-if (IS_IOS && !standalone && location.protocol === 'https:' && !S.iosTip) setTimeout(() => {
+// iPhone in Safari: Safari may erase a site's saved progress after 7 days without a visit, and a home-screen
+// game keeps its own storage, apart from Safari. So: ask at every start while the loss is small (level 5 or
+// lower), once more after that, and tell later players how to take their progress along.
+if (IS_IOS && !standalone && location.protocol === 'https:' && (S.level <= 5 || !S.iosTip)) setTimeout(() => {
   if (curScreen !== 'home' || !modalFree()) return;
   S.iosTip = true; save();
   openModal(`<div class="sun-big">📱</div><h2>${tx('iosTitle')}</h2>
     <p style="text-align:left;font-size:19px">${tx('iosSteps')}</p>
-    <p class="note small">${tx('iosNote')}</p>
+    <p class="note small" style="color:#a33">${tx('iosNote')}</p>${S.level > 5 ? `<p class="note small">${tx('iosMove')}</p>` : ''}
     <button class="big-btn play" id="iosOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`, false);
   $('#iosOk').onclick = closeModal;
 }, 1500);
@@ -137,6 +143,6 @@ setTimeout(checkUpdate, 2500);
 setTimeout(() => { try { Tiles.warm(S.theme); } catch (e) { } }, 1200);   // the tile pictures, before the first level (tiles.js)
 setInterval(checkUpdate, 60 * 1000);          // every minute while the app is open
 // just updated between two levels: continue with the next level
-if (S.afterUpdate) { const a = S.afterUpdate; S.afterUpdate = null; save(); setTimeout(() => { if (a.level) startLevel(a.level); else if (a.show && a.show !== 'home') show(a.show); toast(tx('updatedTo', APP_VERSION), 2200); }, 300); }
+if (S.afterUpdate) { const a = S.afterUpdate; S.afterUpdate = null; save(); setTimeout(() => { if (a.level) startRoute(!!a.sun, a.level); else if (a.show && a.show !== 'home') show(a.show); toast(tx('updatedTo', APP_VERSION), 2200); }, 300); }
 // for the automated tests
-window.__mj = { get G() { return G; }, S, startLevel, startDaily, onTap, Layouts, restart, pickTile, show, ranking, myPoints, showClimb, ensureTasks, taskProgress, openChest, openTasks, weekInfo, checkLastWeek, fetchHearts, maybeLucky, renderHome, sendHeart, pushScore, solveNow, canTake };
+window.__mj = { get G() { return G; }, S, startLevel, startSun, startDaily, onTap, Layouts, restart, pickTile, show, ranking, myPoints, showClimb, ensureTasks, taskProgress, openChest, openTasks, weekInfo, checkLastWeek, fetchHearts, maybeLucky, renderHome, sendHeart, pushScore, solveNow, canTake };

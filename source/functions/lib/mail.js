@@ -2,9 +2,10 @@
    seller to confirm the contract on a durable medium, including the buyer's consent to start right away and
    that the 14-day withdrawal right ends with it. Play sends its own receipt for Android purchases.
 
-   Sent over SMTP as support@omajong.nl. Zoho's free plan has no SMTP, so this needs either Zoho Mail Lite or
-   another sender (settings SMTP_HOST / SMTP_USER, password in the secret SMTP_PASSWORD). Without a host
-   set, nothing is sent and the purchase still works (the website then shows the confirmation only). */
+   Sent from support@omajong.nl through Brevo's free SMTP relay (chosen 15 Dec 2026: free, no subscription,
+   a French company with EU data; Zoho's free plan has no SMTP). Settings SMTP_HOST / SMTP_PORT / SMTP_USER
+   (the Brevo SMTP login) / SMTP_FROM, the SMTP key in the secret SMTP_PASSWORD. Without a user or key nothing
+   is sent and the purchase still works (the website then shows the confirmation only). */
 'use strict';
 
 function text({ lang, kind, circleName, playerName, until, paymentId, priceText, support }) {
@@ -76,13 +77,63 @@ Omajong`,
   };
 }
 
-async function send({ host, user, password, from, to, lang, kind, circleName, playerName, until, paymentId, priceText, support }) {
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/* The same confirmation as a designed mail in the website's colours (felt green, cream, gold). Plain tables and
+   inline styles only: that is what every mail program shows the same way. The plain text stays in the mail too. */
+function html({ lang, circleName, until, paymentId, priceText, support, site = 'https://omajong.nl' }) {
+  const en = lang === 'en';
+  const d = new Date(until).toLocaleDateString(en ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' });
+  const T = en ? {
+    pre: `Your Family Pass for ${circleName} runs until ${d}.`, title: 'Thank you!', intro: 'Your Family Pass is active. Everyone in the circle sees their own ranking again.',
+    circle: 'Circle', valid: 'Valid until', price: 'Price', paid: 'paid once, incl. VAT', pay: 'Payment',
+    once: 'Not a subscription: the pass stops by itself after a year. You are never charged again automatically.',
+    consent: 'You agreed that the pass starts right away, and that you therefore lose the 14-day right of withdrawal.',
+    help: 'Something not right? Just reply to this e-mail or write to', terms: 'Terms', privacy: 'Privacy', tp: '/en/terms/', pp: '/en/privacy/',
+  } : {
+    pre: `Je Familiepas voor ${circleName} loopt tot ${d}.`, title: 'Bedankt!', intro: 'Je Familiepas staat aan. Iedereen in de kring ziet zijn eigen ranglijst weer.',
+    circle: 'Kring', valid: 'Geldig tot', price: 'Prijs', paid: 'eenmalig, incl. btw', pay: 'Betaling',
+    once: 'Geen abonnement: de pas stopt na een jaar vanzelf. Er wordt nooit vanzelf opnieuw afgeschreven.',
+    consent: 'Je gaf toestemming om de pas meteen te laten beginnen, en je weet dat je daarmee het herroepingsrecht van 14 dagen verliest.',
+    help: 'Klopt er iets niet? Beantwoord gewoon deze e-mail of schrijf naar', terms: 'Voorwaarden', privacy: 'Privacy', tp: '/voorwaarden/', pp: '/privacy/',
+  };
+  const font = "font-family:Nunito,'Segoe UI',Roboto,Arial,sans-serif;";
+  const row = (k, v) => `<tr><td style="${font}padding:10px 0;color:#6b5432;font-size:15px;border-bottom:1px solid #eadcb6;">${k}</td><td style="${font}padding:10px 0;color:#3b2a14;font-size:16px;font-weight:800;text-align:right;border-bottom:1px solid #eadcb6;">${v}</td></tr>`;
+  return `<!DOCTYPE html><html lang="${en ? 'en' : 'nl'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(T.title)}</title></head>
+<body style="margin:0;padding:0;background:#fff8e8;">
+<div style="display:none;max-height:0;overflow:hidden;">${esc(T.pre)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff8e8;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fffdf6;border-radius:20px;overflow:hidden;border:2px solid #eadcb6;">
+  <tr><td align="center" style="background:#14795d;padding:26px 20px 22px;">
+    <img src="${site}/img/icon.png" width="64" height="64" alt="Omajong" style="display:block;border:0;border-radius:16px;">
+    <div style="${font}color:#ffffff;font-size:22px;font-weight:900;margin-top:10px;letter-spacing:.3px;">Omajong</div>
+  </td></tr>
+  <tr><td style="padding:28px 28px 8px;">
+    <div style="${font}color:#3b2a14;font-size:26px;font-weight:900;">${esc(T.title)}</div>
+    <p style="${font}color:#3b2a14;font-size:17px;line-height:1.5;margin:10px 0 18px;">${esc(T.intro)}</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      ${row(esc(T.circle), esc(circleName))}${row(esc(T.valid), esc(d))}${row(esc(T.price), `${esc(priceText)} <span style="font-weight:700;color:#6b5432;font-size:14px;">${esc(T.paid)}</span>`)}${row(esc(T.pay), `<span style="font-weight:700;font-size:14px;">${esc(paymentId)}</span>`)}
+    </table>
+    <p style="${font}background:#fff1c7;border-radius:12px;color:#5a3a00;font-size:15px;line-height:1.5;margin:20px 0 0;padding:12px 14px;">${esc(T.once)}</p>
+    <p style="${font}color:#6b5432;font-size:14px;line-height:1.5;margin:16px 0 0;">${esc(T.consent)}</p>
+    <p style="${font}color:#3b2a14;font-size:15px;line-height:1.5;margin:16px 0 22px;">${esc(T.help)} <a href="mailto:${esc(support)}" style="color:#0f6b50;">${esc(support)}</a>.</p>
+  </td></tr>
+  <tr><td align="center" style="background:#f6eed8;padding:14px 20px;${font}color:#6b5432;font-size:13px;">
+    Omajong &middot; <a href="${site}${T.tp}" style="color:#6b5432;">${esc(T.terms)}</a> &middot; <a href="${site}${T.pp}" style="color:#6b5432;">${esc(T.privacy)}</a>
+  </td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+async function send({ host, port = 587, user, password, from, to, lang, kind, circleName, playerName, until, paymentId, priceText, support }) {
   if (!host || !user || !password || !to) return false;
   const nodemailer = require('nodemailer');
-  const t = nodemailer.createTransport({ host, port: 465, secure: true, auth: { user, pass: password } });
+  port = Number(port) || 587;
+  const t = nodemailer.createTransport({ host, port, secure: port === 465, requireTLS: port !== 465, auth: { user, pass: password } });
   const m = text({ lang, kind, circleName, playerName, until, paymentId, priceText, support });
-  await t.sendMail({ from, to, replyTo: support, subject: m.subject, text: m.body });
+  // the designed mail is the Familiepas one; the solo pass goes as plain text
+  const extra = kind === 'solo' ? {} : { html: html({ lang, circleName, until, paymentId, priceText, support }) };
+  await t.sendMail({ from, to, replyTo: support, subject: m.subject, text: m.body, ...extra });
   return true;
 }
 
-module.exports = { text, send };
+module.exports = { text, html, send };

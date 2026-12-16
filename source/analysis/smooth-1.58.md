@@ -1,6 +1,6 @@
 # Smoother start and matching, clearer lessons (branch `wip/smooth-play`, planned for 1.58)
 
-Dennis, 2026-10-18: "laggy on start of the level and when matching; the clock and lock & key
+owner 2026-10-18: "laggy on start of the level and when matching; the clock and lock & key
 animations feel laggy and are not very clear."
 
 ## How it was measured

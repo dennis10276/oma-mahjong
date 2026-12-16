@@ -2,8 +2,8 @@
  "made": "2026-10-16",
  "note": "One test player per family member, fitted to their own tries (player_fit.js). level: their level now.",
  "bots": {
-  "Dennisisdebeste": {
-   "from": "players/Dennisisdebeste.json (all levels 42-105)",
+  "Topspeler": {
+   "from": "players/Topspeler.json (all levels 42-105)",
    "aspect": 1.5,
    "level": 106,
    "persona": {

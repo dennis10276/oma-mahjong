@@ -1,4 +1,4 @@
-/* Oma's Mahjong — save migration, shop actions and coin rewards. */
+/* Omajong — save migration, shop actions and coin rewards. */
 'use strict';
 
 (function (globalScope) {
@@ -33,7 +33,13 @@
     sfx: 'sfxPack',
     frame: 'frame',
     title: 'title',
+    avatar: 'avatar',
   });
+
+  // what goes into a slot: the item's id, except an avatar, which is worn as its emoji (S.avatar, scores/<pid>/avatar)
+  const slotValue = (cat, item) => cat === 'avatar' ? item.icon : item.id;
+  // shown on the ranking (scores/), so wearing one sends my line again
+  const SHOWN_CATS = ['frame', 'title', 'avatar'];
 
   function clampInt(val, min, max) {
     const n = Math.floor(Number(val) || 0);
@@ -350,7 +356,7 @@
     return pendingGiftSpends.has(S) || Boolean(getPendingGiftOut(S));
   }
 
-  // Every coin that comes in or goes out is reported here once (Dennis 2026-12-03: coins on the dashboard).
+  // Every coin that comes in or goes out is reported here once (owner, 2026-12-03: coins on the dashboard).
   // The game sets the listener (core/telemetry.js); `src` says where the coins came from or went to.
   let coinListener = null;
   function onCoins(fn) { coinListener = typeof fn === 'function' ? fn : null; }
@@ -395,6 +401,10 @@
     if (cat === 'title') {
       return cur && CAT.findCatalogItem('title', cur) && ownsItem(S, 'title', cur) ? cur : '';
     }
+    if (cat === 'avatar') {
+      const worn = CAT.avatarItemByIcon(cur);
+      if (worn && ownsItem(S, 'avatar', worn.id)) return worn.id;
+    }
     if (cur && isEquippable(cat, cur) && ownsItem(S, cat, cur)) return cur;
     const starters = CAT.STARTER_OWNED[cat];
     return Array.isArray(starters) && starters.length ? starters[0] : '';
@@ -415,11 +425,11 @@
     if (!ownsItem(S, cat, id)) return { ok: false, reason: 'not_owned' };
     const slot = SLOT_BY_CAT[cat];
     if (!slot) return { ok: false, reason: 'not_equippable' };
-    S[slot] = id;
+    S[slot] = cat === 'avatar' ? slotValue(cat, CAT.findCatalogItem(cat, id)) : id;
     if (typeof hooks.apply === 'function') hooks.apply(cat, id);
     if (typeof hooks.save === 'function') hooks.save();
     if (typeof hooks.log === 'function') hooks.log('shop_equip', { cat, id });
-    if ((cat === 'frame' || cat === 'title') && typeof hooks.pushScore === 'function') hooks.pushScore();
+    if (SHOWN_CATS.includes(cat) && typeof hooks.pushScore === 'function') hooks.pushScore();
     return { ok: true, cat, id, slot };
   }
 
@@ -428,6 +438,7 @@
     const item = CAT.findCatalogItem(cat, id);
     if (!item || !SLOT_BY_CAT[cat]) return { ok: false, reason: 'unknown_item' };
     if (item.earnOnly) return { ok: false, reason: 'earn_only' };
+    if (item.pass) return { ok: false, reason: 'pass_only' };
     if (ownsItem(S, cat, id)) return { ok: false, reason: 'already_owned' };
     const coins = Math.max(0, Math.floor(Number(S.coins) || 0));
     if (coins < item.price) return { ok: false, reason: 'not_enough_coins', need: item.price - coins };
@@ -438,12 +449,12 @@
     if (!S.owned[cat].includes(id)) S.owned[cat].push(id);
 
     const slot = SLOT_BY_CAT[cat];
-    S[slot] = id;
+    S[slot] = slotValue(cat, item);
     if (typeof hooks.apply === 'function') hooks.apply(cat, id);
     if (typeof hooks.save === 'function') hooks.save();
     if (typeof hooks.renderCoins === 'function') hooks.renderCoins(S.coins);
     if (typeof hooks.log === 'function') hooks.log('shop_buy', { cat, id, p: item.price });
-    if ((cat === 'frame' || cat === 'title') && typeof hooks.pushScore === 'function') hooks.pushScore();
+    if (SHOWN_CATS.includes(cat) && typeof hooks.pushScore === 'function') hooks.pushScore();
 
     return { ok: true, cat, id, spent: item.price, coinsLeft: S.coins };
   }
@@ -1142,7 +1153,7 @@
   /** Helpers are strictly non-giftable across family accounts. */
   function canGiftShopItem(cat, id) {
     const item = CAT.findCatalogItem(cat, id);
-    if (item && item.earnOnly) return false;   // the crown: only won, never given
+    if (item && (item.earnOnly || item.pass)) return false;   // the crown and earned avatars: only won; pass avatars come with the pass
     return cat !== 'helper' && id !== 'undo' && id !== 'peek';
   }
 

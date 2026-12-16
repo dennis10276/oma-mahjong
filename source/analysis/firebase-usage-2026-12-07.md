@@ -1,6 +1,6 @@
 # Firebase free plan: usage on 7 December 2026
 
-Dennis asked whether the new metrics and players still fit the free (Spark) plan. They do.
+The owner asked whether the new metrics and players still fit the free (Spark) plan. They do.
 
 | | Use | Free limit |
 |---|---|---|
@@ -12,4 +12,4 @@ Dennis asked whether the new metrics and players still fit the free (Spark) plan
 - The dashboard was the one real risk: it streamed all of `plays/`, so every open or reconnect cost 5.6 MB and rising.
 - After the change (`site/dash/plays-cache.js`), measured on the real database: first open 5,495 KB, every next open 39 KB
   (44 small requests), and about 7 KB a minute while it stays open and nobody is playing.
-- Not checked: Firebase's own meter (console, Realtime Database, Usage), which only Dennis can see.
+- Not checked: Firebase's own meter (console, Realtime Database, Usage), which only the owner can see.

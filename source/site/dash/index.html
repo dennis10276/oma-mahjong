@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Oma's Mahjong · Volgen</title>
+<title>Omajong · Volgen</title>
 <link rel="icon" href="../favicon.png">
 <style>
 :root {
@@ -284,6 +284,16 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .circles-admin .ca-done { opacity: .5; }
 .circles-admin .ca-badge { background: #e33; color: #fff; border-radius: 999px; padding: 0 8px; font-size: 14px; }
 .circles-admin .ca-row { margin: 8px 0; }
+.ll-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin-top: 10px; }
+.ll-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.ll-field input { font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.ll-num-row { display: flex; gap: 6px; align-items: center; }
+.ll-num input { width: 112px; }
+.ll-msg { flex: 1 1 260px; min-width: 220px; }
+.ll-msg input { width: 100%; }
+.ll-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ll-save { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ll-status { font-weight: 700; color: var(--accent); margin-left: 6px; }
 </style>
 <link rel="stylesheet" href="layout.css?v=c070f6b2d968">
 </head>
@@ -304,6 +314,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     <button class="btn" id="layoutEdit" aria-expanded="false" aria-controls="layoutEditor">✏️ Indeling aanpassen</button>
     <button class="btn" id="notify" hidden>🔔 Meldingen aan</button>
   </div>
+  <section class="card wide" id="levelLockBox" hidden></section>
   <section class="card wide" id="cfgBox" hidden></section>
   <datalist id="msgIdeas"><option value="Goed bezig oma! 💪"><option value="Wat knap, oma! 🌟"><option value="Ik denk aan je 😘"><option value="Wie haalt het volgende level eerst? 😉"><option value="Even doorzetten, je kan het! 🍀"></datalist>
   <div id="notice"></div>
@@ -360,17 +371,19 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 <div id="tip"></div>
 <!-- the game's rules: grandma's id, the database, message format, difficulty steps (shared with the app) -->
 <script src="../play/js/rules.js"></script>
-<script src="auth.js?v=b2bd18846919"></script>
+<script src="auth.js?v=add18520281d"></script>
 <script src="../play/tiles.js"></script>
 <script src="../play/js/features/shop/catalog.js"></script>
-<script src="coin.js?v=c3c6f06c103c"></script>
-<script src="shop-stats.js?v=b8152e8b8682"></script>
+<script src="coin.js?v=f5e171ba2f2a"></script>
+<script src="shop-stats.js?v=f0cea2e7967f"></script>
 <script src="replay-state.js?v=537f6d4c1bc1"></script>
 <script src="playback.js?v=be7a4b9233a7"></script>
 <script src="watch.js?v=c3237bc494bc"></script>
-<script src="plays-cache.js?v=6ea42db7b34a"></script>
+<script src="plays-cache.js?v=af0f9fece527"></script>
+<script src="remove-player.js"></script>
 <script src="../play/js/features/circles/circles.js"></script>
 <script src="circles-admin.js"></script>
+<script src="level-lock.js"></script>
 <script>
 /* Predictions are off (the owner, 2026-10-22: not good enough). Codex and Gemini are making better ones,
    to show in the live game and the level cards. dash/?pred=1 still shows the old Voorspelling card for
@@ -579,6 +592,7 @@ function heatmap(el, ev) {
 function render() {
   renderAlerts();
   renderRanking();
+  if (typeof LevelLock !== 'undefined') LevelLock.render();
   if (!sel) { DashWatch.follow(null, '', []); return; }
   const ev = events(sel), sc = SCORES[sel] || {}, last = ev[ev.length - 1];
   const { levels, days } = analyse(ev);
@@ -825,7 +839,7 @@ function renderAlerts() {
   }).join('');
   const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('#alerts');
   if ($('#alerts').dataset.html !== html && !typing) { $('#alerts').innerHTML = html; $('#alerts').dataset.html = html; }
-  document.title = (list.length ? '😟 ' : '') + "Oma's Mahjong · Volgen";
+  document.title = (list.length ? '😟 ' : '') + "Omajong · Volgen";
   // a desktop notification for a new alert (only when allowed, once per alert)
   if (alertsBaseline && 'Notification' in window && Notification.permission === 'granted') {
     const done = new Set(lsGet('dash.notified', []));
@@ -889,6 +903,7 @@ function renderCfg() {
   const html = `<details class="cfg-box"${open ? ' open' : ''}><summary><h2>⚙️ Instellingen voor ${esc(name)}</h2><span class="cfg-sum">${summary}</span></summary>
     ${groups}
     ${follows ? '' : restoreBox(sel)}
+    ${removeBox(sel)}
     <p class="cfg-note">${follows ? `Volgt altijd de instellingen van ${esc(nameOf(GRANDMA.pids[0]))}.` : 'De telefoon neemt een wijziging binnen een halve minuut over; een level dat al bezig is, speelt gewoon verder.'}</p></details>`;
   if (el.dataset.html !== html) {
     el.innerHTML = html; el.dataset.html = html;
@@ -898,6 +913,8 @@ function renderCfg() {
   el.hidden = false;
   const rb = el.querySelector('[data-restore]');
   if (rb) rb.onclick = () => makeRestoreCode(sel, rb);
+  const xb = el.querySelector('[data-remove]');
+  if (xb) xb.onclick = () => removePlayer(sel, xb);
   el.querySelectorAll('.sw').forEach(b => b.onclick = async () => {
     const v = !b.classList.contains('on'), k = b.dataset.k;
     const body = { k: 'cfg', t: Date.now(), [k]: v };
@@ -944,6 +961,41 @@ async function makeRestoreCode(pid, btn) {
     (restoreMade[pid] = restoreMade[pid] || []).push(body);
   } catch (e) { alert(e === 'admin' ? 'Log eerst in met Google (bovenaan) om een herstelcode te maken.' : 'De code opslaan lukte niet. Controleer de internetverbinding.'); }
   const el = $('#cfgBox'); el.dataset.html = ''; renderCfg();
+}
+// Removing a player (owner, 2026-12-15: "I should be able to remove players from the dashboard as beheerder").
+// Admin only. Deletes everything of the player in the database, the same list as "Mijn gegevens wissen" in the app
+// (remove-player.js, shared with the nightly job): score line (so the ranking), play history, recordings, hearts and
+// messages they sent, their place in circles, sign-in link. deletions/<pid> is written first, so the nightly job also
+// removes their recordings from the private archive and finishes anything that was refused here.
+// Cannot be undone. A phone that still has the game would start again under the same name on its next level.
+function removeBox(pid) {
+  if (!DashAuth.admin()) return '';
+  return `<h3 class="cfg-group">🗑️ Speler verwijderen</h3><div class="cfgs"><div class="cfg"><span><b>Alles van ${esc(nameOf(pid))} wissen</b><small>Haalt de speler uit de ranglijst en van dit dashboard: scores, speelgeschiedenis, opnames, verstuurde hartjes en berichten, plekken in kringen en de koppeling met de telefoon. Kan niet ongedaan worden. Speelt deze telefoon nog, dan komt de speler bij het volgende level terug als nieuwe regel.</small></span>
+    <button class="rc-btn" data-remove="1">Verwijderen…</button></div></div>`;
+}
+async function removePlayer(pid, btn) {
+  const name = nameOf(pid);
+  if (!DashAuth.admin()) { alert('Log eerst in met Google als beheerder.'); return; }
+  const typed = prompt(`${name} en alles van deze speler definitief verwijderen?\n\nDit kan niet ongedaan worden. Typ de naam "${name}" om te bevestigen.`, '');
+  if (typed === null) return;
+  if (typed.trim() !== String(name).trim()) { alert('De naam klopt niet: er is niets verwijderd.'); return; }
+  btn.disabled = true; btn.textContent = 'Bezig…';
+  const fail = r => { throw new Error('HTTP ' + (r ? r.status : '?')); };
+  const io = {
+    get: async (p, params = {}) => { await dbAuthReady(); const r = await fetch(dbUrl(p, new URLSearchParams(params).toString()), { cache: 'no-store' }); if (r.status === 401 || r.status === 403) return null; if (!r.ok) fail(r); return r.json(); },
+    del: async p => { const r = await dbSend(p, null, 'DELETE'); if (!r.ok) fail(r); },
+    put: async (p, v) => { const r = await dbSend(p, v); if (!r.ok) fail(r); },
+  };
+  await dbSend(`deletions/${pid}`, { '.sv': 'timestamp' }).catch(() => null);   // (the nightly job finishes the archive; refused under the old rules)
+  const res = await RemovePlayer.remove(pid, io);
+  const key = p => p === `scores/${pid}` || p === `plays/${pid}`;
+  const bad = res.failed.filter(([p]) => key(p));
+  if (bad.length) { alert(`Verwijderen lukte niet helemaal (${bad.map(f => f[0]).join(', ')}). Zijn de nieuwste databaseregels gepubliceerd? De nachtelijke taak probeert het opnieuw.`); btn.disabled = false; btn.textContent = 'Verwijderen…'; return; }
+  delete SCORES[pid];
+  for (const id of [pid, cfgKey(pid), msgKey(pid)]) cache.add(id, Object.fromEntries(Object.keys(cache.plays[id] || {}).map(k => [k, null])));
+  const left = res.failed.length ? ` (${res.failed.length} kleine onderdelen volgen vannacht)` : '';
+  alert(`${name} is verwijderd${left}.`);
+  location.hash = ''; location.reload();
 }
 // a heart can always be sent to the player on screen, not only when she is stuck
 function renderHeartTop() { const el = $('#heartTop'); if (el) el.innerHTML = sel && !stuckStreak(sel) ? heartBox(sel) : ''; }
@@ -1118,7 +1170,7 @@ function busyPlayers() {
 async function tick() {
   await loadScores(); render();
   if (!liveOK) return catchUp();
-  const ids = busyPlayers(); if (sel) ids.push(msgKey(sel), cfgKey(cfgPid(sel)));
+  const ids = busyPlayers(); if (!FIREBASE_KEY || DashAuth.admin()) ids.push('cfg-global'); if (sel) ids.push(msgKey(sel), cfgKey(cfgPid(sel)));
   return refetch(...ids);
 }
 function refetch(...ids) { return cache.sync(ids).catch(() => { }); }   // (a failure: the next round tries again)

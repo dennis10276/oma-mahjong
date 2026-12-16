@@ -2,7 +2,7 @@
 
 First version, made by Claude in the project thread "Make a Play-ready Android build". Nothing here is
 released. Monetization (billing, ads) is decided elsewhere and is not in this draft. **[GUESS]** marks
-anything not checked against a source or still Dennis's call.
+anything not checked against a source or still the owner's call.
 
 ## 1. What Play needs, and where we are
 
@@ -25,7 +25,7 @@ Sources: [target API requirement](https://support.google.com/googleplay/android-
 minSdk 24, package `nl.oma.mahjong`). The game (`source/www/`) is copied in as `assets/www` at build
 time; the version still comes from `src/main/AndroidManifest.xml`, which `release.py` raises.
 The old hand-made scripts (`build.sh`, `build_aab.sh`, `tools/build_apk.py`, `tools/android_sdk.sh`) are
-gone. `release.py` builds and signs the website APK on Dennis's PC when the key is in
+gone. `release.py` builds and signs the website APK on the owner's PC when the key is in
 `android/keystore/` and Android Studio is installed (it finds Android Studio's JDK and SDK in their
 default places, or uses JAVA_HOME / ANDROID_HOME), and checks the certificate. Otherwise, or when the
 local build fails, GitHub builds it after the push as before.
@@ -61,7 +61,7 @@ APK now also targets 36):
 Needs a check on a real phone before release: status bar and gesture bar look, the keyboard in the
 heart message box, back on Android 13, 14, 15 and 16.
 
-### 2a. Decision: which signing key Play uses **(Dennis)**
+### 2a. Decision: which signing key Play uses **(owner)**
 
 Play re-signs every app with an "app signing key". For a new app you choose it once:
 
@@ -73,7 +73,7 @@ Play re-signs every app with an "app signing key". For a new app you choose it o
 
 The package name stays `nl.oma.mahjong` **[GUESS: still free on Play; the console says so on creating the app]**.
 
-## 3. Blockers outside the build (Dennis's calls; none fixed here)
+## 3. Blockers outside the build (the owner's calls; none fixed here)
 
 1. **Strangers in the family.** Today every player with a name is in one shared ranking, and hearts
    can carry free-text messages to any player. On Play, strangers join that list. Google's
@@ -82,7 +82,7 @@ The package name stays `nl.oma.mahjong` **[GUESS: still free on Play; the consol
    (the "Family Circle" idea in hub `docs/monetization-prep.md`), or a Play build with only the preset
    messages and no shared ranking until then.
 2. **Open database.** Done in 1.98 (14 Dec): anonymous sign-in per phone, transition rules published;
-   the strict rules (`firebase/rules.json`: play log and recordings only for the player and Dennis)
+   the strict rules (`firebase/rules.json`: play log and recordings only for the player and the owner)
    follow once every phone has claimed its player. See `source/analysis/database-lock.md`.
 3. **Recordings in a public repo.** Done 14 Dec: the replay archive lives only in the private hub.
 4. **Deleting data.** Play asks apps where users "create an account" to offer deletion in the app and
@@ -109,5 +109,5 @@ The package name stays `nl.oma.mahjong` **[GUESS: still free on Play; the consol
 | Device or other IDs | Not collected (no Android ID, no advertising ID) |
 | Location, contacts, photos, financial info, health | Not collected |
 | Ads | None (until the monetization thread decides) |
-| Target audience | 16 and older (decided by Dennis, 14 Dec) |
+| Target audience | 16 and older (decided by the owner, 14 Dec) |
 | Content rating (IARC questionnaire) | No violence etc.; "users can interact" = yes (messages) |

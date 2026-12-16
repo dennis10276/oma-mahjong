@@ -1,9 +1,9 @@
 # Reorder from level 92 — unpublished work
 
-Follow-up: Dennis authorized publication on 2026-10-16. See `release-1.54.md` for the release;
+Follow-up: the owner authorized publication on 2026-10-16. See `release-1.54.md` for the release;
 the unpublished constraints below document the original preparation request.
 
-Requested by Dennis on 2026-10-16. This explicitly supersedes the earlier decision to keep
+Requested by the owner on 2026-10-16. This explicitly supersedes the earlier decision to keep
 92–105 fixed. Levels 1–91 remain fixed. No publication, APK build, database writes, player
 resets or changes to completed stars/history are authorized by this task.
 
@@ -13,7 +13,7 @@ resets or changes to completed stars/history are authorized by this task.
    That is the simulator used for the personal predictions, before experimental behaviour
    cloning. Keep it in offline tooling, separate from the game's runtime simulator.
 2. Measure every existing board from 92–269, plus level 91 as a boundary reference, with
-   Dennisisdebeste's and Mrs. Doubtfire's fitted personas. Run 1,200 four-attempt chains per
+   Topspeler's and Mrs. Doubtfire's fitted personas. Run 1,200 four-attempt chains per
    board/persona; use each person's fitted retry memory. No hints, shuffles or easier deals.
 3. For each person, weight first-try success 50%, success within two attempts 25%, and within
    four 25%. Give the two people equal weight. Group that combined ease into five-percentage-
@@ -37,7 +37,7 @@ resets or changes to completed stars/history are authorized by this task.
 
 ## Release considerations
 
-The user explicitly requested renumbering 92 and up, including some boards Dennis has already
+The user explicitly requested renumbering 92 and up, including some boards the owner has already
 played. Future attempts will use the new numbers; historical logs and recordings must retain
 their original app version and board. No existing scores or stars should be rewritten.
 

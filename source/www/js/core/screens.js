@@ -1,10 +1,11 @@
 // uses: tiles, core/*, rules, lang, board, specials, tips, looks, trophies, rewards/*, grandma, family/*, win
-/* Oma's Mahjong — the menu screens (home, levels, calendar), pop-ups and the language switch. */
+/* Omajong — the menu screens (home, levels, calendar), pop-ups and the language switch. */
 'use strict';
 
 // ---------- screens ----------
 let curScreen = 'home';
 let onlyMissingStars = false;
+let levelsSun = null;   // the levels screen shows the sunny route (null: the player's main route)
 function show(id, { missingStars = false } = {}) {
   if (id === 'themes') id = 'shop';   // the old themes screen lives in the shop now
   if (curScreen === 'game' && id !== 'game') pauseClock();
@@ -28,7 +29,7 @@ function renderHome() {
   homeTip();
   renderHomeCoins();
   const cur = loadCur();
-  $('#playLabel').innerHTML = levelBlocked(S.level) ? fx('levelOnHold', S.level) : cur && cur.key === 'L' + S.level ? fx('continueLevel', S.level) : fx('levelN', S.level);
+  renderRoutes(cur);
   const today = todayKey(), doneToday = !!S.daily[today];
   const solved = onlineEntries('all').filter(e => e.daily === today).slice(0, 3);
   $('#dailyLabel').innerHTML = solved.length
@@ -47,13 +48,57 @@ function renderHome() {
   $('#shopFree').hidden = !freeHelperWaiting();
   renderTaskChip();
   if (S.lastWeek) checkLastWeek();
+  else if (sunNudgeDue()) setTimeout(maybeSunNudge, 700);
   else if (S.pendingHearts.length) setTimeout(() => { if (curScreen === 'home' && modalFree() && S.pendingHearts.length) { const h = S.pendingHearts; S.pendingHearts = []; save(); showHearts(h, () => renderHome()); } }, 400);
   fitTexts($('#home'));
+}
+/* The two routes on the home screen (grandma/grandma.js): Spelen starts the steep route, the tile beside it the
+   sunny one; the other way round in grandma mode or when the sunny level is higher (playSun). */
+function renderRoutes(cur = loadCur()) {
+  const first = playSun(), zl = sunLevel();
+  function label(sun, n) {
+    if (levelBlocked(n)) return fx('levelOnHold', n);
+    if (sun) return cur?.key === 'Z' + n ? tx('routeContinue', '🌻', n) : tx('routeLevel', '🌻', n);
+    return cur?.key === 'L' + n ? fx('continueLevel', n) : fx('levelN', n);
+  }
+  $('#btnPlay').classList.toggle('sun', first);
+  $('#playLabel').innerHTML = first ? `${tx('routeSun')} · ${label(true, zl).replace('🌻 ', '')}` : label(false, S.level);
+  const btn = $('#btnRoute');
+  btn.className = 'route-btn ' + (first ? 'steep' : 'sun');
+  $('#routeIcon').textContent = first ? '⛰️' : '🌻';
+  $('#routeName').textContent = tx(first ? 'routeSteepShort' : 'routeSunShort');
+  const otherLevel = first ? S.level : zl;
+  $('#routeLabel').textContent = (levelBlocked(otherLevel) ? '🔒' : '') + otherLevel;
+  btn.setAttribute('aria-label', `${tx(first ? 'routeSteep' : 'routeSun')} · ${(first ? label(false, S.level) : label(true, zl)).replace(/^🌻 /, '').replace(/<[^>]+>/g, '')}`);
+}
+// grandma mode, doing well on the sunny route: once in a while, a nudge to try the steep route
+function maybeSunNudge() {
+  const m = sunNudgeDue();
+  if (!m || curScreen !== 'home' || !modalFree()) return false;
+  S.sunNudge = m; save();
+  openModal(`<h2>${tx('sunNudgeTitle', esc(S.name || ''))}</h2><p>${tx('sunNudgeText', sunLevel() - 1)}</p>
+    <button class="big-btn play" id="snYes"><span class="bb-text"><b>${tx('sunNudgeYes')}</b></span></button>
+    <button class="link-btn" id="snNo">${tx('sunNudgeNo')}</button>`, false);
+  $('#snYes').onclick = () => { closeModal(); logEvt('sunNudge', { r: 'yes', zl: sunLevel() }); startLevel(S.level); };
+  $('#snNo').onclick = () => { closeModal(); logEvt('sunNudge', { r: 'no', zl: sunLevel() }); };
+  return true;
 }
 function renderHomeCoins() { $('#homeCoins').textContent = '🪙 ' + S.coins; }
 function starsStr(n) { return '★'.repeat(n) + `<span class="off">${'★'.repeat(3 - n)}</span>`; }
 function renderLevels() {
   $('#lvStars').textContent = '⭐ ' + totalStars();
+  // two routes: a switch above the grid once the sunny route has been played (grandma/grandma.js)
+  const sun = levelsSun ?? playSun(), routes = $('#lvRoute'), both = sunLevel() > 1 || sun;
+  routes.hidden = !both;
+  routes.innerHTML = both ? [[false, '⛰️', 'routeSteep'], [true, '🌻', 'routeSun']].map(([z, ico, k]) =>
+    `<button type="button" data-sun="${z ? 1 : ''}" class="${z === sun ? 'on' : ''}" aria-pressed="${z === sun}">${ico} ${tx(k)}</button>`).join('') : '';
+  routes.querySelectorAll('button').forEach(b => b.onclick = () => { levelsSun = !!b.dataset.sun; renderLevels(); });
+  $('#levelsFilter').hidden = sun;
+  const N = Math.max(24, Math.ceil(((sun ? sunLevel() : S.level) + 8) / 12) * 12);
+  const hold = $('#levelHold');
+  hold.hidden = !levelBlocked(N);
+  hold.textContent = hold.hidden ? '' : blockedMessage();
+  if (sun) return renderSunLevels(N);
   const blockers = new Set(perfectBlockers());
   const filter = $('#levelsFilter'), jump = $('#lvReplay');
   const all = $('#lvAll'), missing = $('#lvMissing');
@@ -77,7 +122,6 @@ function renderLevels() {
   if (replay) $('#lvPlayMissing').onclick = () => startLevel(replay);
   const area = $('#levels .scroll');
   area.scrollTop = 0;
-  const N = Math.max(24, Math.ceil((S.level + 8) / 12) * 12);
   const grid = $('#levelGrid'); grid.innerHTML = '';
   for (let i = 1; i <= N; i++) {
     if (onlyMissingStars && !blockers.has(i)) continue;
@@ -92,6 +136,24 @@ function renderLevels() {
       b.insertAdjacentHTML('beforeend', '<span class="replay-mark" aria-hidden="true">↻</span>');
     }
     if (!locked) b.onclick = () => startLevel(i);
+    grid.appendChild(b);
+  }
+  const cur = grid.querySelector('.current');
+  if (cur) setTimeout(() => { if (cur.isConnected && curScreen === 'levels') cur.scrollIntoView({ block: 'center' }); }, 30);
+}
+
+// the sunny route's levels: the same grid, without the PERFECT filter (that is for the steep route only)
+function renderSunLevels(N) {
+  $('#lvReplay').innerHTML = '';
+  const area = $('#levels .scroll'), zl = sunLevel();
+  area.scrollTop = 0;
+  const grid = $('#levelGrid'); grid.innerHTML = '';
+  for (let i = 1; i <= N; i++) {
+    const b = document.createElement('button'), st = sunStars(i), locked = i > zl || levelBlocked(i);
+    b.className = 'lv' + (i === zl ? ' current' : '') + (locked ? ' locked' : '');
+    b.innerHTML = locked ? `🔒<small style="color:rgba(255,255,255,.6)">${i}</small>` : `${i}<small>${i === zl && !st ? '▶' : starsStr(st)}</small>`;
+    b.disabled = locked;
+    if (!locked) b.onclick = () => startSun(i);
     grid.appendChild(b);
   }
   const cur = grid.querySelector('.current');
@@ -132,7 +194,9 @@ function renderDaily() {
   }
   $('#calCount').textContent = tx('calCount', doneCount, days);
   const sd = parseKey(selDate);
-  $('#dailyDateLabel').textContent = (selDate === tk ? tx('puzzleToday') : tx('puzzleOf', sd.getDate(), monthName(sd.getMonth()))) + (S.daily[selDate] ? tx('playAgain') : '');
+  // a Daily of this week not yet solved still adds week points (WeekEconomy.dailyCounts)
+  const weekPts = !S.daily[selDate] && WeekEconomy.dailyCounts(WeekEconomy.ensureWeek(S), selDate) ? ` · +${SHOP_RULES.week.dailyPt} pt` : '';
+  $('#dailyDateLabel').textContent = (selDate === tk ? tx('puzzleToday') : tx('puzzleOf', sd.getDate(), monthName(sd.getMonth()))) + (S.daily[selDate] ? tx('playAgain') : '') + weekPts;
 }
 
 // ---------- language ----------
@@ -145,7 +209,7 @@ function setLang(code) {
 }
 
 // ---------- modal ----------
-/* Every pop-up fits on the screen, nothing scrolls (Dennis, 2026-12-07). One that is too tall first gets less air and
+/* Every pop-up fits on the screen, nothing scrolls (owner, 2026-12-07). One that is too tall first gets less air and
    a little smaller letters (.snug in style.css); if that is not enough the whole box is made smaller (--fit). */
 const FIT_MIN = 0.5;      // smaller cannot be read: only then the pop-up scrolls after all
 const OWN_FIT = /\b(compact|heart-compose|heart-confirm|clock-help)\b/;   // these already have their own tight look

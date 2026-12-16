@@ -1,6 +1,6 @@
 # Release 1.54
 
-Dennis authorized publication on 2026-10-16 after reviewing the local level-92+ reorder.
+The owner authorized publication on 2026-10-16 after reviewing the local level-92+ reorder.
 This supersedes the original instruction to leave that work unpublished.
 
 - Levels 1–91 are unchanged. The 178 existing boards from 92–269 are moved exactly once,

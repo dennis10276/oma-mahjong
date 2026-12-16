@@ -1,4 +1,4 @@
-/* Oma's Mahjong — one level: the pile, the 4 tray slots, tapping, matching, hint and shuffle.
+/* Omajong — one level: the pile, the 4 tray slots, tapping, matching, hint and shuffle.
    Special tiles and ice/locks in specials.js. */
 'use strict';
 
@@ -28,37 +28,43 @@ function saveCur() {
 }
 function syncClock() { if (G && G.tStart) { const n = performance.now(); G.elapsed += (n - G.tStart) / 1000; G.tStart = n; } }
 function pauseClock() { syncClock(); if (G) { G.tStart = 0; replayMark('pause'); replayCapture(); replayDrain(G); } saveCur(); }
-function resumeClock() { if (G && !G.done && !G.introducing && curScreen === 'game') { G.tStart = performance.now(); replayMark('resume'); } }
+function resumeClock() { if (G && !G.tStart && !G.done && !G.introducing && curScreen === 'game') { G.tStart = performance.now(); replayMark('resume'); } }
 
 // ---------- starting a level ----------
-// the part "own, easier levels" (grandma mode) plays its own, gentler levels (Layouts track 'care')
-const levelTrack = () => part('levels') ? 'care' : '';
+// the steep route: the levels everyone has; the sunny route (startSun): the gentler levels made on the phone
+// (Layouts track 'care', no alarm clock), see grandma/grandma.js
 // from RULES.hard.measureFrom the levels come ready-made (designed with the test player, hard.js and
 // levels-hard.js); an easier try (help after losing) gets the usual level, made easier
-// the screen shape a level is made for: the same for everyone (RULES.levels.aspect); only grandma's
-// own levels follow her screen
+// the screen shape a level is made for: the same for everyone (RULES.levels.aspect); only the sunny
+// levels follow the phone's screen
 const sameShape = tr => tr ? null : RULES.levels.aspect;
 function startLevel(level) {
   if (needsName()) return askName(() => startLevel(level));   // no level 2 without a name (Dennis 2026-11-27)
-  const tr = levelTrack(), hard = Hard.applies(level, tr), early = !hard && Hard.appliesEarly(level, tr);
-  const careAt = tr === 'care' ? careAtFor(level) : undefined;
-  begin({ mode: 'level', level, key: 'L' + level, track: tr, title: tx('levelN', level), fixedAspect: early ? sameShape(tr) : null, careAt,
+  const hard = Hard.applies(level, ''), early = !hard && Hard.appliesEarly(level, '');
+  begin({ mode: 'level', level, key: 'L' + level, track: '', title: tx('levelN', level), fixedAspect: early ? sameShape('') : null,
     // (ready-made levels, the same for everyone on any screen: 51 and 53-69 in levels-early.js, from 70 the designed ones)
-    makeSpec: a => hard ? Hard.spec(level) : early ? Hard.earlySpec(level) : Layouts.forLevel(level, a, 1, tr, careAt), makeEasy: a => Layouts.forLevel(level, a, 1, tr, careAt) });
+    makeSpec: a => hard ? Hard.spec(level) : early ? Hard.earlySpec(level) : Layouts.forLevel(level, a, 1, ''), makeEasy: a => Layouts.forLevel(level, a, 1, '') });
 }
-/* grandma's own levels from Layouts.CARE_RESET.from follow how she did on the levels before (Layouts.careFit);
-   worked out the first time a level opens and kept (S.careAt), so every try of a level is the same board */
+function startSun(level) {
+  if (needsName()) return askName(() => startSun(level));
+  const careAt = careAtFor(level);
+  begin({ mode: 'level', sun: true, level, key: 'Z' + level, track: 'care', title: tx('sunLevelN', level), fixedAspect: null, careAt,
+    makeSpec: a => Layouts.forLevel(level, a, 1, 'care', careAt), makeEasy: a => Layouts.forLevel(level, a, 1, 'care', careAt) });
+}
+const startRoute = (sun, level) => sun ? startSun(level ?? sunLevel()) : startLevel(level ?? S.level);
+/* the sunny levels from Layouts.CARE_RESET.from follow how the player did on the levels before (Layouts.careFit);
+   worked out the first time a level opens and kept (S.sun.careAt), so every try of a level is the same board */
 function careAtFor(level) {
   if (level < Layouts.CARE_RESET.from) return undefined;
-  S.careAt = S.careAt || {};
-  if (S.careAt[level] == null) { S.careAt[level] = Layouts.careFit(level, S.att); save(); }
-  return S.careAt[level];
+  const z = sunState();
+  if (z.careAt[level] == null) { z.careAt[level] = Layouts.careFit(level, sunAtt()); save(); }
+  return z.careAt[level];
 }
 function startDaily(k) {
   if (needsName()) return askName(() => startDaily(k));
   const d = parseKey(k);
-  const tr = levelTrack();
-  begin({ mode: 'daily', date: k, key: 'D' + k, track: tr, title: tx('dailyTitle', d.getDate(), monthName(d.getMonth()).slice(0, 3)), fixedAspect: sameShape(tr), makeSpec: a => Layouts.forDate(dnum(k), a, 1, tr) });
+  // one daily puzzle for everyone (it is already a gentle one; owner 2026-12-15)
+  begin({ mode: 'daily', date: k, key: 'D' + k, track: '', title: tx('dailyTitle', d.getDate(), monthName(d.getMonth()).slice(0, 3)), fixedAspect: sameShape(''), makeSpec: a => Layouts.forDate(dnum(k), a, 1, '') });
 }
 // which version of a ready-made level a saved board belongs to (designed: its design version, early: the table's)
 const boardVer = o => o.mode !== 'level' ? null : Hard.applies(o.level, o.track) ? Hard.designVersion(o.level) : Hard.appliesEarly(o.level, o.track) ? 'e' + Hard.earlyV() : null;
@@ -67,8 +73,9 @@ const boardVer = o => o.mode !== 'level' ? null : Hard.applies(o.level, o.track)
 function begin(o, restart = false) {
   // closed levels (RULES.levels.blockedFrom): checked before a saved board is loaded, a deal is made or a try is counted
   if (o.mode === 'level' && levelBlocked(o.level)) {
+    levelsSun = !!o.sun;
     show('levels');
-    toast(tx('levelsOnHold', RULES.levels.blockedFrom), 4500);
+    toast(blockedMessage(), 4500);
     return;
   }
   stopPeek();
@@ -142,7 +149,7 @@ function begin(o, restart = false) {
     (o.down || []).forEach(i => G.down[i] = 1);
     addObstacles(o, spec); setObstacles(o.obst);
     G.clock = o.clock ? { ...o.clock } : null;
-    if (o.mode === 'level' && S.momentumLevel === o.level && freshBoardRewards()) {
+    if (o.mode === 'level' && !o.sun && S.momentumLevel === o.level && freshBoardRewards()) {
       const rng = Layouts.rng(spec.seed + 7351);
       const open = G.alive.map((_, i) => Number(free(i)));
       const pair = PrepBoard.pickMomentumGoldPair({ ...G, alive: open }, rng) || PrepBoard.pickMomentumGoldPair(G, rng);
@@ -158,7 +165,7 @@ function begin(o, restart = false) {
   G.attempt = S.att[o.key];
   replayBegin(cur, resumed);
   const focused = !!spec.made && o.mode === 'level' && o.level >= RULES.hard.rebuildFrom;
-  logEvt('start', { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, n, res: resumed || undefined, rs: restart || undefined, ez: ez || undefined, tk: o.track || undefined, cp: o.careAt ?? undefined, pr: spec.made && spec.made.info ? (focused ? spec.made.info.strong : spec.made.info.rate) : undefined, pm: focused ? Hard.ratingModel(o.level) : undefined, ck: G.clock ? G.clock.n : undefined, tl: toolsEarnLevel(toolLevel(o)) ? (toolsGoneFor(o) ? 0 : 1) : undefined });
+  logEvt('start', { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, n, res: resumed || undefined, rs: restart || undefined, ez: ez || undefined, tk: o.track || undefined, cp: o.careAt ?? undefined, pr: spec.made && spec.made.info ? (focused ? spec.made.info.strong : spec.made.info.rate) : undefined, pm: focused ? Hard.ratingModel(o.level) : undefined, ck: G.clock ? G.clock.n : undefined, tl: toolsEarnLevel(toolLevel(o)) ? (toolsGoneFor(o) ? 0 : 1) : undefined, ...lookInfo() });
   $('#gameTitle').textContent = o.title;
   try {
     show('game');
@@ -216,7 +223,7 @@ function noteFail(reason) {
 const aliveCount = () => G.alive.reduce((a, b) => a + b, 0);
 const clearedTiles = () => G.tiles.length - aliveCount() - G.tray.length;
 const freshBoardRewards = () => !!G && !G.film && (G.mode === 'level'
-  ? G.level === S.level && !mainLevelStars(G.level)
+  ? (G.o.sun ? G.level === sunLevel() && !sunStars(G.level) : G.level === S.level && !mainLevelStars(G.level))
   : G.mode === 'daily' && G.date === todayKey() && !S.daily[G.date]);
 const boardCoinEligible = () => freshBoardRewards() && (G.mode === 'daily'
   || S.coinWeek?.id !== ShopEconomy.weekIdOf(new Date()) || S.coinWeek.wins < SHOP_RULES.coins.fullMainWinsPerWeek);
@@ -426,10 +433,10 @@ function renderFlow(n = G.flow, reward = 0) {
 const OLD_TOOLBAR_H = 48;   // height of the hint/shuffle row under the pile until 1.69 (same on every screen and language)
 const toolLevel = o => o.mode === 'level' ? o.level : S.level;
 const toolBlock = L => { const g = help().toolsGoneFrom, k = RULES.tools.earn.every; return g + Math.floor((L - g) / k) * k; };
-function toolsMissing(L) { const m = []; for (let l = 1; l < toolBlock(L); l++) if ((S.stars[l] || 0) < RULES.tools.earn.stars) m.push(l); return m; }
+function toolsMissing(L, sun = false) { const st = sun ? sunState().stars : S.stars, m = []; for (let l = 1; l < toolBlock(L); l++) if ((st[l] || 0) < RULES.tools.earn.stars) m.push(l); return m; }
 const toolsEarnLevel = L => { const g = help().toolsGoneFrom; return !!g && L >= g; };     // a level where they have to be earned
-const toolsEarned = L => toolsEarnLevel(L) && !toolsMissing(L).length;
-const toolsGoneFor = o => toolsEarnLevel(toolLevel(o)) && !toolsEarned(toolLevel(o));
+const toolsEarned = (L, sun = false) => toolsEarnLevel(L) && !toolsMissing(L, sun).length;
+const toolsGoneFor = o => toolsEarnLevel(toolLevel(o)) && !toolsEarned(toolLevel(o), !!(o && o.sun));   // (the sunny route counts its own stars)
 const toolsGone = () => !!G && toolsGoneFor(G);
 const toolsOpen = () => !!G && toolLevel(G) >= RULES.tools.fromLevel && !toolsGone();
 // the two helper buttons: the count is the stock (S.peekStock / S.undoStock), a try uses each once (G.peekUsed / G.undoUsed)
@@ -683,8 +690,6 @@ function onMatch(c, face, gold, flow) {
   const charge = flow.charged ? 5 : flow.flow;
   G.st.mc = Math.max(G.st.mc, charge);
   const sunny = S.theme === 'sunflower', big = charge >= 3;
-  FX.burst(c.x, c.y - 10, sunny ? 12 : big ? 30 : 20, big);
-  if (sunny) { FX.emoji(c.x, c.y - 10, big ? ['🌻', '🌼', '🐝', '✨'] : ['🌻', '🌼', '✨'], big ? 8 : 5); if (big && charge % 2 === 1) bee(); }
   if (flow.charged) {
     Sound.supercombo(); flash();
     FX.burst(c.x, c.y - 10, 46, true);
@@ -701,6 +706,17 @@ function onMatch(c, face, gold, flow) {
   else if (left > 0 && mileOf() > G.mile) milestone(mileOf());
   else if (big && charge % 2 === 1) { const P = tx('praiseList'); praise(P[Math.min(P.length - 1, Math.floor(Math.random() * 3) + (charge - 3))]); }
   else if (left === 4) praise(tx('almostDone'));
+
+  // Let the matched tiles and purse update paint before adding the ordinary match particles.
+  const game = G, showBee = big && charge % 2 === 1;
+  afterPaint(() => {
+    if (G !== game || curScreen !== 'game') return;
+    FX.burst(c.x, c.y - 10, sunny ? 12 : big ? 30 : 20, big);
+    if (sunny) {
+      FX.emoji(c.x, c.y - 10, big ? ['🌻', '🌼', '🐝', '✨'] : ['🌻', '🌼', '✨'], big ? 8 : 5);
+      if (showBee) bee();
+    }
+  });
 }
 /* a quarter, half and three quarters of the pile cleared: a little party on the progress bar */
 function mileOf() { const n = G.tiles.length, gone = n - aliveCount() - G.tray.length; return Math.min(3, Math.floor(gone / n * 4)); }

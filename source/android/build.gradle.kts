@@ -1,9 +1,14 @@
-// Oma's Mahjong: the Android shell (a WebView around ../www). Same package and signing key as the APKs
+// Omajong: the Android shell (a WebView around ../www). Same package and signing key as the APKs
 // built before December 2026 without Gradle, so installed apps keep updating.
 //
 //   ./gradlew assembleRelease   APK  -> build/outputs/apk/release/OmasMahjong-release[-unsigned].apk
 //   ./gradlew bundleRelease     AAB  -> build/outputs/bundle/release/OmasMahjong-release.aab
-//   ./gradlew assembleDebug     test APK ("Oma's Mahjong test", nl.oma.mahjong.test) for trying a new shell
+//   ./gradlew assembleDebug     test APK ("Omajong test", nl.oma.mahjong.test) for trying a new shell
+//
+// The test app updates itself (src/debug/java/.../TestChannel.java): the "Test app" workflow
+// (tools/test-app.yml) builds it on every branch push, signs it with the app key (so each new build installs
+// over the previous one) and puts it on the GitHub release "test-app". It passes OMA_TEST_CODE (a number that
+// only goes up) and OMA_TEST_FEED (where the release lives). Without them the test app does not look for updates.
 //
 // Signing comes from the environment, never from a file in git:
 //   OMA_SIGN_STORE (path to the .jks), OMA_SIGN_ALIAS, OMA_SIGN_PASSWORD (store and key).
@@ -21,6 +26,8 @@ val appVersionCode = Regex("""android:versionCode="(\d+)"""").find(manifestText)
 val appVersionName = Regex("""android:versionName="([^"]*)"""").find(manifestText)!!.groupValues[1]
 
 val signStore: String? = providers.environmentVariable("OMA_SIGN_STORE").orNull
+val testCode: Int? = providers.environmentVariable("OMA_TEST_CODE").orNull?.trim()?.toIntOrNull()
+val testFeed: String = (providers.environmentVariable("OMA_TEST_FEED").orNull ?: "").trim()
 
 // AdMob (AdsBridge.java). The real ids go in gradle.properties (omaAdmobAppId, omaAdmobInterstitial) once the owner has the
 // AdMob account; until then, and always in the test build, Google's own test ids (they show "Test Ad").
@@ -93,6 +100,10 @@ dependencies {
     implementation("com.android.billingclient:billing:8.3.0")
     implementation("com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0")
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")
+    // Google login (GoogleLogin.java): Credential Manager plus Google's ID token option (newest stable, December 2026).
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
 }
 configurations.configureEach {
     exclude(group = "com.google.android.gms", module = "play-services-ads")
@@ -127,5 +138,17 @@ val copyWww = tasks.register<CopyWww>("copyWww") {
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(copyWww, CopyWww::outputDir)
+    }
+}
+
+// The self-updating test app (workflow "Test app", see the top): signed with the app key so every build
+// installs over the last, a build number that only goes up, and where to look for the next build.
+android.buildTypes.getByName("debug") {
+    if (signStore != null) signingConfig = android.signingConfigs.getByName("oma")
+    manifestPlaceholders["omaTestFeed"] = testFeed
+}
+androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
+    if (testCode != null) {
+        variant.outputs.forEach { it.versionCode.set(testCode); it.versionName.set("$appVersionName-test.$testCode") }
     }
 }

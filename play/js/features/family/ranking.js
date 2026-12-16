@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, family/*, win
-/* Oma's Mahjong — family/ranking: the ranking list and its screen, rows, the family at a glance, the climb animation. */
+/* Omajong — family/ranking: the ranking list and its screen, rows, the family at a glance, the climb animation. */
 'use strict';
 
 // ---------- ranking (real family players) ----------
@@ -7,7 +7,7 @@ const LB_CACHE = 'omamj.lb';
 // v = my weekly points (week) or my level (all-time); undefined = my current value
 function myEntry(v, mode = 'all') {
   const all = mode !== 'week';
-  return { id: S.pid, name: S.name || tx('you'), avatar: S.avatar || '😊', frame: S.frame || 'none', points: all ? myPoints() : (v ?? myWeekPts()), level: all ? (v ?? S.level) : S.level, stars: all ? mainStars() : 0, me: true, title: S.title || '', perfect: !perfectBlockers().length && S.level > 1 };
+  return { id: S.pid, name: S.name || tx('you'), avatar: S.avatar || '😊', frame: S.frame || 'none', points: all ? myPoints() : (v ?? myWeekPts()), level: all ? (v ?? topLevel()) : topLevel(), sun: sunOnTop(), stars: all ? mainStars() : 0, me: true, title: S.title || '', perfect: !perfectBlockers().length && S.level > 1 };
 }
 function onlineEntries(mode = 'all', weekId) {
   let list = [];
@@ -26,26 +26,30 @@ function ranking(v, mode = 'all') {
 const myRank = (v, mode = 'all') => ranking(v, mode).findIndex(e => e.me) + 1;
 const isFam = e => !e.bot && !e.me;
 // value shown on the right of a row
-const rowVal = (e, mode) => mode === 'week' ? fmtN(e.points) : tx('levelWord', e.level);
+// a player's level: the higher of their two routes, with a 🌻 when that is the sunny one (grandma/grandma.js)
+const levelText = e => (e.sun ? '🌻 ' : '') + tx('levelWord', e.level);
+const rowVal = (e, mode) => mode === 'week' ? fmtN(e.points) : levelText(e);
 /* the family (real players) at a glance: everyone with their place */
 // your own row is marked by its lighter background, so it carries no "(you)" tag
-function famHTML(mode, list, title = tx('family'), withHearts = false, activity = false) {
+// climbFrom (win screen): my place before this win, so the rows I just passed stay in view under mine
+function famHTML(mode, list, title = tx('family'), withHearts = false, activity = false, climbFrom = 0) {
   list = list || ranking(undefined, mode);
   const fam = list.map((e, i) => ({ e, r: i + 1 })).filter(x => !x.e.bot);
   if (fam.length < 2) return '';
   const mine = fam.findIndex(x => x.e.me);
   const limit = innerHeight < 740 ? 3 : 6;
-  const visible = activity && fam.length > limit ? fam.slice(Math.max(0, Math.min(mine - 1, fam.length - limit)), Math.max(0, Math.min(mine - 1, fam.length - limit)) + limit) : fam;
+  const start = climbFrom ? Math.max(0, mine - 1) : Math.max(0, Math.min(mine - 1, fam.length - limit));
+  const visible = activity && fam.length > limit ? fam.slice(start, start + limit) : fam;
   return `<div class="fam-box${activity ? ' win-family' : ''}"><div class="fam-title">${title}</div>${visible.map(({ e, r }) => {
     const presence = presenceOf(e), heart = withHearts && !e.me ? heartBtn(e) : '';
     const avatar = avatarHTML(e, 'ra', presence?.online);
-    return `<div class="fam-row${e.me ? ' me' : ''}"><span class="fr-rank">${medal(r)}</span>${avatar}<span class="fr-name">${esc(e.name)}<small class="fr-sub">${mode === 'week' ? `🧩 ${tx('levelWord', e.level)}` : tx('points', fmtN(e.points))}${presenceSubHTML(presence)}</small>${!e.me && !activity ? heartState(e.id) : ''}</span><span class="fr-val">${activity ? `${heart}<span class="points">${rowVal(e, mode)}</span>` : `${rowVal(e, mode)}${heart}`}</span></div>`;
+    return `<div class="fam-row${e.me ? ' me' : ''}" data-r="${r}"><span class="fr-rank">${medal(r)}</span>${avatar}<span class="fr-name">${esc(e.name)}<small class="fr-sub">${mode === 'week' ? (e.sun ? levelText(e) : `🧩 ${tx('levelWord', e.level)}`) : tx('points', fmtN(e.points))}${presenceSubHTML(presence)}</small>${!e.me && !activity ? heartState(e.id) : ''}</span><span class="fr-val">${activity ? `${heart}<span class="points">${rowVal(e, mode)}</span>` : `${rowVal(e, mode)}${heart}`}</span></div>`;
   }).join('')}</div>`;
 }
 
 function rowHTML(e, rank, mode) {
   const presence = presenceOf(e);
-  const sub = mode === 'week' ? tx('levelWord', e.level) : tx('points', fmtN(e.points));
+  const sub = mode === 'week' ? levelText(e) : tx('points', fmtN(e.points));
   const name = esc(e.name) + (e.me ? '' : ' <i class="fam-tag">👪</i>'); // your row is yellow: no "(you)" tag
   return `<span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn">${name}<small>${sub + presenceSubHTML(presence, !!sub)}</small></span><span class="rp">${rowVal(e, mode)}</span>`;
 }
@@ -90,17 +94,25 @@ function allTileHTML(list) {
     <div class="dots">${dots}</div>
     <div class="foot"><span class="now">${tx('tileDone', done, total)}</span><button class="go" id="rkPlay">${tx('tilePlay')}</button></div></div>`;
 }
+// an earned avatar (never sold) says so under the name, in the same quiet line as a nickname. A nickname wins:
+// one label per row at most, so the list stays calm (owner, 2026-12-15: "make sure everything fits and isn't too busy")
+const avTagOf = e => {
+  const it = !e.title && typeof avatarItemByIcon === 'function' && avatarItemByIcon(e.avatar);
+  return it && it.earnOnly ? `🏆 ${isEn() ? it.en : it.nl}` : '';
+};
 // a ranking row: place · photo · name (jij) PERFECT / shop title · presence · points or level · heart
 function rankRowHTML(e, rank, mode) {
   const presence = presenceOf(e), title = titleOf(e);
-  const sub = [title, presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '', isFam(e) ? heartSeenShort(e.id) : ''].filter(Boolean).join(' · ');
-  const val = mode === 'week' ? `<span class="rp">${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>level</small>${e.level}</span>`;
+  const sub = [e.sun && mode === 'week' ? `🌻 ${tx('routeSun').toLowerCase()}` : '', avTagOf(e), title, presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '', isFam(e) ? heartSeenShort(e.id) : ''].filter(Boolean).join(' · ');
+  const val = mode === 'week' ? `<span class="rp">${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>${e.sun ? '🌻 ' : ''}level</small>${e.level}</span>`;
   const badge = e.perfect ? `<button class="pf-button" data-perfect="${esc(e.id)}" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
-  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
+  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) ? ` data-pid="${esc(e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
 }
 const rankPageHTML = mode => {
   const list = ranking(undefined, mode);
-  return `${mode === 'week' ? weekTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${list.map((e, i) => rankRowHTML(e, i + 1, mode)).join('')}</div></div>`;
+  // someone on the sunny route: a wink at the rest (owner 2026-12-15)
+  const salt = list.some(e => e.sun && !e.bot) ? `<p class="rk-salt">${tx('sunSalt')}</p>` : '';
+  return `${mode === 'week' ? weekTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${list.map((e, i) => rankRowHTML(e, i + 1, mode)).join('')}${salt}</div></div>`;
 };
 // the buttons inside a page (hearts, Speel)
 function bindRankPage(root) {
@@ -109,6 +121,7 @@ function bindRankPage(root) {
     const player = ranking(undefined, rankMode).find(entry => entry.id === b.dataset.perfect);
     if (player?.perfect) showPerfectPlaque(player);
   });
+  if (circlesOn()) root.querySelectorAll('.rrow[data-pid]').forEach(r => r.onclick = ev => { if (!ev.target.closest('button')) openPlayer(r.dataset.pid); });
   const play = root.querySelector('#rkPlay');
   if (play) play.onclick = () => show('levels', { missingStars: perfectBlockers().length > 0 });
 }
@@ -219,6 +232,8 @@ function renderRanking() {
     $(id).setAttribute('aria-pressed', rankMode === mode);
   }
 
+  const bar = $('#circleBar');
+  if (bar) { bar.innerHTML = circleBarHTML(); bindCircleBar(bar); }
   const rankList = $('#rankList'), keep = rankList.querySelector('.rl-scroll')?.scrollTop || 0;
   rankList.innerHTML = rankPageHTML(rankMode);
   bindRankPage(rankList);
@@ -232,6 +247,73 @@ function renderRanking() {
 
   if (online && (!S.lbOnlineAt || Date.now() - S.lbOnlineAt > 20000)) fetchOnline().then(ok => { if (ok && curScreen === 'ranking') renderRanking(); });
   if (online && Date.now() - (sentCheckAt || 0) > 8000) { sentCheckAt = Date.now(); checkSentHearts().then(ch => { if (ch && curScreen === 'ranking') renderRanking(); }); }
+}
+
+/* The win screen's family box: your row starts where you stood before this win and climbs past
+   the people you just overtook, while your points count up (owner, 2026-12-15: "I want the rising
+   to show after the level in the popup"). The box is already drawn in its final order; this only
+   moves the rows from their old places to their new ones. Calls done() when it has finished. */
+// ready(go): the old places are set now, the climb waits until go() is called.
+function animateFamClimb(box, { oldRank, newRank, oldPts, newPts, mode = 'week' }, done = () => { }, ready = null) {
+  const rows = [...box.querySelectorAll('.fam-row')], me = box.querySelector('.fam-row.me');
+  const mi = rows.indexOf(me);
+  if (mi < 0) return done();
+  const shown = v => mode === 'week' ? fmtN(v) : tx('levelWord', v);
+  const meVal = me.querySelector('.points') || me.querySelector('.fr-val');
+  const meRank = me.querySelector('.fr-rank');
+  // the rows I passed that are on screen: right under mine now, one place higher before this win
+  const victims = [];
+  for (let j = mi + 1; j < rows.length && +rows[j].dataset.r <= oldRank; j++) victims.push(rows[j]);
+  const v = victims.length, hidden = Math.max(0, oldRank - newRank - v);   // passed, but above the box
+  const tops = rows.map(r => r.offsetTop), last = rows[rows.length - 1];
+  tops.push(last.offsetTop + last.offsetHeight);
+  const meH = tops[mi + 1] - tops[mi];
+  const meAt = n => tops[mi + n + 1] - tops[mi + 1];   // my offset with n passed rows still above me (rows differ in height)
+  const at = (el, y, glide = true) => { el.style.transition = glide ? 'transform .45s cubic-bezier(.3,1.3,.5,1)' : 'none'; el.style.transform = y ? `translateY(${y}px)` : ''; };
+  // the old order: every passed row one slot up, mine under them
+  victims.forEach((row, j) => { at(row, -meH, false); row.querySelector('.fr-rank').textContent = medal(+row.dataset.r - 1); });
+  at(me, meAt(v), false);
+  me.style.position = 'relative'; me.style.zIndex = 2;
+  meRank.textContent = medal(oldRank);
+  if (meVal) meVal.textContent = shown(oldPts);
+  void box.offsetHeight;   // the old places are drawn before anything glides
+  let k = 0, stopped = false;
+  const stepTime = v ? Math.max(380, Math.min(650, 2000 / v)) : 0;
+  const finish = () => {
+    if (stopped) return;
+    at(me, 0); me.style.transform = '';
+    meRank.textContent = medal(newRank);
+    if (meVal) { meVal.textContent = shown(newPts); meVal.classList.add('climb-pts'); }
+    if (newRank < oldRank) { me.classList.add('glow'); Sound.rankUp(); buzz([30, 50, 30, 50, 60]); }
+    done();
+  };
+  const step = () => {
+    if (stopped) return;
+    if (k >= v) return finish();
+    k++;
+    const victim = victims[v - k];                        // the row right above mine
+    at(victim, 0); victim.querySelector('.fr-rank').textContent = medal(+victim.dataset.r);
+    at(me, meAt(v - k));
+    me.style.transform += ' scale(1.04)';
+    meRank.textContent = medal(oldRank - hidden - k);
+    if (meVal) meVal.textContent = shown(Math.round(oldPts + (newPts - oldPts) * k / v));
+    Sound.pass(k); buzz(15);
+    const r = me.getBoundingClientRect(); FX.burst(r.left + r.width * 0.15, r.top + r.height / 2, 10);
+    setTimeout(step, stepTime);
+  };
+  // no one passed on screen: the points still count up on my row
+  const go = () => { if (!v && meVal && newPts !== oldPts) {
+    const t0 = performance.now(), dur = 700;
+    const tick = now => {
+      if (stopped) return;
+      const f = Math.min(1, (now - t0) / dur);
+      meVal.textContent = shown(Math.round(oldPts + (newPts - oldPts) * f));
+      if (f < 1) requestAnimationFrame(tick); else finish();
+    };
+    requestAnimationFrame(tick);
+  } else step(); };
+  if (ready) ready(go); else go();
+  return () => { stopped = true; };
 }
 
 /* The dopamine moment: your row climbs past the people you just overtook. */

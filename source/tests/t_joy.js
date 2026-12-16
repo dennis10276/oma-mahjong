@@ -1,7 +1,7 @@
 /* 1.15: no messages over the pile, and the little rewards. */
 'use strict';
 const OMA = { name: 'OmaHanny', pid: 'test-oma', level: 12 };
-const DENNIS = { name: 'Dennis', pid: 'test-dennis', level: 12 };
+const DAAN = { name: 'Daan', pid: 'test-daan', level: 12 };
 const overlaps = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
 
 // make tile d (face down, free) and u (face up, free) a pair, keeping every picture count even:
@@ -46,7 +46,7 @@ module.exports = [
   {
     name: 'rewards: fresh levels in a row earn Momentum, a failed try breaks the streak',
     async run(t, { startLevel, solve, fillTray, modal, click, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 5, winStreak: 2 } });
+      const p = await t.phone({ state: { ...DAAN, level: 5, winStreak: 2 } });
       await startLevel(p, 5);
       // tap at a normal pace, so the milestones happen along the way
       const path = await p.evaluate(() => { const G = __mj.G; return __mj.Layouts.solve(G.tiles, G.nb, G.tiles.map(t => t.face), G.alive, G.tray.slice(), 80000); });
@@ -83,7 +83,7 @@ module.exports = [
   {
     name: 'face-down tiles: turned over with the twin in the tray, they match right then (everyone)',
     async run(t, { startLevel, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 40 } });
+      const p = await t.phone({ state: { ...DAAN, level: 40 } });
       let pair = null;
       for (let L = 28; L <= 40 && !pair; L++) { await startLevel(p, L); await sleep(300); pair = await p.evaluate(makeHiddenPair); }
       if (!t.ok(pair, 'set up a hidden pair')) return;
@@ -97,7 +97,7 @@ module.exports = [
   {
     name: 'see-through: tapping a covered tile makes the tiles on top see-through for a moment',
     async run(t, { startLevel, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 25 } });
+      const p = await t.phone({ state: { ...DAAN, level: 25 } });
       await startLevel(p, 25); await sleep(1200);
       const i = await p.evaluate(() => { const G = __mj.G; const i = G.tiles.findIndex((t, i) => G.alive[i] && G.nb.above[i].some(j => G.alive[j])); __mj.onTap(i); return i; });
       await sleep(250);
@@ -110,7 +110,7 @@ module.exports = [
   {
     name: 'lucky moment: the glowing tile stays visible on every layer (hidden under the pile before 1.23)',
     async run(t, { startLevel, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 25 } });
+      const p = await t.phone({ state: { ...DAAN, level: 25 } });
       await startLevel(p, 25); await sleep(1500);
       const r = await p.evaluate(() => {
         const G = __mj.G, L = __mj.Layouts, out = [];

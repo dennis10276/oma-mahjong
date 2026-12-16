@@ -90,7 +90,73 @@ const Auth = (() => {
       return ok;
     } catch (e) { return false; }
   }
+
+  /* ---------- Google login (features/account/account.js shows it) ----------
+     Google is added to the SAME account: the anonymous account is "linked" to the player's Google account, so the uid,
+     owners/<pid> and pidOf/<uid> stay exactly as they were and nothing in the database moves. On another phone (or after
+     the app was removed) logging in with the same Google account signs in to that same uid, and pidOf/<uid> says which
+     player it is. idToken: a Google ID token for GOOGLE_CLIENT_ID (Android: Credential Manager in GoogleLogin.java; a
+     browser: the redirect below). Answers:
+       { ok: true }                                        linked (or already this account)
+       { other: { uid, pid, email, acct } }                this Google account belongs to another uid: switch with useOther
+       { err: 'offline' | 'refused' | <Google's code> }    nothing changed */
+  const reqUri = () => location.protocol === 'https:' ? location.origin + '/' : 'http://localhost';
+  const idp = (googleToken, link) => post(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=${FIREBASE_KEY}`,
+    { postBody: `id_token=${encodeURIComponent(googleToken)}&providerId=google.com`, requestUri: reqUri(), returnSecureToken: true, returnIdpCredential: true, ...(link ? { idToken: link } : {}) });
+  const acctOf = j => ({ tok: j.idToken, refresh: j.refreshToken, uid: j.localId, exp: Date.now() + (Number(j.expiresIn) || 3600) * 1000 });
+  async function google(googleToken) {
+    if (!on() || !googleToken) return { err: 'off' };
+    try {
+      const have = await token();
+      if (have && st.google && st.google.sub) {
+        // already linked to a Google account: the same one again is fine, another one is a switch
+        const r = await idp(googleToken);
+        if (!r.ok) return { err: String(r.j?.error?.message || 'refused') };
+        if (r.j.localId === st.uid) { use(r.j.idToken, r.j.refreshToken, r.j.localId, r.j.expiresIn); return { ok: true }; }
+        return { other: await describe(acctOf(r.j), r.j.email) };
+      }
+      const r = await idp(googleToken, have ? st.tok : '');
+      if (r.ok && r.j.idToken) {
+        if (!have || r.j.localId !== st.uid) return { other: await describe(acctOf(r.j), r.j.email) };   // (no anonymous account could be made)
+        use(r.j.idToken, r.j.refreshToken, r.j.localId, r.j.expiresIn);
+        st.google = { email: String(r.j.email || ''), sub: String(r.j.federatedId || '').split('/').pop() }; keep();
+        return { ok: true };
+      }
+      const why = String(r.j?.error?.message || '');
+      if (!/FEDERATED_USER_ID_ALREADY_LINKED|CREDENTIAL_TOO_OLD/.test(why)) return { err: why || 'refused' };
+      // this Google account already has its own uid (another phone): sign in to it, but switch only when the player says so
+      const tok = r.j.oauthIdToken || googleToken;
+      const r2 = await idp(tok);
+      if (!r2.ok || !r2.j.idToken) return { err: String(r2.j?.error?.message || 'refused') };
+      return { other: await describe(acctOf(r2.j), r2.j.email) };
+    } catch (e) { return { err: 'offline' }; }
+  }
+  // which player that account owns (pidOf/<uid>, readable only with its own token)
+  async function describe(acct, email) {
+    let pid = null;
+    try { const r = await fetch(`${DB_URL}/pidOf/${encodeURIComponent(acct.uid)}.json?auth=${encodeURIComponent(acct.tok)}`, { cache: 'no-store' }); pid = r.ok ? await r.json() : null; } catch (e) { }
+    return { uid: acct.uid, pid: typeof pid === 'string' ? pid : '', email: String(email || ''), acct };
+  }
+  // switch this phone to the other account (after the player said yes): from now on its uid signs every request
+  function useOther(other) {
+    const a = other.acct;
+    st = { tok: a.tok, refresh: a.refresh, uid: a.uid, exp: a.exp, claimed: other.pid || '', google: { email: other.email, sub: 'linked' } };
+    DB_AUTH = a.tok; keep();
+  }
+  // "delete my data": the Firebase account itself goes too (with it the Google link and the e-mail address Google gave)
+  async function deleteAccount() {
+    if (!on() || !st.uid) return true;
+    try {
+      if (!(await token())) return false;
+      const r = await post(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${FIREBASE_KEY}`, { idToken: st.tok });
+      if (!r.ok && !/USER_NOT_FOUND/.test(String(r.j?.error?.message || ''))) return false;
+    } catch (e) { return false; }
+    st = {}; DB_AUTH = ''; keep();
+    return true;
+  }
+
   if (st.tok && st.exp > Date.now() + EARLY) DB_AUTH = st.tok;
-  return { ready, claimWithCode, uid: () => st.uid || '', owns: pid => !!pid && st.claimed === pid, on };
+  return { ready, claimWithCode, uid: () => st.uid || '', owns: pid => !!pid && st.claimed === pid, on,
+    google, useOther, deleteAccount, googleEmail: () => (st.google && st.google.email) || '', linked: () => !!st.google };
 })();
 dbAuthReady = Auth.ready;

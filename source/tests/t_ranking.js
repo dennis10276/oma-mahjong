@@ -1,15 +1,15 @@
 /* Rankings: real family players and climbing past others. */
 'use strict';
 const LVLPTS = Object.fromEntries(Array.from({ length: 13 }, (_, i) => [i + 1, 1100 + (i + 1) * 20]));
-const STATE = { level: 14, name: 'Dennis', pid: 'test-bots', since: '2026-10-05', wk: { id: '2026-10-05', pts: 9000 }, lvlPts: LVLPTS, lvlHist: { '2026-10-05': 1, '2026-10-06': 6 } };
+const STATE = { level: 14, name: 'Daan', pid: 'test-bots', since: '2026-10-05', wk: { id: '2026-10-05', pts: 9000 }, lvlPts: LVLPTS, lvlHist: { '2026-10-05': 1, '2026-10-06': 6 } };
 
 module.exports = [
   {
-    name: 'ranking: DennisTEST is hidden from fresh and cached family lists',
+    name: 'ranking: OmajongTEST is hidden from fresh and cached family lists',
     async run(t, { FakeDB }) {
       const family = { id: 'gerda', name: 'Gerda', avatar: '😊', points: 1000, level: 29 };
       const hidden = { id: 'pmuxw2uqkzcnbgx', name: 'Renamed test account', avatar: '🚀', points: 99999, level: 100 };
-      const named = { id: 'other-test-account', name: 'dennisTest', avatar: '🚀', points: 99999, level: 100 };
+      const named = { id: 'other-test-account', name: 'omajongTest', avatar: '🚀', points: 99999, level: 100 };
       const p = await t.phone({ state: STATE, db: new FakeDB({ scores: Object.fromEntries([family, hidden, named].map(e => [e.id, e])) }) });
       const check = async source => {
         for (const mode of ['all', 'week']) {
@@ -39,7 +39,7 @@ module.exports = [
   {
     name: 'ranking: climbing past players after a level',
     async run(t, { sleep }) {
-      const lb = [{ id: 'pz1', name: 'Dennis', avatar: '😊', frame: 'rainbow', points: 1450, level: 8, wk: '2026-10-05', wkPts: 1450 }];
+      const lb = [{ id: 'pz1', name: 'Daan', avatar: '😊', frame: 'rainbow', points: 1450, level: 8, wk: '2026-10-05', wkPts: 1450 }];
       const p = await t.phone({ state: { level: 9, name: 'Oma', pid: 'test-x9' }, lb });
       await p.evaluate(() => __mj.showClimb(7, 9, () => {}, 'all')); await sleep(3500);
       const msg = await p.evaluate(() => document.querySelector('#climbMsg').innerText);

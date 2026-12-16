@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private PassBilling pass;
     private AdsBridge ads;   // made only when the game first asks about ads
+    private GoogleLogin google;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -53,6 +54,7 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new Bridge(), "Android");
         pass = new PassBilling(this, web);
+        google = new GoogleLogin(this, web);
         // Android 15+ draws every app edge to edge (and from targetSdk 36 that cannot be switched off):
         // keep the game out from under the status bar, the navigation bar, a camera cutout and the keyboard
         // by padding a green frame around the WebView. Older Android already does this itself.
@@ -80,6 +82,7 @@ public class MainActivity extends Activity {
                     public void onBackInvoked() { askGameAboutBack(); }
                 });
         }
+        TestChannel.attach(this, web);   // the test app only: looks for new test builds (src/debug); the real app: nothing
         if (state != null) web.restoreState(state);
         else web.loadUrl("file:///android_asset/www/index.html");
     }
@@ -123,9 +126,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void adPrivacy() { runOnUiThread(() -> adsBridge().privacy()); }
 
-        // the test app ("Oma's Mahjong test", debug build, Google's test ads only): ads on right away, for trying them
+        // the test app ("Omajong test", debug build, Google's test ads only): ads on right away, for trying them
         @JavascriptInterface
         public boolean adTest() { return BuildConfig.DEBUG; }
+
+        // Google login (GoogleLogin.java): the answer comes back as window.googleEvent(json)
+        @JavascriptInterface
+        public void googleSignIn(String clientId, String mode) { runOnUiThread(() -> google.signIn(clientId, mode)); }
     }
 
     private AdsBridge adsBridge() {

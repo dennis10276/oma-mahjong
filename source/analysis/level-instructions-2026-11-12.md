@@ -1,6 +1,6 @@
 # Required new-tile instructions — released in 1.68 (2026-11-12)
 
-Requested by Dennis: remove unused tips between levels, introduce new tiles with instructions that cannot be skipped, and do not release yet.
+Requested by the owner: remove unused tips between levels, introduce new tiles with instructions that cannot be skipped, and do not release yet.
 
 Worktree: `level-instructions`, branch `wip/level-instructions`, based on live 1.67 (`52346774`). No release/version bump, deployment, push or changes to published files.
 
@@ -24,12 +24,12 @@ Validation completed:
 No real-player data was written. Tests used FakeDB. Nothing was released.
 
 
-Release authorization: Dennis approved publication with "release" on 2026-11-12. Preparing version 1.68 from current main; final release checks and verification follow below.
+Release authorization: the owner approved publication with "release" on 2026-11-12. Preparing version 1.68 from current main; final release checks and verification follow below.
 
 
 ## Release completion
 
-Dennis approved release on 2026-11-12. Published **1.68**, signed APK **versionCode 84**, with `python source/release.py 1.68 --deploy` from up-to-date main. Release commit: `11f5386a`.
+The owner approved release on 2026-11-12. Published **1.68**, signed APK **versionCode 84**, with `python source/release.py 1.68 --deploy` from up-to-date main. Release commit: `11f5386a`.
 
 - Release gate: **162/162 offline tests passed in 440 seconds**, using FakeDB.
 - Standard release refreshed the winning replay files before testing. Game boards and difficulty were not changed.

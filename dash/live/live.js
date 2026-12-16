@@ -1,0 +1,233 @@
+/* Live dashboard (dash/live/): fetches what stats.js needs and draws it. Admin only.
+
+   Privacy: this page holds no data of its own. Everything comes from the database with the admin's Google sign-in
+   (../auth.js, admins/<uid> = true); under the strict rules (source/firebase/rules.json) every node read here is
+   admin-only, so a visitor who is not the admin sees only the sign-in button. tests/dash_rules_emulator.js checks that.
+
+   Downloads (the free plan allows 10 GB a month, AGENTS.md "Firebase"): never all of plays/. Per player only the
+   newest event (players seen in the last 7 days) and the last 24 hours (players seen today). Refreshes every 10
+   minutes while the tab is visible, or with the button. */
+'use strict';
+
+const Live = (() => {
+  const REPO = 'dennis10276/oma-mahjong';
+  const WORKFLOWS = ['APK', 'AAB', 'Website', 'Functions'];   // the GitHub workflows that build what goes live (names as in source/tools/*.yml)
+  const PASS_API = (typeof RULES !== 'undefined' && RULES.circles && RULES.circles.passApi) || 'https://europe-west1-oma-mahjong.cloudfunctions.net/passApi';
+  const ABC = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+  const DAY = 864e5, REFRESH = 10 * 60e3;
+  const LAST_N = 10;   // the newest events per player this week: enough to find their last app or level start (what they have on)
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const timeKey = t => { let k = ''; for (let i = 0; i < 8; i++) { k = ABC[t % 64] + k; t = Math.floor(t / 64); } return k; };
+  const pct = x => x === null || x === undefined ? '–' : Math.round(x * 100) + '%';
+  const eur = x => '€ ' + x.toFixed(2).replace('.', ',');
+  const ago = (t, now = Date.now()) => {
+    if (!t) return '–';
+    const m = Math.round((now - t) / 60e3);
+    return m < 1 ? 'net' : m < 60 ? `${m} min geleden` : m < 48 * 60 ? `${Math.round(m / 60)} uur geleden` : `${Math.round(m / 1440)} dagen geleden`;
+  };
+  const date = t => t ? new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : '–';
+  let busy = false, lastLoad = 0;
+
+  // a database read that tells a refusal apart from "empty" (a refusal means: not the admin, or the rules changed)
+  async function read(path, query = '') {
+    await dbAuthReady();
+    const r = await fetch(dbUrl(path, query), { cache: 'no-store' });
+    if (!r.ok) throw new Error(`${path}: ${r.status}`);
+    return r.json();
+  }
+  const soft = (p, q) => read(p, q).catch(e => { refused.push(p); return null; });
+  let refused = [];
+
+  async function pool(items, n, fn) {
+    const out = {}, q = [...items];
+    await Promise.all(Array.from({ length: n }, async () => { while (q.length) { const id = q.shift(); try { out[id] = await fn(id); } catch (e) { } } }));
+    return out;
+  }
+
+  async function pingPassApi() {
+    const s = Date.now();
+    try {
+      const r = await fetch(PASS_API + '/status', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const j = await r.json().catch(() => null);
+      return { up: !!(j && j.state === 'unknown'), ms: Date.now() - s };   // /status without a ref answers {state:'unknown'}
+    } catch (e) { return { up: false, ms: Date.now() - s }; }
+  }
+  async function workflowRuns() {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/actions/runs?per_page=50`, { cache: 'no-store' });
+      if (!r.ok) return null;
+      const runs = (await r.json()).workflow_runs || [];
+      const out = {};
+      for (const w of runs) if (WORKFLOWS.includes(w.name) && !out[w.name]) out[w.name] = { status: w.status, result: w.conclusion, branch: w.head_branch, t: Date.parse(w.updated_at), url: w.html_url };
+      return out;
+    } catch (e) { return null; }
+  }
+
+  async function load() {
+    refused = [];
+    const now = Date.now();
+    const [liveV, scores, owners, count, circles, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, runs] = await Promise.all([
+      fetch('../../play/version.json?t=' + now, { cache: 'no-store' }).then(r => r.json()).then(j => j.v).catch(() => ''),
+      soft('scores'), soft('owners'), soft('founders/count'), soft('circles'), soft('reports'), soft('blocks'), soft('deletions'),
+      soft('passOrders'), soft('passPending'), soft('passCheckout'), soft('ops'),
+      RULES.circles && RULES.circles.pass ? pingPassApi() : Promise.resolve({ up: null }),
+      workflowRuns(),
+    ]);
+    // per player: the newest event (seen this week) and the last 24 hours (seen today)
+    const seen = Object.entries(scores || {}).map(([pid, s]) => [pid, Math.max(Number(s && s.t) || 0, Number(s && s.online) || 0)]);
+    const week = seen.filter(([, t]) => now - t < 7 * DAY).map(([pid]) => pid);
+    const day = seen.filter(([, t]) => now - t < DAY).map(([pid]) => pid);
+    const order = encodeURIComponent('"$key"');
+    const [lastRaw, recent] = await Promise.all([
+      pool(week, 4, pid => read('plays/' + encodeURIComponent(pid), `orderBy=${order}&limitToLast=${LAST_N}`)),
+      pool(day, 4, pid => read('plays/' + encodeURIComponent(pid), `orderBy=${order}&startAt=${encodeURIComponent(JSON.stringify(timeKey(now - DAY)))}`)),
+    ]);
+    // per player the newest event, and the newest one that says what they have on (app and level starts carry it)
+    const last = {}, look = {};
+    for (const pid of week) {
+      const evs = Object.entries({ ...(lastRaw[pid] || {}), ...(recent[pid] || {}) }).sort(([a], [b]) => a < b ? -1 : 1).map(([, e]) => e).filter(e => e && typeof e === 'object');
+      if (evs.length) last[pid] = evs[evs.length - 1];
+      const l = [...evs].reverse().find(e => e.bg || e.th);
+      if (l) look[pid] = l;
+    }
+    return {
+      data: { liveV, scores, owners, founders: { count }, circles, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, last, look, recent },
+      runs, now,
+    };
+  }
+
+  // ---------- drawing ----------
+  const tile = (label, value, sub = '', tone = '') => `<div class="tile ${tone}"><div class="lbl">${esc(label)}</div><div class="val">${value}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
+  const bar = (part, whole, tone = '') => `<div class="bar ${tone}"><span style="width:${whole ? Math.min(100, part / whole * 100).toFixed(1) : 0}%"></span></div>`;
+  const devName = { android: 'Android-app', ios: 'iPhone', web: 'Browser', '?': 'onbekend' };
+  const stateName = { free: 'gratis', pass: 'Familiepas', trial: 'gratis week', open: 'week nog niet begonnen', sleeping: 'slaapt (pas nodig)' };
+  const kindName = { legacy: 'familiekring', founder: 'gratis (eerste 500)', extra: 'extra kring' };
+
+  function draw({ data, runs, now }) {
+    const S = LiveStats.summarize(data, now), P = S.players, A = S.app, C = S.circles, M = S.payments, K = S.care, R = S.archive;
+    $('stamp').textContent = 'Bijgewerkt ' + new Date(now).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+    const warn = refused.length ? `<p class="note bad">Niet gelezen (geen toegang): ${refused.map(esc).join(', ')}. Ben je als beheerder ingelogd?</p>` : '';
+    $('todo').innerHTML = warn + (S.todo.length ? `<ul class="todo">${S.todo.map(([lv, txt]) => `<li class="${lv}">${esc(txt)}</li>`).join('')}</ul>` : '<p class="ok">Niets dat nu aandacht nodig heeft.</p>');
+
+    // the live app
+    const runRows = WORKFLOWS.map(n => { const w = runs && runs[n]; if (!w) return `<tr><td>${n}</td><td colspan="3" class="muted">–</td></tr>`;
+      const tone = w.status !== 'completed' ? 'warn' : w.result === 'success' ? 'good' : 'bad';
+      const txt = w.status !== 'completed' ? 'bezig' : w.result === 'success' ? 'gelukt' : esc(w.result || '?');
+      return `<tr><td>${n}</td><td><span class="pill ${tone}">${txt}</span></td><td>${esc(w.branch)}</td><td><a href="${esc(w.url)}" target="_blank" rel="noopener">${ago(w.t, now)}</a></td></tr>`; }).join('');
+    $('app').innerHTML = `<div class="tiles">
+        ${tile('Live versie', esc(A.live || '?'), 'website en update voor de app')}
+        ${tile('Op de nieuwste versie', pct(A.share), `${A.current} van ${A.n} spelers van deze week`, A.share !== null && A.share < 0.8 ? 'warn' : '')}
+        ${tile('Starts (24 uur)', A.day.opens, `${A.day.ends} levels gespeeld`)}
+        ${tile('Fouten (24 uur)', A.day.errors, A.day.passErrors ? `${A.day.passErrors} bij de Familiepas` : 'uit de app', A.day.errors ? 'warn' : '')}
+      </div>
+      <div class="cols">
+        <div><h3>Versies (spelers van deze week)</h3><table>${A.versions.map(v => `<tr><td>${esc(v.v)}${v.live ? ' <span class="pill good">live</span>' : ''}</td><td class="num">${v.n}</td><td class="w">${bar(v.n, A.n, v.live ? 'good' : '')}</td></tr>`).join('') || '<tr><td class="muted">Nog geen gegevens</td></tr>'}</table>
+          <h3>Per apparaat</h3><table>${A.devices.map(g => `<tr><td>${devName[g.dev] || esc(g.dev)}</td><td class="num">${g.current}/${g.n}</td><td class="w">${bar(g.current, g.n, 'good')}</td></tr>`).join('')}</table></div>
+        <div><h3>Bouwen en uitrollen</h3><table>${runRows}</table>
+          ${A.behind.length ? `<h3>Nog op een oude versie</h3><table>${A.behind.slice(0, 10).map(b => `<tr><td>${esc(b.name)}</td><td>${esc(b.v)}</td><td>${devName[b.dev] || esc(b.dev)}</td><td class="muted">${ago(b.t, now)}</td></tr>`).join('')}</table>` : ''}
+          ${A.errors.length ? `<h3>Laatste fouten</h3><table>${A.errors.map(e => `<tr><td>${esc(e.name)}</td><td>${esc(e.v)}</td><td><small>${esc(e.msg)}</small></td><td class="muted">${ago(e.t, now)}</td></tr>`).join('')}</table>` : ''}
+        </div></div>`;
+
+    // players
+    $('players').innerHTML = `<div class="tiles">
+        ${tile('Nu online', P.online)}
+        ${tile('Vandaag', P.today)}
+        ${tile('Afgelopen 7 dagen', P.week)}
+        ${tile('Afgelopen 30 dagen', P.month, `${P.total} spelers in totaal`)}
+      </div>
+      <div class="cols"><div>
+        <h3>Eerste 500 (gratis kring)</h3>
+        <p class="big">${P.founders.count} <span class="muted">van ${P.founders.of}</span></p>${bar(P.founders.count, P.founders.of)}
+        <p class="muted">Nog ${P.founders.left} plekken. Een plek telt zodra iemand level 10 wint.</p>
+        <h3>Telefoons aangemeld</h3>
+        <p>${P.signedWeek} van ${P.week} spelers van deze week ${bar(P.signedWeek, P.week, P.signedWeek === P.week ? 'good' : 'warn')}</p>
+        ${P.unsignedWeek.length ? `<p class="muted">Nog niet: ${P.unsignedWeek.map(esc).join(', ')}. De strenge regels pas publiceren als deze lijst leeg is.</p>` : '<p class="muted">Iedereen van deze week is aangemeld.</p>'}
+      </div><div>
+        <h3>Laatst gezien</h3><table>${P.recent.map(p => `<tr><td>${esc(p.name)}</td><td class="num">lv ${p.level}</td><td class="muted">${now - p.at < 90e3 ? '<span class="pill good">online</span>' : ago(p.at, now)}</td></tr>`).join('')}</table>
+      </div></div>`;
+
+    // what the players have on (open and start events carry it, from the version after 1.98)
+    const L = S.looks, item = (cat, id) => {
+      if (id === 'off') return '<span class="muted">uit</span>';
+      const it = typeof SHOP_CATALOG !== 'undefined' && (SHOP_CATALOG[cat] || []).find(i => i.id === id);
+      return it ? `${it.icon || ''} ${esc(it.nl || id)}` : esc(id || '–');
+    };
+    const top = (cat, list) => list.slice(0, 6).map(([id, n]) => `<tr><td>${item(cat, id)}</td><td class="num">${n}</td><td class="w">${bar(n, L.n)}</td></tr>`).join('');
+    $('looks').innerHTML = L.n ? `<div class="cols"><div>
+        <h3>Achtergrond</h3><table>${top('bg', L.counts.bg)}</table>
+        <h3>Stenen</h3><table>${top('tiles', L.counts.th)}</table>
+        <h3>Muziek</h3><table>${top('music', L.counts.mu)}</table>
+      </div><div>
+        <h3>Per speler (deze week)</h3><table><tr><th>Speler</th><th>Achtergrond</th><th>Stenen</th><th>Muziek</th></tr>${L.players.map(p => `<tr><td>${esc(p.name)}</td><td>${item('bg', p.bg)}</td><td>${item('tiles', p.th)}</td><td>${item('music', p.mu)}${p.mx ? ' <small class="muted">(shuffle)</small>' : ''}</td></tr>`).join('')}</table>
+        ${L.unknown ? `<p class="muted">${L.unknown} speler(s) van deze week nog onbekend: hun app stuurt dit vanaf de volgende versie mee.</p>` : ''}
+      </div></div>`
+      : '<p class="muted">Nog niets bekend. De app stuurt achtergrond, stenen en muziek mee vanaf de volgende versie (bij elke start van de app en van een level).</p>';
+
+    // circles
+    $('circles').innerHTML = C.total ? `<div class="tiles">
+        ${tile('Kringen', C.total, Object.entries(C.kinds).filter(([, n]) => n).map(([k, n]) => `${n} ${kindName[k] || esc(k)}`).join(' · '))}
+        ${tile('Spelers in kringen', C.members, `gemiddeld ${C.avg.toFixed(1)} per kring, grootste ${C.biggest}`)}
+        ${tile('Met Familiepas', C.states.pass || 0, `${C.expiring.length} loopt binnen 30 dagen af`)}
+        ${tile('Gratis week / slaapt', `${C.states.trial || 0} / ${C.states.sleeping || 0}`, `${C.full} kringen vol`)}
+      </div>
+      <div class="cols"><div><h3>Nieuwste kringen</h3><table>${C.newest.map(c => `<tr><td>${esc(c.name)}</td><td class="num">${c.n}/${c.cap}</td><td>${stateName[c.state] || ''}</td><td class="muted">${date(c.t)}</td></tr>`).join('') || '<tr><td class="muted">Nog geen</td></tr>'}</table></div>
+      <div>${C.expiring.length ? `<h3>Familiepas loopt af</h3><table>${C.expiring.map(c => `<tr><td>${esc(c.name)}</td><td>${date(c.until)}</td></tr>`).join('')}</table>` : ''}
+        <p class="muted">Spelers in of uit de familiekring zetten gaat op het <a href="../?kringen=1">gewone dashboard</a>.</p></div></div>`
+      : '<p class="muted">Nog geen kringen. Ze verschijnen hier zodra kringen aan staan in de app.</p>';
+
+    // payments
+    const api = M.api.up === null ? 'nog niet aan' : M.api.up ? `werkt (${M.api.ms} ms)` : 'antwoordt niet';
+    $('payments').innerHTML = `<div class="tiles">
+        ${tile('Verkochte passen', M.paid, `${M.week} deze week · ${M.month} in 30 dagen`)}
+        ${tile('Omzet (bruto)', eur(M.gross), `${M.paid} × ${eur(M.price)} incl. btw, zonder kosten van Google/Mollie`)}
+        ${tile('Terugbetaald', M.refunded, 'refunds en chargebacks', M.refunded ? 'warn' : '')}
+        ${tile('Betaalserver', api, '', M.api.up === false ? 'bad' : '')}
+      </div>
+      <table class="mid"><tr><th></th><th class="num">Betaald</th><th class="num">Terug</th></tr>
+        <tr><td>Google Play (app)</td><td class="num">${M.src.play.paid}</td><td class="num">${M.src.play.refunded}</td></tr>
+        <tr><td>Mollie (website)</td><td class="num">${M.src.mollie.paid}</td><td class="num">${M.src.mollie.refunded}</td></tr></table>
+      <p class="muted">Wacht op een kring: ${M.pending} Play-aankoop(en)${M.pendingLate ? `, <b>${M.pendingLate} langer dan een dag</b>` : ''}.
+        Website: ${M.checkouts} betaalpogingen in 30 dagen, ${M.open} niet (of nog niet) betaald${M.unmailed ? `, <b>${M.unmailed} zonder bevestigingsmail</b>` : ''}.</p>`;
+
+    // reports, blocks, deletions
+    const nm = pid => (data.scores && data.scores[pid] && data.scores[pid].name) || pid;
+    $('care').innerHTML = `<div class="tiles">
+        ${tile('Open meldingen', K.reports.length, '', K.reports.length ? 'warn' : '')}
+        ${tile('Blokkades', K.blockPairs, `door ${K.blockers} speler(s)`)}
+        ${tile('Gegevens wissen', K.deletions.length, K.deletions.length ? `oudste ${ago(K.deletions[0].t, now)}` : 'geen verzoeken')}
+      </div>
+      ${K.reports.length ? `<table>${K.reports.slice(0, 8).map(r => `<tr><td>${esc(nm(r.about))}</td><td>${({ name: 'naam', avatar: 'plaatje', message: 'bericht', other: 'iets anders' })[r.what] || esc(r.what)}${r.text ? ` <q>${esc(r.text)}</q>` : ''}</td><td class="muted">door ${esc(nm(r.by))}, ${ago(r.t, now)}</td></tr>`).join('')}</table>` : ''}
+      <p class="muted">Afhandelen (naam wissen, uit alle kringen) gaat op het <a href="../?kringen=1">gewone dashboard</a>, bij Meldingen.</p>`;
+
+    // replay archive (the hub's nightly job writes ops/archive)
+    $('archive').innerHTML = R.known ? `<div class="tiles">
+        ${tile('Laatste run', ago(R.t, now), new Date(R.t).toLocaleString('nl-NL'), R.ok && !R.late ? '' : 'bad')}
+        ${tile('Uitslag', R.ok ? 'gelukt' : 'mislukt', R.late ? 'te lang geleden (draait elke nacht)' : '', R.ok ? '' : 'bad')}
+        ${tile('Gearchiveerd', R.n, 'opnames in die run')}
+      </div>${R.run ? `<p class="muted"><a href="https://github.com/dennis10276/oma-mahjong-hub/actions/runs/${esc(R.run)}" target="_blank" rel="noopener">Bekijk de run</a> (privé, alleen met je GitHub-login)</p>` : ''}`
+      : '<p class="muted">Nog geen bericht van het archief. De nachtelijke job in de privé-hub schrijft hier vanaf de volgende run, zodra het geheim FIREBASE_DB_SECRET in die repository staat.</p>';
+  }
+
+  async function refresh() {
+    if (busy || !DashAuth.admin()) return;
+    busy = true; $('reload').disabled = true;
+    try { draw(await load()); lastLoad = Date.now(); }
+    catch (e) { $('todo').innerHTML = `<p class="note bad">Laden lukte niet: ${esc(e.message || e)}</p>`; }
+    finally { busy = false; $('reload').disabled = false; }
+  }
+
+  async function start() {
+    await DashAuth.ready();
+    const admin = DashAuth.admin();
+    document.body.classList.toggle('admin', admin);
+    if (!admin) { $('gate').hidden = false; return; }
+    $('gate').hidden = true;
+    $('reload').onclick = refresh;
+    await refresh();
+    setInterval(() => { if (!document.hidden && Date.now() - lastLoad >= REFRESH) refresh(); }, 30e3);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad >= REFRESH) refresh(); });
+  }
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
+  return { refresh, load, start };
+})();

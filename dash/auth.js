@@ -1,4 +1,4 @@
-/* Sign-in for the dashboard (database lock, 2026-12). Dennis signs in with Google; his account is the
+/* Sign-in for the dashboard (database lock, 2026-12). The owner signs in with Google; his account is the
    admin when admins/<uid> = true in the database (set once by hand in the Firebase console). The admin may
    read everything and write settings, hearts on someone's behalf and restore codes; see
    source/firebase/rules.json.

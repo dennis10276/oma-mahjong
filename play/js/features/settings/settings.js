@@ -1,17 +1,20 @@
 // uses: core/*, rules, lang, tiles, screens (setLang, showIntro)
-/* Oma's Mahjong — settings/settings: the settings pop-up and wiping all progress. */
+/* Omajong — settings/settings: the settings pop-up and wiping all progress. */
 'use strict';
 
 function openSettings() {
-  const rows = ['sfx', 'music', 'musicShuffle', 'vibrate', 'highlight'];   // no corner-numbers row: the classic tiles never show them (Dennis 2026-11-26)
+  const rows = ['sfx', 'music', 'musicShuffle', 'vibrate', 'highlight'];   // no corner-numbers row: the classic tiles never show them (owner, 2026-11-26)
   const cur = langOf(S);
   openModal(`<h2>${tx('settings')}</h2>
     <div class="set-row">${fx('set_lang')}<span class="lang-pick">${Object.entries(LANGS).map(([c, n]) => `<button class="lp${c === cur ? ' on' : ''}" data-lang="${c}">${n}</button>`).join('')}</span></div>
     ${rows.map(k => `<div class="set-row">${fx('set_' + k)}<button class="tog ${S[k] ? 'on' : ''}" data-k="${k}"></button></div>`).join('')}
     <button class="big-btn gold" id="mHow"><span class="bb-text"><b>${tx('howToPlay')}</b></span></button>
+    ${googleSettingsHTML()}
     <button class="link-btn" id="mRestore">${tx('restoreBtn')}</button>
     <button class="link-btn" id="mClose">${tx('close')}</button>
     <button class="reset-btn" id="mReset">${tx('wipe')}</button>
+    ${circlesOn() ? `<button class="link-btn small" id="mDelete">${tx('delBtn')}</button>` : ''}
+    ${adPrivacyBtn()}
     <div class="version">${tx('version', APP_VERSION)}</div>`);
   $('#modalBox').querySelectorAll('.lp').forEach(b => b.onclick = () => { setLang(b.dataset.lang); openSettings(); });
   $('#modalBox').querySelectorAll('.tog').forEach(t => t.onclick = () => {
@@ -24,8 +27,13 @@ function openSettings() {
   });
   $('#mHow').onclick = () => showIntro();
   $('#mReset').onclick = confirmReset;
+  // "delete my data" goes on with circles: only then are the deletions/ queue and the owner's deletes in the
+  // published rules, so everything really goes (before that the phone would reset while the data stayed online)
+  if ($('#mDelete')) $('#mDelete').onclick = confirmDeleteData;
   $('#mRestore').onclick = () => askRestore();
+  bindGoogleSettings();
   $('#mClose').onclick = closeModal;
+  adPrivacyBind();
 }
 
 // wipe levels, stars, daily puzzles and prizes; keep the sound/vibration/display settings
@@ -38,7 +46,7 @@ function confirmReset() {
   $('#rsNo').onclick = closeModal;
   $('#rsYes').onclick = () => {
     const keep = { sfx: S.sfx, music: S.music, musicShuffle: !!S.musicShuffle, vibrate: S.vibrate, highlight: S.highlight, nums: S.nums, seenIntro: true, seenTray: true, seenDown: !!S.seenDown, seenSp: S.seenSp, pid: S.pid, name: S.name, avatar: S.avatar, heartsSeen: S.heartsSeen, lang: S.lang };
-    const theme = Tiles.THEMES[S.theme] && !Tiles.THEMES[S.theme].prize ? S.theme : 'classic';
+    const theme = SHOP_CATALOG.tiles.some(it => it.starter && it.id === S.theme) ? S.theme : 'sunflower';   // a free look stays, a bought one goes
     Object.keys(S).forEach(k => delete S[k]);
     Object.assign(S, defaults(), keep, { theme });
     save(); clearCur(); G = null; pushScore();

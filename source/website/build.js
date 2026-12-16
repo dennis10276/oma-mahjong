@@ -13,14 +13,18 @@
      {{alt}}          the address of this page in the other language
      {{root}}         the way back to the site root (for /assets, /img)
      {{cfg:<name>}}   a value from config.json
-     {{if:<name>}}...{{else}}...{{end}}   the first part when config.json's <name> is true, else the second (no nesting)
-     <mark class="todo">...</mark>   something Dennis still has to fill in (--live refuses these)
+     {{if:<name>}}...{{else}}...{{end}}   the first part when config.json's <name> is true or a non-empty string, else the second (no nesting)
+     <mark class="todo">...</mark>   something the owner still has to fill in (--live refuses these)
    No dependencies: plain Node. */
 'use strict';
-const fs = require('fs'), path = require('path'), os = require('os');
+const fs = require('fs'), path = require('path'), os = require('os'), { createHash } = require('crypto');
 
 const HERE = __dirname, SOURCE = path.join(HERE, '..'), REPO = path.join(SOURCE, '..');
 const CFG = JSON.parse(fs.readFileSync(path.join(HERE, 'config.json'), 'utf8'));
+if (CFG.gameOnSite) CFG.gameUrl = '/play/';   // the game lives on this site (README.md, "Moving the game")
+// Bust long-lived asset caches whenever the content changes.
+const assetVersion = f => createHash('sha256').update(fs.readFileSync(path.join(HERE, 'assets', f))).digest('hex').slice(0, 12);
+const CSS_VERSION = assetVersion('site.css'), JS_VERSION = assetVersion('site.js');
 const LANGS = ['nl', 'en'];
 // key -> address per language ('' = the root of that language)
 const PAGES = {
@@ -52,6 +56,14 @@ const OUT = check ? fs.mkdtempSync(path.join(os.tmpdir(), 'omajong-')) : path.re
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const depth = addr => addr.split('/').filter(Boolean).length;
+// English first (owner, 2026-12-15: "We should advertise and go out in English"). A Dutch page sends a
+// visitor on to its English twin, keeping ?query and #hash, only when: they never picked a language here
+// (the switch link stores it), none of their browser languages is Dutch, and it is not a search robot.
+// Dutch addresses stay the same, so invites (/uitnodiging/?c=) and the Play privacy links keep working.
+const langRedirect = (en) => `<script>(function(){try{if(localStorage.getItem('lang'))return;}catch(e){}
+var l=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']).join(',');
+if(/(^|,)nl/i.test(l)||/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent))return;
+location.replace(${JSON.stringify(en)}+location.search+location.hash);})();</script>\n`;
 const rel = (from, to) => {               // relative link from page address `from` to page address `to`
   const up = '../'.repeat(depth(from));
   const target = to + (preview ? 'index.html' : '');
@@ -66,12 +78,55 @@ function readPage(lang, key) {
   return { meta: JSON.parse(m[1]), body: text.slice(m[0].length), file };
 }
 
+const CONTENT = JSON.parse(fs.readFileSync(path.join(HERE, 'content.json'), 'utf8'));
+
+function mobileHero(lang, addr) {
+  const nl = lang === 'nl', copy = CONTENT[lang], art = CONTENT.slides?.[0];
+  const text = art?.[lang], image = text?.image || art?.image;
+  if (!copy || !text?.alt?.trim() || !/^[a-zA-Z0-9_-]+\.(webp|png|jpe?g)$/.test(image || '') ||
+      !fs.existsSync(path.join(HERE, 'assets', image))) throw new Error('content.json: choose a valid cover image and alt text');
+  const help = rel(addr, PAGES.help[lang]), root = '../'.repeat(depth(addr));
+  const gameUrl = esc(CFG.gameUrl), apkUrl = esc(CFG.apkUrl);
+  const w = Number.isSafeInteger(art.width) && art.width > 0 ? art.width : 1080;
+  const h = Number.isSafeInteger(art.height) && art.height > 0 ? art.height : 1920;
+  return `<section class="launch-hero" aria-labelledby="launch-title">
+  <div class="wrap launch-grid">
+    <div class="launch-copy">
+      <p class="launch-kicker">${esc(copy.kicker)}</p>
+      <h1 id="launch-title">${esc(copy.heading)}</h1>
+      <p class="launch-lead">${esc(copy.intro)}</p>
+      <a class="btn launch-play" href="${gameUrl}" data-game>${nl ? 'Speel direct gratis' : 'Play free now'}</a>
+      <p class="launch-meta">${nl ? 'Geen account of download nodig.' : 'No account or download needed.'}</p>
+      <div class="launch-installs" aria-label="${nl ? 'Op je telefoon zetten' : 'Install on your phone'}">
+        <div class="launch-install launch-ios">
+          <h2>iPhone &amp; iPad</h2>
+          <a href="${gameUrl}" data-game>${nl ? 'Speel in Safari' : 'Play in Safari'}</a>
+          <p>${nl ? 'Tik in Safari op Deel → Zet op beginscherm.' : 'In Safari, tap Share → Add to Home Screen.'}</p>
+          <a class="launch-help" href="${help}#iphone-install">${nl ? 'Installatiehulp' : 'Install help'}</a>
+        </div>
+        <div class="launch-install launch-android">
+          <h2>Android</h2>
+          <a href="${apkUrl}">${nl ? 'Download APK' : 'Download the APK'}</a>
+          <p>${nl ? 'Installeer de Android-app rechtstreeks.' : 'Install the Android app directly.'}</p>
+          <a class="launch-help" href="${help}#android-install">${nl ? 'Installatiehulp' : 'Install help'}</a>
+        </div>
+      </div>
+    </div>
+    <figure class="launch-art">
+      <img src="${root}assets/${image}" alt="${esc(text.alt)}" width="${w}" height="${h}" fetchpriority="high" decoding="async">
+      ${text.caption ? `<figcaption>${esc(text.caption)}</figcaption>` : ''}
+    </figure>
+  </div>
+</section>`;
+}
+
 function fill(text, lang, key, addr, file) {
   const other = LANGS.find(l => l !== lang);
   return text
+    .replace('{{mobileHero}}', () => mobileHero(lang, addr))
     .replace(/\{\{if:(\w+)\}\}([\s\S]*?)(?:\{\{else\}\}([\s\S]*?))?\{\{end\}\}/g, (_, n, yes, no = '') => {
       if (!(n in CFG)) throw new Error(`${file}: unknown setting {{if:${n}}}`);
-      return CFG[n] === true ? yes : no;
+      return CFG[n] === true || (typeof CFG[n] === 'string' && CFG[n].trim().length > 0) ? yes : no;
     })
     .replace(/\{\{link:([a-z]+)(#[\w-]+)?\}\}/g, (_, k, hash) => {
       if (!PAGES[k]) throw new Error(`${file}: unknown page {{link:${k}}}`);
@@ -98,11 +153,12 @@ function layout(lang, key, addr, meta, body) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(meta.desc)}">
-<meta name="theme-color" content="#0b4d3c">
+<meta name="theme-color" content="#f4fbff">
 <link rel="canonical" href="${canonical}">
 <link rel="alternate" hreflang="${lang}" href="${canonical}">
 <link rel="alternate" hreflang="${other}" href="${altUrl}">
-<link rel="alternate" hreflang="x-default" href="${CFG.site}/${PAGES[key].nl}">
+<link rel="alternate" hreflang="x-default" href="${CFG.site}/${PAGES[key].en}">
+${lang === 'nl' ? langRedirect(rel(addr, PAGES[key].en)) : ''}
 <meta property="og:title" content="${esc(meta.title)}">
 <meta property="og:description" content="${esc(meta.desc)}">
 <meta property="og:type" content="website">
@@ -111,17 +167,17 @@ function layout(lang, key, addr, meta, body) {
 <link rel="icon" href="${root}favicon.png">
 <link rel="apple-touch-icon" href="${root}img/icon180.png">
 <link rel="preload" href="${root}assets/fonts/nunito-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${root}assets/site.css">
+<link rel="stylesheet" href="${root}assets/site.css?v=${CSS_VERSION}">
 ${meta.noindex ? '<meta name="robots" content="noindex">\n' : ''}</head>
 <body class="p-${key}">
 <a class="skip" href="#main">${u.skip}</a>
 <header class="top">
   <div class="wrap top-in">
-    <a class="logo" href="${L('home')}" aria-label="${u.home}"><span class="logo-tile" aria-hidden="true">中</span><span>Omajong</span></a>
+    <a class="logo" href="${L('home')}" aria-label="${u.home}"><img class="brand-icon" src="${root}img/icon.png" alt="" width="44" height="44"><span>Omajong</span></a>
     <nav class="nav" aria-label="${u.menu}">
-      <a href="${L('pass')}"${key === 'pass' ? ' aria-current="page"' : ''}>${u.pass}</a>
+${CFG.circlesPublic ? `      <a href="${L('pass')}"${key === 'pass' ? ' aria-current="page"' : ''}>${u.pass}</a>` : ''}
       <a href="${L('help')}"${key === 'help' ? ' aria-current="page"' : ''}>${u.help}</a>
-      <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}">${u.lang}</a>
+      <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}" data-lang="${other}">${u.lang}</a>
       <a class="btn btn-sm" href="${esc(CFG.gameUrl)}" data-game>${u.play}</a>
     </nav>
   </div>
@@ -132,22 +188,22 @@ ${body.trim()}
 <footer class="foot">
   <div class="wrap foot-in">
     <div>
-      <a class="logo" href="${L('home')}"><span class="logo-tile" aria-hidden="true">中</span><span>Omajong</span></a>
+      <a class="logo" href="${L('home')}"><img class="brand-icon" src="${root}img/icon.png" alt="" width="44" height="44"><span>Omajong</span></a>
       <p class="slogan" lang="en">${u.tag}</p>
     </div>
     <nav class="foot-links" aria-label="${u.menu}">
-      <a href="${L('pass')}">${u.pass}</a>
+${CFG.circlesPublic ? `      <a href="${L('pass')}">${u.pass}</a>` : ''}
       <a href="${L('help')}">${u.help}</a>
       <a href="${L('privacy')}">${u.privacy}</a>
       <a href="${L('terms')}">${u.terms}</a>
       <a href="${L('delete')}">${u.delete}</a>
       <a href="${L('contact')}">${u.contact}</a>
-      <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}">${u.lang}</a>
+      <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}" data-lang="${other}">${u.lang}</a>
     </nav>
-    <p class="legal">© ${CFG.year} Omajong · ${lang === 'nl' ? 'KvK' : 'Dutch Chamber of Commerce (KvK)'} <mark class="todo">[KvK-nummer]</mark></p>
+    <p class="legal">© ${CFG.year} Omajong · ${lang === 'nl' ? 'KvK' : 'Dutch Chamber of Commerce (KvK)'} ${CFG.kvk}</p>
   </div>
 </footer>
-<script src="${root}assets/site.js" defer></script>
+<script src="${root}assets/site.js?v=${JS_VERSION}" defer></script>
 </body>
 </html>
 `;
@@ -178,7 +234,8 @@ function build() {
   // 404: one bilingual page at the root, links from the root
   const nf = readPage('nl', '404');
   const nfHtml = layout('nl', 'home', '', nf.meta, fill(nf.body, 'nl', 'home', '', nf.file))
-    .replace('<link rel="canonical"', '<meta name="robots" content="noindex">\n<link rel="canonical"');
+    .replace('<link rel="canonical"', '<meta name="robots" content="noindex">\n<link rel="canonical"')
+    .replace(/<script>\(function\(\)\{try\{if\(localStorage[\s\S]*?<\/script>\n/, '');   // the 404 page is bilingual: never send it away
   fs.writeFileSync(path.join(OUT, '404.html'), nfHtml);
   written.push({ lang: 'nl', key: '404', addr: '404.html', dest: path.join(OUT, '404.html'), html: nfHtml });
 
@@ -213,7 +270,7 @@ function verify(written) {
     // every relative link and asset must exist in the output
     for (const m of w.html.matchAll(/(?:href|src)="([^"]+)"/g)) {
       const u = m[1];
-      if (/^(https?:|mailto:|#|data:|\/)/.test(u)) continue;   // absolute links only on the 404 page
+      if (/^(https?:|mailto:|tel:|#|data:|\/)/.test(u)) continue;   // absolute links only on the 404 page
       const clean = u.split('#')[0].split('?')[0];
       if (!clean) continue;
       let target = path.resolve(path.dirname(w.dest), clean);
@@ -231,3 +288,4 @@ console.log(`${written.length} pages in ${OUT}; ${todos} open [TODO] marks; ${pr
 if (check) fs.rmSync(OUT, { recursive: true, force: true });
 if (problems.length) process.exit(1);
 if (live && todos) { console.error('✗ --live: fill in every [TODO] first (search for class="todo" in pages/)'); process.exit(1); }
+

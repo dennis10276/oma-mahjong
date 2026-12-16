@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release a new version of Oma's Mahjong.
+"""Release a new version of Omajong.
 
   python3 release.py 1.6 --deploy    the usual way: new game files (phones update themselves)
                                      AND a fresh APK on the download page, so new installs
@@ -7,6 +7,9 @@
   python3 release.py --dashboard-only --deploy  publish dashboard changes without a game release
 
   --no-apk                           skip the APK (only for quick tests)
+  python3 release.py --web-only <dir> only build the browser game of the current version into <dir>
+                                     (the omajong.nl website puts it at /play/; changes nothing else;
+                                     --preview-move adds play-old/ to try the move on a preview)
 
 The APK is built with Gradle (android/). With the key in android/keystore/ (never in git) and Android
 Studio installed, release.py builds and signs it here and checks the certificate. Otherwise (a fresh
@@ -61,7 +64,7 @@ def sub(path, pattern, repl, count=1):
     open(path, 'w', encoding='utf-8').write(s2)
 
 
-# The certificate every Oma's Mahjong APK has carried: another key would make updates fail on the phones.
+# The certificate every Omajong APK has carried: another key would make updates fail on the phones.
 APK_CERT = '91771ed348fb7795c6a2afa1eb43d8d7bdc3d583e39e85f060519efe58907476'
 
 
@@ -113,47 +116,12 @@ def build_apk_here():
     return apk
 
 
-def dashboard_only(deploy):
-    """Publish the dashboard source, with no phone/app version change."""
-    if deploy:
-        branch = subprocess.check_output(['git', '-C', REPO, 'branch', '--show-current'], text=True).strip()
-        dirty = subprocess.check_output(['git', '-C', REPO, 'status', '--porcelain'], text=True).strip()
-        if branch != 'main' or dirty:
-            sys.exit('Dashboard releases require a clean main. Commit source changes and update main first.')
-    run_tests()
-    shutil.copytree(os.path.join(SITE, 'dash'), os.path.join(REPO, 'dash'), dirs_exist_ok=True)
-    if deploy:
-        subprocess.run(['git', '-C', REPO, 'add', '--', 'dash'], check=True)
-        if subprocess.run(['git', '-C', REPO, 'diff', '--cached', '--quiet']).returncode == 0:
-            print('dashboard already matches source')
-            return
-        subprocess.run(['git', '-C', REPO, 'commit', '-m', 'Publish dashboard update'], check=True)
-        subprocess.run(['git', '-C', REPO, 'push', 'origin', 'main'], check=True)
-        print('dashboard deployed')
-
-
-def main():
-    if '--dashboard-only' in sys.argv:
-        if any(not a.startswith('--') for a in sys.argv[1:]):
-            sys.exit('--dashboard-only takes no game version')
-        dashboard_only('--deploy' in sys.argv)
-        return
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    if len(args) != 1 or not re.fullmatch(r'\d+(\.\d+)*', args[0]):
-        sys.exit(__doc__)
-    v, apk, deploy = args[0], '--no-apk' not in sys.argv, '--deploy' in sys.argv
-    if '--no-tests' not in sys.argv:
-        run_tests()
-
-    sub(os.path.join(WWW, 'js', 'core', 'save.js'), r"const APP_VERSION = '[^']*'", f"const APP_VERSION = '{v}'")
-    FILES = game_files()
-    sub(os.path.join(WWW, 'index.html'), r"var BUILT = '[^']*'", f"var BUILT = '{v}'")
-
+def build_web(v, FILES, play):
+    """The browser game of version v in the folder play (index.html, v/<v>/, sw.js, bundle.json, version.json)."""
     # the browser version. Every version gets its own folder play/v/<version>/ with the scripts, the
     # style and the fonts, and index.html points there. A page that is still open (or an index.html
     # the browser kept) then always loads the scripts of ITS OWN version, never a mix of old and new
     # (a mix gave errors like "Can't find variable"). The last KEEP_VERSIONS folders stay online.
-    play = os.path.join(SITE, 'play')
     old_v = {}
     for src in [os.path.join(REPO, 'play', 'v'), os.path.join(play, 'v')]:
         if os.path.isdir(src):
@@ -203,6 +171,94 @@ def main():
     # the tiny file the app checks every minute
     json.dump({'v': v}, open(os.path.join(play, 'version.json'), 'w'))
 
+
+MOVE_HOME = 'https://omajong.nl/play/'
+
+
+def moved():
+    """True once RULES.move.on is set in www/js/rules.js: the game lives at omajong.nl (features/move/move.js)."""
+    return bool(re.search(r"move: Object\.assign\(\{ on: true\b", open(os.path.join(WWW, 'js', 'rules.js'), encoding='utf-8').read()))
+
+
+def check_move_home():
+    """A release that moves the game needs the game live at omajong.nl first: phones follow it right away
+    (Android takes its updates there, the old web address sends players there)."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(MOVE_HOME + 'version.json', timeout=15) as r:
+            json.load(r)
+    except Exception as e:
+        sys.exit(f'RULES.move.on is set, but {MOVE_HOME}version.json does not answer ({e}).\n'
+                 'Put the website live with the game first (source/website/README.md, "Moving the game"), '
+                 'or add --skip-move-check if you are sure.')
+
+
+def web_only(out, preview_move=False):
+    """The browser game of the current version (APP_VERSION) into out, for the omajong.nl website.
+    preview_move (website previews only): the move can be tried on the preview address. out/ acts as the new
+    address, and a copy next to it, play-old/, acts as the old address with RULES.move.on (same origin, so both
+    share the browser's storage: this tests the code, the database rules and the screens, not the separate storage)."""
+    v = re.search(r"const APP_VERSION = '([^']*)'", open(os.path.join(WWW, 'js', 'core', 'save.js'), encoding='utf-8').read()).group(1)
+    out = os.path.abspath(out)
+    build_web(v, game_files(), out)
+    if not preview_move:
+        return
+    old = os.path.join(os.path.dirname(out), 'play-old')
+    shutil.rmtree(old, ignore_errors=True)
+    shutil.copytree(out, old)
+    for folder, on in [(out, 'false'), (old, 'true')]:
+        sub(os.path.join(folder, 'index.html'), r'<script id="boot">',
+            f'<script>window.__move = {{ on: {on}, home: location.origin + "/play/" }};</script>\n<script id="boot">')
+    print(f'preview: the new address is /play/, the old address (move switched on) is /play-old/')
+
+
+def dashboard_only(deploy):
+    """Publish the dashboard source, with no phone/app version change."""
+    if deploy:
+        branch = subprocess.check_output(['git', '-C', REPO, 'branch', '--show-current'], text=True).strip()
+        dirty = subprocess.check_output(['git', '-C', REPO, 'status', '--porcelain'], text=True).strip()
+        if branch != 'main' or dirty:
+            sys.exit('Dashboard releases require a clean main. Commit source changes and update main first.')
+    run_tests()
+    shutil.copytree(os.path.join(SITE, 'dash'), os.path.join(REPO, 'dash'), dirs_exist_ok=True)
+    if deploy:
+        subprocess.run(['git', '-C', REPO, 'add', '--', 'dash'], check=True)
+        if subprocess.run(['git', '-C', REPO, 'diff', '--cached', '--quiet']).returncode == 0:
+            print('dashboard already matches source')
+            return
+        subprocess.run(['git', '-C', REPO, 'commit', '-m', 'Publish dashboard update'], check=True)
+        subprocess.run(['git', '-C', REPO, 'push', 'origin', 'main'], check=True)
+        print('dashboard deployed')
+
+
+def main():
+    if '--web-only' in sys.argv:
+        args = [a for a in sys.argv[1:] if not a.startswith('--')]
+        if len(args) != 1:
+            sys.exit('--web-only <folder>')
+        web_only(args[0], '--preview-move' in sys.argv)
+        return
+    if '--dashboard-only' in sys.argv:
+        if any(not a.startswith('--') for a in sys.argv[1:]):
+            sys.exit('--dashboard-only takes no game version')
+        dashboard_only('--deploy' in sys.argv)
+        return
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    if len(args) != 1 or not re.fullmatch(r'\d+(\.\d+)*', args[0]):
+        sys.exit(__doc__)
+    v, apk, deploy = args[0], '--no-apk' not in sys.argv, '--deploy' in sys.argv
+    if moved() and deploy and '--skip-move-check' not in sys.argv:
+        check_move_home()
+    if '--no-tests' not in sys.argv:
+        run_tests()
+
+    sub(os.path.join(WWW, 'js', 'core', 'save.js'), r"const APP_VERSION = '[^']*'", f"const APP_VERSION = '{v}'")
+    FILES = game_files()
+    sub(os.path.join(WWW, 'index.html'), r"var BUILT = '[^']*'", f"var BUILT = '{v}'")
+
+    play = os.path.join(SITE, 'play')
+    build_web(v, FILES, play)
+
     built = False
     if apk:
         man = os.path.join(ROOT, 'android', 'src', 'main', 'AndroidManifest.xml')
@@ -222,6 +278,11 @@ def main():
     if deploy:
         for f in ['index.html', 'privacy.html', 'terms.html', 'favicon.png', 'sw-home.js'] + (['OmasMahjong.apk'] if built else []):
             shutil.copy(os.path.join(SITE, f), os.path.join(REPO, f))
+        # after the move the old download page becomes a signpost to omajong.nl (site/moved.html). play/ stays
+        # published here too: every version shows "Omajong verhuist" at this address, and Android phones that
+        # were offline still find bundle.json here, with the version that sends them on.
+        if moved():
+            shutil.copy(os.path.join(SITE, 'moved.html'), os.path.join(REPO, 'index.html'))
         shutil.rmtree(os.path.join(REPO, 'play'), ignore_errors=True)
         shutil.copytree(play, os.path.join(REPO, 'play'))
         # the family dashboard (live play data); it loads play/js/rules.js, so it always matches the game
@@ -236,12 +297,16 @@ def main():
             shutil.rmtree(os.path.join(REPO, 'source', 'tools'), ignore_errors=True)
             shutil.copytree(os.path.join(ROOT, 'tools'), os.path.join(REPO, 'source', 'tools'), ignore=shutil.ignore_patterns('__pycache__'))
         os.makedirs(os.path.join(REPO, '.github', 'workflows'), exist_ok=True)
-        shutil.copy(os.path.join(ROOT, 'tools', 'replay-retention.yml'), os.path.join(REPO, '.github', 'workflows', 'replay-retention.yml'))
+        # the nightly replay archive runs in the private oma-mahjong-hub now (recordings stay out of this public repo)
+        old_wf = os.path.join(REPO, '.github', 'workflows', 'replay-retention.yml')
+        if os.path.exists(old_wf):
+            os.remove(old_wf)
         shutil.copy(os.path.join(ROOT, 'tools', 'apk.yml'), os.path.join(REPO, '.github', 'workflows', 'apk.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'aab.yml'), os.path.join(REPO, '.github', 'workflows', 'aab.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'phone-check.yml'), os.path.join(REPO, '.github', 'workflows', 'phone-check.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'website.yml'), os.path.join(REPO, '.github', 'workflows', 'website.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'functions.yml'), os.path.join(REPO, '.github', 'workflows', 'functions.yml'))
+        shutil.copy(os.path.join(ROOT, 'tools', 'test-app.yml'), os.path.join(REPO, '.github', 'workflows', 'test-app.yml'))
         if not IN_REPO:
             shutil.rmtree(os.path.join(REPO, 'source', 'tests'), ignore_errors=True)
             shutil.copytree(os.path.join(ROOT, 'tests'), os.path.join(REPO, 'source', 'tests'), ignore=shutil.ignore_patterns('node_modules'))

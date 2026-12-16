@@ -41,8 +41,10 @@ const MOLLIE_API_KEY = defineSecret('MOLLIE_API_KEY');
 const SMTP_PASSWORD = defineSecret('SMTP_PASSWORD');
 const SITE = defineString('SITE', { default: 'https://omajong.nl' });
 const API_URL = defineString('API_URL', { default: 'https://europe-west1-oma-mahjong.cloudfunctions.net/passApi' });
-const SMTP_HOST = defineString('SMTP_HOST', { default: '' });              // e.g. smtp.zoho.eu (Zoho Mail Lite)
-const SMTP_USER = defineString('SMTP_USER', { default: 'support@omajong.nl' });
+const SMTP_HOST = defineString('SMTP_HOST', { default: 'smtp-relay.brevo.com' });   // Brevo's free relay (chosen 15 Dec 2026)
+const SMTP_PORT = defineString('SMTP_PORT', { default: '587' });
+const SMTP_USER = defineString('SMTP_USER', { default: 'c8a49d001@smtp-brevo.com' }); // the Brevo SMTP login (not secret; the key is SMTP_PASSWORD)
+const SMTP_FROM = defineString('SMTP_FROM', { default: 'Omajong <support@omajong.nl>' });
 const SUPPORT = 'support@omajong.nl';
 const PRICE_TEXT = { nl: '€ 19,99', en: '€19.99' };
 const SOLO_PRICE_TEXT = { nl: '€ 4,99', en: '€4.99' };
@@ -155,8 +157,8 @@ async function takeMolliePayment(id) {
       const c = pid ? '' : await db.get(`circles/${g.cid}/name`);
       const who = pid ? await db.get(`scores/${pid}/name`) : '';
       const prices = pid ? SOLO_PRICE_TEXT : PRICE_TEXT;
-      const sent = await mail.send({ host: SMTP_HOST.value(), user: SMTP_USER.value(), password: SMTP_PASSWORD.value(),
-        from: `Omajong <${SMTP_USER.value()}>`, to: order.email, lang: order.lang, kind: pid ? 'solo' : 'pass',
+      const sent = await mail.send({ host: SMTP_HOST.value(), port: SMTP_PORT.value(), user: SMTP_USER.value(), password: SMTP_PASSWORD.value(),
+        from: SMTP_FROM.value(), to: order.email, lang: order.lang, kind: pid ? 'solo' : 'pass',
         circleName: c || '', playerName: who || '',
         until: g.until, paymentId: p.id, priceText: prices[order.lang] || prices.nl, support: SUPPORT });
       // the address is only kept until the confirmation is out (privacy policy)

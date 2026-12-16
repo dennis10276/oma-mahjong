@@ -1,16 +1,18 @@
 /* Replay store: read player try recordings from the replay archive, and download from Firebase only
    what the archive does not have yet.
 
-   The archive is the `archive` branch of this repository: the nightly job (replay-retention.yml,
-   prune_replays.js) moves every recording older than 30 days there as replays/<pid>/<aid>.json,
-   in exactly the shape Firebase holds it. Use a checkout of that branch as <archiveDir>:
-     git clone --single-branch --branch archive --depth 1 https://github.com/dennis10276/oma-mahjong <archiveDir>
+   The archive is the `archive` branch of the PRIVATE repository oma-mahjong-hub (not this public one,
+   since 2026-12): the hub's nightly job (.github/workflows/replay-archive.yml there, running
+   prune_replays.js from this repo) moves every recording older than 30 days there as
+   replays/<pid>/<aid>.json, in exactly the shape Firebase holds it. Use a checkout of that branch as <archiveDir>
+   (needs access to the hub):
+     git clone --single-branch --branch archive --depth 1 https://github.com/dennis10276/oma-mahjong-hub <archiveDir>
 
    Commands:
      node source/tools/replay_store.js sync <archiveDir> <pid> [<pid> ...] [--push]
          Lists the player's recordings in Firebase (keys only, cheap), and downloads only the finished
          ones (older than 12 hours) that are not in the archive yet, into <archiveDir>/replays/<pid>/.
-         --push commits and pushes them to the `archive` branch, so every agent can use them.
+         --push commits and pushes them to the hub's `archive` branch, so every agent can use them.
      node source/tools/replay_store.js dump <archiveDir> <pid> > replays.json
          All of the player's recordings in the archive as one JSON object { aid: record }.
 

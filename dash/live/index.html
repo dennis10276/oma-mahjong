@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Omajong live</title>
+<link rel="icon" href="../../favicon.png">
+<!-- The live dashboard: the app, players, circles, payments, reports and the replay archive at a glance.
+     Admin only: this page holds no data; everything is read with the admin's sign-in (live.js). -->
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f3ef; --surface: #fcfcfb; --surface-2: #f0efec; --line: #e2e0da;
+  --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #7c7a74;
+  --accent: #2a78d6; --good: #0ca30c; --good-ink: #006300; --bad: #d03b3b; --warn: #b07600;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #121211; --surface: #1a1a19; --surface-2: #242422; --line: #33332f;
+    --ink: #ffffff; --ink-2: #c3c2b7; --ink-3: #9a988f;
+    --accent: #3987e5; --good: #0ca30c; --good-ink: #5fd35f; --bad: #e66767; --warn: #fab219;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 16px 16px 48px; }
+a { color: var(--accent); }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); margin: 16px 0 6px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; }
+.top .grow { flex: 1 1 auto; }
+.muted, .sub { color: var(--ink-3); }
+.sub { font-size: 12.5px; }
+.btn, .rc-btn { font: inherit; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn:disabled { opacity: .5; }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+.grid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 980px) { .grid { grid-template-columns: 1fr 1fr; } .grid .wide { grid-column: 1 / -1; } }
+.grid section { margin: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.tile { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; border-left: 4px solid transparent; }
+.tile.warn { border-left-color: var(--warn); } .tile.bad { border-left-color: var(--bad); }
+.tile .lbl { font-size: 12.5px; color: var(--ink-2); }
+.tile .val { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cols { display: grid; gap: 0 20px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .cols { grid-template-columns: 1fr 1fr; } }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+td, th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-weight: 600; color: var(--ink-2); }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.w { width: 45%; }
+table.mid { max-width: 420px; margin-top: 12px; }
+.bar { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin: 6px 0; min-width: 60px; }
+td .bar { margin: 6px 0 0; }
+.bar span { display: block; height: 100%; background: var(--accent); }
+.bar.good span { background: var(--good); } .bar.warn span { background: var(--warn); }
+.big { font-size: 28px; font-weight: 700; margin: 0; }
+.pill { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
+.pill.good { color: var(--good-ink); } .pill.bad { color: var(--bad); } .pill.warn { color: var(--warn); }
+.todo { margin: 0; padding-left: 20px; } .todo li { margin: 3px 0; }
+.todo li.bad::marker, .note.bad { color: var(--bad); } .todo li.warn::marker { color: var(--warn); }
+.ok { color: var(--good-ink); margin: 0; }
+.note { margin: 0 0 8px; }
+q { color: var(--ink-2); }
+#gate { text-align: center; padding: 40px 16px; }
+body:not(.admin) .data { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1>Omajong live</h1>
+    <span class="muted" id="stamp"></span>
+    <span class="grow"></span>
+    <button class="btn data" id="reload" title="Opnieuw laden">↻ Vernieuwen</button>
+    <a href="../">Familiedashboard</a>
+    <span id="authBox"></span>
+  </div>
+  <section id="gate" hidden>
+    <h2>Alleen voor de beheerder</h2>
+    <p class="muted">Log in met het Google-account dat beheerder is. Deze pagina bevat zelf geen gegevens: alles komt uit de database, die het alleen aan de beheerder geeft.</p>
+  </section>
+  <div class="data">
+    <section><h2>Nu doen</h2><div id="todo"><p class="muted">Laden…</p></div></section>
+    <div class="grid">
+      <section class="wide"><h2>De app</h2><div id="app"></div></section>
+      <section><h2>Spelers</h2><div id="players"></div></section>
+      <section><h2>Kringen</h2><div id="circles"></div></section>
+      <section><h2>Betalingen (Familiepas)</h2><div id="payments"></div></section>
+      <section><h2>Meldingen en privacy</h2><div id="care"></div></section>
+      <section class="wide"><h2>Wat spelers aan hebben</h2><div id="looks"></div></section>
+      <section class="wide"><h2>Replay-archief</h2><div id="archive"></div></section>
+    </div>
+  </div>
+</main>
+<script src="../../play/js/rules.js"></script>
+<script src="../auth.js"></script>
+<script src="../../play/js/features/shop/catalog.js"></script>
+<script src="stats.js"></script>
+<script src="live.js"></script>
+</body>
+</html>

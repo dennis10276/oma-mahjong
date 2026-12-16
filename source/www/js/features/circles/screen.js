@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, family/*, circles/circles, settings
-/* Oma's Mahjong — circles on screen: the circle buttons on the ranking, starting and joining a circle, invite links,
+/* Omajong — circles on screen: the circle buttons on the ranking, starting and joining a circle, invite links,
    the counter to the first 500, a player's card (heart, block, report, remove) and "delete my data".
    Off until RULES.circles.on (the database rules and the sign-in from the database lock must be live first);
    until then the ranking reads scores/ as before. The logic and every database write are in circles/circles.js. */
@@ -23,10 +23,11 @@ const patchRoot = async w => { try { return (await dbSend('', w, 'PATCH')).ok; }
 function circleScore() {
   const today = todayKey();
   return {
-    name: (S.name || '?').slice(0, 24), avatar: (S.avatar || '😊').slice(0, 8), points: myPoints(), level: S.level,
+    name: (S.name || '?').slice(0, 24), avatar: (S.avatar || '😊').slice(0, 8), points: myPoints(), level: topLevel(),
     frame: (S.frame || 'none').slice(0, 16), wk: ensureWeek().id, wkPts: S.wk.pts, wkV: S.wk.v, online: document.hidden ? 0 : Date.now(),
     title: (S.title || '').slice(0, 16), perfect: !perfectBlockers().length && S.level > 1, stars: Math.min(100000, mainStars()),
     daily: S.daily[today] ? today : '', prevWk: S.prevWk?.id || '', prevWkPts: Math.min(100000, S.prevWk?.pts || 0),
+    sun: sunOnTop() || null,   // 🌻: the level is a sunny-route one (null removes it)
   };
 }
 
@@ -48,7 +49,7 @@ function syncCircles() {
       const f = { count: Number(count) || 0, of: Number(of) || 0, free: free || '' };
       // my free circle was closed: I may start it again (the rules allow this only when it is really gone)
       if (f.free && !list[f.free] && (await dbSend(`founders/free/${S.pid}`, null, 'DELETE').catch(() => ({}))).ok) f.free = '';
-      if (S.name && Circles.canTakeSeat(S.level, f) && await patchRoot(Circles.seatWrite(f, S.pid))) {
+      if (S.name && Circles.canTakeSeat(topLevel(), f) && await patchRoot(Circles.seatWrite(f, S.pid))) {
         f.of = f.count + 1; f.count = f.of;
         S.seatNews = f.of; save();
         logEvt('seat', { n: f.of });
@@ -106,9 +107,10 @@ function foundersLine() {
   const f = circleData.f, left = Circles.placesLeft(f);
   if (f.of) return tx('foundersYou', f.of);
   if (!left) return tx('foundersFull');
-  return S.level > Circles.CIRCLES.seatLevel ? tx('foundersLeft', left) : tx('foundersWin', left, Circles.CIRCLES.seatLevel);
+  return topLevel() > Circles.CIRCLES.seatLevel ? tx('foundersLeft', left) : tx('foundersWin', left, Circles.CIRCLES.seatLevel);
 }
 function openCircles() {
+  if (gNeeded('circles')) return googleGate('circles', openCircles);   // (features/account: ACCOUNT.need 'circles')
   const c = curCircle(), cid = curCircleId();
   const st = c ? Circles.state(c) : null, owner = c && c.owner === S.pid;
   const places = c && c.kind !== 'legacy' ? tx('circlePlaces', Circles.count(c), Circles.capOf(c)) : c ? tx('circleMembers', Circles.count(c)) : '';
@@ -173,7 +175,7 @@ async function inviteCode(cid) {
 async function shareInvite(cid, c) {
   const code = await inviteCode(cid);
   if (!code) { toast(tx('circleFail')); return; }
-  const link = Circles.inviteLink(RULES.circles.inviteBase || location.href, code);
+  const link = RULES.move.on ? Move.inviteLink(code, S.name) : Circles.inviteLink(RULES.circles.inviteBase || location.href, code);   // after the move: the website's invite page
   const text = tx('inviteText', c?.name || '', S.name || '');
   logEvt('invite', { cid });
   if (navigator.share) { try { await navigator.share({ title: 'Omajong', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -195,6 +197,7 @@ function askInviteCode() {
 }
 /* Opened with ?kring=CODE (or the code typed): who invites you, then join. Joining is always free. */
 async function offerInvite(code) {
+  if (gNeeded('circles')) return googleGate('circles', () => offerInvite(code));   // (code stays in S.inviteCode until then)
   S.inviteCode = ''; save();
   const inv = await dbGet(`invites/${code}`);
   if (!inv || !inv.cid) { toast(tx('circleCodeBad')); return; }
@@ -241,7 +244,7 @@ function openPlayer(pid) {
   const e = onlineEntries('all').find(x => x.id === pid);
   if (!e) return;
   const c = curCircle(), owner = c && c.owner === S.pid && c.kind !== 'legacy', blocked = isBlocked(pid);
-  openModal(`${avatarHTML(e, 'ra big')}<h2>${esc(e.name)}</h2><p class="note">${tx('levelWord', e.level)}</p>
+  openModal(`${avatarHTML(e, 'ra big')}<h2>${esc(e.name)}</h2><p class="note">${levelText(e)}</p>
     ${blocked ? '' : `<button class="big-btn play" id="plHeart"><span class="bb-text"><b>${tx('sendHeartLbl')} 💛</b></span></button>`}
     <div class="btn-row"><button class="btn2" id="plBlock">${tx(blocked ? 'unblock' : 'block')}</button><button class="btn2" id="plReport">${tx('report')}</button></div>
     ${owner ? `<button class="link-btn" id="plRemove">${tx('circleRemove')}</button>` : ''}
@@ -294,7 +297,7 @@ function openReport(pid, name, text) {
 function needTerms(then) {
   if (S.termsOk || !circlesOn()) return then();
   openModal(`<h2>${tx('termsTitle')}</h2><p style="text-align:left">${tx('termsText')}</p>
-    <p class="note small"><a href="${RULES.circles.termsUrl}" target="_blank" rel="noopener">${tx('termsRead')}</a></p>
+    <p class="note small"><a href="${RULES.move.on ? Move.siteUrl('terms') : RULES.circles.termsUrl}" target="_blank" rel="noopener">${tx('termsRead')}</a></p>
     <button class="big-btn play" id="tmOk"><span class="bb-text"><b>${tx('termsAgree')}</b></span></button>
     <button class="link-btn" id="tmNo">${tx('backPlain')}</button>`, true, null, 'circles-panel');
   $('#tmNo').onclick = closeModal;
@@ -338,6 +341,7 @@ async function deleteMyData() {
   logEvt('delete', {}); try { await flushLog(); } catch (e) { }
   await Promise.all([`hearts/${pid}`, `scores/${pid}`, `plays/${pid}`, `plays/${cfgKey(pid)}`, `plays/${msgKey(pid)}`, `replays/${pid}`].map(del));
   if (circlesOn()) await del(`owners/${pid}`);
+  await Auth.deleteAccount();   // the sign-in account itself (and with it a linked Google account's e-mail address)
   return true;
 }
 function wipeLocal() {

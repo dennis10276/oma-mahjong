@@ -1,5 +1,6 @@
 /* The circle rules (firebase/rules_circles.js) on the real Firebase database emulator, localhost only.
    EMULATOR_JAR=/path/firebase-database-emulator-v4.11.2.jar node source/tests/circles_rules_emulator.js
+   AREA=test node source/tests/circles_rules_emulator.js   the same inside the test app's area (firebase/rules_test.js)
    (the jar: https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar; needs java)
    The writes come from www/js/features/circles/circles.js, so this tests the game's own writes against the rules. */
 'use strict';
@@ -8,6 +9,7 @@ const { spawn } = require('child_process');
 const C = require('../www/js/features/circles/circles.js');
 const AdPlan = require('../www/js/features/ads/ads.js');
 const root = path.resolve(__dirname, '..');
+const AREA = process.env.AREA || '';   // e.g. AREA=test: run everything inside test/ (the test app's area)
 
 const tok = uid => {
   const b = o => Buffer.from(JSON.stringify(o)).toString('base64url'), now = Math.floor(Date.now() / 1000);
@@ -20,8 +22,10 @@ async function main() {
   const base = `http://127.0.0.1:${port}`, ns = 'demo-circles';
   const proc = spawn(process.env.JAVA || 'java', ['-Duser.language=en', '-jar', jar, '--host', '127.0.0.1', '--port', String(port)], { stdio: ['ignore', 'pipe', 'pipe'] });
   let log = ''; proc.stdout.on('data', b => { log += b; }); proc.stderr.on('data', b => { log += b; });
-  // who: 'OWNER' = emulator owner (seeding), a pid = that player's phone, 'admin' = Dennis's dashboard
+  // who: 'OWNER' = emulator owner (seeding), a pid = that player's phone, 'admin' = the owner's dashboard
   const call = async (p, method, body, who) => {
+    // AREA=test: the same story inside the test app's area (firebase/rules_test.js); admins/ stays the real one
+    if (AREA && !/^(\.settings|admins)(\/|$)/.test(p)) p = p ? `${AREA}/${p}` : AREA;
     const u = new URL(`${base}/${p}.json`); u.searchParams.set('ns', ns);
     const headers = {};
     if (who === 'OWNER') headers.Authorization = 'Bearer owner'; else if (who) u.searchParams.set('auth', tok('u-' + who));
@@ -41,7 +45,7 @@ async function main() {
     assert.ok(ready, 'emulator did not start: ' + log.slice(-800));
     const rules = JSON.parse(fs.readFileSync(path.join(root, 'firebase/rules.json'), 'utf8'));
     await ok('rules', '.settings/rules', 'PUT', rules, 'OWNER');
-    // the lock's part, seeded: each player owns their pid; Dennis's dashboard is admin
+    // the lock's part, seeded: each player owns their pid; the owner's dashboard is admin
     const players = { ann: 12, bob: 5, cas: 3, dan: 30, eve: 8, fay: 80, gus: 86 };
     const seed = { admins: { 'u-admin': true }, owners: {}, pidOf: {}, scores: {} };
     for (const [p, lv] of Object.entries(players)) { seed.owners[p] = { uid: 'u-' + p, t: 1 }; seed.pidOf['u-' + p] = p; seed.scores[p] = { ...score(p, lv), t: 1 }; }
@@ -135,7 +139,7 @@ async function main() {
     await okW('bob leaves last, the circle closes', C.leaveWrite({ cid: A, c: await c(), pid: 'bob' }), 'bob');
     assert.equal(await c(), null);
 
-    // ---- today's players: the legacy circle, only Dennis puts players in and out ----
+    // ---- today's players: the legacy circle, only the owner puts players in and out ----
     const L = 'cfamily';
     await ok('admin makes the family circle', 'circles/' + L, 'PUT', { name: 'Familie', owner: 'dan', kind: 'legacy', cap: 8, n: 2, t: now,
       members: { dan: { ...score('dan', 30), j: 30, t: now }, eve: { ...score('eve', 8), j: 8, t: now } } }, 'admin');

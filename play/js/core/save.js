@@ -1,9 +1,9 @@
 // uses: features/shop/shop, rules, core/*, board, family/week, family/presence, rewards/*
-/* Oma's Mahjong — core/save: the saved progress (S) and its counters. */
+/* Omajong — core/save: the saved progress (S) and its counters. */
 'use strict';
 
 const STORE = 'omamj.v1', CUR = 'omamj.cur';
-const APP_VERSION = '1.98';
+const APP_VERSION = '2.0';
 // (the one-time wipe of 2026-10-07 is gone from the code; its key omamj.reset stays in old saves and is ignored)
 
 const defaults = ShopEconomy.econDefaults;
@@ -14,7 +14,31 @@ let S = progress.S;
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); return true; } catch (e) { return false; } };   // true when stored (the shop waits for it before a gift counts as paid)
 if (progress.migrated) save();
 
-const totalStars = () => sum(S.stars) + sum(S.daily) + S.bonusStars;
+const LEVEL_LOCK_CACHE = 'omamj.levelLock';
+try {
+  const cached = JSON.parse(localStorage.getItem(LEVEL_LOCK_CACHE));
+  if (Number.isSafeInteger(cached?.from) && cached.from >= 0 && typeof cached.message === 'string' && Number.isFinite(cached.t)) globalLevelLock = cached;
+} catch (e) { }
+
+async function loadLevelLock() {
+  try {
+    const events = Object.values(await dbGet('plays/cfg-global') || {});
+    const cfg = playerCfg(events);
+    const n = Number(cfg.blockedFrom);
+    if (!Number.isSafeInteger(n)) return;
+    const t = events.reduce((latest, e) => e?.k === 'cfg' && 'blockedFrom' in e ? Math.max(latest, Number(e.t) || 0) : latest, 0);
+    if (t < (globalLevelLock?.t ?? 0)) return;
+    const next = { from: Math.max(n, 0), message: n > 0 ? msgText(cfg).trim() : '', t };
+    const changed = globalLevelLock?.from !== next.from || globalLevelLock?.message !== next.message;
+    if (!changed && globalLevelLock.t === next.t) return;
+    globalLevelLock = next;
+    try { localStorage.setItem(LEVEL_LOCK_CACHE, JSON.stringify(next)); } catch (e) { }
+    if (changed && curScreen === 'home') renderHome();
+    if (changed && curScreen === 'levels') renderLevels();
+  } catch (e) { }   // offline or older rules: keep the cached lock or the build's default
+}
+
+const totalStars = () => sum(S.stars) + sum(sunState().stars) + sum(S.daily) + S.bonusStars;   // (sunState: grandma/grandma.js, the sunny route)
 function mainLevelStars(level) {
   return Math.min(3, Math.floor(Math.max(0, Number(S.stars[level]) || 0, Number(S.stars['L' + level]) || 0)));
 }

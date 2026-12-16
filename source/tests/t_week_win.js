@@ -14,7 +14,7 @@ function refused(rec) {
   }
   return bad;
 }
-const ME = { name: 'Dennis', pid: 'test-weekwin', level: 5 };
+const ME = { name: 'Daan', pid: 'test-weekwin', level: 5 };
 
 module.exports = [
   {
@@ -35,6 +35,44 @@ module.exports = [
       t.eq(past, 0, 'a past Daily adds nothing');
       const today = await p.evaluate(() => [WeekEconomy.awardWin(S, { mode: 'daily', fresh: true, date: S.wk.day }).ptAdded, WeekEconomy.awardWin(S, { mode: 'daily', fresh: true, date: S.wk.day }).ptAdded]);
       t.eq(today, [20, 0], "today's first Daily gives +20, the second nothing");
+      const earlier = await p.evaluate(() => [WeekEconomy.awardWin(S, { mode: 'daily', fresh: true, date: '2026-10-05' }).ptAdded, WeekEconomy.awardWin(S, { mode: 'daily', fresh: true, date: '2026-10-05' }).ptAdded]);
+      t.eq(earlier, [20, 0], 'an earlier Daily of this week, caught up from the calendar, gives +20 once');
+      t.eq(await p.evaluate(() => WeekEconomy.awardWin(S, { mode: 'daily', fresh: true, date: '2026-10-08' }).ptAdded), 0, 'a future day gives nothing');
+      t.eq(await p.evaluate(() => WeekEconomy.awardWin(S, { mode: 'daily', fresh: true, date: '2026-10-04' }).ptAdded), 0, "last week's Sunday gives nothing");
+    },
+  },
+  {
+    name: 'week: catching up an earlier Daily of this week from the calendar shows +20 pt on the win screen',
+    async run(t, { solve, sleep }) {
+      const p = await t.phone({ state: ME });
+      await p.evaluate(() => { show('daily'); selDate = '2026-10-06'; renderDaily(); });
+      t.ok((await p.evaluate(() => $('#dailyDateLabel').textContent)).endsWith('+20 pt'), 'the calendar says the day still counts');
+      await p.evaluate(() => { localStorage.removeItem('omamj.cur'); __mj.startDaily('2026-10-06'); });
+      await sleep(1500);
+      t.ok(await solve(p, 2500), 'Daily of Tuesday won');
+      await p.waitForFunction(() => __mj.G.winSettled, null, { timeout: 10000 });
+      t.eq(await p.evaluate(() => S.wk.pts), 20, 'week points +20');
+      t.ok(await p.evaluate(() => document.querySelector('.win-payout').textContent.includes('+20 pt')), 'win screen shows +20 pt');
+      await p.evaluate(() => { closeModal(); show('daily'); selDate = '2026-10-06'; renderDaily(); });
+      t.ok(!(await p.evaluate(() => $('#dailyDateLabel').textContent)).includes('+20'), 'solved: no more +20 on the calendar');
+    },
+  },
+  {
+    name: 'week: the win screen plays the climb, my row starts on my old place and ends above the people I passed',
+    async run(t, { startLevel, solve, sleep, FakeDB, TODAY }) {
+      const wk = '2026-10-05', at = new Date(TODAY + 'T14:00:00').getTime();
+      const e = (name, avatar, pts) => ({ name, avatar, points: 100, level: 9, t: at, wk, wkV: 2, wkPts: pts });
+      const scores = { a: e('Gerda', '👵', 90), b: e('Henk', '🧔', 18), c: e('Mila', '👧', 12), d: e('Bram', '👦', 3) };
+      const p = await t.phone({ db: new FakeDB({ scores }), lb: Object.entries(scores).map(([id, s]) => ({ id, ...s })),
+        state: { ...ME, wk: { id: wk, v: 2, pts: 10, day: '2026-10-07', dayWins: 0, dailyDone: '', cups: [], postDiamond: 0, prPaid: false } } });
+      await startLevel(p, 5);
+      t.ok(await solve(p, 0), 'level 5 won');
+      await p.waitForFunction(() => document.querySelector('#wFamily .fam-row.me'), null, { timeout: 10000 });
+      const start = await p.evaluate(() => [document.querySelector('#wFamily .fam-row.me .fr-rank').textContent, document.querySelector('#wFamily .fam-row.me .points').textContent, document.querySelector('#wStanding').className]);
+      t.eq(start, ['#4', '10', 'wait'], 'starts on the old place with the old points, the #4 → #2 line waits');
+      await sleep(4500);
+      const end = await p.evaluate(() => [document.querySelector('#wFamily .fam-row.me .fr-rank').textContent, document.querySelector('#wFamily .fam-row.me .points').textContent, document.querySelector('#wStanding').className, [...document.querySelectorAll('#wFamily .fam-row')].map(r => r.querySelector('.fr-rank').textContent).join(' ')]);
+      t.eq(end, ['🥈', '35', '', '🥇 🥈 🥉 #4 #5'], 'ends on #2 with 35 points; every row shows its new place');
     },
   },
   {
@@ -74,7 +112,7 @@ module.exports = [
       const nw = lb.find(e => e.id === 'pNew');
       t.eq([nw.wkV, nw.title, nw.perfect], [2, 'ti_gardener', true], 'wkV, title and perfect are cached');
       const week = await p.evaluate(() => ranking(undefined, 'week').map(e => [e.name, e.points]));
-      t.eq(week, [['Nieuw', 50], ['Dennis', 40], ['Oud', 0]], 'old version rows show 0 and sort last');
+      t.eq(week, [['Nieuw', 50], ['Daan', 40], ['Oud', 0]], 'old version rows show 0 and sort last');
     },
   },
   {

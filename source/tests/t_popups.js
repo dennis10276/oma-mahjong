@@ -1,13 +1,13 @@
-/* Every pop-up fits on a phone: nothing has to be scrolled to reach a button (Dennis, 2026-12-07: "Every popup
+/* Every pop-up fits on a phone: nothing has to be scrolled to reach a button (owner, 2026-12-07: "Every popup
    should fit on a phone. No scroll to get the full page"). Each pop-up is opened with a lot in it (a big family,
    long names and messages, every frame), in Dutch and English, on small and big phones. */
 'use strict';
 
-// Dennis's app, the reference phone, a common small Android, iPhone in Safari, iPhone SE, the smallest
+// the owner's app, the reference phone, a common small Android, iPhone in Safari, iPhone SE, the smallest
 const SIZES = [[392, 785], [392, 730], [360, 640], [390, 664], [375, 560], [320, 568]];
-const NAMES = ['Gerda', 'Elisabeth-Marie', 'Rashmi', 'Mrs. Doubtfire', 'PUK', 'Blind', 'Dennisisdebeste', 'Tante Wilhelmina', 'Opa', 'Mama', 'Papa'];
+const NAMES = ['Gerda', 'Elisabeth-Marie', 'Rashmi', 'Mrs. Doubtfire', 'PUK', 'Blind', 'Topspeler', 'Tante Wilhelmina', 'Opa', 'Mama', 'Papa'];
 const FAM = Object.fromEntries(NAMES.map((name, i) => ['pfam' + i, { name, avatar: '😊', frame: ['rainbow', 'crown', 'none'][i % 3], level: 18 + i * 9, points: 28080 + i, t: 1, wk: '2026-10-05', wkPts: 15000 - i * 900 }]));
-const PLAYER = { winStreak: 4, level: 112, name: 'Dennisisdebeste', pid: 'test-popups', avatar: '🚀', coins: 900, stars: { 1: 3, 2: 3, 3: 2 }, wk: { id: '2026-10-05', pts: 5000 },
+const PLAYER = { winStreak: 4, level: 112, name: 'Topspeler', pid: 'test-popups', avatar: '🚀', coins: 900, stars: { 1: 3, 2: 3, 3: 2 }, wk: { id: '2026-10-05', pts: 5000 },
   seenSp: { gold: 1, gift: 1, joker: 1, joker2: 1, ice: 1, lock: 1, clock: 1, clockMoves: 1, trayPair: 1 } };
 const LONG = 'Wat heb je dat goed gedaan vandaag, ik ben zo trots op jou! Kom je zondag weer koffie drinken met de hele familie? Dikke kus van ons allemaal hier.';
 
@@ -42,6 +42,8 @@ const POPUPS = {
   'buy a background': () => buyPopup('bg', SHOP_CATALOG.bg.find(x => x.price).id),
   'buy a frame': () => buyPopup('frame', SHOP_CATALOG.frame.find(x => x.price).id),
   'restore code': () => askRestore(),
+  'moving (iPhone home screen)': () => Move.oldScreen('K7M2QXAB', true),
+  'moving (browser)': () => Move.oldScreen('K7M2QXAB', false),
   'restore found': () => confirmRestore({ name: 'Elisabeth-Marie', avatar: '🌷', level: 99, stars: {}, daily: {} }, 'ABC123'),
   climb: () => showClimb(3000, 30000, () => {}, 'week'),
   'film ice': () => playIntroFilm('ice'),
@@ -65,6 +67,8 @@ const POPUPS = {
   'terms of use': () => { RULES.circles.on = true; S.termsOk = 0; needTerms(() => {}); },
   'leave a circle': () => confirmLeave('c1', { name: 'Familie van Elisabeth-Marie' }),
   'delete my data': () => confirmDeleteData(),
+  'google login': () => askGoogle(null, false),
+  'google login needed': () => askGoogle(null, true),
   'player number': () => { S.seatNews = 242; showSeatNews(); },
 };
 const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full'];   // these belong to the game screen

@@ -2,7 +2,7 @@
 
 ## Authorization and delivery
 
-On 6 November 2026 Dennis requested: "Let it get published in the next release by another agent".
+On 6 November 2026 the owner requested: "Let it get published in the next release by another agent".
 This explicitly approves inclusion of the prepared replay changes in the next ordinary
 release. No standalone release is requested. This document and the pending section in
 `AGENTS.md` are the handoff to that release agent; the implementation was subsequently shipped in 1.66 (see Completion below).
@@ -61,7 +61,7 @@ current main and its newer level-replay features.
 4. Include the changes in the next version using the normal `source/release.py`
    release process. Verify the deployed bundle and both dashboard viewer scripts.
 5. Remove the pending section in `AGENTS.md` and record the actual version and
-   deployment verification below. Do not request Dennis's approval for these changes again.
+   deployment verification below. Do not request the owner's approval for these changes again.
 
 ## Completion
 

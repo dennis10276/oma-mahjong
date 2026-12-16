@@ -1,7 +1,7 @@
 # omajong.nl — the public website
 
 Dutch at the root, English under `/en/`. Plain HTML pages, one stylesheet, one small script, no dependencies.
-Started 2026-12-14 on branch `claude/project-thread-9ezrd1`. Not live yet: Dennis approves hosting, DNS and going live.
+Started 2026-12-14 on branch `claude/project-thread-9ezrd1`. Not live yet: the owner approves hosting, DNS and going live.
 
 ## Pages
 
@@ -17,7 +17,7 @@ Started 2026-12-14 on branch `claude/project-thread-9ezrd1`. Not live yet: Denni
 | contact | `/contact/` | `/en/contact/` | e-mail and the business details a seller must show |
 | | `/404.html` | | both languages |
 
-Yellow `[TODO]` marks are things only Dennis can fill in (name, address, KvK, dates) or that wait for other work
+Yellow `[TODO]` marks are things only the owner can fill in (name, address, KvK, dates) or that wait for other work
 (circles, Mollie, Play link). `build.js --live` refuses while any is left.
 
 ## Build and check
@@ -37,6 +37,14 @@ The links to the game (`data-game`) take the invite code along as `?kring=<code>
 `omajong.nl/uitnodiging/?c=CODE&van=NAME` (`/en/invite/` for English players): keep the `c` and `van` names.
 Codes are 8 characters from ABCDEFGHJKLMNPQRSTUVWXYZ23456789.
 
+## Languages: English first
+
+Dutch pages keep their addresses (root, `/uitnodiging/`, `/privacy/` ...), English lives under `/en/`. Because
+Omajong launches and advertises in English (owner, 15 Dec 2026), a Dutch page sends a first-time visitor whose
+browser languages include no Dutch to its English twin (query and #hash kept); search robots and anyone who
+clicked the language switch (stored in localStorage) stay put. `x-default` in hreflang points to English. The
+404 page never redirects.
+
 ## Hosting (recommended: Firebase Hosting in the existing `oma-mahjong` project)
 
 - `firebase.json` / `.firebaserc`: site `omajong` in project `oma-mahjong` (create the site once in the Firebase
@@ -52,24 +60,49 @@ Codes are 8 characters from ABCDEFGHJKLMNPQRSTUVWXYZ23456789.
 - Domain: in Firebase, Hosting > Add custom domain `omajong.nl` (and `www` redirecting to it). It gives one TXT and
   the A records to enter at TransIP. Point omajong.com, omajong.eu and omahjong.nl at the same site as redirects.
 
-## Moving the game (planned for January, not done)
+## Moving the game (built 2026-12-14, switched on in January)
 
 Why: GitHub Pages may not host an online business, and the pass is for sale from day one.
+Everything is built and tested on branch `claude/project-thread-27gef6`; nothing changes for players until the switch.
 
-1. Ship the game with the website: `release.py` copies the built `play/` into the website's `dist/play/`; `gameUrl`
-   in `config.json` becomes `/play/`.
-2. Android (APK and later Play): the game runs from the app's own files and only downloads updates. A release changes
-   `UPDATE_URL` in `www/js/core/update.js` to `https://omajong.nl/play/bundle.json`; every phone that takes that
-   update follows the new address. Progress stays (it lives on the phone, not on a website). GitHub Pages keeps
-   publishing `bundle.json`/`version.json` for about three months for phones that were offline.
-3. iPhone and browser: their progress is tied to the address `dennis10276.github.io`, so it does not move by itself.
-   The last game version on the old address shows "Omajong verhuist": it makes a one-time handover code from the
-   player's own save (like today's restore code, but made by the phone itself), opens
-   `omajong.nl/play/?overzetten=<code>`, and the new address restores it. iPhone players then add the new icon to
-   their home screen and remove the old one. The old address keeps a small page that sends people on for at least
-   six months. Needs the database lock (each phone owns its player) so a handover code can move ownership safely.
-   The lock branch (`claude/project-thread-lpegbj`) has room for it: the old address writes `handover/<CODE>` =
-   `{ pid, t }` (owner only, create-only, 6-12 of A-Z0-9, server time); the new address calls
-   `Auth.claimWithCode(pid, code)` (`js/core/auth.js`, accepted for 1 hour) before reading `plays/<pid>`, then
-   deletes `handover/<CODE>`. Add `omajong.nl` to Firebase Auth's authorized domains before the move.
-4. The dashboard (`dash/`) is for Dennis only and can stay where it is until the hub takes it.
+**What is built**
+
+- The game at `omajong.nl/play/`: `python3 source/release.py --web-only <dir>` builds the browser game of the current
+  version (same layout as GitHub Pages: `v/<version>/`, `sw.js`, `bundle.json`, `version.json`, the last 5 versions).
+  The Website workflow puts it in `dist/play/` of every preview, and of the live site once `config.json` has
+  `"gameOnSite": true`. From then on every push to main (a release) puts the site live again. `firebase.json` lets the
+  Android app read `play/bundle.json` and `play/version.json` from another origin (CORS) and never caches them.
+- One switch in the game, `RULES.move.on` (`www/js/rules.js`, `features/move/move.js`):
+  - Android: `UPDATE_URL` becomes `https://omajong.nl/play/bundle.json`. Progress stays (it lives in the app).
+    GitHub Pages keeps publishing `play/` too, so a phone that was offline still finds the version that sends it on.
+  - Old web address: every start shows "Omajong verhuist". It writes `handover/<8 chars> = { pid, t, save }` (the
+    whole save, only the owner of pid may write it, valid an hour) and in a browser goes to
+    `omajong.nl/play/?overzetten=<code>` with one tap. A home-screen app on an iPhone cannot take its storage along
+    (a new home-screen app shares nothing with Safari), so it shows the code with the steps: open omajong.nl/play in
+    Safari, add it to the home screen, open the new icon, type the code. "Later" plays on; the screen comes back at
+    the next start. A player who never played is simply sent on. When no code can be written (not signed in), a
+    browser carries the save in the address (`#verhuis=`, never sent to a server).
+  - New address: `?overzetten=<code>` or a typed 8-character code (name screen "Ik speel al op een andere telefoon",
+    Settings, or the question a fresh iPhone home-screen app asks once) claims the player with
+    `Auth.claimWithCode` and puts the exact save back (coins, themes, everything). The used code is deleted, except in
+    Safari on an iPhone (the home-screen app still needs it). A welcome follows.
+  - Invite links become `omajong.nl/uitnodiging/?c=CODE&van=NAME` (`/en/invite/` in English); the terms link goes to
+    `omajong.nl/voorwaarden/`.
+- `site/moved.html`: once `RULES.move.on` is set, `release.py` publishes it as the GitHub Pages front page (a signpost
+  to omajong.nl, both languages). Keep GitHub Pages up for at least six months.
+- The dashboard (`dash/`) is for the admin only and stays on GitHub Pages until the hub takes it.
+- Database rules: `handover/<code>/save` (text, at most 300 000 characters) is new in `rules.json` and
+  `rules-transition.json`. Tests: `tests/t_move.js` (game), `tests/lock_rules_emulator.js` (rules).
+
+**Switch-over (January)**
+
+1. Firebase console (owner): Authentication > Settings > Authorized domains > Add domain `omajong.nl` (and
+   `omajong.web.app`). Google Cloud console > APIs & Services > Credentials > the Browser key: if "Application
+   restrictions" is set to Websites, add `https://omajong.nl/*`, `https://omajong.web.app/*` and
+   `https://omajong--*.web.app/*` (previews). If it says None, nothing to do.
+2. Publish the rules with `handover/.../save` (they go with the lock rules).
+3. Test on a preview: Actions > Website > Run workflow on the branch (live = no); open the preview's `/play/`.
+4. The site live with the game: `"gameOnSite": true` in `config.json`, then Actions > Website > live = yes.
+   Check `https://omajong.nl/play/version.json` answers.
+5. Release with `RULES.move.on = true` (`release.py` refuses while step 4 is not done). Android phones follow at their
+   next update check; web players see "Omajong verhuist" at their next start; GitHub's front page becomes the signpost.

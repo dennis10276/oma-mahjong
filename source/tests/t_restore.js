@@ -32,6 +32,24 @@ async function typeCode(p, code, click, sleep) {
 
 module.exports = [
   {
+    name: 'restore: Sunny Route and Steep Route keep their own progress and tries',
+    async run(t) {
+      const p = await t.phone();
+      const got = await p.evaluate(() => {
+        const score = { name: 'Player', level: 8, sun: true, points: 400 };
+        const events = [
+          { k: 'start', lv: 2, z: 0, at: 1 }, { k: 'start', lv: 2, z: 1, at: 3 },
+          { k: 'end', r: 'win', lv: 2, z: 0, st: 3, sc: 100 },
+          { k: 'end', r: 'win', lv: 2, z: 1, st: 2, sc: 50 },
+          { k: 'end', r: 'win', lv: 7, z: 1, st: 1, sc: 100 },
+        ];
+        const s = buildRestoredSave('test-restore', score, events);
+        return { level: s.level, sun: s.sun?.level, stars: s.stars, sunStars: s.sun?.stars, att: s.att, totalStars: totalStarsOf(s), bonusPts: s.bonusPts };
+      });
+      t.eq(got, { level: 3, sun: 8, stars: { 2: 3 }, sunStars: { 2: 2, 7: 1 }, att: { L2: 1, Z2: 3 }, totalStars: 6, bonusPts: 150 }, 'each route keeps its progress and neither route double-counts points');
+    },
+  },
+  {
     name: 'restore: the right code brings back level, stars, points and the player',
     async run(t, { FakeDB, modal, click, sleep }) {
       const db = new FakeDB(oldPlayer('K7M2QX'));
@@ -114,7 +132,7 @@ module.exports = [
       const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
       try {
         await p.goto(site.url + 'dash/#pRash'); await sleep(1800);
-        await p.evaluate(() => { DashAuth.admin = () => true; });   // (as if Dennis signed in with Google)
+        await p.evaluate(() => { DashAuth.admin = () => true; });   // (as if Daan signed in with Google)
         await p.evaluate(() => document.querySelector('#cfgBox [data-restore]').click()); await sleep(600);
         const codes = db.get('restoreCodes') || {}, code = Object.keys(codes)[0];
         t.ok(/^[A-HJ-NP-Z2-9]{6}$/.test(code || '') && codes[code].pid === 'pRash', 'restoreCodes/<code> = { pid }', codes);

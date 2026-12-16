@@ -1,4 +1,4 @@
-/* Oma's Mahjong — the rules: every number you might want to tune, in one place.
+/* Omajong — the rules: every number you might want to tune, in one place.
    Also loaded by the family dashboard (site/dash), so it must not touch the page or the saved game.
    The pile itself (shapes, deals, the 4-slot tray, when ice and locks start) lives in layouts.js. */
 'use strict';
@@ -8,7 +8,7 @@ const RULES = {
   // shape). Levels 51 and 53-69 come ready-made (levels-early.js): the boards Gerda played (51 and 53
   // switched); 1-50 and 52 are still made for each screen; grandma's own levels follow her screen.
   // blockedFrom: a level number closes that level and all above it (e.g. while new levels wait for approval); null = all open
-  levels: { blockedFrom: null, aspect: 1.6 },
+  levels: { blockedFrom: 350, aspect: 1.6 },
   tools: { fromLevel: 15,                      // 💡 Hint and 🔀 Schudden: one of each per level from here
     earn: { every: 5, stars: 3 } },            // from HELP.toolsGoneFrom on they have to be earned, per block of 5 levels (see board.js)
   // from this level: when no order of the remaining taps can fill the tray any more, the rest plays itself
@@ -49,9 +49,21 @@ const RULES = {
     showDays: 7,                               // "hartje onderweg / gezien" next to a name
     popupMs: 6500, popupWithMsgMs: 11000,      // a heart during a level (ready-made messages: quickMsgs in lang.js)
   },
+  /* The move to omajong.nl (features/move/move.js, source/website/README.md "Moving the game"). One switch:
+     on = true in the release that moves. Then the Android app takes its updates from home, invite links point
+     at the website, and the old web address shows "Omajong verhuist" with a one-time handover code
+     (handover/<CODE> = { pid, t, save }, valid codeMin minutes; the database rules accept it for an hour).
+     home: where the game lives after the move; old: where it lived before (GitHub Pages, keeps working as a
+     signpost). (window.__move: tests only, e.g. { on: true, home: <the test server> }) */
+  move: Object.assign({ on: false, home: 'https://omajong.nl/play/', site: 'https://omajong.nl/',
+    old: 'https://dennis10276.github.io/oma-mahjong/play/', codeLen: 8, codeMin: 50 },
+    typeof window !== 'undefined' && window.__move || {}),
 };
 
-const levelBlocked = level => RULES.levels.blockedFrom != null && level >= RULES.levels.blockedFrom;
+let globalLevelLock = null;
+const blockedFrom = () => globalLevelLock ? globalLevelLock.from || null : RULES.levels.blockedFrom;
+const levelBlocked = level => { const from = blockedFrom(); return from != null && level >= from; };
+const blockedMessage = () => globalLevelLock?.message || tx('levelsOnHold', blockedFrom());
 
 /* Help: what every player gets. (Grandma's extra help is gone; she keeps only her own, easier levels:
    PARTS below.) */
@@ -68,17 +80,17 @@ const HELP = {
    on (by default only for grandma, see GRANDMA). Old settings for parts that no longer exist
    (gentle, adapt, retry, rescue, nudge, shuffleLater, lucky, keepTools, pro, news) are simply ignored. */
 const PARTS = [
-  { id: 'levels', group: 'easy', label: 'Eigen, makkelijkere levels', note: 'langzamer moeilijker, weinig omgedraaide stenen' },
+  { id: 'levels', group: 'easy', label: 'Zonnige route als hoofdknop', note: 'Spelen start de zonnige route (langzamer moeilijker, geen wekker); de steile route staat eronder' },
 ];
 const PART_GROUPS = { easy: 'Makkelijker spelen' };
 
 /* Grandma: her player id, or a name starting with "Oma" (in case she ever reinstalls the app).
-   `like` = players who always get exactly what grandma gets (DennisTEST: to see what she sees). */
+   `like` = players who always get exactly what grandma gets (OmajongTEST: to see what she sees). */
 const GRANDMA = { pids: ['pmuy4wmdp17hbws'], like: ['pmuxw2uqkzcnbgx'], name: /^oma/i };
 // Keep the test account available for diagnostics, but out of family competition.
-const hiddenFromRanking = (pid, name) => pid === 'pmuxw2uqkzcnbgx' || /^dennistest$/i.test(String(name || '').trim());
+const hiddenFromRanking = (pid, name) => pid === 'pmuxw2uqkzcnbgx' || /^omajongtest$/i.test(String(name || '').trim());
 const isGrandma = (pid, name) => GRANDMA.pids.includes(pid) || GRANDMA.like.includes(pid) || GRANDMA.name.test(name || '');
-// who else has Super-omamodus by default (besides grandma and DennisTEST); Mama is not in grandma mode
+// who else has Super-omamodus by default (besides grandma and OmajongTEST); Mama is not in grandma mode
 const CARE = { pids: [] };
 // players who start in English until they pick a language in the settings (Mama)
 const START_ENGLISH = ['pmv13884fc9vndv'];
@@ -103,11 +115,25 @@ const partOn = (id, pid, name, cfg = {}) => id in cfg ? cfg[id] : isCarePlayer(p
 // the help one player gets: the same for everyone
 const helpFor = () => HELP.normal;
 // ---------- the database (Firebase Realtime Database) ----------
-const DB_URL = 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app';
+/* The Android test app ("Omajong test", android/src/debug/.../TestChannel.java marks its WebView) plays in its own
+   corner of the database, test/ (rules: firebase/rules_test.js): its own players, its own first-500 counter and no family
+   ranking, so it plays exactly like a brand-new player, with circles on. Its player id also starts with test-. */
+const IS_TEST_APP = typeof navigator !== 'undefined' && /OmaTestApp/.test(navigator.userAgent || '');
+const DB_URL = 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app' + (IS_TEST_APP ? '/test' : '');
+if (IS_TEST_APP) RULES.circles.on = true;
 /* Sign-in (Firebase Authentication). FIREBASE_KEY is the project's Web API key: public by design, it only
    names the project; the database rules (source/firebase/rules.json) decide who may read or write what.
    '' = no sign-in, every request goes without a token (the game as it was before the lock). */
 const FIREBASE_KEY = typeof window !== 'undefined' && typeof window.__fbKey === 'string' ? window.__fbKey : 'AIzaSyAndhOmsRQf9dFTNII0MuUo6d0_lCpvQvo';   // (__fbKey: tests only; '' = no sign-in)
+/* Google login on top of the invisible sign-in (js/core/auth.js, features/account/account.js). GOOGLE_CLIENT_ID is
+   the project's OAuth "Web client" id (Firebase console > Authentication > Google > Web SDK configuration): public
+   by design, like the key above. '' = no Google login anywhere (the game as before).
+   ACCOUNT.need: 'optional' (offered once, a button in settings), 'circles' (Android app: circles and the Familiepas
+   ask for Google first) or 'play' (Android app: no level before Google). The iPhone/web version never needs Google:
+   there the player's name and the invisible sign-in are the account (owner, 2026-12-14).
+   ACCOUNT.web: Google login also in a browser (a full-page redirect to Google and back, no popup). */
+const GOOGLE_CLIENT_ID = typeof window !== 'undefined' && typeof window.__gClient === 'string' ? window.__gClient : '397009585733-9ocm41lie8rg8cvk1lsun0v9c4mktrsm.apps.googleusercontent.com';   // (__gClient: tests only; '' = off)
+const ACCOUNT = { need: 'optional', web: true, offerFrom: 3 };   // offerFrom: the Android app offers Google once, from this level
 /* DB_AUTH: the current sign-in token, kept fresh by js/core/auth.js (game) or the dashboard's sign-in.
    dbAuthReady(): resolves once the token is fresh (or sign-in is not possible right now). */
 let DB_AUTH = '';

@@ -6,7 +6,7 @@ module.exports = [
   { name: 'help messages: exact Dutch and English explanations, acknowledgment, retry, manual help and timeout reach the play log', async run(t, { startLevel, click }) {
     for (const lang of ['nl', 'en']) {
       const pid = 'test-help-msg-' + lang;
-      const p = await t.phone({ state: { name: 'Dennis', pid, lang, level: 80, sunSeen: true, seenSp: seen } });
+      const p = await t.phone({ state: { name: 'Daan', pid, lang, level: 80, sunSeen: true, seenSp: seen } });
       const drain = async () => { await p.evaluate(() => flushLog()); await p.waitForFunction(() => !flushing && !readQ().length); };
       const messages = () => p.db.plays(pid).filter(e => e.k === 'help_msg');
       await startLevel(p, 80);
@@ -47,7 +47,7 @@ module.exports = [
     const now = Date.now(), copy = 'Een aangrenzende steen: ernaast, erboven, erop én eronder. <svg onload="window.__bad=1">';
     const split = text => Object.fromEntries(text.match(/[\s\S]{1,40}/g).map((v, i) => ['m' + i, v])), chunks = split(copy);
     const base = { k: 'help_msg', v: '1.57', lang: 'nl', lv: 80, at: 4, scr: 'game' };
-    const db = new FakeDB({ scores: { pHelp: { name: 'Dennis', level: 80 } }, plays: { pHelp: {
+    const db = new FakeDB({ scores: { pHelp: { name: 'Daan', level: 80 } }, plays: { pHelp: {
       intro: { ...base, t: now - 9000, mid: 'intro', topic: 'ice', why: 'intro', action: 'shown', title: 'Bevroren stenen', ...chunks },
       ack: { ...base, t: now - 8000, mid: 'intro', topic: 'ice', why: 'intro', action: 'ack' },
       retry: { ...base, t: now - 7000, mid: 'retry', topic: 'lock', why: 'retry', fails: 3, action: 'shown', title: 'Slot en sleutel', ...chunks },

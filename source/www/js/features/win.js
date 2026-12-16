@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, board, looks, trophies, rewards/*, family/*
-/* Oma's Mahjong — finishing a level: the win screen and the rewards that follow it. */
+/* Omajong — finishing a level: the win screen and the rewards that follow it. */
 'use strict';
 
 // ---------- winning ----------
@@ -20,9 +20,9 @@ function win() {
   endLevel('win', { st: stars });
   const rankBefore = myRank(undefined, 'all');
   const wkBefore = myWeekPts();
-  const today = todayKey(), daily = G.mode === 'daily';
-  const prevStars = daily ? S.daily[G.date] : mainLevelStars(G.level);
-  const fresh = !G.film && !prevStars && (daily ? G.date === today : G.level === S.level);
+  const today = todayKey(), daily = G.mode === 'daily', sun = !daily && !!G.o.sun;   // sun: the sunny route (grandma/grandma.js)
+  const prevStars = daily ? S.daily[G.date] : sun ? sunStars(G.level) : mainLevelStars(G.level);
+  const fresh = !G.film && !prevStars && (daily ? G.date === today : G.level === (sun ? sunLevel() : S.level));
   // daily tasks + statistics
   if (G.mode === 'level') taskProgress('levels'); else taskProgress('daily');
   if (stars === 3) taskProgress('stars3');
@@ -31,14 +31,15 @@ function win() {
   const streakResult = PrepBoard.stepWinStreak(S, { mode: G.mode, fresh, won: true });
   if (streakResult.changed) {
     S.bestWinStreak = Math.max(S.bestWinStreak || 0, S.winStreak);
-    if (streakResult.momentumArmed) S.momentumLevel = G.level + 1;
+    if (streakResult.momentumArmed && !sun) S.momentumLevel = G.level + 1;
     else delete S.momentumLevel;
   }
   bumpStat('wins'); bumpStat('playSec', Math.round(G.elapsed));
   const winHour = new Date().getHours();
   if (winHour < 9) bumpStat('earlyWins');
   if (winHour >= 22) bumpStat('nightWins');
-  if (G.mode === 'level') S.lvlPts[G.level] = Math.max(S.lvlPts[G.level] || 0, G.score);
+  if (sun) { const z = sunState(); z.pts[G.level] = Math.max(z.pts[G.level] || 0, G.score); }
+  else if (G.mode === 'level') S.lvlPts[G.level] = Math.max(S.lvlPts[G.level] || 0, G.score);
   else S.dayPts[G.date] = Math.max(S.dayPts[G.date] || 0, G.score);
   let earnedCoins = 0;
   let weekReward = { ptAdded: 0, weekPts: wkBefore, unlockedCups: [] };
@@ -46,11 +47,16 @@ function win() {
     const receipt = ShopEconomy.rewardWin(S, {
       mode: G.mode, level: G.level, date: G.date, today, fresh, stars, prevStars, boardCoins: G.boardCoins,
     });
-    weekReward = WeekEconomy.awardWin(S, { mode: G.mode, fresh, date: G.date });
+    // a Daily of an earlier day this week still counts for the week once (WeekEconomy.dailyCounts)
+    weekReward = WeekEconomy.awardWin(S, { mode: G.mode, fresh: daily ? !prevStars : fresh, date: G.date });
     earnedCoins = receipt.total + weekReward.cupCoins;
   }
   const wkAfter = weekReward.weekPts;
-  if (G.mode === 'level') {
+  if (sun) {
+    const z = sunState();
+    z.stars[G.level] = Math.max(prevStars, stars);
+    if (G.level === z.level) z.level++;
+  } else if (G.mode === 'level') {
     const legacyKey = 'L' + G.level;
     const starKey = G.level in S.stars || !(legacyKey in S.stars) ? G.level : legacyKey;
     S.stars[starKey] = Math.max(prevStars, stars);
@@ -64,12 +70,16 @@ function win() {
   ensureId();
   // the weekly challenge moves most, so its climb comes first; otherwise the all-time list
   const wkRankBefore = myRank(wkBefore, 'week'), wkRankAfter = myRank(wkAfter, 'week');
-  const rankAfter = myRank(S.level, 'all');
+  const rankAfter = myRank(topLevel(), 'all');
   const climbMode = wkRankAfter < wkRankBefore ? 'week' : rankAfter < rankBefore ? 'all' : null;
   const overtaken = climbMode ? ranking(undefined, climbMode).slice(climbMode === 'week' ? wkRankAfter : rankAfter, climbMode === 'week' ? wkRankBefore : rankBefore) : [];
   const rankChange = climbMode ? `<p class="chase win-rank-up">${tx(climbMode === 'week' ? 'thisWeek' : 'allTime')} · ${tx('winRankUp', climbMode === 'week' ? wkRankBefore : rankBefore, climbMode === 'week' ? wkRankAfter : rankAfter)}${overtaken.length === 1 ? ' · ' + tx('passedOne', esc(overtaken[0].name)) : ''}</p>` : '';
   // the family is always on the win screen, so you see where everyone stands
-  const famNow = famHTML('week', ranking(wkAfter, 'week'), tx('famWeek'), true, true);
+  // the week box starts on the old standings and plays the climb once the stars are in (animateFamClimb)
+  const famClimb = { oldRank: wkRankBefore, newRank: wkRankAfter, oldPts: wkBefore, newPts: wkAfter };
+  const famBox = () => famHTML('week', ranking(wkAfter, 'week'), tx('famWeek'), true, true, wkRankAfter < wkRankBefore ? wkRankBefore : 0);
+  const famNow = famBox();
+  const climbsInBox = famNow && wkAfter !== wkBefore;
   pushScore();
   adWin();
   const heartsP = Promise.race([fetchHearts({ queue: true }), new Promise(r => setTimeout(r, 2500))]);
@@ -86,8 +96,8 @@ function win() {
   const titles = tx('winTitles');
   const title = G.mode === 'daily' ? tx('dailyWon') : titles[Math.floor(Math.random() * titles.length)];
   const extra = G.mode === 'daily' ? `<p>🔥 ${tx('daysInRow', streak())}!</p>` : stars < 3 ? `<p class="note">${tx(G.rescued && !G.usedHint && !G.usedShuffle ? 'noRescueStars' : 'noHelpStars')}</p>` : '';
-  const nextLevel = daily ? S.level : G.level + 1;
-  const nextLbl = tx('nextLevel', nextLevel);
+  const nextLevel = daily ? S.level : G.level + 1, nextSun = sun;
+  const nextLbl = tx(nextSun ? 'nextSunLevel' : 'nextLevel', nextLevel);
   const cups = weekReward.unlockedCups.map(cup =>
     `<div class="win-cup-reached">${tx('cupReached', cup.ico, cup.id === 'pr' ? tx('weekPersonalBest') : cupName(cup), cup.coins)}</div>`).join('');
   const momentum = streakResult.momentumArmed ? `<div class="win-momentum">${tx('momentumReady', streakResult.winStreak, nextLevel)}</div>` : '';
@@ -95,8 +105,8 @@ function win() {
     openModal(`<h2>${title}</h2>
       <div class="stars"><span class="st">★</span><span class="st">★</span><span class="st">★</span></div>
       <div class="win-stats"><div class="win-payout"><b>+${earnedCoins} 🪙 · +${weekReward.ptAdded} pt</b></div><div>${tx('timeWord')}<b>${mins}:${pad(secs)}</b></div></div>
-      <div class="perfect" id="wPerfect">${stars === 3 ? tx('perfect') : ''}</div>
-      ${cups}${momentum}${extra}<div id="wStanding">${standingsText()}</div><div id="wFamily">${famNow}</div>
+      <div class="perfect" id="wPerfect">${stars === 3 && !sun ? tx('perfect') : ''}</div>
+      ${cups}${momentum}${extra}<div id="wStanding"${climbsInBox && climbMode === 'week' ? ' class="wait"' : ''}>${standingsText()}</div><div id="wFamily">${famNow}</div>
       <button class="link-btn" id="wRanking">${tx('fullRanking')}</button>
       <div class="goal" id="wGoal"></div>
       ${adNoteHTML()}<button class="big-btn play pulse" id="wNext"><span class="bb-text"><b>${nextLbl}</b></span></button>
@@ -107,13 +117,26 @@ function win() {
       const height = parseFloat(getComputedStyle($('#modalBox')).height), resume = keepModal();
       sendHeart(btn.dataset.pid, btn.dataset.name, btn, { height, restore: () => { resume(); winFamilyRefresh(); } });
     });
+    let climbing = climbsInBox, refreshLater = false, stopClimb = null;
     winFamilyRefresh = () => {
       if (!$('#wNext') || $('#wFamily') !== familyNode) return;
-      familyNode.innerHTML = famHTML('week', ranking(wkAfter, 'week'), tx('famWeek'), true, true);
+      if (climbing) { refreshLater = true; return; }   // new online data waits until the climb has played
+      familyNode.innerHTML = famBox();
       $('#wStanding').innerHTML = standingsText();
       bindHearts();
     };
     bindHearts();
+    if (climbing) {
+      const box = familyNode.querySelector('.fam-box');
+      // set the old places at once (no flash of the new order), play after the stars
+      let play = null;
+      familyNode.classList.add('climbing');
+      stopClimb = animateFamClimb(box, famClimb, () => {
+        climbing = false; familyNode.classList.remove('climbing'); $('#wStanding')?.classList.remove('wait');
+        if (refreshLater && winFamilyRefresh) setTimeout(winFamilyRefresh, 1200);   // after the glow
+      }, go => play = go);
+      setTimeout(() => play && play(), 450 + stars * 420 + 350);
+    }
     fetchOnline().then(winFamilyRefresh);
     const sts = document.querySelectorAll('.stars .st');
     for (let i = 0; i < stars; i++) setTimeout(() => {
@@ -122,28 +145,29 @@ function win() {
       if (S.theme === 'sunflower') FX.emoji(c.x, c.y, ['🌻', '✨'], 5);
     }, 450 + i * 420);
     const perfectEl = $('#wPerfect');
-    if (stars === 3) setTimeout(() => { perfectEl.classList.add('on'); Sound.perfect(); }, 450 + 3 * 420 + 150);
+    if (stars === 3 && !sun) setTimeout(() => { perfectEl.classList.add('on'); Sound.perfect(); }, 450 + 3 * 420 + 150);
     const go = (dest) => {
       winFamilyRefresh = null;
+      if (stopClimb) stopClimb();
       closeModal();
       const finish = () => {
         if (updateReady) {   // a new version is waiting: switch now, then carry on where we were going
-          S.afterUpdate = dest === 'next' ? { level: nextLevel } : { show: dest === 'calendar' ? 'daily' : dest === 'ranking' ? 'ranking' : 'home' };
+          S.afterUpdate = dest === 'next' ? { level: nextLevel, sun: nextSun || undefined } : { show: dest === 'calendar' ? 'daily' : dest === 'ranking' ? 'ranking' : 'home' };
           save(); updateReady = false; toast(tx('newVersion'), 1500);
           return setTimeout(() => location.reload(), 900);
         }
-        if (dest === 'next') startLevel(nextLevel);
+        if (dest === 'next') startRoute(nextSun, nextLevel);
         else show(dest === 'calendar' ? 'daily' : dest === 'ranking' ? 'ranking' : 'home');
       };
       heartsP.then(() => {
         const all = S.pendingHearts;
         if (all.length) { S.pendingHearts = []; save(); rewards.unshift({ type: 'hearts', list: all }); }
-        // after level 1 every way out of the win screen first asks for a name (Dennis 2026-11-27)
+        // after level 1 every way out of the win screen first asks for a name (owner, 2026-11-27)
         const after = () => adBeforeNext(dest, finish);   // an ad, at most one per 3 wins, only on "next level" (features/ads)
         if (needsName()) askName(() => runRewards(rewards, after)); else runRewards(rewards, after);
       });
     };
-    if (climbMode) familyNode.querySelector('.me')?.classList.add('win-rank-rise');
+    if (climbMode && !climbsInBox) familyNode.querySelector('.me')?.classList.add('win-rank-rise');
     $('#wRanking').onclick = () => go('ranking');
     $('#wNext').onclick = () => go('next');
     $('#wMenu').onclick = () => go('menu');

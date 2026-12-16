@@ -16,12 +16,12 @@ function history(now = Date.now()) {
   const oma = {}, den = {};
   for (let i = 0; i < 300; i++) { const at = now - 20 * DAY + i * 3600e3; oma[pushKey(at)] = { k: i % 2 ? 'end' : 'start', r: i % 2 ? 'win' : undefined, lv: 1 + (i >> 1), at: 1, n: 72, t: at, v: '1.97' }; }
   for (let i = 0; i < 40; i++) { const at = now - 10 * DAY + i * 3600e3; den[pushKey(at)] = { k: 'start', lv: 30 + i, at: 1, n: 72, t: at, v: '1.97' }; }
-  return { scores: { pOma: { name: 'OmaHanny', level: 151, points: 1, t: now - DAY }, pDen: { name: 'Dennis', level: 70, points: 1, t: now - DAY } }, plays: JSON.parse(JSON.stringify({ pOma: oma, pDen: den })) };
+  return { scores: { pOma: { name: 'OmaHanny', level: 151, points: 1, t: now - DAY }, pDen: { name: 'Daan', level: 70, points: 1, t: now - DAY } }, plays: JSON.parse(JSON.stringify({ pOma: oma, pDen: den })) };
 }
 const playBytes = db => db.log.filter(e => e.m === 'GET' && e.p.startsWith('/plays')).reduce((n, e) => n + e.bytes, 0);
 const count = (p, pid) => p.evaluate(pid => events(pid).length, pid);
 
-// run(open, db): open() is a new dashboard tab in the same browser, as on the next day on Dennis's PC
+// run(open, db): open() is a new dashboard tab in the same browser, as on the next day on the owner's PC
 async function withDash({ serve, FakeDB, browser, WWW, sleep }, run) {
   const site = await serve(SITE, { '/play/': WWW }), db = new FakeDB(history()), errs = [];
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
@@ -42,6 +42,24 @@ async function withDash({ serve, FakeDB, browser, WWW, sleep }, run) {
 }
 
 module.exports = [
+  {
+    name: 'dashboard cache: signed in as admin, the "only what is new" reads keep their query (2026-12-15: "verbinding kwijt")',
+    run: (t, lib) => withDash(lib, async ({ db, open, loaded, first, errs }) => {
+      await first();
+      db.log = [];
+      // the admin's sign-in token, as ../auth.js sets it; before the fix the query was glued on after "?auth=...",
+      // which Firebase refuses with 400, so the dashboard stayed on "verbinding kwijt" once signed in
+      const p = await open(() => { window.__fbKey = ''; });
+      await loaded(p);
+      db.log = [];
+      await p.evaluate(async () => { DB_AUTH = 'tok'; await cache.syncAll(); });
+      const reads = db.log.filter(e => e.p === '/plays/pOma' && e.m === 'GET' && !e.stream);
+      t.ok(reads.length && reads.every(e => e.auth === 'tok' && e.from), 'the token and the query stay apart', reads.map(e => [e.auth, e.from]));
+      t.ok(await p.evaluate(() => cache.streamUrl('pOma').includes('auth=tok&') || /auth=tok$/.test(cache.streamUrl('pOma').split('?')[1])), 'the live stream too');
+      t.ok(!(await p.evaluate(() => cache.streamUrl('pOma'))).includes('tok?'), 'never "?auth=...?"');
+      t.eq(errs, [], 'no errors on the dashboard');
+    }),
+  },
   {
     name: 'dashboard cache: opening again downloads only what is new, and shows everything',
     run: (t, lib) => withDash(lib, async ({ db, open, loaded, first, errs }) => {
@@ -130,7 +148,7 @@ module.exports = [
     name: 'dashboard cache: no notifications for old alerts while the history is still coming in',
     run: (t, lib) => withDash(lib, async ({ db, open, loaded, first, errs }) => {
       await first();
-      // Dennis got stuck twice while the dashboard was closed
+      // Daan got stuck twice while the dashboard was closed
       const now = Date.now();
       for (const at of [1, 2]) db.set('plays/pDen/' + pushKey(now - 60000 + at), { k: 'end', r: 'stuck', lv: 69, at, n: 72, left: 9, dur: 100, tp: 50, t: now - 60000 + at, v: '1.97' });
       const p = await open(() => {
@@ -139,7 +157,7 @@ module.exports = [
         window.Notification.permission = 'granted';
       });
       await loaded(p);
-      t.ok(/Dennis zit vast/.test(await p.locator('#alerts').innerText()), 'the alert shows');
+      t.ok(/Daan zit vast/.test(await p.locator('#alerts').innerText()), 'the alert shows');
       t.eq(await p.evaluate(() => window.__notes), [], 'without a notification for what was already there');
       t.eq(errs, [], 'no errors on the dashboard');
     }),

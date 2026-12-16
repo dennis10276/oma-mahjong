@@ -3,7 +3,11 @@
 #    branch on a private preview address (Firebase Hosting preview channel, gone after 7 days).
 #    The address is printed at the end of the run's log and in the run summary.
 #  - Going live only by hand: Actions > Website > Run workflow > live = yes. That refuses while any page
-#    still has a yellow [TODO]. Dennis decides when (AGENTS.md: ask before going live).
+#    still has a yellow [TODO]. The owner decides when (AGENTS.md: ask before going live).
+#  - The game at /play/ (source/website/README.md, "Moving the game"): every preview carries the game of the
+#    branch (python3 source/release.py --web-only), so the move can be tested before it happens. The live site
+#    carries it only once config.json has "gameOnSite": true; from then on every push to main (a release)
+#    puts the site live again, so omajong.nl/play/ is always the released game.
 #  - No key or secret: GitHub proves to Google that this run comes from dennis10276/oma-mahjong
 #    (Workload Identity Federation, pool "github", provider "oma-mahjong-repo" in project oma-mahjong),
 #    and Google lets it act as github-website@oma-mahjong.iam.gserviceaccount.com for a few minutes.
@@ -11,7 +15,7 @@
 name: Website
 on:
   push:
-    paths: ['source/website/**', 'source/site/img/**', 'source/tools/website.yml']
+    paths: ['source/website/**', 'source/site/img/**', 'source/tools/website.yml', 'play/version.json']
   workflow_dispatch:
     inputs:
       live:
@@ -35,17 +39,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Live or preview?
+        id: mode
+        run: |
+          onsite=$(node -e "process.stdout.write(String(require('./source/website/config.json').gameOnSite === true))")
+          live=no
+          if [ "${{ github.event.inputs.live }}" = "yes" ]; then live=yes; fi
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_name }}" = "main" ] && [ "$onsite" = "true" ]; then live=yes; fi
+          game=yes
+          if [ "$live" = "yes" ] && [ "$onsite" != "true" ]; then game=no; fi
+          echo "live=$live" >> "$GITHUB_OUTPUT"; echo "game=$game" >> "$GITHUB_OUTPUT"
+          echo "live: $live, game at /play/: $game"
       - name: Check every page and link
         run: node source/website/build.js --check
       - name: Build
-        run: node source/website/build.js ${{ github.event.inputs.live == 'yes' && '--live' || '' }}
+        run: node source/website/build.js ${{ steps.mode.outputs.live == 'yes' && '--live' || '' }}
+      - name: The game at /play/
+        if: steps.mode.outputs.game == 'yes'
+        run: python3 source/release.py --web-only source/website/dist/play ${{ steps.mode.outputs.live != 'yes' && '--preview-move' || '' }}
       - name: Sign in to Google (keyless)
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ env.WIF_PROVIDER }}
           service_account: ${{ env.SERVICE_ACCOUNT }}
       - name: Preview address (private, 7 days)
-        if: github.event.inputs.live != 'yes'
+        if: steps.mode.outputs.live != 'yes'
         working-directory: source/website
         run: |
           channel="${{ github.ref_name == 'main' && 'main' || format('b-{0}', github.run_number) }}"
@@ -54,6 +72,6 @@ jobs:
           echo "Preview: $url"
           echo "### Preview address (7 days)  $url" >> "$GITHUB_STEP_SUMMARY"
       - name: Live on omajong.nl
-        if: github.event.inputs.live == 'yes'
+        if: steps.mode.outputs.live == 'yes'
         working-directory: source/website
         run: npx --yes firebase-tools@14 deploy --only hosting --project "$PROJECT" --non-interactive

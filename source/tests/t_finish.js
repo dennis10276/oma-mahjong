@@ -1,6 +1,6 @@
 /* Auto-finish from level 50: only when no order of taps can fill the tray any more. */
 'use strict';
-const DENNIS = { name: 'Dennis', pid: 'test-dennis', level: 60 };
+const DAAN = { name: 'Daan', pid: 'test-daan', level: 60 };
 // a row of tiles (x 0, 2, 4, ...): only the two ends are free
 const row = (faces, tray, down = []) => `(() => {
   const tiles = ${JSON.stringify(faces)}.map((f, k) => ({ x: k * 2, y: 0, z: 0, face: f }));
@@ -12,7 +12,7 @@ module.exports = [
   {
     name: 'auto-finish: the check is exact (safe only when no order of taps can fill the tray)',
     async run(t) {
-      const p = await t.phone({ state: DENNIS });
+      const p = await t.phone({ state: DAAN });
       t.eq(await p.evaluate(row([1, 1, 2, 2], [])), true, 'two pairs, empty tray: safe');
       t.eq(await p.evaluate(row([5, 3, 4, 5], [3, 4])), true, 'tray of 2, both ends match each other: safe');
       t.eq(await p.evaluate(row([5, 3, 4, 6, 5], [3, 4, 6])), false, 'tray of 3: taking a 5 fills it: not safe');
@@ -25,7 +25,7 @@ module.exports = [
     name: 'auto-finish: at level 50+ the end plays itself once it cannot go wrong; not before level 50',
     async run(t, { startLevel, sleep, modal }) {
       for (const [lv, expect] of [[55, true], [40, false]]) {
-        const p = await t.phone({ state: { ...DENNIS, level: lv } });
+        const p = await t.phone({ state: { ...DAAN, level: lv } });
         await startLevel(p, lv);
         // play the solver's moves until 6 tiles are left (each tap waits a little, like a person)
         const path = await p.evaluate(() => __mj.solveNow(80000));
@@ -44,7 +44,7 @@ module.exports = [
         const st = await p.evaluate(() => ({ done: !!__mj.G.done, auto: !!__mj.G.autoFin }));
         if (expect) {
           t.eq(st, { done: true, auto: true }, `level ${lv}: the last tiles went by themselves`);
-          t.ok(p.db.plays('test-dennis').some(e => e.k === 'auto' && e.lv === lv), 'logged for the dashboard');
+          t.ok(p.db.plays('test-daan').some(e => e.k === 'auto' && e.lv === lv), 'logged for the dashboard');
           t.ok(await modal(p), 'win screen');
         } else t.eq(st, { done: false, auto: false }, `level ${lv}: nothing happens by itself`);
       }
@@ -53,7 +53,7 @@ module.exports = [
   {
     name: 'auto-finish: fast enough on real end positions',
     async run(t, { startLevel }) {
-      const p = await t.phone({ state: DENNIS });
+      const p = await t.phone({ state: DAAN });
       await startLevel(p, 70);
       const r = await p.evaluate(() => {
         const G = __mj.G, path = __mj.solveNow(80000), alive = Uint8Array.from(G.alive), faces = G.tiles.map(t => t.face);

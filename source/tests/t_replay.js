@@ -7,7 +7,7 @@ module.exports = [
   {
     name: 'replay: the view records the tiles (slot 5) and the background (slot 13)',
     async run(t, { startLevel, sleep }) {
-      const p = await t.phone({ state: { level: 6, name: 'Dennis', pid: 'test-replay-look', econV: 2, theme: 'animals', bg: 'sunfield', owned: { tiles: ['animals'] } } });
+      const p = await t.phone({ state: { level: 6, name: 'Daan', pid: 'test-replay-look', econV: 2, theme: 'animals', bg: 'sunfield', owned: { tiles: ['animals'] } } });
       await startLevel(p, 6); await sleep(400);
       const v = await p.evaluate(() => (G.rp.events.find(e => e[1] === 'view') || [])[2]);
       t.eq(v && [v[5], v[13]], ['animals', 'sunfield'], 'tiles and background in the view');
@@ -17,7 +17,7 @@ module.exports = [
     name: 'replay: total stored bytes and chunk count stop growth and stay capped across reload',
     async run(t, { startLevel, sleep }) {
       for (const mode of ['bytes', 'chunks']) {
-        const pid = 'test-replay-cap-' + mode, p = await t.phone({ state: { level: 16, name: 'Dennis', pid } });
+        const pid = 'test-replay-cap-' + mode, p = await t.phone({ state: { level: 16, name: 'Daan', pid } });
         await startLevel(p, 16); await sleep(400);
         const out = await p.evaluate(mode => {
           replayDrain(G);
@@ -55,7 +55,7 @@ module.exports = [
   {
     name: 'replay: idle time writes no new chunks and legacy saves use a conservative storage budget',
     async run(t, { startLevel }) {
-      const p = await t.phone({ state: { level: 16, name: 'Dennis', pid: 'test-replay-idle' } });
+      const p = await t.phone({ state: { level: 16, name: 'Daan', pid: 'test-replay-idle' } });
       await startLevel(p, 16);
       const out = await p.evaluate(() => {
         replayDrain(G);
@@ -73,9 +73,24 @@ module.exports = [
     },
   },
   {
+    name: 'replay: a repeated foreground event preserves the running attempt clock',
+    async run(t, { startLevel }) {
+      const p = await t.phone({ state: { level: 16 } });
+      await startLevel(p, 16);
+      const [before, after] = await p.evaluate(() => {
+        G.tStart = performance.now() - 2000;
+        replayMark('before');
+        const before = replayTime();
+        resumeClock();
+        return [before, replayTime()];
+      });
+      t.ok(after >= before, 'a duplicate resume cannot move the replay back', { before, after });
+    },
+  },
+  {
     name: 'replay: reopening after a loss starts a fresh try instead of replaying the ended board',
     async run(t, { startLevel, sleep }) {
-      const pid = 'test-replay-ended', p = await t.phone({ state: { level: 158, name: 'Dennis', pid, sunSeen: true } });
+      const pid = 'test-replay-ended', p = await t.phone({ state: { level: 158, name: 'Daan', pid, sunSeen: true } });
       await startLevel(p, 158);
       // The real level-158 failure was a full tray, followed by hide and reload.
       // Give four takeable tiles distinct visible faces; obstacles and peeks would
@@ -112,7 +127,7 @@ module.exports = [
   {
     name: 'replay: closed saves from older versions are ignored when starting a level',
     async run(t, { startLevel, sleep }) {
-      const pid = 'test-replay-old-ended', p = await t.phone({ state: { level: 16, name: 'Dennis', pid } });
+      const pid = 'test-replay-old-ended', p = await t.phone({ state: { level: 16, name: 'Daan', pid } });
       await startLevel(p, 16);
       const old = await p.evaluate(() => {
         const c = loadCur(); c.rp.closed = true;
@@ -129,7 +144,7 @@ module.exports = [
   {
     name: 'replay: stalled upload times out and foreground retry sends the unchanged chunk',
     async run(t, { startLevel, sleep }) {
-      const pid = 'test-replay-stall', p = await t.phone({ state: { level: 3, name: 'Dennis', pid } });
+      const pid = 'test-replay-stall', p = await t.phone({ state: { level: 3, name: 'Daan', pid } });
       await startLevel(p, 3); await sleep(500);
       const out = await p.evaluate(async () => {
         await flushReplay();
@@ -164,7 +179,7 @@ module.exports = [
   {
     name: 'replay: lost upload acknowledgment retries the same chunk and conflicting copies are flagged',
     async run(t, { startLevel, sleep }) {
-      const pid = 'test-replay-ack', p = await t.phone({ state: { level: 3, name: 'Dennis', pid } });
+      const pid = 'test-replay-ack', p = await t.phone({ state: { level: 3, name: 'Daan', pid } });
       await startLevel(p, 3); await sleep(400);
       const out = await p.evaluate(async () => {
         const aid = G.rp.id;
@@ -196,7 +211,7 @@ module.exports = [
   {
     name: 'replay: offline resume preserves identity/counters and reconstructs the final board after reconnect and Steen terugleggen',
     async run(t, { startLevel, click, solve, sleep }) {
-      const pid = 'test-replay-resume', p = await t.phone({ state: { level: 16, name: 'Dennis', pid } });
+      const pid = 'test-replay-resume', p = await t.phone({ state: { level: 16, name: 'Daan', pid } });
       // Drop database requests while still serving the app itself across reload.
       let offline = true;
       await p.ctx.route(/^https:\/\/[^/]*firebasedatabase\.app\//, r => offline ? r.abort() : p.db.handle(r));
@@ -243,7 +258,7 @@ module.exports = [
   {
     name: 'replay: clock peeks, covered taps, automatic peek matches and timeout are distinguishable',
     async run(t, { startLevel, sleep }) {
-      const pid = 'test-replay-clock', p = await t.phone({ state: { level: 80, name: 'Dennis', pid, sunSeen: true } });
+      const pid = 'test-replay-clock', p = await t.phone({ state: { level: 80, name: 'Daan', pid, sunSeen: true } });
       await startLevel(p, 80);
       const out = await p.evaluate(() => {
         const [a, b] = G.tiles.map((t, i) => i).filter(i => i !== G.clock.i && canTake(i));
@@ -275,7 +290,7 @@ module.exports = [
   {
     name: 'replay: offline batching has no tap requests, bounds phone storage and detects missing data',
     async run(t, { startLevel, sleep }) {
-      const pid = 'test-replay-offline', p = await t.phone({ state: { level: 81, name: 'Dennis', pid } });
+      const pid = 'test-replay-offline', p = await t.phone({ state: { level: 81, name: 'Daan', pid } });
       await startLevel(p, 81); await sleep(400);
       await p.ctx.setOffline(true);
       const out = await p.evaluate(() => {
@@ -336,7 +351,7 @@ module.exports = [
   {
     name: 'replay: expired offline chunks are discarded and an old saved board resumes without reviving expired history',
     async run(t, { startLevel, sleep }) {
-      const pid = 'test-replay-expired', p = await t.phone({ state: { level: 16, name: 'Dennis', pid } });
+      const pid = 'test-replay-expired', p = await t.phone({ state: { level: 16, name: 'Daan', pid } });
       await startLevel(p, 16); await sleep(500);
       await p.ctx.setOffline(true);
       const old = await p.evaluate(() => {
@@ -365,7 +380,7 @@ module.exports = [
       const unnamed = await t.phone({ state: { level: 1, name: undefined } }); await startLevel(unnamed, 1);   // (past level 1 a name is required: t_onboarding.js)
       t.eq(await unnamed.evaluate(() => !!G.rp), false, 'no detailed replay collected for unnamed visitors');
       t.eq(unnamed.db.log.filter(e => e.p.startsWith('/replays')).length, 0, 'no anonymous uploads');
-      const p = await t.phone({ state: { level: 3, name: 'Dennis', pid: 'test-replay-quota' } });
+      const p = await t.phone({ state: { level: 3, name: 'Daan', pid: 'test-replay-quota' } });
       await startLevel(p, 3);
       const result = await p.evaluate(() => {
         const orig = Storage.prototype.setItem;

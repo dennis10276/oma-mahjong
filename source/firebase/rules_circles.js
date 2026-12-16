@@ -63,6 +63,7 @@ const card = {
   wkPts: { '.validate': num(0, 10000000) },
   wkV: { '.validate': num(1, 10) },
   perfect: { '.validate': 'newData.isBoolean()' },
+  sun: { '.validate': 'newData.isBoolean()' },   // the level is a sunny-route one (2026-12-15)
   title: { '.validate': str(16) },
   daily: { '.validate': str(10) },
   prevWk: { '.validate': str(10) },
@@ -150,11 +151,18 @@ const circle = {
 // (Cloud Functions, as admin) writes them; the dashboard (admin) may read them for support questions.
 const serverOnly = { '.read': ADMIN, '.write': false };
 
+// Health notes for the live dashboard (dash/live/), e.g. ops/archive from the hub's nightly replay archive.
+// Written only with the database secret (that bypasses the rules) or by the admin by hand.
+const opsNode = { '.read': ADMIN, '.write': false };
+
 const NODES = {
+  ops: opsNode,
   passOrders: serverOnly,
   passPending: serverOnly,
   passCheckout: serverOnly,
-  circles: { $cid: circle },
+  // the admin dashboards list every circle at once (a read at circles/ needs its own rule: the $cid rule only
+  // covers one circle at a time); a phone still reads only the circles it is in
+  circles: { '.read': ADMIN, $cid: circle },
   myCircles: {
     $pid: {
       '.read': or(ADMIN, own('$pid')),
@@ -214,6 +222,7 @@ const NODES = {
     $other: { '.validate': false },
   },
   blocks: {
+    '.read': ADMIN,   // the live dashboard counts blocks; a phone reads only its own list
     $pid: {
       '.read': or(ADMIN, own('$pid')),
       '.write': or(ADMIN, own('$pid')),
@@ -238,8 +247,11 @@ const NODES = {
   },
   // heart messages and postcards, readable only by the receiver; only from someone who shares circle c and isn't blocked
   msgs: {
+    '.read': ADMIN,   // removing a player looks for the messages they sent (site/dash/remove-player.js)
     $to: {
       '.read': or(ADMIN, own('$to')),
+      // the whole inbox at once: only emptied, by the admin (removing a player) or by its owner (delete my data)
+      '.write': or(ADMIN, and('!newData.exists()', own('$to'))),
       $id: {
         '.write': or(ADMIN,
           and('!data.exists()', own("newData.child('from').val()"),
@@ -299,7 +311,13 @@ function merged(rules) {
 /* rules.json as text: the other nodes keep their own layout (the lock thread edits them by hand);
    these nodes are always the last ones and are rewritten from here. */
 function mergedText(text) {
-  const cur = JSON.parse(text), names = Object.keys(NODES);
+  // the test app's area (rules_test.js) stays the last node: taken off here, put back at the end
+  const whole = JSON.parse(text);
+  if (whole.rules.test) {
+    const { test, ...rest } = whole.rules;
+    return require('./rules_test').withTest(mergedText(JSON.stringify({ ...whole, rules: rest }, null, 2) + '\n'), test);
+  }
+  const cur = whole, names = Object.keys(NODES);
   const firstOwn = Object.keys(cur.rules).findIndex(k => names.includes(k));
   let head = text;
   if (firstOwn >= 0) {

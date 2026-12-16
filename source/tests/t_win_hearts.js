@@ -1,7 +1,7 @@
 'use strict';
 
 const family = {
-  pDen: { name: 'Dennis', avatar: '😊', points: 40000, level: 27, wk: '2026-10-05', wkPts: 4000 },
+  pDen: { name: 'Daan', avatar: '😊', points: 40000, level: 27, wk: '2026-10-05', wkPts: 4000 },
   pAnna: { name: 'Anna', avatar: '🌷', points: 30000, level: 15, wk: '2026-10-05', wkPts: 3000 },
 };
 const bounds = p => p.locator('#modalBox').evaluate(el => [el.offsetWidth, el.offsetHeight]);
@@ -49,6 +49,7 @@ module.exports = [
       const p = await t.phone({ db, state: { name: 'OmaHanny', pid: 'pOma', avatar: '👵', level: 12 } });
       await startLevel(p, 12); t.ok(await solve(p, 3500), 'won the level');
       await p.waitForFunction(() => document.querySelector('#wPerfect.on'));
+      await p.waitForFunction(() => document.querySelector('#wFamily:not(.climbing)'));   // the climb has played (t_week_win)
       await sleep(400);
       const now = await p.evaluate(() => Date.now());
       db.set('scores/pDen/online', now); db.set('scores/pAnna/online', now - 90001);
@@ -128,8 +129,8 @@ module.exports = [
   {
     name: 'win hearts: small English screen and foreground presence lifecycle',
     async run(t, { FakeDB, startLevel, solve, sleep }) {
-      const db = new FakeDB({ scores: { ...family, pMe: { name: 'Dennis', avatar: '😊', level: 12, points: 0, t: 1 } } });
-      const p = await t.phone({ db, size: [360, 640], state: { name: 'Dennis', pid: 'pMe', level: 12, lang: 'en' } });
+      const db = new FakeDB({ scores: { ...family, pMe: { name: 'Daan', avatar: '😊', level: 12, points: 0, t: 1 } } });
+      const p = await t.phone({ db, size: [360, 640], state: { name: 'Daan', pid: 'pMe', level: 12, lang: 'en' } });
       t.ok(db.get('scores/pMe/online') > 0, 'foreground heartbeat is published');
       await p.evaluate(async () => updatePresence(false));
       t.eq(db.get('scores/pMe/online'), 0, 'background clears online status');

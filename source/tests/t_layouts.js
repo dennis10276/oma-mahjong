@@ -102,7 +102,9 @@ module.exports = [
       for (const ez of [0, 1]) {
         const offs = [];
         for (let lv = 8; lv <= 50; lv += 2) {
-          const spec = Layouts.ease(Layouts.forLevel(lv, 2.0), ez), d = Layouts.makeDeal(spec);
+          const spec = Layouts.ease(Layouts.forLevel(lv, 2.0), ez);
+          // Measure the seeded deal's calibration independently of the phone's startup time limit.
+          const d = Layouts.makeDeal(spec, 24, true);
           const w = Layouts.botWinRate(spec.tiles, Layouts.neighbors(spec.tiles), d.faces, 200, 4242);
           offs.push({ lv, w: +w.toFixed(2), target: spec.diff.target, off: Math.abs(w - spec.diff.target) });
         }

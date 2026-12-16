@@ -1,5 +1,5 @@
 // uses: hard, rules, lang, core/*, board, specials, family/presence
-/* Oma's Mahjong — play log for the family dashboard (dash/). */
+/* Omajong — play log for the family dashboard (dash/). */
 'use strict';
 
 // ---------- play log for the family dashboard ----------
@@ -14,7 +14,7 @@ function logEvt(k, data = {}) {
   try {
     const q = readQ();
     const e = { k, t: Date.now(), v: String(window.__mjCode || APP_VERSION), dev: DEV, ses: SES };
-    // the coin balance on every event: the dashboard draws it over time (Dennis 2026-12-03; scores/ has no coins field)
+    // the coin balance on every event: the dashboard draws it over time (owner, 2026-12-03; scores/ has no coins field)
     if (typeof S !== 'undefined' && S && Number.isFinite(S.coins)) e.co = Math.max(0, Math.floor(S.coins));
     for (const [key, val] of Object.entries(data)) if (val !== undefined && val !== null && val !== '') e[key] = typeof val === 'string' ? val.slice(0, 40) : val;
     q.push(e);
@@ -44,7 +44,18 @@ async function flushLog() {
     }
   } catch (e) { } finally { flushing = false; }
 }
-const lvInfo = () => G ? (G.mode === 'level' ? { lv: G.level } : { m: 'd', d: G.date, lv: S.level }) : { lv: S.level };
+/* What the player has on (owner, 2026-12-15: "We need to record the background of players"). Until now only the
+   tile set travelled along (in the recording's view, to draw the board); background, music and the rest did not.
+   Sent with every app start and level start, so the dashboard always knows the current choice:
+   th tiles, bg background, fin finish, tray, fx win effect, mu music track ('off' = music off, mx: 1 = shuffle),
+   sx tile sounds ('off' = sounds off). The ids are the shop's (features/shop/catalog.js), at most 40 characters. */
+function lookInfo() {
+  if (typeof S === 'undefined' || !S) return {};
+  return { th: S.theme, bg: S.bg, fin: S.finish, tray: S.tray, fx: S.winFx, mu: S.music === false ? 'off' : S.musicTrack,
+    mx: S.music !== false && S.musicShuffle ? 1 : undefined, sx: S.sfx === false ? 'off' : S.sfxPack };
+}
+// Store both route values so restoring a player can distinguish steep play from pre-route play.
+const lvInfo = () => G ? (G.mode === 'level' ? { lv: G.level, z: G.o?.sun ? 1 : 0 } : { m: 'd', d: G.date, lv: S.level }) : { lv: S.level };
 // something happened in the level being played: which level, which try, after how long, tiles left
 function logLvl(k, extra = {}) { if (G.film) return;   // (the intro film logs nothing: js/intro.js)
   syncClock(); logEvt(k, { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, s: Math.round(G.elapsed), left: aliveCount(), ...extra }); }
@@ -123,9 +134,12 @@ function replayMark(kind, data = null) {
   try {
     const rp = G && G.rp;
     if (!rp || rp.cut || rp.closed) return;
-    const e = [replayTime(), kind, data], size = JSON.stringify(e).length;
+    // Keep recordings ordered when a page resumes or its active clock is rebased between events.
+    const lastMs = rp.lastMs ?? rp.events[rp.events.length - 1]?.[0] ?? 0;
+    const ms = rp.lastMs = Math.max(lastMs, replayTime());
+    const e = [ms, kind, data], size = JSON.stringify(e).length;
     if (rp.chars + size > REPLAY.attemptChars || rp.events.length >= REPLAY.pending) {
-      rp.cut = true; rp.events.push([replayTime(), 'truncated', null]);
+      rp.cut = true; rp.events.push([ms, 'truncated', null]);
     } else { rp.events.push(e); rp.chars += size; }
     if (rp.events.length >= REPLAY.batch) { clearTimeout(replayTimer); replayTimer = null; }
     if (!replayTimer) {
@@ -156,9 +170,10 @@ function replayView() {
   try {
     if (!G || !G.rp) return;
     const w = $('#boardWrap'), br = $('#board').getBoundingClientRect();
-    // Slot 7 is reserved for the retired contrast setting in older replays.
+    // Slot 7 is reserved for the retired contrast setting in older replays. Slot 13 (the background) is new in the sunflower-start release.
     const view = [innerWidth, innerHeight, w.clientWidth, w.clientHeight, Math.round((G.tw || 0) * 10) / 10,
-      S.theme, !!S.nums, false, !!S.highlight, false, !toolsGone(), help(), [Math.round(br.left), Math.round(br.top)]];
+      S.theme, !!S.nums, false, !!S.highlight, false, !toolsGone(), help(), [Math.round(br.left), Math.round(br.top)],
+      ShopEconomy.resolveEquippedItem(S, 'bg')];   // slot 13: the background (owner, 2026-12-15: see which backgrounds players use)
     const key = JSON.stringify(view);
     if (key !== G.rp.view) { G.rp.view = key; replayMark('view', view); }
   } catch (e) { }

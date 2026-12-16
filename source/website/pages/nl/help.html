@@ -3,7 +3,7 @@
   <div class="wrap">
     <h1>Hulp</h1>
     <p>Staat je vraag er niet bij? Mail ons: <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
-    <nav class="toc" aria-label="Onderwerpen"><a href="#spelen">Spelen</a><a href="#installeren">Op je telefoon zetten</a><a href="#telefoon">Nieuwe telefoon</a><a href="#kringen">Kringen</a><a href="#pas">Familiepas</a></nav>
+    <nav class="toc" aria-label="Onderwerpen"><a href="#spelen">Spelen</a><a href="#installeren">Op je telefoon zetten</a><a href="#telefoon">Nieuwe telefoon</a>{{if:circlesPublic}}<a href="#kringen">Kringen</a>{{end}}<a href="#pas">Familiepas</a></nav>
   </div>
 </section>
 <div class="wrap prose">
@@ -20,22 +20,22 @@
     <p>Elke maandag begint iedereen weer op nul. Je verdient punten met gewonnen levels; de eerste overwinningen van de dag tellen het zwaarst. Aan het eind van de week krijgt de winnaar een kroontje.</p>
   </div></details>
   <details class="q"><summary>Kost het spel geld?</summary><div>
-    <p>Nee. Alle levels zijn gratis. Alleen een eigen kring kan geld kosten, zie <a href="#pas">Familiepas</a>.</p>
+    <p>Nee. Alle levels zijn gratis. Meer over de optionele Familiepas: <a href="#pas">Familiepas</a>.</p>
   </div></details>
 
   <h2 id="installeren">Op je telefoon zetten</h2>
-  <details class="q" open><summary>iPhone of iPad</summary><div>
+  <details class="q" id="iphone-install" open><summary>iPhone of iPad</summary><div>
     <ol>
       <li>Open <a href="{{cfg:gameUrl}}" data-game>het spel</a> in <b>Safari</b>.</li>
-      <li>Tik onderaan op <b>Deel</b> (het vierkantje met het pijltje omhoog).</li>
-      <li>Kies <b>Zet op beginscherm</b> en tik op <b>Voeg toe</b>.</li>
+      <li>Tik op <b>Deel</b>, zo nodig via het paginamenu in Safari.</li>
+      <li>Kies <b>Zet op beginscherm</b>. Zie je <b>Open als webapp</b>? Zet dat aan. Tik daarna op <b>Voeg toe</b>.</li>
     </ol>
     <p>Nu staat Omajong tussen je apps, werkt het ook zonder internet en is het altijd de nieuwste versie. Er is nog geen versie in de App Store.</p>
-    <p><b>Belangrijk:</b> speel vanaf het icoon op je beginscherm. Een iPhone wist de gegevens van websites die je een week niet opent; vanaf het beginscherm gebeurt dat niet.</p>
+    <p><b>Belangrijk:</b> speel vanaf het icoon op je beginscherm. Open voortaan hetzelfde icoon om verder te spelen, in plaats van telkens een nieuw Safari-tabblad te openen.</p>
   </div></details>
-  <details class="q" open><summary>Android</summary><div>
-    <p data-play-store>Installeer Omajong uit Google Play. <mark class="todo">[link naar Google Play zodra de app erin staat]</mark></p>
-    <p>Tot die tijd kun je de app hier downloaden: <a href="{{cfg:apkUrl}}">Omajong voor Android</a>. Android vraagt één keer om toestemming, omdat de app dan nog niet uit de Play Store komt: tik op <b>Instellingen</b>, zet <b>Toestaan uit deze bron</b> aan en tik op <b>Installeren</b>.</p>
+  <details class="q" id="android-install" open><summary>Android</summary><div>
+{{if:playStoreUrl}}    <p>Installeer Omajong uit <a href="{{cfg:playStoreUrl}}">Google Play</a>.</p>
+{{end}}    <p>Je kunt de Android-app hier downloaden: <a href="{{cfg:apkUrl}}">Omajong voor Android</a>. Android vraagt één keer om toestemming, omdat de app dan nog niet uit de Play Store komt: tik op <b>Instellingen</b>, zet <b>Toestaan uit deze bron</b> aan en tik op <b>Installeren</b>.</p>
   </div></details>
   <details class="q"><summary>Op een computer</summary><div>
     <p>Open <a href="{{cfg:gameUrl}}" data-game>het spel</a> in je browser. Je kunt met de muis spelen.</p>
@@ -44,26 +44,36 @@
   <h2 id="telefoon">Nieuwe telefoon of voortgang kwijt</h2>
   <details class="q"><summary>Hoe neem ik mijn voortgang mee?</summary><div>
     <p>Je voortgang hoort bij je spelersnaam. Op je nieuwe telefoon open je het spel, en bij het kiezen van een naam tik je op <b>Ik speel al op een andere telefoon</b>. Of later: <b>Instellingen</b>, dan <b>Nieuwe telefoon? Voortgang terugzetten</b>.</p>
-    <p>Je hebt daarvoor een code van zes letters nodig. Mail ons je spelersnaam via <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>, dan sturen we je een code. Die werkt 24 uur. <mark class="todo">[aanpassen als spelers de code zelf kunnen maken]</mark></p>
+    <p>Je hebt daarvoor een code van zes letters nodig. Mail ons je spelersnaam via <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>, dan sturen we je een code. Die werkt 24 uur.</p>
   </div></details>
 
-  <h2 id="kringen">Kringen</h2>
+{{if:gameOnSite}}  <details class="q" id="verhuizen"><summary>Omajong is verhuisd naar omajong.nl. Hoe neem ik mijn spel mee?</summary><div>
+    <p><b>Android-app:</b> je hoeft niets te doen. De app haalt zijn updates voortaan hier vandaan en je voortgang blijft gewoon staan.</p>
+    <p><b>In de browser of op een iPhone:</b> open het spel nog één keer op de oude plek. Daar staat <b>Omajong verhuist</b> met een <b>verhuiscode</b> van acht tekens, die een uur geldig is.</p>
+    <ul>
+      <li>In een browser tik je op <b>Verhuis nu</b>: je speelt meteen verder op omajong.nl, met al je levels, sterren en munten.</li>
+      <li>Op een iPhone met het spel op je beginscherm: open <a href="{{cfg:gameUrl}}" data-game>het spel</a> in <b>Safari</b>, zet het op je beginscherm (zie hierboven), open het nieuwe icoon en tik op <b>Ik heb een verhuiscode</b>. Vul de code in. Daarna mag het oude icoon weg.</li>
+    </ul>
+    <p>Code verlopen? Open de oude Omajong opnieuw: die maakt vanzelf een nieuwe. Lukt het niet, mail dan <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
+  </div></details>
+
+{{end}}{{if:circlesPublic}}  <h2 id="kringen">Kringen</h2>
   <details class="q"><summary>Wat is een kring?</summary><div>
     <p>Een kring is je eigen ranglijst met maximaal 8 mensen, zoals een groepsapp. Je ziet alleen de mensen met wie je in een kring zit. Je kunt in meer kringen zitten; je level en punten tellen in allemaal.</p>
   </div></details>
   <details class="q"><summary>Hoe nodig ik iemand uit?</summary><div>
-    <p>Tik in het spel op <b>Kringen</b> en dan op <b>Uitnodigen</b>. Stuur de link via WhatsApp, sms of e-mail. Wie de link opent, speelt meteen mee in jouw kring. Een eigen kring begin je met <b>Nieuwe kring</b>; weggaan kan met <b>Uit deze kring gaan</b>. <mark class="todo">[komt met de kringen]</mark></p>
+    <p>Tik in het spel op <b>Kringen</b> en dan op <b>Uitnodigen</b>. Stuur de link via WhatsApp, sms of e-mail. Wie de link opent, speelt meteen mee in jouw kring. Een eigen kring begin je met <b>Nieuwe kring</b>; weggaan kan met <b>Uit deze kring gaan</b>.</p>
   </div></details>
   <details class="q"><summary>Iemand stuurt vervelende berichten. Wat doe ik?</summary><div>
-    <p>Tik op de naam in de ranglijst en kies <b>Blokkeren</b> of <b>Melden</b>. Een ontvangen bericht kun je ook direct melden. Geblokkeerde spelers kunnen je geen hartjes of berichten meer sturen. Meldingen lezen wij zelf. <mark class="todo">[komt met de kringen]</mark> Zie ook de <a href="{{link:terms}}">voorwaarden</a>.</p>
+    <p>Tik op de naam in de ranglijst en kies <b>Blokkeren</b> of <b>Melden</b>. Een ontvangen bericht kun je ook direct melden. Geblokkeerde spelers kunnen je geen hartjes of berichten meer sturen. Meldingen lezen wij zelf. Zie ook de <a href="{{link:terms}}">voorwaarden</a>.</p>
   </div></details>
 
-  <h2 id="pas">Familiepas</h2>
+{{end}}  <h2 id="pas">Familiepas</h2>
   <details class="q"><summary>Wat is de Familiepas?</summary><div>
     <p>Met de pas begin je een eigen kring voor 8 mensen, zonder reclame, voor een jaar. Daarna stopt hij vanzelf. Lees alles op de pagina <a href="{{link:pass}}">Familiepas</a>.</p>
   </div></details>
   <details class="q"><summary>Krijg ik mijn geld terug?</summary><div>
-    <p>Op Android regelt Google Play terugbetalingen. Voor een pas die je op deze website kocht: mail ons binnen 14 dagen, dan kijken we samen wat er misging.</p>
+{{if:passOnSale}}    <p>Mail ons binnen 14 dagen over een pas die je op deze website kocht. Dan kijken we samen wat er misging.</p>{{else}}    <p>De Familiepas is nog niet te koop.</p>{{end}}
   </div></details>
 
   <h2>Privacy en je gegevens</h2>

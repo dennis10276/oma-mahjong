@@ -7,7 +7,7 @@ Limits: title 30, short description 80, full description 4,000 characters. Play 
 
 ## Nederlands (nl-NL)
 
-**Titel** (28 chars): `Oma's Mahjong: stenen puzzel`
+**Titel** (7 chars): `Omajong` (plain name, decided 14 Dec)
 
 **Korte beschrijving** (76 chars):
 `Rustig Mahjong puzzelen: tik paren, houd 4 vakjes vrij, speel met de familie`
@@ -15,7 +15,7 @@ Limits: title 30, short description 80, full description 4,000 characters. Play 
 **Volledige beschrijving** (1343 chars):
 
 ```
-Oma's Mahjong is een rustig Mahjong-puzzelspel voor iedereen die graag even ontspant met stenen. Tik op een vrije steen en hij schuift naar een van de 4 vakjes bovenaan. Twee dezelfde verdwijnen. Komt er een vierde steen zonder paar bij, dan is het level voorbij. Makkelijk te leren, en steeds leuker om goed te doen.
+Omajong is een rustig Mahjong-puzzelspel voor iedereen die graag even ontspant met stenen. Tik op een vrije steen en hij schuift naar een van de 4 vakjes bovenaan. Twee dezelfde verdwijnen. Komt er een vierde steen zonder paar bij, dan is het level voorbij. Makkelijk te leren, en steeds leuker om goed te doen.
 
 WAT ZIT ERIN
 • Honderden levels in mooie, symmetrische vormen: harten, vlinders, kronen, bomen en meer
@@ -32,12 +32,12 @@ WAT ZIT ERIN
 • Speelt ook zonder internet
 • In het Nederlands en het Engels
 
-Oma's Mahjong is in de familie gemaakt, voor oma en iedereen die met haar meespeelt. Er is geen reclame.
+Omajong is in de familie gemaakt, voor oma en iedereen die met haar meespeelt. Er is geen reclame.
 ```
 
 ## English (en-US)
 
-**Title** (26 chars): `Oma's Mahjong: Tile Puzzle`
+**Title** (7 chars): `Omajong` (plain name, decided 14 Dec)
 
 **Short description** (80 chars):
 `Calm mahjong tile matching: pair tiles, keep 4 slots free, play with your family`
@@ -45,7 +45,7 @@ Oma's Mahjong is in de familie gemaakt, voor oma en iedereen die met haar meespe
 **Full description** (1249 chars):
 
 ```
-Oma's Mahjong is a calm mahjong tile puzzle for anyone who likes to unwind with a good board. Tap a free tile and it moves into one of the 4 slots at the top. Two of the same disappear. Add a fourth tile without a match and the level is over. Easy to learn, and more fun the better you get.
+Omajong is a calm mahjong tile puzzle for anyone who likes to unwind with a good board. Tap a free tile and it moves into one of the 4 slots at the top. Two of the same disappear. Add a fourth tile without a match and the level is over. Easy to learn, and more fun the better you get.
 
 WHAT'S INSIDE
 • Hundreds of levels in lovely symmetric shapes: hearts, butterflies, crowns, trees and more
@@ -62,7 +62,7 @@ WHAT'S INSIDE
 • Plays offline
 • In English and Dutch
 
-Oma's Mahjong was made in the family, for Oma and everyone who plays along with her. There are no ads.
+Omajong was made in the family, for Oma and everyone who plays along with her. There are no ads.
 ```
 
 Checks for the owner **[GUESS]**: "extra duidelijke kleuren" / "extra-clear colour option" is taken from the

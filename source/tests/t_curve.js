@@ -93,8 +93,8 @@ module.exports = [
   },
   {
     name: 'hard saves: old designs start fresh while the current design resumes',
-    async run(t, {startLevel,sleep}) {
-      const p=await t.phone({state:{name:'Dennis',pid:'test-save-curve',level:83,seenSp:{clock:1,clockMoves:1,ice:1,lock:1,gold:1,joker:1}}});
+    async run(t, {startLevel,startSun,sleep}) {
+      const p=await t.phone({state:{name:'Daan',pid:'test-save-curve',level:83,seenSp:{clock:1,clockMoves:1,ice:1,lock:1,gold:1,joker:1}}});
       await startLevel(p,83);
       t.eq(p.db.plays('test-save-curve').find(e=>e.k==='start').pm,'focused','new level telemetry identifies the calibrated player');
       t.eq(p.db.plays('test-save-curve').find(e=>e.k==='start').pr,await p.evaluate(()=>G.o.spec.made.info.strong),'logged win chance belongs to the focused player');
@@ -107,9 +107,9 @@ module.exports = [
       await p.evaluate(()=>{G.mv=2;saveCur();const c=JSON.parse(localStorage.getItem(CUR));delete c.hv;localStorage.setItem(CUR,JSON.stringify(c));__mj.startLevel(79);});
       t.eq(await p.evaluate(()=>G.mv),2,'legacy saved game below 80 still resumes');
       t.eq(await p.evaluate(()=>S.level),83,'design migration does not reset player progress');
-      const grandma=await t.phone({state:{name:'OmaHanny',pid:'test-grandma-save',level:85}});
-      await startLevel(grandma,85);
-      await grandma.evaluate(()=>{G.mv=2;saveCur();const c=JSON.parse(localStorage.getItem(CUR));delete c.hv;localStorage.setItem(CUR,JSON.stringify(c));__mj.startLevel(85);});
+      const grandma=await t.phone({state:{name:'OmaHanny',pid:'test-grandma-save',level:85,sunV:undefined}});
+      await startSun(grandma,85);   // (her levels are her sunny route since 2026-12-15)
+      await grandma.evaluate(()=>{G.mv=2;saveCur();const c=JSON.parse(localStorage.getItem(CUR));delete c.hv;localStorage.setItem(CUR,JSON.stringify(c));__mj.startSun(85);});
       t.eq(await grandma.evaluate(()=>[G.mv,G.o.track]),[2,'care'],'grandma saved boards are preserved');
       // a level saved with an easier deal (ez > 0, from an older version) still resumes as that same board; a new deal is never eased
       await p.evaluate(()=>{localStorage.removeItem(CUR);__mj.startLevel(83);});

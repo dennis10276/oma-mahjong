@@ -2,7 +2,7 @@
 
 2026-11-16. Unreleased. No main, Firebase or published files changed.
 
-Gate 1 covers 251–299 first, as Dennis requested. **45/45 ordinary slots fit**, including compact 262 and 277. All 51 boards from 250 through 300 pass their current geometry and proof checks. The approved swaps **262↔260 and 277↔280 are complete and atomic**: 260 and 280 are the exact packed former 262 and 277 rows. Five ordinary boards already fit and remain byte-identical: 264, 275, 276, 285, 294. There are 40 changed ordinary rows plus the two intact tenth-slot moves.
+Gate 1 covers 251–299 first, as the owner requested. **45/45 ordinary slots fit**, including compact 262 and 277. All 51 boards from 250 through 300 pass their current geometry and proof checks. The approved swaps **262↔260 and 277↔280 are complete and atomic**: 260 and 280 are the exact packed former 262 and 277 rows. Five ordinary boards already fit and remain byte-identical: 264, 275, 276, 285, 294. There are 40 changed ordinary rows plus the two intact tenth-slot moves.
 
 **301–370 are still unfinished and are not in this candidate.** Gate 2 may now proceed; its source placement order is unchanged. This report does not claim Task 24 as a whole is complete.
 
@@ -78,7 +78,7 @@ No personal-player bot or human win-rate prediction was run. These measurements 
 
 The fresh audit flags a sustained change only when absolute mean occupancy changes by ≥0.20 together with two+ changing by ≥0.10; it also flags losing-park changes ≥0.25 when both boards have at least one park on average, or a change in the proven one-slot finish outcome. All 45 ordinary boards pass these screening rules. At the older 0.15 losing-park sensitivity threshold, 256 (−0.19), 261 (+0.17) and 288 (−0.18) still show moderate choice differences; these are disclosed for review. 267 goes from zero parks to fewer than half a park per finish, so its losing-park ratio is poorly comparable. These are review thresholds, not proof of identical human difficulty. 261, 263, 269 and 274 were revised after independent checks caught changes. 292 was rebuilt again after the first certificate-passing arrangement removed losing finish choices.
 
-Remaining texture differences are shown openly: 278 has somewhat higher average occupancy; 298 parks more frequently while sustained occupancy remains close. 289 has fewer individual parks but comparable sustained waiting. Visual symmetry is imperfect on some retained boards; trap holds take priority over cosmetic symmetry. Dennis should compare the shapes without assuming the measurements decide his experience.
+Remaining texture differences are shown openly: 278 has somewhat higher average occupancy; 298 parks more frequently while sustained occupancy remains close. 289 has fewer individual parks but comparable sustained waiting. Visual symmetry is imperfect on some retained boards; trap holds take priority over cosmetic symmetry. The owner should compare the shapes without assuming the measurements decide his experience.
 
 | Slot | Mean before → after | Two+ before → after | Parks before → after | Parks/10 before → after | Losing park before → after | One-slot finish |
 |---|---:|---:|---:|---:|---:|---|
@@ -131,8 +131,8 @@ Remaining texture differences are shown openly: 278 has somewhat higher average 
 ## Review and handoff
 
 - Comparison lab: http://127.0.0.1:8284/ — live / earlier Task 23 candidate / final for every slot 251–299, sunflower, local notes and move recordings, Show the way to the clock. Labels describe versions without priming difficulty judgments.
-- Dennis's existing editor and notes at http://127.0.0.1:8282/ remain untouched. Earlier comparison at 8283 remains available.
+- The owner's existing editor and notes at http://127.0.0.1:8282/ remain untouched. Earlier comparison at 8283 remains available.
 - Candidate: branch wip/codex-towers-candidate, source/www/levels-hard.js; manifest source/analysis/refit-251-299.json; proofs source/analysis/refit-251-299-proofs.json. Builder: wip/codex-towers, source/analysis/builder/finish-all/gate1/. Commit IDs are recorded in COMMITS.md after committing.
 - recipes.json records the final source-ID mapping, full board and solution for every changed row; audit-N.json binds each proof/pressure result to its board hash. No search needs to be repeated to recover these boards. Failed bounded searches are not impossibility claims.
 - New bench tools rebuild integer brick supports and assign original tile identities subject to prefix/full-order constraints. The bounded MILP helpers require Python with SciPy (tested with 1.17.1); replaying recipes does not. Every solver result still needs the unchanged certificate. Ordinary whole-tile position tuning preserves protected trap modules and regenerates a full strict tail witness.
-- Next: finish source 301–370 in Dennis's order, using their own trap and tiles; extend candidate table/repeat/save checks only after the boards pass. Do not merge or release without Dennis's explicit release approval.
+- Next: finish source 301–370 in the owner's order, using their own trap and tiles; extend candidate table/repeat/save checks only after the boards pass. Do not merge or release without the owner's explicit release approval.

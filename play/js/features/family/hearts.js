@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, board, family/*
-/* Oma's Mahjong — hearts between family members, with an optional short message.
+/* Omajong — hearts between family members, with an optional short message.
    hearts/<to>/<from> = { name, t }: t < 0 means "seen" (the receiver turns it negative).
    Messages and standalone paid postcards go to plays/msg-<to> (see MSG in rules.js).
    Timings are in RULES.hearts. */
@@ -7,7 +7,7 @@
 
 const sentToday = pid => S.heartsSent[pid] === todayKey();
 const postcardSentToday = pid => S.postcardsSent?.[pid] === todayKey();
-const heartBtn = e => `<button class="heart-btn${sentToday(e.id) ? ' sent' : ''}" data-pid="${e.id}" data-name="${esc(e.name)}" aria-label="${tx('sendHeartLbl')}">${sentToday(e.id) ? '💛✓' : '💛'}</button>`;
+const heartBtn = e => isBlocked(e.id) ? '' : `<button class="heart-btn${sentToday(e.id) ? ' sent' : ''}" data-pid="${e.id}" data-name="${esc(e.name)}" aria-label="${tx('sendHeartLbl')}">${sentToday(e.id) ? '💛✓' : '💛'}</button>`;
 const recent = t => Date.now() - Math.abs(t) <= RULES.hearts.showDays * 864e5;
 const paidPostcards = () => SHOP_CATALOG.postcard.filter(card => card.price > 0);
 
@@ -54,7 +54,13 @@ async function sendHeart(pid, name, btn, context = null) {
     }
   };
   document.querySelectorAll('.msg-pick .mp').forEach(b => b.onclick = () => send(quick[+b.dataset.i]));
-  $('#hmNone').onclick = () => send(input.value.trim());
+  // a message typed by hand: the terms once first (circles); the ready-made messages need none
+  $('#hmNone').onclick = () => {
+    const typed = input.value.trim();
+    if (!typed || S.termsOk || !circlesOn()) return send(typed);
+    const back = keepModal();
+    needTerms(() => { back(); send(typed); });
+  };
 }
 
 function postcardPaper(card, message = '') {
@@ -108,7 +114,7 @@ async function doSendHeart(pid, name, btn, msg, notify = true) {
     const t = Date.now(), me = S.name.slice(0, 24);
     // Store the message first: never report success if the custom message could not be saved.
     if (msg) {
-      const m = await dbSend(`plays/${msgKey(pid)}`, { k: 'msg', t, from: S.pid, name: me, ...msgParts(msg) }, 'POST');
+      const m = await dbSend(inboxPath(pid), { k: 'msg', t, from: S.pid, name: me, ...inboxExtra(pid), ...msgParts(msg) }, 'POST');
       if (!m.ok) throw 0;
     }
     const r = await dbSend(`hearts/${pid}/${S.pid}`, { name: me, t });
@@ -171,14 +177,16 @@ async function fetchHearts({ queue = false } = {}) {
   if (!DB_URL || !S.pid || heartsBusy) return [];
   heartsBusy = true;
   try {
-    const [data, inbox] = await Promise.all([
+    // (with circles the inbox is private, msgs/<pid>; messages sent before stay in the old place for a while)
+    const [data, inbox, oldInbox] = await Promise.all([
       dbGet(`hearts/${S.pid}`).catch(() => null),
-      dbGet(`plays/${msgKey(S.pid)}`).catch(() => null),
+      dbGet(inboxPath(S.pid)).catch(() => null),
+      circlesOn() ? dbGet(`plays/${msgKey(S.pid)}`).catch(() => null) : null,
     ]);
-    const visibleSender = from => S.pid.startsWith('test-') || !from.startsWith('test-');
+    const visibleSender = from => (S.pid.startsWith('test-') || !from.startsWith('test-')) && !isBlocked(from);
     const fresh = Object.entries(data || {}).filter(([from, v]) => v && v.t > (S.heartsSeen[from] || 0) && visibleSender(from))
       .map(([from, v]) => ({ from, name: String(v.name || tx('someone')).slice(0, 24), t: v.t }));
-    const entries = Object.entries(inbox || {});
+    const entries = [...Object.entries(oldInbox || {}), ...Object.entries(inbox || {})];
     const cards = entries.filter(([key, m]) => isStandalonePostcard(key, m));
     fresh.forEach(h => { S.heartsSeen[h.from] = h.t; });
     attachMsgs(fresh, entries.filter(([key, m]) => !isStandalonePostcard(key, m)).map(([, m]) => m));
@@ -211,7 +219,7 @@ function attachMsgs(list, messages) {
 const heartNames = list => [...new Set(list.map(h => h.name))];
 const heartCard = h => h && findCatalogItem('postcard', h.pc);
 const msgHTML = list => list.map(h => heartCard(h) ? postcardPaper(heartCard(h), h.msg)
-  : h.msg ? `<p class="heart-msg">“${esc(h.msg)}”<small>${esc(h.name)}</small></p>` : '').join('');
+  : h.msg ? `<p class="heart-msg">“${esc(h.msg)}”<small>${esc(h.name)}${circlesOn() && h.from ? ` <button class="msg-report" data-from="${esc(h.from)}" data-name="${esc(h.name)}" aria-label="${tx('report')}">⚠️</button>` : ''}</small></p>` : '').join('');
 const logHeartIn = (list, where) => logEvt('heart_in', { from: heartNames(list).join(', '), where, msg: list.some(h => h.msg) ? 1 : undefined });
 // at home: a big pop-up
 function showHearts(list, then) {
@@ -234,6 +242,10 @@ function showHearts(list, then) {
   setTimeout(heartRain, 900); setTimeout(heartRain, 1900);
   markHeartsSeen(list); logHeartIn(list, 'popup');
   $('#hOk').onclick = () => { closeModal(); if (then) then(); };
+  document.querySelectorAll('#modalBox .msg-report').forEach(b => b.onclick = () => {
+    const h = list.find(x => x.from === b.dataset.from);
+    openReport(b.dataset.from, b.dataset.name, h?.msg || '');
+  });
   const buttons = [...document.querySelectorAll('#modalBox [data-heart-reply]')];
   const controls = [...buttons, $('#hOk')];
   let busy = false;
@@ -307,7 +319,7 @@ async function startHeartStream() {
   if (heartStreams.length) return;
   let t = 0;
   const ping = () => { clearTimeout(t); t = setTimeout(checkHearts, 400); };
-  for (const path of [`hearts/${S.pid}`, `plays/${msgKey(S.pid)}`]) {
+  for (const path of [`hearts/${S.pid}`, inboxPath(S.pid)]) {
     try {
       const stream = new EventSource(dbUrl(path));
       stream.addEventListener('put', ping);

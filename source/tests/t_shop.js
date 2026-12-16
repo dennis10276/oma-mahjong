@@ -2,12 +2,12 @@
 'use strict';
 module.exports = [
   {
-    name: 'shop opens from home with 4 tabs and the coin chip',
+    name: 'shop opens from home with 5 tabs and the coin chip',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop', level: 12, coins: 123 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop', level: 12, coins: 123 } });
       await click(p, '#btnShop'); await sleep(300);
       t.ok(await p.evaluate(() => document.querySelector('#shop').classList.contains('active')), 'shop is active');
-      t.eq(await p.evaluate(() => [...document.querySelectorAll('#shop .shop-tabs button')].map(b => b.textContent)), ['Bord', 'Muziek', 'Familie', 'Hulpen'], 'four tabs');
+      t.eq(await p.evaluate(() => [...document.querySelectorAll('#shop .shop-tabs button')].map(b => b.textContent)), ['Bord', 'Muziek', 'Familie', 'Avatars', 'Hulpen'], 'five tabs');
       t.eq(await p.evaluate(() => [document.querySelector('#shopCoins').textContent, '🪙 ' + __mj.S.coins]).then(([a, b]) => a === b), true, 'coin chip shows 🪙 <S.coins>');
       await p.evaluate(() => __mj.show('home')); await sleep(100);
       await p.evaluate(() => __mj.show('themes')); await sleep(100);
@@ -17,7 +17,7 @@ module.exports = [
   {
     name: 'shop: swipe left moves Bord to Muziek; a tap on a tab jumps',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop2', level: 12, econV: 2, undoStock: 3, peekStock: 3 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop2', level: 12, econV: 2, undoStock: 3, peekStock: 3 } });
       await click(p, '#btnShop'); await sleep(300);
       const on = () => p.evaluate(() => [document.querySelector('#shop .shop-tabs button.on').textContent, document.querySelector('#shop .shop-tabs').style.getPropertyValue('--slide')]);
       t.eq(await on(), ['Bord', '0'], 'starts on Bord');
@@ -26,14 +26,14 @@ module.exports = [
       for (let i = 1; i <= 8; i++) await p.mouse.move(r.x - 25 * i, r.y);
       await p.mouse.up(); await sleep(500);
       t.eq(await on(), ['Muziek', '1'], 'swiped to Muziek');
-      await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[3].click()); await sleep(500);
-      t.eq(await on(), ['Hulpen', '3'], 'tap jumps to Hulpen');
+      await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[4].click()); await sleep(500);
+      t.eq(await on(), ['Hulpen', '4'], 'tap jumps to Hulpen');
     },
   },
   {
     name: 'shop: a real finger swipe (touch events) moves Bord to Muziek and back, and a vertical drag does not switch tabs',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop2t', level: 12, econV: 2, undoStock: 3, peekStock: 3 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop2t', level: 12, econV: 2, undoStock: 3, peekStock: 3 } });
       await click(p, '#btnShop'); await sleep(300);
       const on = () => p.evaluate(() => document.querySelector('#shop .shop-tabs button.on').textContent);
       const cdp = await p.ctx.newCDPSession(p);
@@ -51,7 +51,7 @@ module.exports = [
       t.eq(await on(), 'Muziek', 'a finger swipe left goes to Muziek');
       await finger(r.x - 120, r.y, r.x + 120, r.y);
       t.eq(await on(), 'Bord', 'a finger swipe right goes back to Bord');
-      // as easy as the ranking (Dennis 2026-11-27): a short flick of about 30 px switches, a tiny wobble does not
+      // as easy as the ranking (owner, 2026-11-27): a short flick of about 30 px switches, a tiny wobble does not
       await finger(r.x + 15, r.y, r.x - 15, r.y + 3, 5);
       t.eq(await on(), 'Muziek', 'a short 30 px flick left goes to Muziek');
       await finger(r.x - 15, r.y, r.x + 15, r.y + 3, 5);
@@ -67,7 +67,7 @@ module.exports = [
   {
     name: 'shop: a refused buy or claim always says why (toast), and the popup button works again',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop14', level: 12, sunSeen: true, econV: 2, coins: 600, peekStock: 1 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop14', level: 12, sunSeen: true, econV: 2, coins: 600, peekStock: 1 } });
       await click(p, '#btnShop'); await sleep(300);
       const toastText = () => p.evaluate(() => document.querySelector('#toast').textContent);
       // the wallet is emptied between opening the popup and tapping Kopen
@@ -96,10 +96,10 @@ module.exports = [
   {
     name: 'shop: opening the shop online finishes a gift left unsent; if the buy action throws the Kopen button works again',
     async run(t, { FakeDB, click, sleep }) {
-      const rec = { k: 'shop_gift', t: 1700000000000, gid: 'g_test_2', from: 'test-shop15', name: 'Dennis', cat: 'tiles', item: 'tiles_dutch' };
+      const rec = { k: 'shop_gift', t: 1700000000000, gid: 'g_test_2', from: 'test-shop15', name: 'Daan', cat: 'tiles', item: 'tiles_dutch' };
       const db = new FakeDB({ scores: {}, plays: { pkees1: {} } });
       const pending = { gid: 'g_test_2', toPid: 'pkees1', cat: 'tiles', item: 'tiles_dutch', price: 480, path: 'plays/pkees1/g_test_2', payload: rec };
-      const p = await t.phone({ db, size: [392, 785], state: { name: 'Dennis', pid: 'test-shop15', level: 12, sunSeen: true, econV: 2, coins: 600 } });
+      const p = await t.phone({ db, size: [392, 785], state: { name: 'Daan', pid: 'test-shop15', level: 12, sunSeen: true, econV: 2, coins: 600 } });
       await p.evaluate(pend => { __mj.S.pendingGiftOut = pend; }, pending);   // left over from a boot without a connection
       await click(p, '#btnShop'); await sleep(900);
       t.eq(await p.evaluate(() => [__mj.S.pendingGiftOut, __mj.S.coins]), [null, 120], 'the shop finished the gift, charged once');
@@ -112,7 +112,7 @@ module.exports = [
   {
     name: 'shop: the Familie tab has the Geen frame card, so a bought frame can be taken off',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop16', level: 12, sunSeen: true, econV: 2, coins: 50, owned: { frame: ['none', 'frm_sky'] } } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop16', level: 12, sunSeen: true, econV: 2, coins: 50, owned: { frame: ['none', 'frm_sky'] } } });
       await p.evaluate(() => ShopEconomy.equipItem(__mj.S, 'frame', 'frm_sky', {}));
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[2].click()); await sleep(500);
@@ -124,7 +124,7 @@ module.exports = [
   {
     name: 'shop: the old frames (Regenboog) can be bought; one won with prizes shows as owned',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop17', level: 12, econV: 2, coins: 550, weekWins: 1, owned: { frame: ['none'] } } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop17', level: 12, econV: 2, coins: 550, weekWins: 1, owned: { frame: ['none'] } } });
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[2].click()); await sleep(500);
       const card = id => p.evaluate(id => { const b = document.querySelector(`#shop .th[data-cat="frame"][data-id="${id}"]`); return b && [b.querySelector('.nm').textContent, !!b.querySelector('.price'), b.querySelector('.avf').className]; }, id);
@@ -140,7 +140,7 @@ module.exports = [
   {
     name: 'shop: the crown is only won by winning a week: shown without a price, never bought or given',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop18', level: 12, econV: 2, coins: 5000, weekWins: 0, owned: { frame: ['none'] } } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop18', level: 12, econV: 2, coins: 5000, weekWins: 0, owned: { frame: ['none'] } } });
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[2].click()); await sleep(500);
       t.eq(await p.evaluate(() => { const b = document.querySelector('#shop .th[data-id="crown"]'); return [!!b.querySelector('.price'), !!b.querySelector('.gift'), b.querySelector('.earn-only').textContent]; }), [false, false, '🏆 Alleen via weekwinst'], 'no price, no gift, says it is only won by winning a week');
@@ -154,7 +154,7 @@ module.exports = [
   {
     name: 'shop: buying Hollands with 320 coins leaves 200 and equips it',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop3', level: 12, sunSeen: true, econV: 2, coins: 320 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop3', level: 12, sunSeen: true, econV: 2, coins: 320 } });
       await click(p, '#btnShop'); await sleep(300);
       await click(p, '#shop .th[data-id="tiles_dutch"] .price'); await sleep(150);
       t.ok(await p.evaluate(() => /Hollands kopen?/.test(document.querySelector('#modalBox h2').textContent)), 'popup asks Hollands kopen?');
@@ -169,7 +169,7 @@ module.exports = [
   {
     name: 'shop: tapping an owned look equips it without a popup',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop4', level: 12, sunSeen: true, econV: 2, coins: 50, owned: { tiles: ['classic', 'fruit'], finish: ['fin_ivory', 'fin_slate'], tray: ['tray_honey', 'tray_oak'] } } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop4', level: 12, sunSeen: true, econV: 2, coins: 50, owned: { tiles: ['classic', 'fruit'], finish: ['fin_ivory', 'fin_slate'], tray: ['tray_honey', 'tray_oak'] } } });
       await click(p, '#btnShop'); await sleep(300);
       await click(p, '#shop .th[data-id="fruit"]'); await sleep(150);
       t.eq(await p.evaluate(() => [__mj.S.theme, document.querySelector('#modal').classList.contains('hidden'), document.querySelector('#shop .th[data-id="fruit"]').classList.contains('on'), document.querySelector('#shop .th[data-id="classic"]').classList.contains('on')]), ['fruit', true, true, false], 'fruit equipped, no popup');
@@ -183,7 +183,7 @@ module.exports = [
   {
     name: 'shop: not enough coins spends nothing',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop5', level: 12, sunSeen: true, econV: 2, coins: 20 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop5', level: 12, sunSeen: true, econV: 2, coins: 20 } });
       await click(p, '#btnShop'); await sleep(300);
       t.ok(await p.evaluate(() => document.querySelector('#shop .th[data-id="tiles_dutch"] .price').classList.contains('off')), 'price button greyed');
       await click(p, '#shop .th[data-id="tiles_dutch"] .price'); await sleep(150);
@@ -195,7 +195,7 @@ module.exports = [
   {
     name: 'shop: double tap on Kopen buys once',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop6', level: 12, sunSeen: true, econV: 2, coins: 320 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop6', level: 12, sunSeen: true, econV: 2, coins: 320 } });
       await click(p, '#btnShop'); await sleep(300);
       await click(p, '#shop .th[data-id="tiles_dutch"] .price'); await sleep(150);
       await p.evaluate(() => { const b = document.querySelector('#buyOk'); b.click(); b.click(); }); await sleep(200);
@@ -206,7 +206,7 @@ module.exports = [
     name: 'shop: gift sends once and takes the coins only after the database says OK',
     async run(t, { FakeDB, click, sleep }) {
       const db = new FakeDB({ scores: { pkees1: { name: 'Kees', avatar: '🐱', frame: 'none', level: 20, points: 500 } } });
-      const p = await t.phone({ db, size: [392, 785], state: { name: 'Dennis', pid: 'test-shop7', level: 12, sunSeen: true, econV: 2, coins: 320 } });
+      const p = await t.phone({ db, size: [392, 785], state: { name: 'Daan', pid: 'test-shop7', level: 12, sunSeen: true, econV: 2, coins: 320 } });
       await click(p, '#btnShop'); await sleep(300);
       await click(p, '#shop .th[data-id="tiles_dutch"] .gift'); await sleep(150);
       t.eq(await p.evaluate(() => [document.querySelector('#modalBox h2').textContent, document.querySelectorAll('#modalBox .gbtn').length]), ['Cadeau: Hollands', 1], 'picker shows the family');
@@ -219,7 +219,7 @@ module.exports = [
   {
     name: 'shop: gift picker without family offers only Annuleren',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop8', level: 12, sunSeen: true, econV: 2, coins: 680 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop8', level: 12, sunSeen: true, econV: 2, coins: 680 } });
       await click(p, '#btnShop'); await sleep(300);
       await click(p, '#shop .th[data-id="tiles_dutch"] .gift'); await sleep(150);
       t.eq(await p.evaluate(() => [document.querySelectorAll('#modalBox .gbtn').length, document.querySelector('#modalBox').textContent.includes('Nog geen familie in de ranglijst'), document.querySelectorAll('#modalBox button').length]), [0, true, 1], 'message and one button');
@@ -250,7 +250,7 @@ module.exports = [
   {
     name: 'shop: every music, sound and family title and detail fits on one line',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop9', level: 12, sunSeen: true, econV: 2, coins: 50 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop9', level: 12, sunSeen: true, econV: 2, coins: 50 } });
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[1].click()); await sleep(500);
       const cut = await p.evaluate(async () => {
@@ -271,7 +271,7 @@ module.exports = [
   {
     name: 'shop: music rows preview with the play button, one at a time, and equip on a tap on the row',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop10', level: 12, sunSeen: true, econV: 2, coins: 50, owned: { music: ['mus_piano', 'mus_sunflower', 'mus_rain'] } } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop10', level: 12, sunSeen: true, econV: 2, coins: 50, owned: { music: ['mus_piano', 'mus_sunflower', 'mus_rain'] } } });
       await p.evaluate(() => { window.__pv = []; Sound.previewMusic = id => (__pv.push(id), true); Sound.stopPreview = () => __pv.push('stop'); });
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[1].click()); await sleep(500);
@@ -296,7 +296,7 @@ module.exports = [
     name: 'shop: sound packs play: equip changes the pack at once and after a reload, every pack renders, sound off is silent',
     async run(t, { click, sleep }) {
       const owned = { music: ['mus_piano', 'mus_sunflower'], sfx: ['sfx_ivory', 'sfx_jade', 'sfx_drops'] };
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop12', level: 12, sunSeen: true, econV: 2, coins: 50, owned } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop12', level: 12, sunSeen: true, econV: 2, coins: 50, owned } });
       t.eq(await p.evaluate(() => Sound.applyAudio().sfxPack), 'sfx_ivory', 'starter pack by default');
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[1].click()); await sleep(500);
@@ -330,7 +330,7 @@ module.exports = [
   {
     name: 'home: the Winkel button shows "🎁 Gratis" while a free helper waits, opens on Hulpen, and loses it once both are taken',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shopfree', level: 12, sunSeen: true, econV: 2, coins: 0, peekStock: 0, undoStock: 0 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shopfree', level: 12, sunSeen: true, econV: 2, coins: 0, peekStock: 0, undoStock: 0 } });
       const badge = () => p.evaluate(() => { const b = document.querySelector('#shopFree'), r = b.getBoundingClientRect(), btn = document.querySelector('#btnShop').getBoundingClientRect(); return { shown: !b.hidden && r.width > 0, text: b.textContent, above: r.top < btn.top, inside: r.right <= innerWidth }; });
       let b = await badge();
       t.eq([b.shown, b.text, b.above, b.inside], [true, '🎁 Gratis', true, true], 'free helpers waiting: green Gratis badge on top of the Winkel button', b);
@@ -353,7 +353,7 @@ module.exports = [
   {
     name: 'shop: claim free Spieken fills one dot and the button turns to Koop',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop11', level: 12, sunSeen: true, econV: 2, coins: 680, peekStock: 0, undoStock: 3 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop11', level: 12, sunSeen: true, econV: 2, coins: 680, peekStock: 0, undoStock: 3 } });
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[3].click()); await sleep(500);
       const card = () => p.evaluate(() => { const c = document.querySelector('#shop .help-card[data-help="peek"]'); return { dots: c.querySelectorAll('.stock i.f').length, btn: c.querySelector('.big-btn').textContent, cls: c.querySelector('.big-btn').className, stock: c.querySelector('.stock span').textContent }; });
@@ -370,7 +370,7 @@ module.exports = [
   {
     name: 'shop: buying a helper token asks first; after 2 bought the button says Al 2 gekocht deze week',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shop12', level: 12, sunSeen: true, econV: 2, coins: 1000, peekStock: 0 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop12', level: 12, sunSeen: true, econV: 2, coins: 1000, peekStock: 0 } });
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => { document.querySelectorAll('#shop .shop-tabs button')[3].click(); }); await sleep(500);
       await click(p, '#shop .help-card[data-help="peek"] .big-btn'); await sleep(100);   // free
@@ -389,10 +389,10 @@ module.exports = [
   {
     name: 'shop: too few coins greys the helper button with Nog N nodig and a gift left unconfirmed is finished on boot',
     async run(t, { FakeDB, click, sleep }) {
-      const rec = { k: 'shop_gift', t: 1700000000000, gid: 'g_test_1', from: 'test-shop13', name: 'Dennis', cat: 'tiles', item: 'tiles_dutch' };
+      const rec = { k: 'shop_gift', t: 1700000000000, gid: 'g_test_1', from: 'test-shop13', name: 'Daan', cat: 'tiles', item: 'tiles_dutch' };
       const db = new FakeDB({ scores: {}, plays: { pkees1: { g_test_1: rec } } });
       const pending = { gid: 'g_test_1', toPid: 'pkees1', cat: 'tiles', item: 'tiles_dutch', price: 480, path: 'plays/pkees1/g_test_1', payload: rec };
-      const p = await t.phone({ db, size: [392, 785], state: { name: 'Dennis', pid: 'test-shop13', level: 12, sunSeen: true, econV: 2, coins: 600, peekStock: 1, pendingGiftOut: pending } });
+      const p = await t.phone({ db, size: [392, 785], state: { name: 'Daan', pid: 'test-shop13', level: 12, sunSeen: true, econV: 2, coins: 600, peekStock: 1, pendingGiftOut: pending } });
       await sleep(800);
       t.eq(await p.evaluate(() => [__mj.S.pendingGiftOut, __mj.S.coins]), [null, 120], 'the pending gift was settled, charged once');
       await click(p, '#btnShop'); await sleep(300);

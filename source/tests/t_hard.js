@@ -43,7 +43,7 @@ module.exports = [
     cpu: true,
     async run(t) {
       const cal = require(path.join(__dirname, '..', 'tools', 'sim', 'calibration.json'));
-      t.ok(cal.dennis.realWin > 0.8 && cal.doubt.realWin < 0.5, 'the real players in the fit', { dennis: cal.dennis.realWin, doubt: cal.doubt.realWin });
+      t.ok(cal.owner.realWin > 0.8 && cal.doubt.realWin < 0.5, 'the real players in the fit', { owner: cal.owner.realWin, doubt: cal.doubt.realWin });
       t.ok(Hard.REF.strong.temp < Hard.REF.sensible.temp && Hard.REF.sensible.temp < Hard.REF.average.temp, 'three test players, from strong to average');
       // what it cannot see does not steer it: swapping the pictures of two covered face-down tiles
       // does not change its first moves
@@ -59,7 +59,7 @@ module.exports = [
   {
     name: 'hard: the alarm clock counts down with every tile taken, ends the level at 0, and is safe once its tile is gone',
     async run(t, { startLevel, sleep, modal }) {
-      const p = await t.phone({ state: { name: 'Dennis', pid: 'test-dennis', level: 90, stars: STARS, seenSp: SEEN } });
+      const p = await t.phone({ state: { name: 'Daan', pid: 'test-daan', level: 90, stars: STARS, seenSp: SEEN } });
       await startLevel(p, 82);
       const st = await p.evaluate(() => ({ made: !!__mj.G.o.spec.made, clock: __mj.G.clock, badge: (document.querySelector('#clockBadge') || {}).textContent }));
       t.ok(st.made && st.clock && st.badge === '⏰' + st.clock.n, 'designed level with a clock badge showing the moves', st);
@@ -88,7 +88,7 @@ module.exports = [
       await p.evaluate(i => __mj.onTap(i), one); await sleep(1500);
       const m = await modal(p);
       t.ok(m && /wekker ging af/i.test(m.text) && m.buttons.includes('sRetry'), 'the level is over, with a try again', m);
-      const ends = Object.values(p.db.get('plays/test-dennis') || {}).filter(e => e.k === 'end');
+      const ends = Object.values(p.db.get('plays/test-daan') || {}).filter(e => e.k === 'end');
       t.ok(ends.some(e => e.ck === 1 && e.r === 'stuck'), 'logged as lost by the clock');
       // a new try: the clock starts again; taking the clock tile makes it safe
       await p.evaluate(() => document.querySelector('#sRetry').click()); await sleep(900);
@@ -106,7 +106,7 @@ module.exports = [
     name: 'hard: the designed levels come ready-made: the same on every phone, started at once (also past the last one); grandma keeps her own levels',
     async run(t, { startLevel, sleep }) {
       const look = async (size, lv) => {
-        const p = await t.phone({ state: { name: 'Dennis', pid: 'test-dennis', level: 300, stars: STARS, seenSp: SEEN }, size });
+        const p = await t.phone({ state: { name: 'Daan', pid: 'test-daan', level: 300, stars: STARS, seenSp: SEEN }, size });
         const t0 = Date.now(); await p.evaluate(lv => { localStorage.removeItem('omamj.cur'); __mj.startLevel(lv); }, lv); const ms = Date.now() - t0;
         const r = await p.evaluate(() => ({ made: !!__mj.G.o.spec.made, faces: __mj.G.tiles.map(t => t.face).join(), tiles: __mj.G.tiles.map(t => t.x + ',' + t.y + ',' + t.z).join(' '), clock: __mj.G.clock }));
         return { p, ms, ...r };
@@ -118,7 +118,7 @@ module.exports = [
         t.ok(a.ms < 400 && b.ms < 400, `level ${lv}: starts at once`, [a.ms, b.ms]);
         await a.p.ctx.close(); await b.p.ctx.close();
       }
-      const p = await t.phone({ state: { name: 'Dennis', pid: 'test-dennis', level: 90, stars: STARS, seenSp: SEEN } });
+      const p = await t.phone({ state: { name: 'Daan', pid: 'test-daan', level: 90, stars: STARS, seenSp: SEEN } });
       await startLevel(p, 77);
       // a half-played designed level comes back the same
       await p.evaluate(() => { const G = __mj.G; const i = G.tiles.findIndex((t, i) => G.alive[i] && !G.down[i] && canTake(i)); __mj.onTap(i); saveCur(); });
@@ -126,7 +126,8 @@ module.exports = [
       await p.evaluate(() => __mj.startLevel(77)); await sleep(800);
       t.eq(await p.evaluate(() => ({ faces: __mj.G.tiles.map(t => t.face).join(), mv: __mj.G.mv })), before, 'resumed exactly');
       const g = await t.phone({ state: { name: 'OmaHanny', pid: 'test-oma', level: 85 } });
-      await startLevel(g, 85);
+      await g.evaluate(() => { localStorage.removeItem('omamj.cur'); __mj.startSun(85); });   // her levels are the sunny route
+      await g.waitForFunction(() => __mj.G && __mj.G.key === 'Z85', null, { timeout: 30000 }); await sleep(700);
       t.ok(await g.evaluate(() => !__mj.G.o.spec.made && !__mj.G.clock && __mj.G.o.track === 'care'), 'grandma: her own gentle level, no clock');
       t.eq([...p.errors, ...g.errors], [], 'no errors');
     },

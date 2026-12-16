@@ -6,9 +6,8 @@
   </div>
 </section>
 <div class="wrap prose">
-  <p class="draft"><b>Draft.</b> The maker still fills in the yellow parts before this page goes live. <mark class="todo">[remove on publication]</mark></p>
-  <p><b>Last updated:</b> <mark class="todo">[date of publication]</mark></p>
-  <p>Omajong is a puzzle game by one maker: Omajong (sole proprietorship), <mark class="todo">[address]</mark>, KvK <mark class="todo">[number]</mark> ("we"). We are responsible for your data. Questions: <a href="mailto:{{cfg:privacyEmail}}">{{cfg:privacyEmail}}</a>.</p>
+  <p><b>Last updated:</b> {{if:publicationDateEn}}{{cfg:publicationDateEn}}{{else}}<mark class="todo">[publication date]</mark>{{end}}</p>
+  <p>Omajong is a puzzle game by one maker: Omajong (sole proprietorship), {{if:postalAddress}}{{cfg:postalAddress}}, {{end}}KvK {{cfg:kvk}} ("we"). We are responsible for your data. Questions: <a href="mailto:{{cfg:privacyEmail}}">{{cfg:privacyEmail}}</a>.</p>
 
   <h2>In short</h2>
   <ul>
@@ -28,7 +27,7 @@
     <tr><th>What</th><th>Why</th><th>Who sees it</th></tr>
     <tr><td>Player name (you choose it, max. 24 characters), picture, frame and title, a random player number and a random sign-in ID for the device</td><td>Ranking, circles, hearts; protecting your progress from others</td><td>People in your circles</td></tr>
     <tr><td>Level, points, stars, weekly points, when you were last online</td><td>Ranking and weekly contest</td><td>People in your circles</td></tr>
-    <tr><td>Play log: when you start, win or lose a level, number of tries, time played, helpers used, coins, shop visits, game version, device type (Android, iPhone or web) and screen size</td><td>Fairer levels and finding bugs</td><td>Us <mark class="todo">[note A: who sees the overview?]</mark></td></tr>
+    <tr><td>Play log: when you start, win or lose a level, number of tries, time played, helpers used, coins, shop visits, game version, device type (Android, iPhone or web) and screen size</td><td>Fairer levels and finding bugs</td><td>You, for your own log; Omajong administrators through the restricted dashboard.</td></tr>
     <tr><td>Recordings of your tries (which tiles you tapped and when)</td><td>Tuning levels, replays</td><td>Us</td></tr>
     <tr><td>Hearts and messages you send, with your name</td><td>Delivering them</td><td>The recipient, and us</td></tr>
     <tr><td>Circles: the circle's name, who is in it, invite codes, whom you blocked or reported</td><td>Making circles work, stopping abuse</td><td>Members of that circle (reports and blocks only us)</td></tr>
@@ -43,12 +42,13 @@
   </ul>
 
   <h2>This website</h2>
-  <p>This website uses no cookies, no analytics and no trackers. Like any website, the server sees your IP address and which page you open; that goes into a technical log that is deleted after a short time. <mark class="todo">[retention of the chosen host]</mark></p>
+  <p>Firebase Hosting processes IP addresses to serve and protect the site. Google states that Hosting retains IP data for a few months. See <a href="https://firebase.google.com/support/privacy">Firebase and privacy</a>. Omajong does not separately export this site's request logs to Cloud Logging.</p>
 
   <h2>Who helps us</h2>
   <ul>
-    <li><b>Google Firebase</b> (Google Ireland Ltd.): the database is in the EU (Belgium). Also the sign-in (a random ID per device) and <mark class="todo">[the website and the game, if Firebase Hosting is chosen]</mark>. See <a href="https://firebase.google.com/support/privacy">Firebase and privacy</a>.</li>
+    <li><b>Google Firebase</b> (Google Ireland Ltd.): the database is in the EU (Belgium). Also the sign-in (a random ID per device) and hosting for the website and browser game. See <a href="https://firebase.google.com/support/privacy">Firebase and privacy</a>.</li>
     <li><b>Mollie B.V.</b> for payments on the website.</li>
+    <li><b>Brevo</b> (Sendinblue SAS, Paris) sends the confirmation e-mail after a purchase on the website.</li>
     <li><b>Google Play</b> for the app and purchases on Android.</li>
 {{if:adsOn}}    <li><b>Google AdMob</b> and <b>Google AdSense</b> (Google Ireland Ltd.) for ads in the game.</li>
 {{end}}
@@ -58,7 +58,7 @@
 
   <h2>How long</h2>
   <ul>
-    <li>Recordings of tries leave the database after 30 days. We keep a copy for level analysis, without your name. <mark class="todo">[note B: confirm, and make the archive private]</mark></li>
+    <li>Recordings of tries leave the game database after 30 days. We keep a copy in a private archive for level analysis. Access is limited to the owner and AI tools that the owner authorizes for this analysis.</li>
     <li>Your name, scores and play log stay until you ask us to delete them, or until the game stops.</li>
   </ul>
 

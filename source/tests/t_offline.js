@@ -1,4 +1,4 @@
-/* Offline on the iPhone (Dennis, 2026-11-30: the home-screen game did not open without internet).
+/* Offline on the iPhone (owner, 2026-11-30: the home-screen game did not open without internet).
    The service worker (www/sw.js) must save every file of its version when it installs, so the game
    opens offline after a single online start, also after an update, and with a hanging connection. */
 'use strict';
@@ -29,7 +29,7 @@ module.exports = [
     async run(t, lib) {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'omamj-offline-')), play = path.join(root, 'play');
       publish(play, '9.1');
-      const srv = await lib.serve(root);
+      const srv = await lib.serve(root, {}, { hang: ['/play/?offline=1', '/play/?v=9.3'] });
       const ctx = await lib.browser.newContext({ viewport: { width: 392, height: 730 } });
       await ctx.route(/^https:\/\//, r => r.abort());   // never the real database or website
       const url = srv.url + 'play/';
@@ -64,9 +64,8 @@ module.exports = [
         await ctx.setOffline(false);
 
         // weak internet: the page request never answers. A normal start opens the saved page at once
-        // (Dennis 2026-12-03: right away on the iPhone); an update reload (?v=) waits a few seconds first.
-        await ctx.route(u => /\/play\/(\?.*)?$/.test(u.pathname + u.search), () => { });
-        try { r = await open(url, 12000); t.ok(r.ms < 2500, 'a normal start opens the saved page at once, even with a hanging connection', r.ms); await r.p.close(); }
+        // (owner, 2026-12-03: right away on the iPhone); an update reload (?v=) waits a few seconds first.
+        try { r = await open(url + '?offline=1', 12000); t.ok(r.ms < 2500, 'a normal start opens the saved page at once, even with a hanging connection', r.ms); await r.p.close(); }
         catch (e) { t.ok(false, 'opens with a hanging connection', e.message.split('\n')[0]); }
         try { r = await open(url + '?v=9.3', 12000); t.ok(r.ms > 3000 && r.ms < 9000, 'an update reload tries the internet first, then the saved page', r.ms);
           t.eq(await r.p.evaluate(() => location.search), '', 'the address drops ?v= after starting'); }

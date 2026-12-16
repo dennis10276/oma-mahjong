@@ -1,5 +1,5 @@
 // uses: core/*, lang, trophies
-/* Oma's Mahjong — trophies/screen: the prize cabinet: statistics and the trophy grid. */
+/* Omajong — trophies/screen: the prize cabinet: statistics and the trophy grid. */
 'use strict';
 
 // ---------- statistics (prize cabinet) ----------
@@ -8,7 +8,7 @@ const daysText = n => tx('days', n);
 function statsHTML() {
   const st = S.stats;
   const items = [
-    ['🧩', 'st_levels', S.level - 1], ['⭐', 'st_stars', totalStars()], ['🀄', 'st_pairs', S.matches],
+    ['🧩', 'st_levels', S.level - 1 + sunLevel() - 1], ['⭐', 'st_stars', totalStars()], ['🀄', 'st_pairs', S.matches],
     ['🏆', 'st_cups', st.cups || 0], ['📅', 'st_daily', Object.keys(S.daily).length], ['🔥', 'st_streak', daysText(S.bestStreak)],
     ['⚡', 'st_flows', st.flows || 0], ['⏱️', 'st_time', fmtTime(st.playSec || 0)], ['🎁', 'st_chests', st.chests || 0],
     ['💛', 'st_hearts', st.hearts || 0], ['🍀', 'st_lucky', st.lucky || 0], ['🥇', 'st_weeks', S.weekWins],

@@ -1,4 +1,4 @@
-/* A new player chooses a name right after winning level 1, before anything else (Dennis 2026-11-27):
+/* A new player chooses a name right after winning level 1, before anything else (owner, 2026-11-27):
    then the dashboard sees them, with their level 1 log. Players who already have a name see nothing new. */
 'use strict';
 const fresh = { level: 1, name: undefined, pid: undefined, stars: {}, lvlPts: {} };
@@ -76,7 +76,7 @@ module.exports = [
     name: 'onboarding: a player with a name plays on as before; the restore link comes back to the name screen',
     async run(t, lib) {
       const { click, sleep } = lib;
-      const p = await t.phone({ state: { level: 5, name: 'Dennis', pid: 'test-onboard' } });
+      const p = await t.phone({ state: { level: 5, name: 'Daan', pid: 'test-onboard' } });
       await click(p, '#btnPlay');
       await p.waitForFunction(() => __mj.G && __mj.G.key === 'L5', null, { timeout: 30000 });
       t.ok(!(await nameScreen(p)), 'no name screen for a named player');

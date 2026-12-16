@@ -4,14 +4,14 @@
 const keysFor = (p, st) => p.evaluate(st => { Object.assign(S, { seenSp: {}, daily: {}, stars: {} }, st); return homeTips().map(t => t[1]); }, st);
 module.exports = [
   { name: 'tips: no tip in a level, none about the joker', async run(t, { startLevel }) {
-    const p = await t.phone({ state: { name: 'Dennis', level: 33, sunSeen: true } });
+    const p = await t.phone({ state: { name: 'Daan', level: 33, sunSeen: true } });
     await startLevel(p, 33);
     await p.waitForTimeout(2500);
     t.eq(await p.evaluate(() => [document.querySelectorAll('#game .tip-box').length, typeof specialTip, Object.keys(TEXT).includes('tip_joker')]), [0, 'undefined', false], 'nothing in the level');
     t.eq(p.errors, [], 'no browser errors');
   }},
   { name: 'tips: the home tip fits the player (level, tools, what was met) and is never the same twice in a row', async run(t) {
-    const p = await t.phone({ state: { name: 'Dennis', level: 5, sunSeen: true } });
+    const p = await t.phone({ state: { name: 'Daan', level: 5, sunSeen: true } });
     t.ok(!(await keysFor(p, { level: 33 })).includes('joker'), 'no joker tip');
     t.ok(!(await keysFor(p, { level: 10 })).includes('peek'), 'no helper tip before the helpers are told about');
     const open = await keysFor(p, { level: 20 });
@@ -33,7 +33,7 @@ module.exports = [
     t.eq(p.errors, [], 'no browser errors');
   }},
   { name: 'tips: a one-sentence tip or film text has no full stop', async run(t) {
-    const p = await t.phone({ state: { name: 'Dennis', level: 5 } });
+    const p = await t.phone({ state: { name: 'Daan', level: 5 } });
     const bad = await p.evaluate(() => Object.keys(TEXT).filter(k => /^(tip_|intro_|ic_|lc_|tp_|ck_)/.test(k)).flatMap(k => TEXT[k].map(s => [k, s]))
       .filter(([, s]) => typeof s === 'string' && s.trim().endsWith('.') && !/[.!?](\s|&nbsp;)+\S/.test(s.trim())).map(([k]) => k));
     t.eq(bad, [], 'no full stop after one sentence');

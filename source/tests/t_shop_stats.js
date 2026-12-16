@@ -1,11 +1,11 @@
-/* Coins and shop visits in the play log, for the dashboard (Dennis 2026-12-03). */
+/* Coins and shop visits in the play log, for the dashboard (owner, 2026-12-03). */
 'use strict';
 
 module.exports = [
   {
     name: 'shop stats: a visit logs open, buy, too expensive, tabs and close; every event has the balance',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shopstats', level: 12, sunSeen: true, econV: 2, coins: 130 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shopstats', level: 12, sunSeen: true, econV: 2, coins: 130 } });
       await click(p, '#btnShop'); await sleep(300);
       await click(p, '#shop .th[data-id="tiles_dutch"] .price'); await sleep(150);
       await click(p, '#buyOk'); await sleep(200);                          // 130 - 120 = 10 left
@@ -28,7 +28,7 @@ module.exports = [
   {
     name: 'shop stats: putting the app away ends the visit, coming back starts a new one',
     async run(t, { click, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { name: 'Dennis', pid: 'test-shopstats2', level: 12, sunSeen: true, econV: 2, coins: 50 } });
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shopstats2', level: 12, sunSeen: true, econV: 2, coins: 50 } });
       await click(p, '#btnShop'); await sleep(300);
       const flip = hidden => p.evaluate(h => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
       await flip(true); await sleep(200);
@@ -41,7 +41,7 @@ module.exports = [
   {
     name: 'shop stats: winning a level logs the coins won with their source',
     async run(t, { startLevel, solve }) {
-      const p = await t.phone({ state: { level: 16, name: 'Dennis', pid: 'test-coinwin', econV: 2, coins: 5 } });
+      const p = await t.phone({ state: { level: 16, name: 'Daan', pid: 'test-coinwin', econV: 2, coins: 5 } });
       await startLevel(p, 16);
       await solve(p, 3500);
       const ev = p.db.plays('test-coinwin');

@@ -1,4 +1,4 @@
-/* Oma's Mahjong — the coin shop catalog, economy rules and legacy unlock IDs. */
+/* Omajong — the coin shop catalog, economy rules and legacy unlock IDs. */
 'use strict';
 
 const SHOP_RULES = Object.freeze({
@@ -100,8 +100,8 @@ const LEGACY_BG_NEEDS = Object.freeze({
 const EARNED_FRAMES = Object.freeze(['none', 'bronze', 'silver', 'gold', 'sun', 'heart', 'rainbow', 'crown']);
 
 const STARTER_OWNED = Object.freeze({
-  tiles: Object.freeze(['classic']),
-  bg: Object.freeze(['jade']),
+  tiles: Object.freeze(['sunflower', 'classic']),
+  bg: Object.freeze(['sunfield', 'jade']),
   finish: Object.freeze(['fin_ivory']),
   tray: Object.freeze(['tray_honey']),
   fx: Object.freeze(['fx_sun']),
@@ -109,6 +109,7 @@ const STARTER_OWNED = Object.freeze({
   sfx: Object.freeze(['sfx_ivory']),
   frame: Object.freeze(['none']),
   title: Object.freeze([]),
+  avatar: Object.freeze(['av_oma', 'av_opa', 'av_smile', 'av_sun', 'av_cat', 'av_dog', 'av_tulip', 'av_star', 'av_fly', 'av_clover', 'av_hat', 'av_rocket']),
 });
 
 const SHOP_CATALOG = Object.freeze({
@@ -117,7 +118,7 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'fruit', price: 80, legacy: true, icon: '🍎', nl: 'Lekkernijen', en: 'Treats', subNl: 'Fruit en lekkers', subEn: 'Fruit and treats', swatchBg: '#FFE8D8' },
     { id: 'animals', price: 80, legacy: true, icon: '🐶', nl: 'Dieren', en: 'Animals', subNl: 'Vrolijke dieren', subEn: 'Cheerful animals', swatchBg: '#E7F4E4' },
     { id: 'happy', price: 85, legacy: true, icon: '🌸', nl: 'Vrolijk', en: 'Cheerful', subNl: 'Kleurrijke symbolen', subEn: 'Colorful symbols', swatchBg: '#FFEBF3' },
-    { id: 'sunflower', price: 600, legacy: true, icon: '🌻', nl: 'Zonnebloem', en: 'Sunflower', subNl: 'Geliefd zonnethema', subEn: 'Beloved sunny theme', swatchBg: '#FFF5BE' },
+    { id: 'sunflower', price: 0, starter: true, icon: '🌻', nl: 'Zonnebloem', en: 'Sunflower', subNl: 'Geliefd zonnethema', subEn: 'Beloved sunny theme', swatchBg: '#FFF5BE' },
     { id: 'tiles_kitchen', price: 110, icon: '☕', nl: 'Gezellige Keuken', en: 'Cozy Kitchen', subNl: 'Koffie en gebak', subEn: 'Coffee and pastries', swatchBg: '#FFEEDA' },
     { id: 'tiles_dutch', price: 120, icon: '🌷', nl: 'Hollands', en: 'Dutch Icons', subNl: 'Tulp, fiets en molen', subEn: 'Tulip, bike & windmill', swatchBg: '#FFE7E0' },
   ]),
@@ -146,7 +147,7 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'blossom', price: 75, legacy: true, icon: '🌺', nl: 'Bloesem', en: 'Blossom', subNl: 'Zachte lentebloesem', subEn: 'Soft spring blossom', css: 'radial-gradient(circle at 25% 15%, #ffe4ef 0%, #ffaccb 45%, #d9638f 100%)' },
     { id: 'forest', price: 80, legacy: true, icon: '🌲', nl: 'Bos', en: 'Forest', subNl: 'Natuurlijk bosgroen', subEn: 'Deep woodland green', css: 'linear-gradient(170deg, #b3e36d 0%, #56ab2f 50%, #285f1a 100%)' },
     { id: 'night', price: 90, legacy: true, icon: '✨', nl: 'Sterrennacht', en: 'Starry night', subNl: 'Kalm avondblauw', subEn: 'Calm starry sky', css: 'radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 15%, #fff, transparent), radial-gradient(2px 2px at 85% 60%, #fff, transparent), radial-gradient(1.5px 1.5px at 35% 75%, #fff, transparent), radial-gradient(1px 1px at 55% 45%, #fff, transparent), radial-gradient(circle at 50% 0%, #3d4fa8 0%, #1d2260 55%, #0c0f30 100%)' },
-    { id: 'sunfield', price: 475, legacy: true, icon: '🌻', nl: 'Zonnebloemveld', en: 'Sunflower field', subNl: 'Lucht en goud', subEn: 'Sky and gold', css: 'radial-gradient(circle at 84% 9%, #fffbe0 0 5%, #ffe979 6% 9%, rgba(255,233,121,.35) 10% 16%, transparent 17%), linear-gradient(180deg, #74c3f2 0%, #b9e3fb 36%, #fff3b8 60%, #f7cd4f 78%, #d99320 100%)' },
+    { id: 'sunfield', price: 0, starter: true, icon: '🌻', nl: 'Zonnebloemveld', en: 'Sunflower field', subNl: 'Lucht en goud', subEn: 'Sky and gold', css: 'radial-gradient(circle at 84% 9%, #fffbe0 0 5%, #ffe979 6% 9%, rgba(255,233,121,.35) 10% 16%, transparent 17%), linear-gradient(180deg, #74c3f2 0%, #b9e3fb 36%, #fff3b8 60%, #f7cd4f 78%, #d99320 100%)' },
     { id: 'gold', price: 105, legacy: true, icon: '🏆', nl: 'Goud', en: 'Gold', subNl: 'Warme goudgloed', subEn: 'Warm golden sheen', css: 'linear-gradient(160deg, #fff1a8 0%, #f5c043 45%, #b87a0a 100%)' },
     { id: 'rainbow', price: 115, legacy: true, icon: '🌈', nl: 'Regenboog', en: 'Rainbow', subNl: 'Kleurrijk pastel', subEn: 'Soft pastel rainbow', css: 'linear-gradient(165deg, #ff9a9e 0%, #fad0c4 20%, #fbc2eb 40%, #a6c1ee 60%, #84fab0 80%, #8fd3f4 100%)' },
     { id: 'surf_linen', price: 85, icon: '🧵', nl: 'Linnen Tafel', en: 'Linen Table', subNl: 'Zacht warm linnen', subEn: 'Warm soft cloth', css: 'linear-gradient(180deg, #EFE4CF 0%, #DFCCB0 100%)' },
@@ -213,8 +214,8 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'frm_delft', price: 95, icon: '🏺', nl: 'Delfts Blauw', en: 'Delft Blue', subNl: 'Porseleinen sierlijst', subEn: 'Porcelain border', borderCss: '3.5px solid #2763B5', ringShadow: '0 0 0 4px #CBE1FF' },
     { id: 'frm_velvet', price: 110, icon: '🟣', nl: 'Koninklijk Fluweel', en: 'Royal Velvet', subNl: 'Diep bordeaux & goud', subEn: 'Deep velvet & gold', borderCss: '3.5px solid #7D2846', ringShadow: '0 0 0 3px #F6D273, 0 0 0 5px #7D2846' },
     // the frames from before the shop (earned with prizes, family/profile.js): still earned for free, and buyable too.
-    // The crown is only won by winning a week (Dennis, 2026-12-06): shown in the shop, never sold or given (`earnOnly`).
-    // Earnable items cost 5x (Dennis, 2026-12-06: "Make earnable items X5 as expensive"), like Zonnebloem and Zonnebloemveld.
+    // The crown is only won by winning a week (owner, 2026-12-06): shown in the shop, never sold or given (`earnOnly`).
+    // Earnable items cost 5x (owner, 2026-12-06: "Make earnable items X5 as expensive"), like Zonnebloem and Zonnebloemveld.
     // Their look is `.fr-<id>` in style.css, so the card draws them with that class (`ownLook`).
     { id: 'bronze', price: 300, legacy: true, ownLook: true, icon: '🥉', nl: 'Brons', en: 'Bronze', subNl: 'Warme bronzen rand', subEn: 'Warm bronze ring' },
     { id: 'silver', price: 350, legacy: true, ownLook: true, icon: '🥈', nl: 'Zilver', en: 'Silver', subNl: 'Glanzend zilver', subEn: 'Shiny silver ring' },
@@ -234,6 +235,43 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'ttl_couch', price: 85, icon: '🛋️', nl: 'Bankkoning', en: 'Couch Royalty', subNl: 'Lekker vanaf de bank', subEn: 'Playing from the sofa' },
   ]),
 
+  /* Avatars (a player asked for things to show off with, 2026-12-15; design: project files avatars/design.md).
+     `icon` is what the player wears: S.avatar and scores/<pid>/avatar keep the emoji itself (max 8 characters),
+     so old app versions and the ranking show it as before. Three kinds besides the 12 free ones:
+     price = bought with coins; earnOnly = never sold or given, earned in the game (family/profile.js AVATAR_EARN);
+     pass = comes with the Familiepas (being in a circle with a pass), never sold for coins or given. */
+  avatar: Object.freeze([
+    { id: 'av_oma', price: 0, starter: true, icon: '👵', nl: 'Oma', en: 'Grandma' },
+    { id: 'av_opa', price: 0, starter: true, icon: '👴', nl: 'Opa', en: 'Grandpa' },
+    { id: 'av_smile', price: 0, starter: true, icon: '😊', nl: 'Lach', en: 'Smile' },
+    { id: 'av_sun', price: 0, starter: true, icon: '🌻', nl: 'Zonnebloem', en: 'Sunflower' },
+    { id: 'av_cat', price: 0, starter: true, icon: '🐱', nl: 'Poes', en: 'Cat' },
+    { id: 'av_dog', price: 0, starter: true, icon: '🐶', nl: 'Hond', en: 'Dog' },
+    { id: 'av_tulip', price: 0, starter: true, icon: '🌷', nl: 'Tulp', en: 'Tulip' },
+    { id: 'av_star', price: 0, starter: true, icon: '⭐', nl: 'Ster', en: 'Star' },
+    { id: 'av_fly', price: 0, starter: true, icon: '🦋', nl: 'Vlinder', en: 'Butterfly' },
+    { id: 'av_clover', price: 0, starter: true, icon: '🍀', nl: 'Klavertje', en: 'Clover' },
+    { id: 'av_hat', price: 0, starter: true, icon: '🎩', nl: 'Hoge hoed', en: 'Top hat' },
+    { id: 'av_rocket', price: 0, starter: true, icon: '🚀', nl: 'Raket', en: 'Rocket' },
+    { id: 'av_frog', price: 70, icon: '🐸', nl: 'Kikker', en: 'Frog' },
+    { id: 'av_dino', price: 80, icon: '🦖', nl: 'Dino', en: 'Dino' },
+    { id: 'av_penguin', price: 90, icon: '🐧', nl: 'Pinguïn', en: 'Penguin' },
+    { id: 'av_octopus', price: 100, icon: '🐙', nl: 'Octopus', en: 'Octopus' },
+    { id: 'av_sloth', price: 110, icon: '🦥', nl: 'Luiaard', en: 'Sloth' },
+    { id: 'av_unicorn', price: 120, icon: '🦄', nl: 'Eenhoorn', en: 'Unicorn' },
+    { id: 'av_flamingo', price: 150, icon: '🦩', nl: 'Flamingo', en: 'Flamingo' },
+    { id: 'av_witch', price: 150, icon: '🧙‍♀️', nl: 'Toverheks', en: 'Witch' },
+    { id: 'av_rock', price: 300, rare: true, icon: '🎸', nl: 'Rockoma', en: 'Rock granny' },
+    { id: 'av_dragon', price: 400, rare: true, icon: '🐲', nl: 'Draak', en: 'Dragon' },
+    { id: 'av_owl', price: 0, earnOnly: 'how_av100', icon: '🦉', nl: 'Wijze uil', en: 'Wise owl' },
+    { id: 'av_cool', price: 0, earnOnly: 'how_av300', icon: '😎', nl: 'Level 300-bril', en: 'Level 300 shades' },
+    { id: 'av_ninja', price: 0, earnOnly: 'how_av3weeks', icon: '🥷', nl: 'Stille kampioen', en: 'Silent champion' },
+    { id: 'av_sweet', price: 0, earnOnly: 'how_avHearts', icon: '🧁', nl: 'Lieverd', en: 'Sweetheart' },
+    { id: 'av_family', price: 0, pass: true, icon: '👨‍👩‍👧', nl: 'Familie', en: 'Family' },
+    { id: 'av_peacock', price: 0, pass: true, icon: '🦚', nl: 'Pauw', en: 'Peacock' },
+    { id: 'av_fairy', price: 0, pass: true, icon: '🧚', nl: 'Fee', en: 'Fairy' },
+  ]),
+
   postcard: Object.freeze([
     { id: 'pc_free', price: 0, icon: '❤️', nl: 'Gewoon hartje', en: 'Regular Heart', subNl: 'Altijd gratis', subEn: 'Always free' },
     { id: 'pc_coffee', price: 5, icon: '☕', nl: 'Kopje koffie', en: 'Cup of Coffee', subNl: 'Even samen bijkletsen', subEn: 'Warm coffee break' },
@@ -244,12 +282,17 @@ const SHOP_CATALOG = Object.freeze({
   ]),
 });
 
-const ONE_TIME_CATS = Object.freeze(['tiles', 'finish', 'tray', 'bg', 'fx', 'music', 'sfx', 'frame', 'title']);
+const ONE_TIME_CATS = Object.freeze(['tiles', 'finish', 'tray', 'bg', 'fx', 'music', 'sfx', 'frame', 'title', 'avatar']);
 
 function findCatalogItem(cat, id) {
   const list = SHOP_CATALOG[cat];
   if (!list) return null;
   return list.find(x => x.id === id) || null;
+}
+
+/** The avatar item a player wears (S.avatar / scores avatar hold the emoji itself). */
+function avatarItemByIcon(icon) {
+  return SHOP_CATALOG.avatar.find(x => x.icon === icon) || null;
 }
 
 function isStarterItem(cat, id) {
@@ -269,7 +312,7 @@ function catalogSummary() {
     const items = SHOP_CATALOG[cat];
     let cNew = 0, cNewCoins = 0, cLeg = 0, cLegCoins = 0;
     for (const it of items) {
-      if (it.earnOnly) {
+      if (it.earnOnly || it.pass) {
         continue;
       } else if (it.price === 0) {
         starterCount += 1;
@@ -310,6 +353,7 @@ const catalogExports = {
   giftKey,
   isGiftKey,
   findCatalogItem,
+  avatarItemByIcon,
   isStarterItem,
   catalogSummary,
 };

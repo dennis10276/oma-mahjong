@@ -1,6 +1,6 @@
 /* 1.18: the joker fits every picture, no more gifts, ice from level 35, lock & key from level 45. */
 'use strict';
-const DENNIS = { name: 'Dennis', pid: 'test-dennis' };
+const DAAN = { name: 'Daan', pid: 'test-daan' };
 const findLevel = async (p, startLevel, from, to, test) => {
   for (let L = from; L <= to; L++) { await startLevel(p, L); if (await p.evaluate(test)) return L; }
   return null;
@@ -30,7 +30,7 @@ module.exports = [
   {
     name: 'mechanics: gold pairs from level 20, jokers (a pair) from level 30 to 49',
     async run(t, { startLevel }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 60 } });
+      const p = await t.phone({ state: { ...DAAN, level: 60 } });
       const look = () => p.evaluate(() => { const G = __mj.G; return { jokers: G.tiles.filter(t => t.face === 101).length, gold: G.gold.size }; });
       let withJoker = 0;
       for (const L of [18, 19]) { await startLevel(p, L); t.eq(await look(), { jokers: 0, gold: 0 }, `level ${L}: nothing special yet`); }
@@ -52,7 +52,7 @@ module.exports = [
   {
     name: 'joker: takes a tile out of the tray together with its twin; with an empty tray it waits',
     async run(t, { startLevel, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 40 } });
+      const p = await t.phone({ state: { ...DAAN, level: 40 } });
       // make a free tile a joker by swapping pictures with a joker tile (counts stay the same)
       const setup = () => p.evaluate(() => {
         const G = __mj.G, L = __mj.Layouts, free = i => G.alive[i] && !G.down[i] && __mj.canTake(i);
@@ -94,7 +94,7 @@ module.exports = [
   {
     name: 'ice (level 35+): frozen tiles stay put until tiles around them are gone; level can be won',
     async run(t, { startLevel, sleep, modal }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 40 } });
+      const p = await t.phone({ state: { ...DAAN, level: 40 } });
       const L = await findLevel(p, startLevel, 35, 44, () => !!(__mj.G.ob && Object.keys(__mj.G.ob.need).length));
       if (!t.ok(L, 'a level with ice')) return;
       t.ok(await p.evaluate(() => document.querySelectorAll('#board .ob[data-k^="ice"]').length >= 2), 'ice drawn on the tiles');
@@ -108,7 +108,7 @@ module.exports = [
   {
     name: 'lock & key (level 45+): locked tiles open after the key pair; level can be won',
     async run(t, { startLevel, sleep, modal }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 50 } });
+      const p = await t.phone({ state: { ...DAAN, level: 50 } });
       const L = await findLevel(p, startLevel, 45, 52, () => !!(__mj.G.ob && __mj.G.ob.keys.length));
       if (!t.ok(L, 'a level with lock and key')) return;
       t.ok(await p.evaluate(() => document.querySelectorAll('#board .ob[data-k="lock"]').length >= 2 && document.querySelectorAll('#board .ob[data-k="key"]').length === 2), 'locks and keys drawn');
@@ -135,9 +135,9 @@ module.exports = [
   {
     name: 'mechanics: below level 35 nothing new; first time ice shows up it is explained',
     async run(t, { startLevel, sleep, modal }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 40 } });
+      const p = await t.phone({ state: { ...DAAN, level: 40 } });
       for (const L of [20, 30, 34]) { await startLevel(p, L); t.eq(await p.evaluate(() => __mj.G.ob), null, `level ${L}: no ice or locks`); }
-      const q = await t.phone({ state: { ...DENNIS, level: 40, seenSp: { gold: 1, joker2: 1 } } });
+      const q = await t.phone({ state: { ...DAAN, level: 40, seenSp: { gold: 1, joker2: 1 } } });
       await q.evaluate(() => { localStorage.removeItem('omamj.cur'); __mj.startLevel(35); }); await sleep(1800);
       const m = await q.evaluate(() => $('#introPanel h2') && $('#introPanel h2').textContent);   // (the intro film's pop-up, js/intro.js)
       t.ok(/Bevroren/.test(m || ''), 'ice explained', m);
@@ -146,7 +146,7 @@ module.exports = [
   {
     name: 'mechanics: never stuck because of ice or locks alone',
     async run(t, { startLevel, sleep }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 40 } });
+      const p = await t.phone({ state: { ...DAAN, level: 40 } });
       await startLevel(p, 36);
       const r = await p.evaluate(() => {
         const G = __mj.G;
@@ -163,7 +163,7 @@ module.exports = [
   {
     name: 'joker: as the very last tile it finishes the level with a bonus',
     async run(t, { startLevel, sleep, modal }) {
-      const p = await t.phone({ state: { ...DENNIS, level: 40 } });
+      const p = await t.phone({ state: { ...DAAN, level: 40 } });
       const L = await findLevel(p, startLevel, 30, 60, () => __mj.G.tiles.some(t => t.face === 101));
       if (!t.ok(L, 'a level with jokers')) return;
       // clear the board down to a single joker

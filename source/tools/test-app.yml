@@ -1,0 +1,79 @@
+# Test app: the self-updating "Oma's Mahjong test" (nl.oma.mahjong.test) for trying a branch on a phone.
+# On every push to a branch (not main) that touches the game or the Android shell, this builds the test app from
+# that branch, signs it with the app key (repository secrets OMA_KEYSTORE / OMA_KEYSTORE_PASSWORD, the same as the
+# APK workflow; the package differs, so it never touches the real app) and puts it on the GitHub pre-release
+# "test-app" with test.json. The installed test app reads test.json when it comes to the front and offers the new
+# build (src/debug/java/nl/oma/mahjong/TestChannel.java). The last pushed branch wins: test.json names it.
+# Only branches that contain this file publish. Run it by hand (Actions > Test app > Run workflow) to send any branch.
+# Copied to .github/workflows/ by release.py.
+name: Test app
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['source/www/**', 'source/android/**', 'source/tools/test-app.yml', '.github/workflows/test-app.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: test-app
+  cancel-in-progress: true
+env:
+  BUILD_TOOLS: /usr/local/lib/android/sdk/build-tools/36.0.0
+  CERT: 91771ed348fb7795c6a2afa1eb43d8d7bdc3d583e39e85f060519efe58907476
+  TAG: test-app
+jobs:
+  test-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Signing key from the repository secrets
+        env:
+          KS: ${{ secrets.OMA_KEYSTORE }}
+          PW: ${{ secrets.OMA_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then
+            echo "::error::The repository secrets OMA_KEYSTORE and OMA_KEYSTORE_PASSWORD are missing (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          printf '%s' "$KS" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/oma.jks"
+          echo "::add-mask::$(printf '%s' "$PW" | tr -d '\r\n')"
+          { echo "OMA_SIGN_STORE=$RUNNER_TEMP/oma.jks"; echo "OMA_SIGN_ALIAS=oma"; echo "OMA_SIGN_PASSWORD=$(printf '%s' "$PW" | tr -d '\r\n')"; } >> "$GITHUB_ENV"
+      - name: Build the test app (build number = this workflow's run number + 100000, so it only goes up)
+        working-directory: source/android
+        env:
+          OMA_TEST_FEED: ${{ github.server_url }}/${{ github.repository }}/releases/download/test-app/
+        run: |
+          export OMA_TEST_CODE=$((100000 + ${{ github.run_number }}))
+          echo "OMA_TEST_CODE=$OMA_TEST_CODE" >> "$GITHUB_ENV"
+          ./gradlew --no-daemon assembleDebug
+          rm -f "$RUNNER_TEMP/oma.jks"
+          apk=build/outputs/apk/debug/OmasMahjong-debug.apk
+          $BUILD_TOOLS/apksigner verify --print-certs "$apk" | grep -q "SHA-256 digest: $CERT" || { echo "::error::not signed with the app key: not published"; exit 4; }
+          $BUILD_TOOLS/aapt2 dump badging "$apk" | head -1
+          cp "$apk" "$RUNNER_TEMP/OmaTest-$OMA_TEST_CODE.apk"
+      - name: Put it on the pre-release "test-app"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          SUBJECT: ${{ github.event.head_commit.message }}
+        run: |
+          apk="OmaTest-$OMA_TEST_CODE.apk"
+          msg=$(printf '%s' "$SUBJECT" | head -1 | cut -c1-200)
+          [ -n "$msg" ] || msg=$(git log -1 --format=%s | cut -c1-200)
+          jq -n --argjson code "$OMA_TEST_CODE" --arg apk "$apk" --arg branch "$BRANCH" --arg msg "$msg" --arg sha "$GITHUB_SHA" \
+            '{code: $code, apk: $apk, branch: $branch, msg: $msg, sha: $sha}' > "$RUNNER_TEMP/test.json"
+          cat "$RUNNER_TEMP/test.json"
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Test app" \
+              --notes "The self-updating test app (Oma's Mahjong test). Built by the Test app workflow from the last pushed branch: see test.json. Not the real app."
+          fi
+          # first the new APK, then test.json (so the app never sees a build that is not there yet), then old APKs away
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" "$RUNNER_TEMP/$apk"
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" "$RUNNER_TEMP/test.json" --clobber
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep '^OmaTest-.*\.apk$' | grep -vx "$apk" \
+            | while read -r old; do gh release delete-asset "$TAG" "$old" -R "$GITHUB_REPOSITORY" -y || true; done
+          echo "### Test app build $OMA_TEST_CODE from $BRANCH is out: the test app offers it when it next comes to the front" >> "$GITHUB_STEP_SUMMARY"

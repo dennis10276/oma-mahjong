@@ -1,4 +1,4 @@
-/* The play history, kept in this browser (Dennis, 2026-12-07). The free Firebase plan allows 10 GB of
+/* The play history, kept in this browser (owner, 2026-12-07). The free Firebase plan allows 10 GB of
    downloads a month, and the dashboard used to download the whole history (5.6 MB and growing) every time
    it opened or reconnected. Now each player's events are saved here (IndexedDB) and only newer ones are asked.
 
@@ -31,7 +31,8 @@ const DashCache = (() => {
     } catch (e) { return null; }
   }
 
-  /* url(path): the database address; skip(id): histories the dashboard never shows; onChange(): new events are in.
+  /* url(path, query): the database address (dbUrl from rules.js: it adds the sign-in token, so the query must go
+     through it; gluing '?...' after it gave '?auth=...?orderBy=...', which Firebase refuses with 400); skip(id): histories the dashboard never shows; onChange(): new events are in.
      plays: { <player>: { <key>: event } } */
   function create({ url, skip, onChange }) {
     const plays = {}, full = {};          // full: when a player's whole history was last downloaded
@@ -57,7 +58,8 @@ const DashCache = (() => {
     }
 
     async function read(path, query = '') {
-      const r = await fetch(url(path) + query, { cache: 'no-store' });
+      if (typeof dbAuthReady === 'function') await dbAuthReady();   // a fresh token (it runs out after an hour)
+      const r = await fetch(url(path, query), { cache: 'no-store' });
       if (!r.ok) throw new Error('database: ' + r.status);      // (never mistake a refusal for an empty history)
       return r.json();
     }
@@ -104,7 +106,7 @@ const DashCache = (() => {
       await sync(list, Object.keys(plays).filter(id => !list.includes(id)));
     }
     // the address for a live stream that starts where the saved history ends
-    const streamUrl = id => url('plays/' + encodeURIComponent(id)) + since(startKey(plays[id]));
+    const streamUrl = id => url('plays/' + encodeURIComponent(id), since(startKey(plays[id])));
 
     return { plays, load, add, sync, syncAll, streamUrl };
   }

@@ -13,11 +13,11 @@
   <h2>Business details</h2>
   <table>
     <tr><th scope="row">Name</th><td>Omajong (sole proprietorship)</td></tr>
-    <tr><th scope="row">Address</th><td><mark class="todo">[street and number, postcode and town]</mark>, the Netherlands</td></tr>
-    <tr><th scope="row">Chamber of Commerce (KvK)</th><td><mark class="todo">[KvK number]</mark></td></tr>
-    <tr><th scope="row">VAT ID</th><td><mark class="todo">[VAT number]</mark></td></tr>
-    <tr><th scope="row">Phone</th><td><mark class="todo">[business phone number, not a private one]</mark></td></tr>
+    {{if:postalAddress}}<tr><th scope="row">Postal address</th><td>{{cfg:postalAddress}}, the Netherlands</td></tr>{{end}}
+    <tr><th scope="row">Chamber of Commerce (KvK)</th><td>{{cfg:kvk}}</td></tr>
+    <tr><th scope="row">Phone</th><td><a href="tel:{{cfg:phoneIntl}}">{{cfg:phone}}</a></td></tr>
     <tr><th scope="row">E-mail</th><td><a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a></td></tr>
-  </table>
+{{if:vatId}}    <tr><th scope="row">VAT ID</th><td>{{cfg:vatId}}</td></tr>
+{{end}}  </table>
   <p class="small">A shop must show these details. E-mail is the quickest way to reach us. Visits by appointment only.</p>
 </div>

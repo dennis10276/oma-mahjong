@@ -1,4 +1,4 @@
-/* Oma's Mahjong — special tiles and obstacles (levels and chances in rules.js / Layouts.MECH):
+/* Omajong — special tiles and obstacles (levels and chances in rules.js / Layouts.MECH):
    the gold pair (double points), the joker (fits every picture), ice and lock & key. */
 'use strict';
 

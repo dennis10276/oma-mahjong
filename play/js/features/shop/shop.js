@@ -1,4 +1,4 @@
-/* Oma's Mahjong — save migration, shop actions and coin rewards. */
+/* Omajong — save migration, shop actions and coin rewards. */
 'use strict';
 
 (function (globalScope) {
@@ -33,7 +33,13 @@
     sfx: 'sfxPack',
     frame: 'frame',
     title: 'title',
+    avatar: 'avatar',
   });
+
+  // what goes into a slot: the item's id, except an avatar, which is worn as its emoji (S.avatar, scores/<pid>/avatar)
+  const slotValue = (cat, item) => cat === 'avatar' ? item.icon : item.id;
+  // shown on the ranking (scores/), so wearing one sends my line again
+  const SHOWN_CATS = ['frame', 'title', 'avatar'];
 
   function clampInt(val, min, max) {
     const n = Math.floor(Number(val) || 0);
@@ -108,12 +114,12 @@
       level: 1,
       stars: {},
       daily: {},
-      theme: 'classic',
-      bg: 'jade',
+      theme: 'sunflower',
+      bg: 'sunfield',
       finish: 'fin_ivory',
       tray: 'tray_honey',
       winFx: 'fx_sun',
-      musicTrack: 'mus_piano',
+      musicTrack: 'mus_sunflower',
       sfxPack: 'sfx_ivory',
       frame: 'none',
       title: '',
@@ -254,8 +260,9 @@
     S.owned.frame = Array.from(earnedFrames);
 
     // 3. Preserve active equipped choices with zero Day-1 shift (fall back if unknown/unowned)
-    S.theme = tileSet.has(S.theme) ? S.theme : 'classic';
-    S.bg = bgSet.has(S.bg) ? S.bg : 'jade';
+    // (an old save's look came from the old defaults, Klassiek on jade: not from today's Zonnebloem start)
+    S.theme = tileSet.has(parsed.theme) ? parsed.theme : 'classic';
+    S.bg = bgSet.has(parsed.bg) ? parsed.bg : 'jade';
     S.musicTrack = (hadSun && S.theme === 'sunflower') ? 'mus_sunflower' : 'mus_piano';
     S.finish = parsed.finish || 'fin_ivory';
     S.tray = parsed.tray || 'tray_honey';
@@ -349,7 +356,7 @@
     return pendingGiftSpends.has(S) || Boolean(getPendingGiftOut(S));
   }
 
-  // Every coin that comes in or goes out is reported here once (Dennis 2026-12-03: coins on the dashboard).
+  // Every coin that comes in or goes out is reported here once (owner, 2026-12-03: coins on the dashboard).
   // The game sets the listener (core/telemetry.js); `src` says where the coins came from or went to.
   let coinListener = null;
   function onCoins(fn) { coinListener = typeof fn === 'function' ? fn : null; }
@@ -394,6 +401,10 @@
     if (cat === 'title') {
       return cur && CAT.findCatalogItem('title', cur) && ownsItem(S, 'title', cur) ? cur : '';
     }
+    if (cat === 'avatar') {
+      const worn = CAT.avatarItemByIcon(cur);
+      if (worn && ownsItem(S, 'avatar', worn.id)) return worn.id;
+    }
     if (cur && isEquippable(cat, cur) && ownsItem(S, cat, cur)) return cur;
     const starters = CAT.STARTER_OWNED[cat];
     return Array.isArray(starters) && starters.length ? starters[0] : '';
@@ -414,11 +425,11 @@
     if (!ownsItem(S, cat, id)) return { ok: false, reason: 'not_owned' };
     const slot = SLOT_BY_CAT[cat];
     if (!slot) return { ok: false, reason: 'not_equippable' };
-    S[slot] = id;
+    S[slot] = cat === 'avatar' ? slotValue(cat, CAT.findCatalogItem(cat, id)) : id;
     if (typeof hooks.apply === 'function') hooks.apply(cat, id);
     if (typeof hooks.save === 'function') hooks.save();
     if (typeof hooks.log === 'function') hooks.log('shop_equip', { cat, id });
-    if ((cat === 'frame' || cat === 'title') && typeof hooks.pushScore === 'function') hooks.pushScore();
+    if (SHOWN_CATS.includes(cat) && typeof hooks.pushScore === 'function') hooks.pushScore();
     return { ok: true, cat, id, slot };
   }
 
@@ -427,6 +438,7 @@
     const item = CAT.findCatalogItem(cat, id);
     if (!item || !SLOT_BY_CAT[cat]) return { ok: false, reason: 'unknown_item' };
     if (item.earnOnly) return { ok: false, reason: 'earn_only' };
+    if (item.pass) return { ok: false, reason: 'pass_only' };
     if (ownsItem(S, cat, id)) return { ok: false, reason: 'already_owned' };
     const coins = Math.max(0, Math.floor(Number(S.coins) || 0));
     if (coins < item.price) return { ok: false, reason: 'not_enough_coins', need: item.price - coins };
@@ -437,12 +449,12 @@
     if (!S.owned[cat].includes(id)) S.owned[cat].push(id);
 
     const slot = SLOT_BY_CAT[cat];
-    S[slot] = id;
+    S[slot] = slotValue(cat, item);
     if (typeof hooks.apply === 'function') hooks.apply(cat, id);
     if (typeof hooks.save === 'function') hooks.save();
     if (typeof hooks.renderCoins === 'function') hooks.renderCoins(S.coins);
     if (typeof hooks.log === 'function') hooks.log('shop_buy', { cat, id, p: item.price });
-    if ((cat === 'frame' || cat === 'title') && typeof hooks.pushScore === 'function') hooks.pushScore();
+    if (SHOWN_CATS.includes(cat) && typeof hooks.pushScore === 'function') hooks.pushScore();
 
     return { ok: true, cat, id, spent: item.price, coinsLeft: S.coins };
   }
@@ -676,7 +688,8 @@
   }
 
   const validPostcardPid = pid => typeof pid === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(pid);
-  const postcardPath = (to, from, day) => `plays/${to.startsWith('test-') ? 'test-msg-' + to.slice(5) : 'msg-' + to}/pc-${from}-${day}`;
+  // (the inbox: features/circles/screen.js inboxPath, private msgs/<pid> once circles are on)
+  const postcardPath = (to, from, day) => `${typeof inboxPath === 'function' ? inboxPath(to) : `plays/${to.startsWith('test-') ? 'test-msg-' + to.slice(5) : 'msg-' + to}`}/pc-${from}-${day}`;
   function postcardNoteParts(note) {
     return Object.fromEntries(['m0', 'm1', 'm2'].filter(key => typeof note[key] === 'string')
       .map(key => [key, note[key].slice(0, 40)]));
@@ -699,7 +712,7 @@
       if (S.coins < item.price) return { ok: false, reason: 'not_enough_coins', need: item.price - S.coins };
       const gid = makeGiftId(t);
       return { ok: true, gid, toPid, price: item.price, path: postcardPath(toPid, S.pid, day),
-        payload: { k: 'msg', t, gid, from: S.pid, name: S.name.slice(0, 24), pc: id, day, ...postcardNoteParts(note) } };
+        payload: { k: 'msg', t, gid, from: S.pid, name: S.name.slice(0, 24), pc: id, day, ...(typeof inboxExtra === 'function' ? inboxExtra(toPid) : {}), ...postcardNoteParts(note) } };
     }, hooks);
   }
 
@@ -1140,7 +1153,7 @@
   /** Helpers are strictly non-giftable across family accounts. */
   function canGiftShopItem(cat, id) {
     const item = CAT.findCatalogItem(cat, id);
-    if (item && item.earnOnly) return false;   // the crown: only won, never given
+    if (item && (item.earnOnly || item.pass)) return false;   // the crown and earned avatars: only won; pass avatars come with the pass
     return cat !== 'helper' && id !== 'undo' && id !== 'peek';
   }
 

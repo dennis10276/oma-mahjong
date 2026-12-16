@@ -6,7 +6,7 @@ const table=()=>vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../www/l
 module.exports=[
   {name:'clocks: explain before level 80 even after the old tip; after a timeout only what happened, in both languages',async run(t,{startLevel,modal,click,sleep}){
     for(const lang of ['nl','en']){
-      const p=await t.phone({size:[360,640],state:{name:'Dennis',pid:'test-clock-help-'+lang,level:81,sunSeen:true,lang,seenSp:{clock:1,ice:1,lock:1,gold:1,joker2:1}}});
+      const p=await t.phone({size:[360,640],state:{name:'Daan',pid:'test-clock-help-'+lang,level:81,sunSeen:true,lang,seenSp:{clock:1,ice:1,lock:1,gold:1,joker2:1}}});
       await startLevel(p,79);t.eq(await modal(p),null,'no clock popup before 80 '+lang);
       await p.evaluate(()=>__mj.startLevel(80));
       t.ok((await modal(p)).buttons.includes('ntGo'),'explanation is present before the first move '+lang);
@@ -33,7 +33,7 @@ module.exports=[
     }
   }},
   {name:'clocks: peeking and blocked taps are free; a pair removed together costs two moves',async run(t,{startLevel,sleep}){
-    const p=await t.phone({state:{name:'Dennis',pid:'test-clock-moves',level:80,sunSeen:true,seenSp:{clock:1,clockMoves:1,ice:1,lock:1,gold:1,joker2:1}}});
+    const p=await t.phone({state:{name:'Daan',pid:'test-clock-moves',level:80,sunSeen:true,seenSp:{clock:1,clockMoves:1,ice:1,lock:1,gold:1,joker2:1}}});
     await startLevel(p,80);
     const result=await p.evaluate(()=>{
       const [a,b]=G.tiles.map((t,i)=>i).filter(i=>i!==G.clock.i&&canTake(i));
@@ -75,7 +75,7 @@ module.exports=[
   }},
   {name:'clocks: final allowed tap works in the game',async run(t,{startLevel,sleep}){
     const T=table(),d=H.unpack(80,T.levels[80-T.from]);
-    const p=await t.phone({state:{name:'Dennis',pid:'test-clock-hard',level:90,seenSp:{clockMoves:1,clock:1,ice:1,lock:1,gold:1,joker:1}}});
+    const p=await t.phone({state:{name:'Daan',pid:'test-clock-hard',level:90,seenSp:{clockMoves:1,clock:1,ice:1,lock:1,gold:1,joker:1}}});
     await startLevel(p,80);
     t.eq(await p.evaluate(()=>G.clock.n),d.clock.n,'designed counter starts');
     const prefix=d.solution.slice(0,d.solution.indexOf(d.clock.i));
