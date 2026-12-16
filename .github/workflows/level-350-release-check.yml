@@ -1,0 +1,57 @@
+name: Omajong 2.0 release checks
+on:
+  push:
+    branches: [ci/level-350-release-check]
+    paths: [.github/workflows/level-350-release-check.yml]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      TZ: Europe/Amsterdam
+      JOBS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium and isolate browser networking
+        shell: bash
+        run: |
+          testdeps="$RUNNER_TEMP/oma-release-tests"
+          npm install --prefix "$testdeps" --no-audit --no-fund playwright@1.56.1
+          "$testdeps/node_modules/.bin/playwright" install --with-deps chromium
+          export NODE_PATH="$testdeps/node_modules"
+          printf 'NODE_PATH=%s\n' "$NODE_PATH" >> "$GITHUB_ENV"
+          chrome=$(node -p "require('playwright').chromium.executablePath()")
+          test -x "$chrome"
+          printf 'REAL_CHROME=%s\nCHROME=%s\n' "$chrome" "$RUNNER_TEMP/offline-chrome" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/offline-chrome" <<'SH'
+          #!/usr/bin/env bash
+          exec "$REAL_CHROME" --no-proxy-server --disable-background-networking '--host-resolver-rules=EXCLUDE 127.0.0.1, EXCLUDE localhost, MAP * ~NOTFOUND' "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/offline-chrome"
+      - name: Run full offline release suite
+        shell: bash
+        run: |
+          set -o pipefail
+          git rev-parse HEAD^ | tee "$RUNNER_TEMP/candidate-sha.txt"
+          node source/tests/run.js |& tee "$RUNNER_TEMP/release-tests.txt"
+      - name: Verify the website, rule source and versioned build
+        run: |
+          node source/website/build.js --check
+          node source/firebase/rules_circles.js --check
+          python3 source/release.py 2.0 --no-tests --no-apk
+          node -e "const version = require('./source/site/play/version.json'); const bundle = require('./source/site/play/bundle.json'); if (version.v !== '2.0' || bundle.v !== version.v || !JSON.stringify(bundle).includes('blockedFrom: 350')) process.exit(1);"
+      - name: Add test summary
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/release-tests.txt" ]]; then
+            tail -n 25 "$RUNNER_TEMP/release-tests.txt" >> "$GITHUB_STEP_SUMMARY"
+          fi
