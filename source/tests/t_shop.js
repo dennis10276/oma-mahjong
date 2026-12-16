@@ -2,12 +2,12 @@
 'use strict';
 module.exports = [
   {
-    name: 'shop opens from home with 4 tabs and the coin chip',
+    name: 'shop opens from home with 5 tabs and the coin chip',
     async run(t, { click, sleep }) {
       const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-shop', level: 12, coins: 123 } });
       await click(p, '#btnShop'); await sleep(300);
       t.ok(await p.evaluate(() => document.querySelector('#shop').classList.contains('active')), 'shop is active');
-      t.eq(await p.evaluate(() => [...document.querySelectorAll('#shop .shop-tabs button')].map(b => b.textContent)), ['Bord', 'Muziek', 'Familie', 'Hulpen'], 'four tabs');
+      t.eq(await p.evaluate(() => [...document.querySelectorAll('#shop .shop-tabs button')].map(b => b.textContent)), ['Bord', 'Muziek', 'Familie', 'Avatars', 'Hulpen'], 'five tabs');
       t.eq(await p.evaluate(() => [document.querySelector('#shopCoins').textContent, '🪙 ' + __mj.S.coins]).then(([a, b]) => a === b), true, 'coin chip shows 🪙 <S.coins>');
       await p.evaluate(() => __mj.show('home')); await sleep(100);
       await p.evaluate(() => __mj.show('themes')); await sleep(100);
@@ -26,8 +26,8 @@ module.exports = [
       for (let i = 1; i <= 8; i++) await p.mouse.move(r.x - 25 * i, r.y);
       await p.mouse.up(); await sleep(500);
       t.eq(await on(), ['Muziek', '1'], 'swiped to Muziek');
-      await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[3].click()); await sleep(500);
-      t.eq(await on(), ['Hulpen', '3'], 'tap jumps to Hulpen');
+      await p.evaluate(() => document.querySelectorAll('#shop .shop-tabs button')[4].click()); await sleep(500);
+      t.eq(await on(), ['Hulpen', '4'], 'tap jumps to Hulpen');
     },
   },
   {

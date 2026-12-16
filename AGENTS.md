@@ -452,5 +452,15 @@ The owner uses more than one AI agent on this project. Read this before changing
   (`replay-archive.yml`) also removes their archived recordings. The founders seat stays used. Cannot be undone; a phone that
   still plays comes back as a new line. Rules: admin deletes allowed in `rules.json` and `rules-transition.json`; tested in
   `tests/dash_rules_emulator.js` (both rule sets) and `t_dash_live.js`.
+- Avatars to show off (owner, 2026-12-15: a player asked for "avatars of poppetjes waarmee je kan sjowen"; the owner liked
+  route A and B; design `source/analysis/avatars.md`): route A is built. `SHOP_CATALOG.avatar` holds the 12 free avatars
+  plus ones bought with coins (70-400, `rare` for 300+), `earnOnly` ones (level 100 / 300, 3 week wins, 50 hearts:
+  `AVATAR_EARN` in `family/profile.js`, synced into `S.owned.avatar` like earned frames) and `pass` ones (anyone in a
+  circle with a Familiepas gets them and keeps them; the shop shows that section only while `RULES.circles.pass` is on).
+  Earned and pass avatars are never sold for coins or given. An avatar is worn as its emoji (`S.avatar`, scores `avatar`,
+  max 8 characters), so no rule change and old app versions show it. New shop tab "Avatars"; the profile shows owned ones
+  plus ➕ to the shop. The ranking tags earned (purple) and pass (orange) avatars under the name. No random packs, ever;
+  no avatars for real money before 500 players. Route B (a dressable figure) is next and needs a new `fig` field.
+  Test: `t_avatars.js`.
 - OmajongTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.
