@@ -16,26 +16,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Validate the site with the real supplied still
+      - name: Verify the two live-format builds with the eight supplied mockups
         run: |
           node source/website/build.js --check
           node source/website/build.js --live
           grep -q 'omajong-sunny-route.webp' source/website/dist/index.html
           grep -q 'omajong-sunny-route.webp' source/website/dist/en/index.html
-          ! grep -q 'data-next' source/website/dist/index.html
-      - name: Test multiple slides without publishing any placeholders
-        run: |
-          node - <<'JS'
-          const fs = require('fs'), p = 'source/website/content.json';
-          const data = JSON.parse(fs.readFileSync(p));
-          data.slides.push({...data.slides[0], nl: {alt:'Alleen test', caption:'Testbijschrift'}, en: {alt:'Test only', caption:'Test caption'}});
-          fs.writeFileSync(p, JSON.stringify(data));
-          JS
-          node source/website/build.js --check
-          node source/website/build.js --live
-          grep -q 'Testbijschrift' source/website/dist/index.html
-          grep -q 'Test caption' source/website/dist/en/index.html
-          grep -q 'data-next' source/website/dist/index.html
+          grep -q 'store-overview-en.png' source/website/dist/index.html
+          grep -q 'store-overview-en.png' source/website/dist/en/index.html
+          grep -q '#iphone-install' source/website/dist/index.html
+          grep -q '#android-install' source/website/dist/en/index.html
+          test "$(grep -o 'class="sunny-slide"' source/website/dist/index.html | wc -l)" = 8
+          test "$(grep -o 'class="sunny-image-window"' source/website/dist/en/index.html | wc -l)" = 7
       - name: Install Chromium for local-only interaction checks
         working-directory: source/tests
         run: |
@@ -56,12 +48,22 @@ jobs:
               await page.goto('file://' + path.resolve('source/website/dist/index.html'));
               const position = page.locator('[data-position]');
               await page.locator('[data-next]').click();
-              await page.waitForFunction(()=>document.querySelector('[data-position]').textContent.endsWith('2 / 2'));
-              assert.match(await position.textContent(), /2 \/ 2/);
+              await page.waitForFunction(()=>document.querySelector('[data-position]').textContent.endsWith('2 / 8'));
+              assert.match(await position.textContent(), /2 \/ 8/);
               await page.locator('.sunny-track').press('Home');
-              assert.match(await position.textContent(), /1 \/ 2/);
+              assert.match(await position.textContent(), /1 \/ 8/);
               await page.locator('.sunny-track').evaluate(el=>{el.scrollLeft=el.scrollWidth});
-              await page.waitForFunction(()=>document.querySelector('[data-position]').textContent.endsWith('2 / 2'));
+              await page.waitForFunction(()=>document.querySelector('[data-position]').textContent.endsWith('8 / 8'));
+              const href = 'file://' + path.resolve('source/website/dist/index.html');
+              const iphone = await browser.newPage({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', hasTouch:true});
+              await iphone.goto(href);
+              assert.equal(await iphone.getByRole('link',{name:'Zet op beginscherm',exact:true}).count(),2);
+              assert.equal(await iphone.getByRole('link',{name:'Download de APK',exact:true}).count(),0);
+              const android = await browser.newPage({userAgent:'Mozilla/5.0 (Linux; Android 15; Pixel 8)', hasTouch:true});
+              await android.goto(href);
+              assert.equal(await android.getByRole('link',{name:'Download de APK',exact:true}).count(),2);
+              assert.match(await android.getByRole('link',{name:'Download de APK',exact:true}).first().getAttribute('href'), /\.apk$/);
+              assert.equal(await android.getByRole('link',{name:'Zet op beginscherm',exact:true}).count(),0);
               await page.goto('file://' + path.resolve('source/website/edit-site.html'));
               await page.getByLabel('Kop',{exact:true}).first().fill('Nieuwe kop');
               const exportEvent=page.waitForEvent('download');
@@ -69,7 +71,9 @@ jobs:
               const download=await exportEvent;
               const content=JSON.parse(await fs.readFile(await download.path(),'utf8'));
               assert.equal(content.nl.heading,'Nieuwe kop');
-              assert.equal(content.slides.length,1);
+              assert.equal(content.slides.length,8);
+              assert.equal(content.slides[1].en.caption, 'Grandma wins. Again.');
+              assert.equal(content.slides[1].panel.x, 276);
               console.log('Gallery: arrows, keyboard, horizontal scrolling, editor JSON export passed.');
             } finally { await browser.close(); }
           })().catch(e=>{console.error(e);process.exitCode=1;});
