@@ -44,6 +44,11 @@
       if (app && android) {
         app.href = 'intent://join?kring=' + encodeURIComponent(code) + '#Intent;scheme=omajong;package=nl.oma.mahjong;S.browser_fallback_url=' +
           encodeURIComponent(new URL(app.getAttribute('href'), location.href).toString()) + ';end';
+        // if the app still has to be installed, the 2.01 app reads this link from the clipboard once at its first start
+        app.addEventListener('click', function () {
+          var link = location.origin + location.pathname + '?c=' + encodeURIComponent(code);
+          try { navigator.clipboard.writeText(link).catch(function () {}); } catch (e) {}
+        });
       }
       var shown = document.querySelector('[data-code]');
       if (shown) { shown.textContent = code; var hid = shown.closest('[hidden]'); if (hid) hid.hidden = false; }
