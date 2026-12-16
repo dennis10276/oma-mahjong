@@ -260,3 +260,13 @@ details.q[open] { background: #fffefb; }
   .hero-art { width: min(40vw, 172px); }
   .hero .cta > * { flex: 1 1 100%; }
 }
+
+/* Featured work-in-progress artwork, supplied by the owner. */
+.sunny-still { display: grid; align-items: center; gap: clamp(20px, 5vw, 64px); padding-block: clamp(10px, 3vw, 34px); }
+.sunny-still > div { max-width: 28rem; }
+.sunny-still-kicker { color: #355a62; margin: 0 0 .45rem; font-weight: 900; }
+.sunny-still h2 { font-size: clamp(30px, 5.5vw, 54px); }
+.sunny-still-lead { margin: .55rem 0 0; font-size: clamp(18px, 2.5vw, 23px); color: var(--ink-soft); }
+.sunny-still figure { margin: 0; justify-self: center; width: min(100%, 370px); }
+.sunny-still img { display: block; width: 100%; height: auto; border-radius: 22px; box-shadow: 0 10px 24px #23383036; }
+@media (min-width: 700px) { .sunny-still { grid-template-columns: 1fr 1fr; } }
