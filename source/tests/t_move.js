@@ -131,7 +131,7 @@ module.exports = [
     name: 'move: one switch moves updates, invite links and the terms link; off changes nothing',
     async run(t, lib) {
       const { FakeDB, modal, sleep } = lib;
-      const off = await t.phone({ db: new FakeDB({ scores: {} }) });
+      const off = await t.phone({ db: new FakeDB({ scores: {} }), init: () => { window.__move = { on: false }; } });   // 2.01 ships it on
       await sleep(900);
       t.eq(await modal(off), null, 'switched off: no moving screen');
       t.eq(await off.evaluate(() => [UPDATE_URL, Move.isOld()]), ['https://dennis10276.github.io/oma-mahjong/play/bundle.json', false], 'switched off: the app updates from the old address');

@@ -58,7 +58,7 @@ const RULES = {
      (handover/<CODE> = { pid, t, save }, valid codeMin minutes; the database rules accept it for an hour).
      home: where the game lives after the move; old: where it lived before (GitHub Pages, keeps working as a
      signpost). (window.__move: tests only, e.g. { on: true, home: <the test server> }) */
-  move: Object.assign({ on: false, home: 'https://omajong.nl/play/', site: 'https://omajong.nl/',
+  move: Object.assign({ on: true, home: 'https://omajong.nl/play/', site: 'https://omajong.nl/',
     old: 'https://dennis10276.github.io/oma-mahjong/play/', codeLen: 8, codeMin: 50 },
     typeof window !== 'undefined' && window.__move || {}),
 };
