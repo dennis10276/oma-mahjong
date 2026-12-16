@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omajong website-editor</title>
+<style>
+  :root { --navy: #17374b; --sky: #dff3ff; --sun: #ffc531; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; grid-template-rows: auto 1fr; font: 15px/1.4 system-ui, 'Segoe UI', sans-serif; color: var(--navy); background: #eef4f8; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; background: #fff; box-shadow: 0 1px 0 #c9dbe5; }
+  header h1 { font-size: 17px; margin: 0 8px 0 0; }
+  button, select, input { font: inherit; }
+  button { min-height: 36px; padding: 6px 12px; border-radius: 10px; border: 1px solid #b6d8e8; background: #fff; color: var(--navy); cursor: pointer; }
+  button:hover:not(:disabled) { background: var(--sky); }
+  button.main { background: var(--sun); border-color: #d99a00; font-weight: 700; }
+  button:disabled { opacity: .45; cursor: default; }
+  select { min-height: 36px; border-radius: 10px; border: 1px solid #b6d8e8; padding: 4px 8px; }
+  .seg { display: inline-flex; border: 1px solid #b6d8e8; border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; }
+  .seg button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  #status { margin-left: auto; font-weight: 600; }
+  #status.dirty { color: #a55b00; }
+  .stage { display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
+  .canvas { display: grid; place-items: start center; overflow: auto; padding: 18px; }
+  iframe { border: 0; background: #fff; box-shadow: 0 10px 30px #17374b30; border-radius: 12px; height: calc(100vh - 110px); transition: width .2s; }
+  aside { overflow: auto; background: #fff; border-left: 1px solid #c9dbe5; padding: 14px; }
+  aside h2 { font-size: 15px; margin: 18px 0 8px; }
+  aside h2:first-child { margin-top: 0; }
+  aside label { display: block; margin: 8px 0; font-weight: 600; }
+  aside input, aside textarea { display: block; width: 100%; margin-top: 4px; padding: 7px; border: 1px solid #b6d8e8; border-radius: 8px; font: inherit; font-weight: 400; }
+  aside textarea { min-height: 70px; resize: vertical; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .what { padding: 8px 10px; border-radius: 8px; background: var(--sky); font-weight: 600; min-height: 38px; }
+  .pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .pics button { padding: 3px; height: auto; }
+  .pics img { display: block; width: 100%; aspect-ratio: 1 / 2; object-fit: cover; border-radius: 6px; }
+  .hint { color: #4d6a7a; }
+  .start { max-width: 560px; margin: 60px auto; background: #fff; padding: 28px; border-radius: 18px; box-shadow: 0 10px 30px #17374b20; }
+  .start h2 { margin-top: 0; }
+  [hidden] { display: none !important; }
+</style>
+
+<header>
+  <h1>🌻 Omajong website-editor</h1>
+  <button id="open" class="main" type="button">Map openen</button>
+  <span class="seg" id="langs"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="nl" aria-pressed="false">Nederlands</button></span>
+  <select id="page" aria-label="Pagina"></select>
+  <span class="seg" id="sizes"><button type="button" data-w="390" aria-pressed="true">📱 Telefoon</button><button type="button" data-w="1280" aria-pressed="false">🖥️ Computer</button></span>
+  <button id="undo" type="button" disabled>↶ Ongedaan</button>
+  <button id="save" class="main" type="button" disabled>💾 Opslaan</button>
+  <span id="status" role="status"></span>
+</header>
+
+<div class="stage" id="stage" hidden>
+  <div class="canvas"><iframe id="frame" title="Pagina" width="390"></iframe></div>
+  <aside>
+    <h2>Geselecteerd</h2>
+    <div class="what" id="what">Klik op iets in de pagina.</div>
+    <div class="row" style="margin-top:8px">
+      <button id="up" type="button" disabled title="Eerder op de pagina">⬆ Omhoog</button>
+      <button id="down" type="button" disabled title="Later op de pagina">⬇ Omlaag</button>
+      <button id="parent" type="button" disabled title="Het blok eromheen kiezen">⬚ Groter blok</button>
+      <button id="dup" type="button" disabled>⧉ Dupliceren</button>
+      <button id="del" type="button" disabled>🗑 Weg</button>
+    </div>
+    <div id="picBox" hidden>
+      <h2>Andere afbeelding</h2>
+      <div class="pics" id="pics"></div>
+    </div>
+    <h2>Tekst</h2>
+    <p class="hint">Klik op een tekst in de pagina en typ. Vet: Ctrl+B.</p>
+    <h2>Zoekmachines</h2>
+    <label>Titel <input id="mTitle"></label>
+    <label>Omschrijving <textarea id="mDesc"></textarea></label>
+  </aside>
+</div>
+
+<div class="start" id="start">
+  <h2>Zo werkt het</h2>
+  <ol>
+    <li>Klik op <b>Map openen</b> en kies de map <b>oma-mahjong</b> (of <b>source/website</b> daarin). Chrome of Edge vraagt één keer of de editor mag opslaan.</li>
+    <li>Kies taal en pagina. Klik op een tekst om hem te veranderen.</li>
+    <li>Klik op een blok of afbeelding en verplaats het met <b>Omhoog</b>/<b>Omlaag</b>. <b>Groter blok</b> pakt het hele stuk eromheen, zoals een hele sectie.</li>
+    <li><b>Opslaan</b> schrijft het paginabestand terug. Online komt het pas als het wordt gepusht en gepubliceerd.</li>
+  </ol>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const ED_ATTRS = ['data-ed-src', 'data-ed-ce'];
+let site = null, srcDir = null, fontsDir = null, config = {}, pages = [], lang = 'en', cur = null, sel = null, dirty = false, history = [], blobs = [];
+
+$('open').onclick = async () => {
+  if (!window.showDirectoryPicker) { alert('Open deze editor in Chrome of Edge.'); return; }
+  try {
+    const dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'omajong-site' });
+    site = await findSite(dir);
+    if (!site) { alert('Dit is niet de goede map. Kies de map oma-mahjong of source/website.'); return; }
+    config = JSON.parse(await text(await site.getFileHandle('config.json')));
+    pages = (await listPages());
+    fillPages(); $('start').hidden = true; $('stage').hidden = false;
+    await load();
+  } catch (e) { if (e.name !== 'AbortError') alert('Openen lukte niet: ' + e.message); }
+};
+
+async function findSite(dir) {
+  const has = async (d, n) => { try { await d.getDirectoryHandle(n); return true; } catch { return false; } };
+  const sub = async (d, ...names) => { for (const n of names) d = await d.getDirectoryHandle(n); return d; };
+  let src = null;
+  if (await has(dir, 'pages') && await has(dir, 'assets')) site = dir;
+  else if (await has(dir, 'source')) { src = await sub(dir, 'source'); site = await sub(src, 'website'); }
+  else if (await has(dir, 'website')) { src = dir; site = await sub(dir, 'website'); }
+  else return null;
+  srcDir = src;
+  try { fontsDir = src ? await sub(src, 'www', 'fonts') : null; } catch { fontsDir = null; }
+  return site;
+}
+async function text(fh) { return (await fh.getFile()).text(); }
+async function listPages() {
+  const out = [];
+  const dir = await site.getDirectoryHandle('pages');
+  for (const l of ['en', 'nl']) {
+    const d = await dir.getDirectoryHandle(l);
+    for await (const [name, h] of d.entries()) if (h.kind === 'file' && name.endsWith('.html')) out.push({ lang: l, name, h });
+  }
+  return out;
+}
+const NAMES = { home: 'Home', passLaunch: 'Familiepas (lancering)', pass: 'Familiepas (verkoop)', passDone: 'Familiepas betaald', invite: 'Uitnodiging',
+  help: 'Hulp', contact: 'Contact', privacy: 'Privacy', terms: 'Voorwaarden', delete: 'Gegevens wissen', adfree: 'Reclamevrij', adfreeDone: 'Reclamevrij betaald', '404': 'Niet gevonden (404)' };
+function fillPages() {
+  const keep = $('page').value || 'home.html';
+  const list = pages.filter(p => p.lang === lang).sort((a, b) => (a.name === 'home.html' ? -1 : b.name === 'home.html' ? 1 : a.name.localeCompare(b.name)));
+  $('page').innerHTML = '';
+  for (const p of list) { const o = document.createElement('option'); o.value = p.name; o.textContent = NAMES[p.name.replace('.html', '')] || p.name; $('page').append(o); }
+  $('page').value = list.some(p => p.name === keep) ? keep : list[0].name;
+}
+$('langs').onclick = async e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.lang === lang) return;
+  if (!(await leave())) return;
+  lang = b.dataset.lang; for (const x of $('langs').children) x.setAttribute('aria-pressed', x === b);
+  fillPages(); await load();
+};
+$('page').onchange = async () => { if (!(await leave(true))) { $('page').value = cur.name; return; } await load(); };
+$('sizes').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  for (const x of $('sizes').children) x.setAttribute('aria-pressed', x === b);
+  $('frame').width = b.dataset.w; $('frame').style.width = b.dataset.w + 'px';
+};
+async function leave() { return !dirty || confirm('Je hebt niet opgeslagen wijzigingen. Toch verder zonder opslaan?'); }
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---- loading a page into the frame ---- */
+async function fileUrl(dir, path) {
+  try { let d = dir; const parts = path.split('/'); for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p);
+    const u = URL.createObjectURL(await (await d.getFileHandle(parts.at(-1))).getFile()); blobs.push(u); return u; } catch { return ''; }
+}
+async function load() {
+  blobs.forEach(URL.revokeObjectURL); blobs = [];
+  cur = pages.find(p => p.lang === lang && p.name === $('page').value);
+  const raw = await text(cur.h);
+  const m = /^<!--(\{[\s\S]*?\})-->\n/.exec(raw);
+  cur.meta = m ? JSON.parse(m[1]) : {}; cur.body = m ? raw.slice(m[0].length) : raw;
+  $('mTitle').value = cur.meta.title || ''; $('mDesc').value = cur.meta.desc || '';
+  let css = await text(await (await site.getDirectoryHandle('assets')).getFileHandle('site.css'));
+  for (const f of css.match(/url\(fonts\/[^)]+\)/g) || []) {
+    const u = fontsDir ? await fileUrl(fontsDir, f.slice(10, -1)) : '';
+    css = css.split(f).join(u ? `url(${u})` : 'url()');
+  }
+  css = css.replace(/url\(meadow\.svg\)/g, 'none');
+  const doc = $('frame').contentDocument;
+  doc.open();
+  doc.write(`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}
+    [contenteditable]:hover { outline: 2px dashed #6fb3d6; outline-offset: 2px; cursor: text; }
+    .ed-sel { outline: 3px solid #ff8a00 !important; outline-offset: 3px; }
+    x-v { background: #e7f1ff; border-radius: 4px; padding: 0 3px; }
+    a, button { cursor: pointer; }</style></head><body class="p-${cur.name.replace('.html', '')}"><main id="ed-root"></main></body></html>`);
+  doc.close();
+  setBody(cur.body);
+  history = []; dirty = false; status();
+  select(null);
+}
+function setBody(body) {
+  const doc = $('frame').contentDocument, root = doc.getElementById('ed-root');
+  // {{if}} / {{else}} / {{end}} become hidden comments so the browser keeps them where they are (also inside tables)
+  root.innerHTML = body.replace(/\{\{(if:\w+|else|end)\}\}/g, (_, t) => `<!--ED:{{${t}}}-->`);
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT), texts = [];
+  while (walker.nextNode()) if (/\{\{cfg:\w+\}\}/.test(walker.currentNode.nodeValue)) texts.push(walker.currentNode);
+  for (const t of texts) {     // a setting shows its value, and stays a setting
+    const frag = doc.createDocumentFragment();
+    t.nodeValue.split(/(\{\{cfg:\w+\}\})/).forEach(part => {
+      const k = /^\{\{cfg:(\w+)\}\}$/.exec(part);
+      if (!k) { if (part) frag.append(part); return; }
+      const v = doc.createElement('x-v'); v.dataset.t = part; v.contentEditable = 'false'; v.textContent = String(config[k[1]] ?? part); v.title = 'Komt uit config.json';
+      frag.append(v);
+    });
+    t.replaceWith(frag);
+  }
+  root.querySelectorAll('img').forEach(async img => {
+    const src = img.getAttribute('src') || '';
+    const m = /^\{\{root\}\}(.+)$/.exec(src);
+    if (!m) return;
+    img.dataset.edSrc = src;
+    const path = m[1];
+    // assets/ lives in source/website; img/ is copied from source/site/img when the site is built
+    img.src = path.startsWith('img/') ? (srcDir ? await fileUrl(srcDir, 'site/' + path) : '') : await fileUrl(site, path);
+  });
+  root.querySelectorAll('*').forEach(el => {
+    if (el.closest('[data-ed-ce]') || ['SCRIPT', 'STYLE', 'svg', 'IMG', 'X-V'].includes(el.tagName) || el.closest('svg')) return;
+    if ([...el.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) { el.contentEditable = 'true'; el.dataset.edCe = ''; }
+  });
+  root.addEventListener('click', e => { if (e.target.closest('a, button')) e.preventDefault(); select(e.target.closest('#ed-root > *, #ed-root *')); });
+  root.addEventListener('beforeinput', () => snapshot(), { capture: true });
+  root.addEventListener('input', () => { dirty = true; status(); });
+  root.addEventListener('submit', e => e.preventDefault());
+}
+
+/* ---- turning the frame back into the page file ---- */
+function serialize() {
+  const root = $('frame').contentDocument.getElementById('ed-root').cloneNode(true);
+  root.querySelectorAll('.ed-sel').forEach(el => { el.classList.remove('ed-sel'); if (!el.classList.length) el.removeAttribute('class'); });
+  root.querySelectorAll('img[data-ed-src]').forEach(img => { img.setAttribute('src', img.dataset.edSrc); });
+  root.querySelectorAll('[data-ed-ce]').forEach(el => el.removeAttribute('contenteditable'));
+  root.querySelectorAll('x-v').forEach(v => v.removeAttribute('contenteditable'));
+  root.querySelectorAll('*').forEach(el => ED_ATTRS.forEach(a => el.removeAttribute(a)));
+  root.querySelectorAll('[style=""], [class=""]').forEach(el => { if (el.getAttribute('style') === '') el.removeAttribute('style'); if (el.getAttribute('class') === '') el.removeAttribute('class'); });
+  root.querySelectorAll('x-v').forEach(v => v.replaceWith(v.dataset.t));
+  let html = root.innerHTML.replace(/<!--ED:(\{\{(?:if:\w+|else|end)\}\})-->/g, '$1')
+    .replace(/ (?!alt=)([\w-]+)=""/g, ' $1');                 // data-game="" -> data-game, as written by hand
+  if (!/<tbody/i.test(cur.body)) html = html.replace(/<\/?tbody>/g, '');   // the browser adds these inside tables
+  return html;
+}
+function check(body) {
+  let depth = 0;
+  for (const m of body.matchAll(/\{\{(if:\w+|else|end)\}\}/g)) { if (m[1] === 'end') depth--; else if (m[1] !== 'else') depth++; if (depth < 0) return 'Een verborgen voorwaarde ({{if}}) raakt zo los van haar blok.'; }
+  if (depth) return 'Een verborgen voorwaarde ({{if}}) raakt zo los van haar blok.';
+  if (cur.name !== '404.html' && (body.match(/<h1[\s>]/g) || []).length !== 1) return 'Een pagina heeft precies één hoofdkop (h1) nodig.';
+  return '';
+}
+function snapshot() { history.push(serialize()); if (history.length > 80) history.shift(); $('undo').disabled = false; }
+$('undo').onclick = () => { const b = history.pop(); if (b == null) return; setBody(b); select(null); dirty = true; status(); $('undo').disabled = !history.length; };
+['mTitle', 'mDesc'].forEach(id => $(id).oninput = () => { dirty = true; status(); });
+$('save').onclick = async () => {
+  const body = serialize(), bad = check(body);
+  if (bad) { alert('Niet opgeslagen: ' + bad); return; }
+  const meta = { ...cur.meta, title: $('mTitle').value.trim(), desc: $('mDesc').value.trim() };
+  try {
+    const w = await cur.h.createWritable();
+    await w.write('<!--' + JSON.stringify(meta) + '-->\n' + body.replace(/^\n+/, '').replace(/\s*$/, '\n'));
+    await w.close();
+    cur.meta = meta; dirty = false; status('Opgeslagen ✓');
+  } catch (e) { alert('Opslaan lukte niet: ' + e.message); }
+};
+function status(msg) { $('status').textContent = msg || (dirty ? 'Niet opgeslagen' : ''); $('status').className = dirty ? 'dirty' : ''; $('save').disabled = !dirty; }
+
+/* ---- selecting and moving blocks ---- */
+const LABEL = { SECTION: 'Sectie', FIGURE: 'Afbeelding', IMG: 'Afbeelding', H1: 'Hoofdkop', H2: 'Kop', H3: 'Kleine kop', P: 'Tekst', LI: 'Lijstregel', A: 'Knop of link', UL: 'Lijst', OL: 'Lijst', DIV: 'Blok', DETAILS: 'Vraag', TR: 'Tabelregel', TABLE: 'Tabel', NAV: 'Menu' };
+function select(el) {
+  const doc = $('frame').contentDocument;
+  doc.querySelectorAll('.ed-sel').forEach(x => x.classList.remove('ed-sel'));
+  if (el && (el.id === 'ed-root' || !doc.getElementById('ed-root').contains(el))) el = null;
+  if (el && ['B', 'I', 'SPAN', 'STRONG', 'EM', 'X-V', 'svg', 'path', 'rect', 'circle'].includes(el.tagName) && el.parentElement.id !== 'ed-root') return select(el.closest('p, li, h1, h2, h3, a, figure, div, td, th, summary') || el.parentElement);
+  sel = el;
+  if (el) el.classList.add('ed-sel');
+  const sib = d => el && (d < 0 ? el.previousElementSibling : el.nextElementSibling);
+  $('what').textContent = el ? (LABEL[el.tagName] || el.tagName.toLowerCase()) + (el.textContent.trim() ? ': ' + el.textContent.trim().replace(/\s+/g, ' ').slice(0, 60) : '') : 'Klik op iets in de pagina.';
+  $('up').disabled = !sib(-1); $('down').disabled = !sib(1);
+  $('parent').disabled = !el || el.parentElement.id === 'ed-root';
+  $('dup').disabled = $('del').disabled = !el;
+  const img = el && (el.tagName === 'IMG' ? el : el.querySelectorAll('img').length === 1 ? el.querySelector('img') : null);
+  $('picBox').hidden = !img;
+  if (img) showPics(img);
+}
+async function move(d) {
+  if (!sel) return;
+  const before = serialize(), other = d < 0 ? sel.previousElementSibling : sel.nextElementSibling;
+  if (!other) return;
+  // a block with a hidden condition around it moves together with that condition
+  const wrap = el => { let a = el, b = el;
+    const prev = skip(el, -1), next = skip(el, 1);
+    if (prev && prev.nodeType === 8 && /^ED:\{\{if:/.test(prev.data) && next && next.nodeType === 8 && next.data === 'ED:{{end}}') { a = prev; b = next; }
+    return [a, b]; };
+  const [a1, b1] = wrap(sel), [a2, b2] = wrap(other);
+  const range = (a, b) => { const out = []; for (let n = a; n; n = n.nextSibling) { out.push(n); if (n === b) break; } return out; };
+  const mine = range(a1, b1);
+  if (d < 0) a2.before(...mine); else b2.after(...mine);
+  const bad = check(serialize());
+  if (bad) { setBody(before); alert(bad); select(null); return; }
+  history.push(before); $('undo').disabled = false; dirty = true; status(); select(sel); sel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function skip(n, d) { n = d < 0 ? n.previousSibling : n.nextSibling; while (n && n.nodeType === 3 && !n.nodeValue.trim()) n = d < 0 ? n.previousSibling : n.nextSibling; return n; }
+$('up').onclick = () => move(-1);
+$('down').onclick = () => move(1);
+$('parent').onclick = () => sel && select(sel.parentElement);
+$('dup').onclick = () => { if (!sel) return; snapshot(); const c = sel.cloneNode(true); c.classList.remove('ed-sel'); sel.after(c); dirty = true; status(); select(c); };
+$('del').onclick = () => {
+  if (!sel) return;
+  if (sel.tagName === 'H1') { alert('De hoofdkop kan niet weg. Verander de tekst.'); return; }
+  const before = serialize(); sel.remove();
+  const bad = check(serialize()); if (bad) { setBody(before); alert(bad); select(null); return; }
+  history.push(before); $('undo').disabled = false; dirty = true; status(); select(null);
+};
+
+/* ---- swapping a picture ---- */
+async function showPics(img) {
+  const box = $('pics'); box.innerHTML = '';
+  const dir = await site.getDirectoryHandle('assets');
+  const names = [];
+  for await (const [n, h] of dir.entries()) if (h.kind === 'file' && /\.(webp|png|jpe?g)$/i.test(n) && !/^store-/.test(n)) names.push(n);
+  names.sort((a, b) => (b.includes('-' + lang + '.') - a.includes('-' + lang + '.')) || a.localeCompare(b));
+  for (const n of names) {
+    const b = document.createElement('button'); b.type = 'button'; b.title = n;
+    const i = document.createElement('img'); i.alt = n; i.src = await fileUrl(site, 'assets/' + n); b.append(i);
+    b.onclick = () => { snapshot(); img.dataset.edSrc = '{{root}}assets/' + n; img.src = i.src; dirty = true; status(); };
+    box.append(b);
+  }
+}
+</script>
+</html>

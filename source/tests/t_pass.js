@@ -16,7 +16,7 @@ const fakeAndroid = `window.Android = { calls: [],
   vibrate() {},
   passConnect() { this.calls.push(['connect']); setTimeout(() => window.passEvent(JSON.stringify({ type: 'info', ready: true, price: '€ 21,49' })), 10); },
   passBuy(cid, account) { this.calls.push(['buy', cid, account]); setTimeout(() => window.passEvent(JSON.stringify({ type: 'bought', token: 'tok-play-1', state: 'paid', cid })), 10); },
-  passOwned() { this.calls.push(['owned']); } };`;
+  passOwned() { this.calls.push(['owned']); }, installer() { return 'com.android.vending'; } };`;
 const dbWith = (FakeDB, circle) => new FakeDB({
   scores: { 'test-ann': { name: 'Ann', level: 40, points: 4000, t: 1 } },
   founders: { count: 3, of: {}, free: {} },
@@ -107,15 +107,16 @@ module.exports = [
       await ann.evaluate(() => fetchCircleRanking()); await sleep(300);
       const r = await ann.evaluate(() => ({
         long: passOption(circleData.list.cbridge).id,
-        free: passOption({ kind: 'founder' }).id, legacy: passOption({ kind: 'legacy' }).id,
+        founder: passOption({ kind: 'founder' }).id, legacy: passOption({ kind: 'legacy' }).id,
+        life: passOption({ kind: 'founder', pass: { until: Date.UTC(9999, 0, 1) } }).id,
         soon: passOption({ kind: 'extra', pass: { until: Date.now() + 30 * 864e5 } }).id,
         none: passOption({ kind: 'extra' }).id,
       }));
-      t.eq(r, { long: 'ahead', free: 'free', legacy: 'free', soon: 'renew', none: 'buy' }, 'what each circle can buy');
+      t.eq(r, { long: 'ahead', founder: 'buy', legacy: 'free', life: 'life', soon: 'renew', none: 'buy' }, 'what each circle can buy (a free family can take the pass too)');
       await ann.evaluate(() => openCircles());
       t.ok(!(await ann.evaluate(() => !!document.querySelector('#ciPass'))), 'no pass button when it runs another 200 days');
-      // an app from before the pass (window.Android without passBuy): never the website
-      const old = await t.phone({ db: dbWith(FakeDB, {}), routes: on('window.Android = { vibrate() {} };'), state: { level: 40, pid: 'test-ann', name: 'Ann', circleCur: 'cbridge' } });
+      // a Play app from before the pass (window.Android without passBuy): never the website
+      const old = await t.phone({ db: dbWith(FakeDB, {}), routes: on("window.Android = { vibrate() {}, installer() { return 'com.android.vending'; } };"), state: { level: 40, pid: 'test-ann', name: 'Ann', circleCur: 'cbridge' } });
       await old.evaluate(() => fetchCircleRanking()); await sleep(300);
       await old.evaluate(() => familyPass.offer('cbridge', circleData.list.cbridge));
       const txt = await old.evaluate(() => document.querySelector('#modalBox').innerText);
@@ -124,6 +125,91 @@ module.exports = [
       // grandma: no pass anywhere
       const oma = await t.phone({ db: dbWith(FakeDB, {}), routes: on(), state: { level: 40, pid: 'test-ann', name: 'Oma', cfg: { super: true }, circleCur: 'cbridge' } });
       t.eq(await oma.evaluate(() => familyPass.on()), false, 'grandma mode never offers the pass');
+    },
+  },
+  {
+    name: 'family pass: the live switch, the APK from the website pays on the website, a free family can take it for life',
+    async run(t, { FakeDB, sleep, modal, click }) {
+      // RULES.circles.pass stays off: only the database switch sale/pass (admin only) puts the pass on sale
+      const db = dbWith(FakeDB, { kind: 'founder' });
+      db.set('sale/pass', true);
+      const offRules = [[/\/js\/rules\.js/, async route => {
+        const res = await route.fetch();
+        route.fulfill({ response: res, body: (await res.text()) + "\nRULES.circles.on = true; RULES.circles.pass = false;\nwindow.Android = { vibrate() {}, passConnect() {}, passBuy() {}, passOwned() {}, installer() { return 'com.google.android.packageinstaller'; } };\n" });
+      }]];
+      const ann = await t.phone({ db, routes: offRules, state: { level: 40, pid: 'test-ann', name: 'Ann', circleCur: 'cbridge' } });
+      await ann.evaluate(() => fetchCircleRanking()); await sleep(300);
+      t.eq(await ann.evaluate(() => familyPass.on()), true, 'on sale by the live switch');
+      t.eq(await ann.evaluate(() => familyPass.way()), 'web', 'the APK from the website pays on the website');
+      await ann.evaluate(() => { window.__opened = []; window.open = u => { window.__opened.push(u); return null; }; openCircles(); });
+      t.ok((await modal(ann)).buttons.includes('ciPass'), 'a free (founder) family offers the pass too', await modal(ann));
+      await click(ann, '#ciPass'); await sleep(200);
+      const m = await modal(ann);
+      t.ok(/voor altijd/.test(m.text) && /plek voor 20/.test(m.text) && /2 families erbij/.test(m.text), 'before player 500: for life, room for 20 or 2 more families', m.text);
+      t.ok(!/na een jaar stopt/.test(m.text), 'no "stops after a year" before player 500', m.text);
+      await click(ann, '#psBuy'); await sleep(500);
+      t.ok(/^https:\/\/omajong\.nl\/familiepas\/\?c=[A-Z0-9]{8}$/.test((await ann.evaluate(() => window.__opened))[0] || ''), 'the website opens', await ann.evaluate(() => window.__opened));
+      // switch off again: not on sale, no button
+      db.set('sale/pass', null);
+      await ann.evaluate(() => { closeModal(); return fetchCircleRanking(); }); await sleep(200);
+      t.eq(await ann.evaluate(() => familyPass.on()), false, 'off with the switch');
+      t.eq(ann.errors, [], 'no errors');
+    },
+  },
+  {
+    name: 'family pass: room for 20 with a lifetime big pass, a lifetime family, and the 2 more families of a lifetime pass',
+    async run(t, { FakeDB, sleep, modal, click }) {
+      const LIFE = Date.UTC(9999, 0, 1);
+      const eight = Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['test-m' + i, card('M' + i, 10)]));
+      const r = await (await t.phone({ db: dbWith(FakeDB, {}), routes: on(), state: { level: 40, pid: 'test-ann', name: 'Ann' } })).evaluate(({ eight, LIFE }) => {
+        const c = { kind: 'founder', cap: 8, n: 8, members: eight };
+        return {
+          full: Circles.isFull(c), pass: Circles.isFull({ ...c, pass: { until: LIFE, life: 'big' } }),
+          cap: Circles.capOf({ ...c, pass: { until: LIFE, life: 'big' } }), year: Circles.capOf({ ...c, pass: { until: Date.now() + 864e5 } }), lapsed: Circles.capOf({ ...c, pass: { until: Date.now() - 1 } }),
+          more: Circles.capOf({ ...c, pass: { until: LIFE, life: 'more', room: 8 } }), life: Circles.isLife({ pass: { until: LIFE } }),
+          founderPass: Circles.state({ kind: 'founder', pass: { until: LIFE } }).pass, legacy: Circles.capOf({ kind: 'legacy', pass: { until: LIFE } }),
+        };
+      }, { eight, LIFE });
+      t.eq(r, { full: true, pass: false, cap: 20, year: 8, lapsed: 8, more: 8, life: true, founderPass: true, legacy: null }, 'places: 20 only with a lifetime big pass; a yearly pass stays at 8 (owner, 16 Dec)');
+
+      // Ann bought "2 more families": her own second family gets one right away when she makes it
+      const db = dbWith(FakeDB, { kind: 'founder', pass: { until: LIFE, life: 'more', room: 8 } });
+      db.set('founders/of/test-ann', 3); db.set('founders/free/test-ann', 'cbridge'); db.set('lifeCredits/test-ann', { left: 2 });
+      const asked = [];
+      const routes = [...on(), [/cloudfunctions\.net\/passApi\/life/, async route => {
+        const req = route.request();
+        if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } });
+        const cid = JSON.parse(req.postData()).cid; asked.push(cid);
+        db.set(`circles/${cid}/pass`, { until: LIFE, life: 'credit', room: 8 }); db.set('lifeCredits/test-ann/left', 1);
+        route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' }, body: JSON.stringify({ state: 'granted', cid, until: LIFE }) });
+      }]];
+      const ann = await t.phone({ db, routes, state: { level: 40, pid: 'test-ann', name: 'Ann', circleCur: 'cbridge' } });
+      await ann.evaluate(() => fetchCircleRanking()); await sleep(300);
+      await ann.evaluate(() => { DB_AUTH = 'tok-u1-1'; openCircles(); });
+      const panel = await modal(ann);
+      t.ok(/Familiepas voor altijd/.test(panel.text) && !panel.buttons.includes('ciPass'), 'the lifetime family says so and offers nothing to buy', panel);
+      await click(ann, '#ciNew'); await sleep(200);
+      t.ok(/nog 2 families/.test((await modal(ann)).text), 'starting a family: it will be one of her 2', (await modal(ann)).text);
+      await ann.fill('#ciName', 'Bridge');
+      await click(ann, '#ciMake'); await sleep(1200);
+      const cid = await ann.evaluate(() => S.circleCur);
+      t.ok(cid !== 'cbridge' && asked[0] === cid, 'the new family is handed to the server', { cid, asked });
+      t.eq(await ann.evaluate(c => circleData.credits, cid), 1, 'one left');
+      t.eq(db.get(`circles/${cid}/kind`), 'extra', 'still an extra family, with a lifetime pass');
+      t.eq(ann.errors, [], 'no errors');
+    },
+  },
+  {
+    name: 'family: a family started before level 10 becomes the free one when the seat comes',
+    async run(t, { FakeDB, sleep }) {
+      const db = dbWith(FakeDB, {});   // Ann (level 40 in scores) started cbridge as an extra family, and has no seat yet
+      db.set('founders/count', 3);
+      const ann = await t.phone({ db, routes: on(), state: { level: 12, pid: 'test-ann', name: 'Ann', circleCur: 'cbridge' } });
+      await ann.evaluate(() => fetchCircleRanking()); await sleep(400);
+      t.eq(db.get('founders/of/test-ann'), 4, 'she took seat 4');
+      t.eq(db.get('circles/cbridge/kind'), 'founder', 'her family is now free for life');
+      t.eq(db.get('founders/free/test-ann'), 'cbridge', 'and counts as her free one');
+      t.eq(ann.errors, [], 'no errors');
     },
   },
 ];

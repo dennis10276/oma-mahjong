@@ -287,7 +287,8 @@ The owner uses more than one AI agent on this project. Read this before changing
 - Today's players stay in one ranking: the legacy circle `cfamily` (no cap). The owner: "This first circle I want to be able to
   put players in and out still" -> only the dashboard (admin) adds or removes its players; it never gets an invite link.
   New players count toward the 500 and follow the normal rules. The dashboard's "Familiekring maken" makes it once, with
-  seats 1..N by first game.
+  seats 1..N by first game. Test players get a founder seat (one circle free forever, also below level 10; Dennis
+  2026-12-15): "Familiekring maken" seats everyone, and a player added to the family circle later gets the next seat.
 - Off until `RULES.circles.on`: it needs the database lock's sign-in (`owners/<pid>/uid`, `pidOf/<uid>`, `admins/<uid>`)
   and the circle rules published. The rules are generated: edit `firebase/rules_circles.js`, run
   `node source/firebase/rules_circles.js`; test on the emulator with
@@ -299,6 +300,8 @@ The owner uses more than one AI agent on this project. Read this before changing
   `source/site/dash/live/` (`stats.js` the numbers, `live.js` fetch and draw), notes in `source/analysis/live-dashboard.md`.
   It only reads. Never make it read all of `plays/`. A new private node it reads needs an admin `.read` on that node
   and a line in `tests/dash_rules_emulator.js`. Tests: `t_dash_live.js`.
+- Who brought whom (Dennis, 2026-12-16): `LiveStats.network()` follows `members[pid].via` (invite code) to
+  `invites/<code>.by`, falling back to the circle owner when the invite was deleted.
 - What players have on (Dennis, 2026-12-15: "We need to record the background of players"): every `open` and `start`
   event carries `lookInfo()` (`core/telemetry.js`): `th` tiles, `bg` background, `fin`, `tray`, `fx`, `mu` music track
   (`off` when music is off, `mx: 1` shuffle), `sx` tile sounds (`off`). Before, only the tile set was recorded (in the
@@ -459,8 +462,18 @@ The owner uses more than one AI agent on this project. Read this before changing
   circle with a Familiepas gets them and keeps them; the shop shows that section only while `RULES.circles.pass` is on).
   Earned and pass avatars are never sold for coins or given. An avatar is worn as its emoji (`S.avatar`, scores `avatar`,
   max 8 characters), so no rule change and old app versions show it. New shop tab "Avatars"; the profile shows owned ones
-  plus ➕ to the shop. The ranking tags earned (purple) and pass (orange) avatars under the name. No random packs, ever;
-  no avatars for real money before 500 players. Route B (a dressable figure) is next and needs a new `fig` field.
-  Test: `t_avatars.js`.
+  plus ➕ to the shop. The ranking names an earned avatar quietly in the sub line ("🏆 <name>"), only when there is no
+  nickname; no purple anywhere (owner: "make it like the rest of the app"). No random packs, ever; no avatars for real
+  money before 500 players. Test: `t_avatars.js`.
+- Dressable figure, route B (owner, 2026-12-16: "Rest is okay and this can go in 2.01"; `features/figure/`): 12 bases
+  (girl, boy, woman/man 20+..50+, oma, opa), skin and hair as free choices, and pieces in `SHOP_CATALOG.fig`: plain ones for
+  coins, the cool ones only earned on the ⛰️ steep route (`steep: N` = past level N, up to the fur coat at 325), nice ones on
+  the 🌻 sunny route (`sun: N`), the trophy at 1 week won and the crown at 3 (owner: the bigger crown comes later), two with
+  the Familiepas. Earned and pass pieces are never sold or given. `S.fig` (one choice per slot), `S.figOn` (the figure is my
+  picture instead of the emoji). Others see it through `scores/<pid>/fig` and circle cards (`Figure.encodeFig`, 10
+  characters; only ever APPEND to `Figure.FIG_KEYS`, old codes must keep their meaning). Rule field added in `rules.json`,
+  `rules-transition.json` and `rules_circles.js`: the owner must publish the new rules.json; until then the phone sends without
+  `fig`. The head shows in every avatar ring, a tap on a family row opens the figure card (with circles on: the circle player
+  card shows it), the week podium puts the top three on blocks. Telemetry `lookInfo().fg`. Test: `t_figure.js`.
 - OmajongTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.

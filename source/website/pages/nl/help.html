@@ -1,9 +1,9 @@
-<!--{"title":"Hulp","desc":"Antwoorden over Omajong: spelen, op je telefoon zetten, nieuwe telefoon, kringen en de Familiepas."}-->
+<!--{"title":"Hulp","desc":"Antwoorden over Omajong: spelen, op je telefoon zetten, nieuwe telefoon, families en de Familiepas."}-->
 <section class="page-head felt">
   <div class="wrap">
     <h1>Hulp</h1>
     <p>Staat je vraag er niet bij? Mail ons: <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
-    <nav class="toc" aria-label="Onderwerpen"><a href="#spelen">Spelen</a><a href="#installeren">Op je telefoon zetten</a><a href="#telefoon">Nieuwe telefoon</a>{{if:circlesPublic}}<a href="#kringen">Kringen</a>{{end}}<a href="#pas">Familiepas</a></nav>
+    <nav class="toc" aria-label="Onderwerpen"><a href="#spelen">Spelen</a><a href="#installeren">Op je telefoon zetten</a><a href="#telefoon">Nieuwe telefoon</a>{{if:circlesPublic}}<a href="#families">Families</a>{{end}}<a href="#pas">Familiepas</a></nav>
   </div>
 </section>
 <div class="wrap prose">
@@ -27,11 +27,11 @@
   <details class="q" id="iphone-install" open><summary>iPhone of iPad</summary><div>
     <ol>
       <li>Open <a href="{{cfg:gameUrl}}" data-game>het spel</a> in <b>Safari</b>.</li>
-      <li>Tik onderaan op <b>Deel</b> (het vierkantje met het pijltje omhoog).</li>
-      <li>Kies <b>Zet op beginscherm</b> en tik op <b>Voeg toe</b>.</li>
+      <li>Tik op <b>Deel</b>, zo nodig via het paginamenu in Safari.</li>
+      <li>Kies <b>Zet op beginscherm</b>. Zie je <b>Open als webapp</b>? Zet dat aan. Tik daarna op <b>Voeg toe</b>.</li>
     </ol>
     <p>Nu staat Omajong tussen je apps, werkt het ook zonder internet en is het altijd de nieuwste versie. Er is nog geen versie in de App Store.</p>
-    <p><b>Belangrijk:</b> speel vanaf het icoon op je beginscherm. Een iPhone wist de gegevens van websites die je een week niet opent; vanaf het beginscherm gebeurt dat niet.</p>
+    <p><b>Belangrijk:</b> speel vanaf het icoon op je beginscherm. Open voortaan hetzelfde icoon om verder te spelen, in plaats van telkens een nieuw Safari-tabblad te openen.</p>
   </div></details>
   <details class="q" id="android-install" open><summary>Android</summary><div>
 {{if:playStoreUrl}}    <p>Installeer Omajong uit <a href="{{cfg:playStoreUrl}}">Google Play</a>.</p>
@@ -57,12 +57,12 @@
     <p>Code verlopen? Open de oude Omajong opnieuw: die maakt vanzelf een nieuwe. Lukt het niet, mail dan <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
   </div></details>
 
-{{end}}{{if:circlesPublic}}  <h2 id="kringen">Kringen</h2>
-  <details class="q"><summary>Wat is een kring?</summary><div>
-    <p>Een kring is je eigen ranglijst met maximaal 8 mensen, zoals een groepsapp. Je ziet alleen de mensen met wie je in een kring zit. Je kunt in meer kringen zitten; je level en punten tellen in allemaal.</p>
+{{end}}{{if:circlesPublic}}  <h2 id="families">Families</h2>
+  <details class="q"><summary>Wat is een familie?</summary><div>
+    <p>Een familie is je eigen ranglijst met maximaal 8 mensen, familie of vrienden, zoals een groepsapp. Je kiest zelf de naam. Je ziet alleen de mensen met wie je in een familie zit. Je kunt in meer families zitten; je level en punten tellen in allemaal.</p>
   </div></details>
   <details class="q"><summary>Hoe nodig ik iemand uit?</summary><div>
-    <p>Tik in het spel op <b>Kringen</b> en dan op <b>Uitnodigen</b>. Stuur de link via WhatsApp, sms of e-mail. Wie de link opent, speelt meteen mee in jouw kring. Een eigen kring begin je met <b>Nieuwe kring</b>; weggaan kan met <b>Uit deze kring gaan</b>.</p>
+    <p>Tik in het spel op <b>Familie</b> en dan op <b>Uitnodigen</b>. Stuur de link via WhatsApp, sms of e-mail. Wie de link opent, speelt meteen mee in jouw familie. Een eigen familie maak je met <b>Nieuwe familie</b>; weggaan kan met <b>Uit deze familie gaan</b>.</p>
   </div></details>
   <details class="q"><summary>Iemand stuurt vervelende berichten. Wat doe ik?</summary><div>
     <p>Tik op de naam in de ranglijst en kies <b>Blokkeren</b> of <b>Melden</b>. Een ontvangen bericht kun je ook direct melden. Geblokkeerde spelers kunnen je geen hartjes of berichten meer sturen. Meldingen lezen wij zelf. Zie ook de <a href="{{link:terms}}">voorwaarden</a>.</p>
@@ -70,7 +70,7 @@
 
 {{end}}  <h2 id="pas">Familiepas</h2>
   <details class="q"><summary>Wat is de Familiepas?</summary><div>
-    <p>Met de pas begin je een eigen kring voor 8 mensen, zonder reclame, voor een jaar. Daarna stopt hij vanzelf. Lees alles op de pagina <a href="{{link:pass}}">Familiepas</a>.</p>
+    <p>De pas geeft een familie geen reclame voor iedereen erin en de familie-avatars. Tot speler 500 is hij voor altijd, en kies je: plek voor 20 of 2 families erbij. Daarna geldt hij een jaar, blijft de familie op haar eigen plekken en stopt hij vanzelf. Lees alles op de pagina <a href="{{link:pass}}">Familiepas</a>.</p>
   </div></details>
   <details class="q"><summary>Krijg ik mijn geld terug?</summary><div>
 {{if:passOnSale}}    <p>Mail ons binnen 14 dagen over een pas die je op deze website kocht. Dan kijken we samen wat er misging.</p>{{else}}    <p>De Familiepas is nog niet te koop.</p>{{end}}

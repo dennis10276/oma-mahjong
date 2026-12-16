@@ -1,11 +1,13 @@
-# Oma’s zonnige route aanpassen
+# De website zelf aanpassen
 
-- Open `edit-site.html` lokaal voor een formulier. Importeer eerst `content.json` om de laatste versie te bewerken. Pas de NL- en EN-tekst aan, voeg eigen afbeeldingen toe en verplaats ze met Omhoog en Omlaag.
-- Download `content.json`. Upload de afbeeldingen met hun exacte bestandsnaam naar `source/website/assets/`. Vervang `source/website/content.json` door de download. Wie liever direct in GitHub werkt, kan hetzelfde JSON-bestand met het potlood bewerken.
-- Gebruik brede kwaliteitsbeelden liefst staand (9:16). PNG, JPG en WebP werken. Geen spaties in bestandsnamen. Voeg voor beide talen een korte beschrijving voor schermlezers toe. De bijschriften mogen leeg blijven.
-- Doe dit op een aparte branch als je eerst wilt testen. Wijzigingen onder `source/website/` op `main` worden automatisch gepubliceerd.
-- De editor verstuurt niets; hij maakt alleen een lokaal bestand. Wacht met eigen of gevoelige afbeeldingen totdat je ze echt openbaar wilt maken.
+Open `editor.html` (in deze map) in **Chrome of Edge** op je computer. Dubbelklikken is genoeg.
 
-De zeven Play Store-beelden worden vanuit één overzicht getoond. De uitsnede blijft bewaard als je het bijschrift of de volgorde wijzigt. Vervang je een beeld door een nieuw bestand, dan wordt het losse beeld getoond.
- 
-Elke dia heeft een eigen kop en korte promotietekst. Beide bewegen mee als iemand swipet. Je kunt voor Engels een ander beeldbestand opgeven; laat het leeg om hetzelfde beeld als in het Nederlands te gebruiken. De huidige beelden zijn scherpe 780 × 1560-opnamen van het spel, met voorbeeldgegevens.
+1. Klik op **Map openen** en kies je map `oma-mahjong` (of `source/website` daarin). De browser vraagt één keer of de editor mag opslaan.
+2. Kies **English** of **Nederlands** en de pagina. **Telefoon** en **Computer** laten zien hoe het er op elk scherm uitziet.
+3. Klik op een tekst en typ. Prijzen, e-mailadressen en links (lichtblauw) komen uit `config.json` en veranderen hier niet.
+4. Klik op een blok, afbeelding of regel en zet het met **Omhoog** en **Omlaag** op een andere plek. **Groter blok** pakt het hele stuk eromheen, bijvoorbeeld een hele sectie. **Dupliceren** en **Weg** werken op wat oranje omlijnd is.
+5. Bij een afbeelding kies je rechts een andere uit `assets/`.
+6. **Opslaan** schrijft het paginabestand terug. **Ongedaan** gaat stap voor stap terug zolang je nog niet van pagina wisselt.
+
+Engels en Nederlands zijn aparte pagina's: een verplaatsing doe je in allebei.
+De editor zet niets online. Een wijziging komt op de site na een push naar de branch (een voorbeeldsite van 7 dagen) en pas live na de publicatie.

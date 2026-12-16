@@ -8,15 +8,50 @@
    is sent and the purchase still works (the website then shows the confirmation only). */
 'use strict';
 
-function text({ lang, kind, circleName, playerName, until, paymentId, priceText, support }) {
+/* life: '' (one year), 'big' (for life, room for 20) or 'more' (for life, plus 2 more families to start in the game) */
+const LIFE = {
+  en: { big: 'For life. Room for 20, and nobody in the family sees ads.', more: 'For life. Nobody in the family sees ads, and you can start 2 more families in the game that get the same (Family, New family).' },
+  nl: { big: 'Voor altijd. Plek voor 20, en niemand in de familie krijgt reclame.', more: 'Voor altijd. Niemand in de familie krijgt reclame, en je kunt in het spel 2 families erbij maken die hetzelfde krijgen (Familie, Nieuwe familie).' },
+};
+function text({ lang, kind, life, circleName, playerName, until, paymentId, priceText, support }) {
   const d = new Date(until);
   if (kind === 'solo') return soloText({ lang, playerName, d, paymentId, priceText, support });
+  if (life) {
+    const en = lang === 'en';
+    return en ? {
+      subject: 'Your Omajong Family Pass, for life',
+      body: `Thank you for buying the Omajong Family Pass. You bought it before player 500, so it is yours for life.
+
+Family: ${circleName}
+${LIFE.en[life] || LIFE.en.big}
+Price: ${priceText} (incl. VAT), paid once. This is not a subscription; you are never charged again.
+Payment: ${paymentId}
+
+You agreed that the pass starts right away, and that you therefore lose the 14-day right of withdrawal.
+If something does not work as promised, reply to this e-mail or write to ${support}.
+
+Omajong`,
+    } : {
+      subject: 'Je Omajong Familiepas, voor altijd',
+      body: `Bedankt voor het kopen van de Omajong Familiepas. Je kocht hem voor speler 500, dus hij is voor altijd.
+
+Familie: ${circleName}
+${LIFE.nl[life] || LIFE.nl.big}
+Prijs: ${priceText} (incl. btw), eenmalig. Dit is geen abonnement; er wordt nooit opnieuw afgeschreven.
+Betaling: ${paymentId}
+
+Je gaf toestemming om de pas meteen te laten beginnen, en je weet dat je daarmee het herroepingsrecht van 14 dagen verliest.
+Werkt er iets niet zoals beloofd? Beantwoord deze e-mail of schrijf naar ${support}.
+
+Omajong`,
+    };
+  }
   if (lang === 'en') {
     return {
       subject: 'Your Omajong Family Pass',
       body: `Thank you for buying the Omajong Family Pass.
 
-Circle: ${circleName}
+Family: ${circleName}
 Valid until: ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' })}
 Price: ${priceText} (incl. VAT), paid once. The pass is not a subscription and ends by itself.
 Payment: ${paymentId}
@@ -31,7 +66,7 @@ Omajong`,
     subject: 'Je Omajong Familiepas',
     body: `Bedankt voor het kopen van de Omajong Familiepas.
 
-Kring: ${circleName}
+Familie: ${circleName}
 Geldig tot: ${d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' })}
 Prijs: ${priceText} (incl. btw), eenmalig. De pas is geen abonnement en stopt vanzelf.
 Betaling: ${paymentId}
@@ -81,19 +116,22 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 
 /* The same confirmation as a designed mail in the website's colours (felt green, cream, gold). Plain tables and
    inline styles only: that is what every mail program shows the same way. The plain text stays in the mail too. */
-function html({ lang, circleName, until, paymentId, priceText, support, site = 'https://omajong.nl' }) {
+function html({ lang, life, circleName, until, paymentId, priceText, support, site = 'https://omajong.nl' }) {
   const en = lang === 'en';
-  const d = new Date(until).toLocaleDateString(en ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' });
+  const d = life ? (en ? 'For life' : 'Voor altijd')
+    : new Date(until).toLocaleDateString(en ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' });
   const T = en ? {
-    pre: `Your Family Pass for ${circleName} runs until ${d}.`, title: 'Thank you!', intro: 'Your Family Pass is active. Everyone in the circle sees their own ranking again.',
-    circle: 'Circle', valid: 'Valid until', price: 'Price', paid: 'paid once, incl. VAT', pay: 'Payment',
-    once: 'Not a subscription: the pass stops by itself after a year. You are never charged again automatically.',
+    pre: life ? `Your Family Pass for ${circleName} is yours for life.` : `Your Family Pass for ${circleName} runs until ${d}.`, title: 'Thank you!',
+    intro: life ? (LIFE.en[life] || LIFE.en.big) : 'Your Family Pass is active. Everyone in the family sees their own ranking again.',
+    circle: 'Family', valid: life ? 'Valid' : 'Valid until', price: 'Price', paid: 'paid once, incl. VAT', pay: 'Payment',
+    once: life ? 'Bought before player 500, so it never ends. You are never charged again.' : 'Not a subscription: the pass stops by itself after a year. You are never charged again automatically.',
     consent: 'You agreed that the pass starts right away, and that you therefore lose the 14-day right of withdrawal.',
     help: 'Something not right? Just reply to this e-mail or write to', terms: 'Terms', privacy: 'Privacy', tp: '/en/terms/', pp: '/en/privacy/',
   } : {
-    pre: `Je Familiepas voor ${circleName} loopt tot ${d}.`, title: 'Bedankt!', intro: 'Je Familiepas staat aan. Iedereen in de kring ziet zijn eigen ranglijst weer.',
-    circle: 'Kring', valid: 'Geldig tot', price: 'Prijs', paid: 'eenmalig, incl. btw', pay: 'Betaling',
-    once: 'Geen abonnement: de pas stopt na een jaar vanzelf. Er wordt nooit vanzelf opnieuw afgeschreven.',
+    pre: life ? `Je Familiepas voor ${circleName} is voor altijd.` : `Je Familiepas voor ${circleName} loopt tot ${d}.`, title: 'Bedankt!',
+    intro: life ? (LIFE.nl[life] || LIFE.nl.big) : 'Je Familiepas staat aan. Iedereen in de familie ziet zijn eigen ranglijst weer.',
+    circle: 'Familie', valid: life ? 'Geldig' : 'Geldig tot', price: 'Prijs', paid: 'eenmalig, incl. btw', pay: 'Betaling',
+    once: life ? 'Gekocht voor speler 500, dus hij stopt nooit. Er wordt nooit opnieuw afgeschreven.' : 'Geen abonnement: de pas stopt na een jaar vanzelf. Er wordt nooit vanzelf opnieuw afgeschreven.',
     consent: 'Je gaf toestemming om de pas meteen te laten beginnen, en je weet dat je daarmee het herroepingsrecht van 14 dagen verliest.',
     help: 'Klopt er iets niet? Beantwoord gewoon deze e-mail of schrijf naar', terms: 'Voorwaarden', privacy: 'Privacy', tp: '/voorwaarden/', pp: '/privacy/',
   };
@@ -124,14 +162,14 @@ function html({ lang, circleName, until, paymentId, priceText, support, site = '
 </table></td></tr></table></body></html>`;
 }
 
-async function send({ host, port = 587, user, password, from, to, lang, kind, circleName, playerName, until, paymentId, priceText, support }) {
+async function send({ host, port = 587, user, password, from, to, lang, kind, life = '', circleName, playerName, until, paymentId, priceText, support }) {
   if (!host || !user || !password || !to) return false;
   const nodemailer = require('nodemailer');
   port = Number(port) || 587;
   const t = nodemailer.createTransport({ host, port, secure: port === 465, requireTLS: port !== 465, auth: { user, pass: password } });
-  const m = text({ lang, kind, circleName, playerName, until, paymentId, priceText, support });
+  const m = text({ lang, kind, life, circleName, playerName, until, paymentId, priceText, support });
   // the designed mail is the Familiepas one; the solo pass goes as plain text
-  const extra = kind === 'solo' ? {} : { html: html({ lang, circleName, until, paymentId, priceText, support }) };
+  const extra = kind === 'solo' ? {} : { html: html({ lang, life, circleName, until, paymentId, priceText, support }) };
   await t.sendMail({ from, to, replyTo: support, subject: m.subject, text: m.body, ...extra });
   return true;
 }

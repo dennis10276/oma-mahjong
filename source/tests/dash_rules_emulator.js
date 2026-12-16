@@ -47,6 +47,7 @@ async function main() {
       founders: { count: 1, seats: { 1: 'ann' }, of: { ann: 1 } },
       circles: { c1: { name: 'Club', owner: 'ann', kind: 'founder', cap: 8, n: 1, t: now, members: { ann: { name: 'Ann', avatar: '🙂', points: 1, level: 12, j: 12, t: now } } } },
       reports: { r1: { by: 'ann', about: 'bob', what: 'name', t: now } },
+      invites: { K7Q2ABCD: { cid: 'c1', by: 'ann', bn: 'Ann', t: now } },
       blocks: { ann: { bob: now } },
       deletions: { bob: now },
       passOrders: { o1: { cid: 'c1', src: 'play', order: 'GPA.1', state: 'granted', t: now } },
@@ -57,7 +58,7 @@ async function main() {
     for (const [k, v] of Object.entries(seed)) assert.equal((await call(k, 'PUT', v, 'OWNER')).status, 200, 'seed ' + k);
 
     // every read live.js makes, as the admin
-    const whole = ['scores', 'owners', 'founders/count', 'circles', 'reports', 'blocks', 'deletions', 'passOrders', 'passPending', 'passCheckout', 'ops'];
+    const whole = ['scores', 'owners', 'founders/count', 'circles', 'invites', 'reports', 'blocks', 'deletions', 'passOrders', 'passPending', 'passCheckout', 'ops'];
     for (const p of whole) await ok('admin reads ' + p, p, 'admin');
     assert.equal(Object.keys(await ok('admin lists every circle', 'circles', 'admin')).length, 1);
     const last = await ok('admin reads the newest event', 'plays/bob', 'admin', { orderBy: '"$key"', limitToLast: '1' });
@@ -65,9 +66,10 @@ async function main() {
     await ok('admin reads the last 24 hours', 'plays/ann', 'admin', { orderBy: '"$key"', startAt: '"-"' });
 
     // the private ones: never for a phone, never without sign-in
-    const priv = ['circles', 'reports', 'blocks', 'passOrders', 'passPending', 'passCheckout', 'ops', 'plays/bob', 'founders/seats'];
+    const priv = ['circles', 'invites', 'reports', 'blocks', 'passOrders', 'passPending', 'passCheckout', 'ops', 'plays/bob', 'founders/seats'];
     for (const p of priv) { await no('a phone reads ' + p, p, 'ann'); await no('a visitor reads ' + p, p, ''); }
     for (const p of ['scores', 'owners', 'deletions']) await no('a visitor reads ' + p, p, '');
+    await ok('a phone still opens one invite by its code', 'invites/K7Q2ABCD', 'bob');
     await ok('a phone still reads its own circle', 'circles/c1', 'ann');
     await ok('a phone still reads its own blocks', 'blocks/ann', 'ann');
     await no('a phone reads someone else\'s blocks', 'blocks/ann', 'bob');

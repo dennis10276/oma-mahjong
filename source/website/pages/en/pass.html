@@ -1,42 +1,54 @@
-<!--{"title":"The Family Pass","desc":"Start your own Omajong circle for 8 people, without ads. €19.99 a year, stops by itself."}-->
+<!--{"title":"The Family Pass","desc":"Room for 20 at grandma's table, or 2 more families. Until player 500 it's yours for life, for €19.99."}-->
 <section class="page-head felt">
   <div class="wrap">
     <h1>The Family Pass</h1>
-    <p>Your own circle, so the whole family can try to keep up with grandma together, for a year. {{cfg:passPriceEn}}, and then it stops by itself.</p>
+    <p data-life>Is your family bigger than 8? Give everyone a seat at grandma's table. Until player 500 the pass is yours <b>for life</b>, for {{cfg:passPriceEn}}.</p>
+    <p data-year hidden>No ads for the whole family, and the family avatars for everyone. {{cfg:passPriceEn}} a year, and then it stops by itself.</p>
   </div>
 </section>
 <div class="wrap prose">
-  <h2>What you get</h2>
-  <ul>
-    <li><b>Your own circle for 8 people</b>, with its own ranking and its own weekly contest.</li>
-    <li><b>No ads</b> for anyone in that circle, for a year.</li>
-    <li>Everyone you invite plays along <b>for free</b>. Only the person who starts the circle pays.</li>
-  </ul>
-  <p>Every level stays free for everyone, with or without a pass.</p>
+  <div data-life>
+    <h2>For life, while the first 500 aren't in yet</h2>
+    <p>Buy the pass before player 500 joins and you pay once and keep it for life. When you buy, you choose:</p>
+    <ul>
+      <li><b>One big family.</b> Your family gets room for 20 instead of 8.</li>
+      <li><b>Or 2 more families.</b> Your family stays at 8 places, and you start 2 more in the game, say one for the bridge club and one for the neighbours.</li>
+    </ul>
+    <p>Whichever you pick: <b>nobody in those families ever sees ads.</b> And everyone gets the family avatars.</p>
+  </div>
+  <div data-year hidden>
+    <h2>What you get</h2>
+    <ul>
+      <li><b>No ads</b> for anyone in that family.</li>
+      <li>The family avatars for everyone.</li>
+      <li>A second family of your own keeps going after its free week.</li>
+    </ul>
+  </div>
+  <p>Everyone you invite plays along <b>for free</b>. One person pays, and it can be a present from the grandchildren: anyone with the family's code can buy the pass.</p>
 
   <h2>Do you need a pass?</h2>
-  <p><b>Probably not if you're early.</b> The first 500 players get one circle of their own, free forever. A place counts once you have won level 10. The game shows how many places are left.</p>
-  <p>You need a pass if you want to start a circle after player 500, or if you want a second circle, for example one for the family and one for the bridge club.</p>
-  <p><b>Try first?</b> A new circle gets a free week once the new players in it are well on their way. Only then does the game ask if someone wants to take the pass. If nobody does, the circle goes to sleep. Everyone keeps their level and can carry on playing.</p>
+  <p>No. Joining families is always free, in as many families as you like. The first 500 players also get one family of their own for 8, free forever. A place counts once you have won level 10.</p>
+  <p>The pass is for when you want more: no ads for the whole family, and until player 500 also a bigger family or more families of your own.</p>
 
   <h2>Buying</h2>
   <div class="grid grid-2" style="margin-top:12px">
-    <div class="card">
-      <h3>On Android</h3>
-      <p>The Family Pass is not for sale on Android yet.</p>
-    </div>
     <div class="card" data-pass data-api="{{cfg:passApi}}" data-on-sale="{{cfg:passOnSale}}" data-lang="en">
-      <h3>On iPhone, iPad or a computer</h3>
-      <p>Buy the pass here, with iDEAL, Bancontact or a credit card. The pass goes on the circle of the code you enter.</p>
+      <h3>Buy the pass here</h3>
+      <p>With iDEAL, Bancontact or a credit card, on any phone or computer. The pass goes on the family of the code you enter.</p>
       <p data-soon style="margin-top:14px"><a class="btn" aria-disabled="true" role="link">On sale soon</a></p>
       <form data-pass-form hidden novalidate>
-        <label class="field"><span>The circle's code</span>
+        <label class="field"><span>The family's code</span>
           <input name="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD2345" required></label>
-        <p class="small">This is the circle's invite code. In the game: Ranking, ⚙️ Circles, Invite.</p>
+        <p class="small">This is the family's invite code. In the game: Family, Invite.</p>
         <p class="small pass-circle" data-circle hidden></p>
+        <fieldset class="pass-use" data-life>
+          <label class="check"><input type="radio" name="life" value="big" checked> <span><b>One big family:</b> room for 20</span></label>
+          <label class="check"><input type="radio" name="life" value="more"> <span><b>2 more families</b>, this one stays at 8 places</span></label>
+        </fieldset>
         <p class="small pass-err" data-why="code" hidden>We do not know this code. Please check it.</p>
-        <p class="small pass-err" data-why="free" hidden>This circle is free. It does not need a pass.</p>
-        <p class="small pass-err" data-why="ahead" hidden>This circle already has a pass until <span data-until></span>. Another year can be added in its last 60 days.</p>
+        <p class="small pass-err" data-why="free" hidden>This family can't take a pass. Write to us if you think that's wrong.</p>
+        <p class="small pass-err" data-why="life" hidden>This family already has the Family Pass for life.</p>
+        <p class="small pass-err" data-why="ahead" hidden>This family already has a pass until <span data-until></span>. Another year can be added in its last 60 days.</p>
         <label class="field"><span>Your e-mail address, for the confirmation</span>
           <input name="email" type="email" maxlength="120" autocomplete="email" required></label>
         <label class="check"><input name="consent" type="checkbox" required>
@@ -47,11 +59,17 @@
         <p class="small" style="margin-top:10px">You pay securely through Mollie. You get a confirmation by e-mail.</p>
       </form>
     </div>
+    <div class="card">
+      <h3>In the Android app</h3>
+      <p>Playing in the app? You can buy the pass here too: your family's code is in the game under Family, Invite.</p>
+    </div>
   </div>
 
   <h2>Good to know</h2>
   <ul>
-    <li><b>No subscription.</b> The pass runs for a year and then stops. You are never charged again automatically. The game lets you know a month before it ends.</li>
+    <li data-life><b>No subscription.</b> Bought before player 500, you pay once and the pass never ends.</li>
+    <li data-year hidden><b>No subscription.</b> The pass runs for a year and then stops. You are never charged again automatically. The game lets you know a month before it ends.</li>
+    <li data-year hidden>When a pass ends, nobody is taken out of the family. Only nobody new can join above 8.</li>
     <li><b>Right of withdrawal.</b> The pass is digital content you can use straight away. When you buy, we ask your consent to start right away, which ends the 14-day right of withdrawal. If something goes wrong, just e-mail us: <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</li>
     <li>The price includes VAT.</li>
     <li>More rules are in the <a href="{{link:terms}}">terms</a>.</li>

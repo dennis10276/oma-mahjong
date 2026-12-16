@@ -17,7 +17,7 @@ function checkPassed() {
   const by = l.slice(0, me).filter(e => S.famBelow.includes(e.id));
   notePassedBaseline(true);
   if (!by.length) return;
-  S.passedNews = { t: Date.now(), rank: me + 1, mine: S.level, by: by.map(e => ({ id: e.id, name: e.name, avatar: e.avatar, frame: e.frame, title: e.title, level: e.level, online: e.online, t: e.t })) };
+  S.passedNews = { t: Date.now(), rank: me + 1, mine: S.level, by: by.map(e => ({ id: e.id, name: e.name, avatar: e.avatar, frame: e.frame, title: e.title, fig: e.fig, level: e.level, online: e.online, t: e.t })) };
   save();
   logEvt('passed', { by: by.map(e => e.name).join(', ').slice(0, 40), lv: S.level, rk: me + 1 });
   showPassed();

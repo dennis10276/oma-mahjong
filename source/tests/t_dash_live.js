@@ -56,7 +56,43 @@ function sample(now) {
   };
 }
 
+// who brought whom: Oma (family) -> Ann -> Bob, Cas -> Dea; Ed via a deleted code
+function netSample(now) {
+  const sc = (name, level) => ({ name, level, t: now });
+  const card = (name, extra = {}) => ({ name, avatar: '🙂', points: 1, level: 5, t: now, ...extra });
+  return {
+    scores: { pOma: sc('Oma', 200), pAnn: sc('Ann', 30), pBob: sc('Bob', 12), pCas: sc('Cas', 4), pDea: sc('Dea', 2), pEd: sc('Ed', 1) },
+    circles: {
+      cfamily: { name: 'Familie', owner: 'pOma', kind: 'legacy', members: { pOma: card('Oma') } },
+      // Oma (family) invites Ann; Ann starts her own circle and invites Bob and Cas; Bob starts one and invites Dea
+      c1: { name: 'Oma club', owner: 'pOma', kind: 'founder', t: 1, members: { pOma: card('Oma', { t: 1 }), pAnn: card('Ann', { t: 2, via: 'INVOMA11' }) } },
+      c2: { name: 'Ann haar kring', owner: 'pAnn', kind: 'extra', from: 'c1', t: 3, members: { pAnn: card('Ann', { t: 3 }), pBob: card('Bob', { t: 4, via: 'INVANN22' }), pCas: card('Cas', { t: 5, via: 'INVANN22' }) } },
+      c3: { name: 'Bob zijn kring', owner: 'pBob', kind: 'extra', from: 'c2', t: 6, members: { pBob: card('Bob', { t: 6 }), pDea: card('Dea', { t: 7, via: 'INVBOB33' }) } },
+      // Ed joined with a code that no longer exists: the circle's owner counts as the one who brought him
+      c4: { name: 'Losse code', owner: 'pCas', kind: 'extra', t: 8, members: { pCas: card('Cas', { t: 8 }), pEd: card('Ed', { t: 9, via: 'GONE0000' }) } },
+    },
+    invites: { INVOMA11: { cid: 'c1', by: 'pOma', t: 1 }, INVANN22: { cid: 'c2', by: 'pAnn', t: 3 }, INVBOB33: { cid: 'c3', by: 'pBob', t: 6 } },
+  };
+}
+
 module.exports = [
+  {
+    name: 'live dashboard: who brought whom (new players, own circles, invites, generations, tree)',
+    async run(t) {
+      const now = Date.now(), d = netSample(now);
+      const N = LiveStats.summarize(d, now).network;
+      t.eq([N.fresh, N.invited, N.ownCircle, N.inviter], [5, 5, 3, 3], 'new players (not in the family circle), invited, own circle, invited someone');
+      t.eq(Math.round(N.k * 100) / 100, 0.8, 'new players brought in per invited new player: (Ann 2 + Bob 1 + Cas 1) / 5');
+      t.eq(N.gens.map(g => [g.g, g.n]), [[1, 1], [2, 2], [3, 2]], 'generations: Ann; Bob and Cas; Dea and Ed');
+      t.eq(N.top.slice(0, 2).map(r => [r.name, r.n, r.further]), [['Ann', 2, 2], ['Bob', 1, 0]], 'who brings the most, and how many of them went on');
+      const tree = N.tree[0];
+      t.eq([tree.name, tree.kids.map(k => k.name), tree.kids[0].kids.map(k => k.name)], ['Oma', ['Ann'], ['Bob', 'Cas']], 'the tree starts at Oma');
+      t.eq(tree.kids[0].owns.map(c => c.name), ['Ann haar kring'], 'with each player\'s own circles');
+      const c2 = N.circles.find(c => c.cid === 'c2');
+      t.eq([c2.ownerName, c2.from, c2.members.map(m => [m.name, m.by])], ['Ann', 'Oma club', [['Ann', ''], ['Bob', 'Ann'], ['Cas', 'Ann']]], 'whose circle, started from where, members and who brought them');
+      t.ok(!N.circles.some(c => c.kind === 'legacy'), 'the family circle is not in the list');
+    },
+  },
   {
     name: 'live dashboard: players, versions, circles, payments, reports and archive add up',
     async run(t) {
@@ -106,7 +142,7 @@ module.exports = [
       const plays = {};
       for (const [pid, e] of Object.entries(d.last)) plays[pid] = { ...(d.recent[pid] || {}), '~last': e };
       plays.pA['~0look'] = { k: 'start', v: '1.99', dev: 'android', t: now - 2 * 60e3, th: 'sunflower', bg: 'sunfield', mu: 'mus_sunflower' };
-      const db = new FakeDB({ scores: d.scores, owners: d.owners, plays, founders: d.founders, circles: d.circles, reports: d.reports, blocks: d.blocks,
+      const db = new FakeDB({ scores: d.scores, owners: d.owners, plays, founders: d.founders, circles: { ...d.circles, ...netSample(now).circles }, invites: netSample(now).invites, reports: d.reports, blocks: d.blocks,
         deletions: d.deletions, passOrders: d.passOrders, passPending: d.passPending, passCheckout: d.passCheckout, ops: d.ops });
       const ctx = await browser.newContext({ viewport: { width: 1300, height: 1000 } });
       await ctx.route(u => u.hostname.endsWith('firebasedatabase.app'), r => db.handle(r));
@@ -126,8 +162,9 @@ module.exports = [
         await p.waitForFunction(() => document.querySelector('#players .tile'));
         await sleep(300);
         const text = await p.locator('main').innerText();
-        for (const want of ['1.99', 'Nu online', '123', 'Familiepas', '€ 59,97', 'Open meldingen', 'Laatste run', 'x is undefined', 'gelukt', 'failure', 'Cas', 'Wat spelers aan hebben', 'Zonnebloem'])
+        for (const want of ['1.99', 'Nu online', '123', 'Familiepas', '€ 59,97', 'Open meldingen', 'Laatste run', 'x is undefined', 'gelukt', 'failure', 'Cas', 'Wat spelers aan hebben', 'Zonnebloem', 'wie bracht wie', 'Bob zijn kring'])
           t.ok(text.includes(want), 'the page shows ' + want);
+        if (process.env.LIVE_SHOT) await p.locator('#network').locator('..').screenshot({ path: process.env.LIVE_SHOT });
         t.ok(!(await p.isVisible('#gate')), 'the sign-in note is gone');
         const reads = db.log.filter(e => e.m === 'GET').map(e => e.p);
         t.ok(!reads.includes('/plays'), 'never all of plays/', reads);

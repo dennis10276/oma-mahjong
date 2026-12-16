@@ -39,8 +39,14 @@
         u.searchParams.set('kring', code);
         a.href = u.toString();
       });
+      // Android: open the installed app (2.01+) with the code; without it, Android downloads the app instead
+      var app = document.querySelector('[data-android-app]');
+      if (app && android) {
+        app.href = 'intent://join?kring=' + encodeURIComponent(code) + '#Intent;scheme=omajong;package=nl.oma.mahjong;S.browser_fallback_url=' +
+          encodeURIComponent(new URL(app.getAttribute('href'), location.href).toString()) + ';end';
+      }
       var shown = document.querySelector('[data-code]');
-      if (shown) { shown.textContent = code; shown.closest('[hidden]') && (shown.closest('[hidden]').hidden = false); }
+      if (shown) { shown.textContent = code; var hid = shown.closest('[hidden]'); if (hid) hid.hidden = false; }
     }
   }
 })();
@@ -55,7 +61,22 @@
   function dateText(t, lang) { return new Date(t).toLocaleDateString(lang === 'en' ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }); }
   function getJSON(url) { return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); }); }
 
+  /* Until player 500 every pass is for life (Dennis, 16 Dec 2026): [data-life] parts show, [data-year] parts hide,
+     and the other way round once the public counter says 500. The pass goes on sale with ONE switch, sale/pass in the
+     database (admin only), the same one the game reads; data-on-sale="true" (config passOnSale) only lets this page follow it. */
+  var DB = 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app/';
+  if (document.querySelector('[data-life], [data-year]') && window.fetch) {
+    fetch(DB + 'founders/count.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) {
+      if (!(Number(n) >= 500)) return;
+      show(document, '[data-life]', false); show(document, '[data-year]', true);
+    }).catch(function () { });
+  }
   if (box && box.getAttribute('data-on-sale') === 'true' && window.fetch) {
+    fetch(DB + 'sale/pass.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (on) {
+      if (on === true) passForm();
+    }).catch(function () { });
+  }
+  function passForm() {
     var api = box.getAttribute('data-api'), lang = box.getAttribute('data-lang');
     var form = box.querySelector('[data-pass-form]');
     show(box, '[data-soon]', false); form.hidden = false;
@@ -70,10 +91,10 @@
       getJSON(api + '/circle?code=' + c).then(function (j) {
         if (clean(code.value) !== c) return;
         if (!j.found) { errors('code'); return; }
-        circle.textContent = (lang === 'en' ? 'Circle: ' : 'Kring: ') + j.name + ' (' + j.members + (lang === 'en' ? ' players)' : ' spelers)');
+        circle.textContent = (lang === 'en' ? 'Family: ' : 'Familie: ') + j.name + ' (' + j.members + (lang === 'en' ? ' players)' : ' spelers)');
         circle.hidden = false;
         if (!j.buyable) {
-          errors(j.why === 'ahead' ? 'ahead' : 'free');
+          errors(j.why === 'ahead' || j.why === 'life' ? j.why : 'free');
           var u = box.querySelector('[data-until]'); if (u && j.until) u.textContent = dateText(j.until, lang);
         }
       }).catch(function () { });
@@ -84,15 +105,16 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var c = clean(code.value), email = form.elements.email.value.trim(), ok = form.elements.consent.checked;
+      var use = form.querySelector('input[name="life"]:checked'), life = use && !use.closest('[hidden]') ? use.value : '';
       if (c.length !== 8 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !ok) { errors('form'); return; }
       var btn = form.querySelector('button[type="submit"]'); btn.disabled = true; errors('');
       fetch(api + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: c, email: email, consent: true, lang: lang }) })
+        body: JSON.stringify({ code: c, email: email, consent: true, lang: lang, life: life }) })
         .then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); })
         .then(function (j) {
           if (j.url) { location.href = j.url; return; }
           btn.disabled = false;
-          errors(j.error === 'code' ? 'code' : j.error === 'free' ? 'free' : j.error === 'ahead' ? 'ahead' : j.error === 'email' || j.error === 'consent' ? 'form' : 'server');
+          errors(j.error === 'code' ? 'code' : j.error === 'free' ? 'free' : j.error === 'ahead' || j.error === 'life' ? j.error : j.error === 'email' || j.error === 'consent' ? 'form' : 'server');
         })
         .catch(function () { btn.disabled = false; errors('server'); });
     });
@@ -107,9 +129,10 @@
       if (!ref) { state('unknown'); return; }
       getJSON(dapi + '/status?ref=' + encodeURIComponent(ref)).then(function (j) {
         if (j.state === 'paid') {
-          done.querySelector('[data-name]').textContent = j.name || '';
-          done.querySelector('[data-until]').textContent = j.until ? dateText(j.until, dlang) : '';
-          state('paid');
+          Array.prototype.forEach.call(done.querySelectorAll('[data-name]'), function (el) { el.textContent = j.name || ''; });
+          var u = done.querySelector('[data-until]'); if (u) u.textContent = j.until ? dateText(j.until, dlang) : '';
+          show(done, '[data-life-more]', j.life === 'more');
+          state(j.life ? 'paid-life' : 'paid');
         } else if (j.state === 'failed' || j.state === 'refunded') state('failed');
         else if (j.state === 'unknown' || j.httpStatus === 404) state('unknown');
         else if (++tries < 20) setTimeout(ask, 3000);
@@ -163,59 +186,51 @@
   });
 })();
 
+/* Swipe galleries ([data-swipe]): the pictures scroll and snap by themselves; this adds arrows, dots and
+   marks the picture in the middle. Without this file they still swipe. */
 (function () {
-  document.querySelectorAll('[data-gallery]').forEach(function (gallery) {
-    var track = gallery.querySelector('.sunny-track'), controls = gallery.querySelector('.sunny-controls');
-    if (!controls) return;
-    var slides = Array.from(track.querySelectorAll('.sunny-slide')), index = 0;
-    var prev = controls.querySelector('[data-prev]'), next = controls.querySelector('[data-next]');
-    var position = controls.querySelector('[data-position]');
-    var section = gallery.closest('.sunny-still');
-    var title = section.querySelector('[data-slide-title]'), description = section.querySelector('[data-slide-description]');
-    var last = -1;
-    function render() {
-      if (last !== index) {
-        title.textContent = slides[index].dataset.title;
-        description.textContent = slides[index].dataset.description;
-        slides.forEach(function (slide, i) {
-          if (i === index) slide.setAttribute('aria-current', 'true');
-          else slide.removeAttribute('aria-current');
-        });
-        last = index;
-      }
-      prev.disabled = index === 0;
-      next.disabled = index === slides.length - 1;
-      position.textContent = gallery.dataset.label + ' ' + (index + 1) + ' / ' + slides.length;
-    }
-    function go(i) {
-      index = Math.max(0, Math.min(i, slides.length - 1));
-      var left = slides[index].offsetLeft - slides[0].offsetLeft;
-      track.scrollTo({left: left, behavior: 'instant'});
-      render();
-    }
-    var timer;
-    track.addEventListener('scroll', function () {
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        index = slides.reduce(function (near, slide, i) {
-          var target = slide.offsetLeft - slides[0].offsetLeft;
-          var best = slides[near].offsetLeft - slides[0].offsetLeft;
-          return Math.abs(target - track.scrollLeft) < Math.abs(best - track.scrollLeft) ? i : near;
-        }, 0);
-        render();
-      }, 120);
-    }, {passive: true});
-    prev.addEventListener('click', function () { go(index - 1); });
-    next.addEventListener('click', function () { go(index + 1); });
-    track.addEventListener('keydown', function (e) {
-      var to = {ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: slides.length - 1};
-      if (Object.prototype.hasOwnProperty.call(to, e.key)) { e.preventDefault(); go(to[e.key]); }
+  'use strict';
+  var en = document.documentElement.lang === 'en';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-swipe]'), function (box) {
+    var track = box.querySelector('.swipe-track');
+    var slides = Array.prototype.slice.call(track.children);
+    if (slides.length < 2) return;
+    box.classList.add('js');
+    var nav = document.createElement('div'); nav.className = 'swipe-nav';
+    function arrow(txt, label) { var b = document.createElement('button'); b.type = 'button'; b.className = 'arrow'; b.textContent = txt; b.setAttribute('aria-label', label); return b; }
+    var prev = arrow('‹', en ? 'Previous picture' : 'Vorige afbeelding'), next = arrow('›', en ? 'Next picture' : 'Volgende afbeelding');
+    var dots = document.createElement('div'); dots.className = 'dots';
+    var dotEls = slides.map(function (s, i) {
+      var d = document.createElement('button'); d.type = 'button';
+      d.setAttribute('aria-label', (en ? 'Picture ' : 'Afbeelding ') + (i + 1));
+      d.addEventListener('click', function () { go(i); });
+      dots.appendChild(d); return d;
     });
-    controls.hidden = false;
-    render();
+    nav.appendChild(prev); nav.appendChild(dots); nav.appendChild(next); box.appendChild(nav);
+    var cur = -1;
+    function go(i) {
+      var s = slides[Math.max(0, Math.min(slides.length - 1, i))];
+      track.scrollTo({ left: s.offsetLeft - (track.clientWidth - s.offsetWidth) / 2 });
+    }
+    function mark() {
+      var mid = track.scrollLeft + track.clientWidth / 2, best = 0, dist = 1e9;
+      slides.forEach(function (s, i) { var d = Math.abs(s.offsetLeft + s.offsetWidth / 2 - mid); if (d < dist) { dist = d; best = i; } });
+      if (best === cur) return;
+      cur = best;
+      slides.forEach(function (s, i) { s.classList.toggle('on', i === cur); dotEls[i].setAttribute('aria-current', i === cur ? 'true' : 'false'); });
+      prev.disabled = cur === 0; next.disabled = cur === slides.length - 1;
+    }
+    prev.addEventListener('click', function () { go(cur - 1); });
+    next.addEventListener('click', function () { go(cur + 1); });
+    track.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+    });
+    var t; track.addEventListener('scroll', function () { cancelAnimationFrame(t); t = requestAnimationFrame(mark); }, { passive: true });
+    window.addEventListener('resize', mark);
+    mark();
   });
-}());
-
+})();
 
 (function () {
   var labels = document.querySelectorAll('[data-family-spots]');
@@ -229,8 +244,8 @@
       if (!Number.isInteger(count) || count < 0 || count > 500) return;
       var left = 500 - count;
       var text = en
-        ? (left === 0 ? 'All lifetime spots are taken.' : left === 1 ? '1 free lifetime Family Pass left.' : left + ' free lifetime Family Passes left.')
-        : (left === 0 ? 'Alle levenslange plekken zijn vergeven.' : left === 1 ? 'Nog 1 levenslang gratis Familiepas.' : 'Nog ' + left + ' levenslang gratis Familiepassen.');
+        ? (left === 0 ? 'All lifetime spots are taken.' : left === 1 ? '1 free lifetime family left.' : left + ' free lifetime families left.')
+        : (left === 0 ? 'Alle levenslange plekken zijn vergeven.' : left === 1 ? 'Nog 1 levenslang gratis familie.' : 'Nog ' + left + ' levenslang gratis families.');
       labels.forEach(function (label) { label.textContent = text; });
     }).catch(function () {});
 }());

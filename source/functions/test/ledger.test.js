@@ -80,9 +80,9 @@ test('order keys are safe database keys and differ per source', () => {
   assert.notStrictEqual(L.orderKey('play', 'x'), L.orderKey('mollie', 'x'));
 });
 
-test('who can buy: only extra circles, and only when the pass ends within 60 days', () => {
+test('who can buy: extra and free (founder) families, and only when the pass ends within 60 days', () => {
   assert.deepStrictEqual(L.buyable(null, NOW), { ok: false, why: 'gone' });
-  assert.strictEqual(L.buyable(circle({ kind: 'founder' }), NOW).why, 'free');
+  assert.strictEqual(L.buyable(circle({ kind: 'founder' }), NOW).ok, true);
   assert.strictEqual(L.buyable(circle({ kind: 'legacy' }), NOW).why, 'free');
   assert.strictEqual(L.buyable(circle(), NOW).ok, true);
   assert.strictEqual(L.buyable(circle({ pass: { until: NOW + 59 * DAY } }), NOW).ok, true);
@@ -109,4 +109,65 @@ test('a solo pass for a player who is gone is not given', async () => {
   const a = await L.grant(db, { src: 'play', order: 'GPA.solo-2', pid: 'gone', now: NOW });
   assert.strictEqual(a.state, 'orphan');
   assert.strictEqual(await db.get('adFree/gone'), null);
+});
+
+// ---------- lifetime passes (sold while fewer than 500 players have their seat; Dennis, 16 Dec 2026) ----------
+test('lifetime is on sale only before player 500', () => {
+  assert.strictEqual(L.lifeOnSale(0), true);
+  assert.strictEqual(L.lifeOnSale(499), true);
+  assert.strictEqual(L.lifeOnSale(500), false);
+});
+
+test('a free (founder) family can take the pass; the legacy family cannot', () => {
+  assert.strictEqual(L.buyable(circle({ kind: 'founder' }), NOW).ok, true);
+  assert.strictEqual(L.buyable(circle({ kind: 'legacy' }), NOW).why, 'free');
+});
+
+test('lifetime "big": the family has the pass for life with room for 20, and can not buy again', async () => {
+  const db = fakeDb({ circles: { c1: circle({ kind: 'founder' }) } });
+  const g = await L.grant(db, { src: 'mollie', order: 'tr_life', cid: 'c1', life: 'big', by: 'web', now: NOW });
+  assert.strictEqual(g.until, L.PASS.life);
+  const p = await db.get('circles/c1/pass');
+  assert.strictEqual(p.life, 'big');
+  assert.strictEqual(p.room, undefined);
+  assert.strictEqual(L.buyable(await db.get('circles/c1'), NOW).why, 'life');
+  assert.strictEqual(await db.get('lifeCredits/p1'), null);
+});
+
+test('lifetime "more": the family stays at 8, its owner gets 2 families to start later, once per order', async () => {
+  const db = fakeDb({ circles: { c1: circle({ kind: 'founder' }), c2: circle(), c3: circle(), c4: circle(), c9: circle({ owner: 'p2' }) } });
+  await L.grant(db, { src: 'mollie', order: 'tr_more', cid: 'c1', life: 'more', now: NOW });
+  await L.grant(db, { src: 'mollie', order: 'tr_more', cid: 'c1', life: 'more', now: NOW + 5 });   // webhook twice
+  const p = await db.get('circles/c1/pass');
+  assert.strictEqual(p.life, 'more');
+  assert.strictEqual(p.room, 8);
+  assert.strictEqual((await db.get('lifeCredits/p1')).left, 2);
+  assert.strictEqual((await L.useCredit(db, { pid: 'p1', cid: 'c9', now: NOW })).state, 'not-yours');
+  assert.strictEqual((await L.useCredit(db, { pid: 'p1', cid: 'c2', now: NOW })).state, 'granted');
+  assert.strictEqual((await L.useCredit(db, { pid: 'p1', cid: 'c2', now: NOW })).state, 'has-life');
+  assert.strictEqual((await L.useCredit(db, { pid: 'p1', cid: 'c3', now: NOW })).state, 'granted');
+  assert.strictEqual((await L.useCredit(db, { pid: 'p1', cid: 'c4', now: NOW })).state, 'none');
+  const p2 = await db.get('circles/c2/pass');
+  assert.strictEqual(p2.until, L.PASS.life);
+  assert.strictEqual(p2.room, 8);
+});
+
+test('a refunded lifetime pass ends at once and takes back unused credits', async () => {
+  const db = fakeDb({ circles: { c1: circle({ kind: 'founder' }), c2: circle() } });
+  await L.grant(db, { src: 'mollie', order: 'tr_more', cid: 'c1', life: 'more', now: NOW });
+  await L.useCredit(db, { pid: 'p1', cid: 'c2', now: NOW });
+  const r = await L.revoke(db, { src: 'mollie', order: 'tr_more', now: NOW + DAY });
+  assert.strictEqual(r.state, 'refunded');
+  const p = await db.get('circles/c1/pass');
+  assert.strictEqual(p.until, NOW + DAY);
+  assert.strictEqual(p.life, undefined);
+  assert.strictEqual((await db.get('lifeCredits/p1')).left, 0);
+  assert.strictEqual((await db.get('circles/c2/pass')).until, L.PASS.life);   // a family already given one keeps it
+});
+
+test('a lifetime pass on a family with a running year covers it', async () => {
+  const db = fakeDb({ circles: { c1: circle() } });
+  await L.grant(db, { src: 'mollie', order: 'tr_year', cid: 'c1', now: NOW });
+  const g = await L.grant(db, { src: 'mollie', order: 'tr_life', cid: 'c1', life: 'big', now: NOW + DAY });
+  assert.strictEqual(g.until, L.PASS.life);
 });

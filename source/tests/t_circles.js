@@ -22,7 +22,7 @@ module.exports = [
       t.eq(db.get('founders/of/test-ann'), 1, 'her seat number');
       t.ok(/speler 1!/.test((await modal(ann) || {}).title || ''), 'she is told at home', await modal(ann));
       await click(ann, '#stGo'); await sleep(500);
-      t.ok(/Speler 1: deze kring is voor altijd gratis/.test((await modal(ann) || {}).text || ''), 'a free circle', await modal(ann));
+      t.ok(/Speler 1: deze familie is voor altijd gratis/.test((await modal(ann) || {}).text || ''), 'a free circle', await modal(ann));
       await ann.fill('#ciName', 'Familie');
       await click(ann, '#ciMake'); await sleep(900);
       const cid = await ann.evaluate(() => S.circleCur), code = await ann.evaluate(() => S.circleCodes[S.circleCur]);
@@ -165,6 +165,13 @@ module.exports = [
         t.ok(!db.get('circles/cfamily/members/pNew') && db.get('circles/cfamily/n') === 2 && !db.get('myCircles/pNew/cfamily'), 'The owner takes a player out');
         await p.selectOption('#caAdd', 'pNew'); await p.click('#caAddGo'); await sleep(800);
         t.ok(db.get('circles/cfamily/members/pNew') && db.get('circles/cfamily/n') === 3, 'and puts him back in');
+        t.eq([db.get('founders/of/pNew'), db.get('founders/count')], [3, 3], 'a player who has a seat keeps it (no second one)');
+        // a tester added later without a seat gets the next one, whatever their level
+        await p.click('[data-out="pNew"]'); await sleep(800);
+        db.set('founders/seats/3', null); db.set('founders/of/pNew', null); db.set('founders/count', 2);
+        await p.click('#caRefresh'); await sleep(800);
+        await p.selectOption('#caAdd', 'pNew'); await p.click('#caAddGo'); await sleep(800);
+        t.eq([db.get('founders/seats/3'), db.get('founders/of/pNew'), db.get('founders/count')], ['pNew', 3, 3], 'a late tester gets a founder seat');
         await p.click('[data-done="r1"]'); await sleep(600);
         t.eq(db.get('reports/r1/done'), true, 'a report marked as handled');
       } finally { await ctx.close(); site.close(); }

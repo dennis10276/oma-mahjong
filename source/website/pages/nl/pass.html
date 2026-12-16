@@ -1,42 +1,54 @@
-<!--{"title":"De Familiepas","desc":"Begin je eigen Omajong-kring voor 8 mensen, zonder reclame. € 19,99 per jaar, stopt vanzelf."}-->
+<!--{"title":"De Familiepas","desc":"Plek voor 20 aan oma's tafel, of 2 families erbij. Tot speler 500 voor altijd, voor € 19,99."}-->
 <section class="page-head felt">
   <div class="wrap">
     <h1>De Familiepas</h1>
-    <p>Je eigen kring, zodat de hele familie samen kan proberen oma bij te houden, een jaar lang. {{cfg:passPriceNl}}, en dan stopt het vanzelf.</p>
+    <p data-life>Is je familie groter dan 8? Geef iedereen een plek aan oma's tafel. Tot speler 500 is de pas <b>voor altijd</b>, voor {{cfg:passPriceNl}}.</p>
+    <p data-year hidden>Geen reclame voor de hele familie, en de familie-avatars voor iedereen. {{cfg:passPriceNl}} per jaar, en dan stopt het vanzelf.</p>
   </div>
 </section>
 <div class="wrap prose">
-  <h2>Wat je krijgt</h2>
-  <ul>
-    <li><b>Een eigen kring voor 8 mensen</b>, met een eigen ranglijst en een eigen weekstrijd.</li>
-    <li><b>Geen reclame</b> voor iedereen in die kring, een jaar lang.</li>
-    <li>Iedereen die je uitnodigt, speelt <b>gratis</b> mee. Alleen wie de kring begint, betaalt.</li>
-  </ul>
-  <p>Alle levels blijven voor iedereen gratis, met of zonder pas.</p>
+  <div data-life>
+    <h2>Voor altijd, zolang de eerste 500 er nog niet zijn</h2>
+    <p>Wie de pas koopt voordat speler 500 binnen is, betaalt één keer en houdt hem voor altijd. Bij het kopen kies je:</p>
+    <ul>
+      <li><b>Eén grote familie.</b> Jouw familie krijgt plek voor 20 in plaats van 8.</li>
+      <li><b>Of 2 families erbij.</b> Je familie blijft 8 plekken, en je maakt in het spel nog 2 families, bijvoorbeeld een voor de bridgeclub en een voor de buren.</li>
+    </ul>
+    <p>Hoe je ook kiest: <b>niemand in die families krijgt ooit reclame.</b> En iedereen krijgt de familie-avatars.</p>
+  </div>
+  <div data-year hidden>
+    <h2>Wat je krijgt</h2>
+    <ul>
+      <li><b>Geen reclame</b> voor iedereen in die familie.</li>
+      <li>De familie-avatars voor iedereen.</li>
+      <li>Een tweede eigen familie blijft na haar gratis week doorgaan.</li>
+    </ul>
+  </div>
+  <p>Iedereen die je uitnodigt, speelt <b>gratis</b> mee. Eén persoon betaalt, en dat mag ook een cadeautje van de kleinkinderen zijn: wie de code van de familie heeft, kan de pas kopen.</p>
 
   <h2>Heb je een pas nodig?</h2>
-  <p><b>Waarschijnlijk niet als je er vroeg bij bent.</b> De eerste 500 spelers krijgen één eigen kring, voor altijd gratis. Een plek telt zodra je level 10 hebt gehaald. Het spel laat zien hoeveel plekken er nog zijn.</p>
-  <p>Een pas is nodig als je na speler 500 een kring wilt beginnen, of als je een tweede kring wilt, bijvoorbeeld een voor de familie en een voor de bridgeclub.</p>
-  <p><b>Eerst proberen?</b> Een nieuwe kring krijgt een gratis week zodra de nieuwe spelers erin een eind op weg zijn. Pas daarna vraagt het spel of iemand de pas wil nemen. Doet niemand dat, dan gaat de kring slapen. Iedereen houdt zijn level en kan gewoon verder spelen.</p>
+  <p>Nee. Meedoen met families is altijd gratis, in zoveel families als je wilt. De eerste 500 spelers krijgen ook één eigen familie voor 8, voor altijd gratis. Een plek telt zodra je level 10 hebt gehaald.</p>
+  <p>De pas is voor wie meer wil: geen reclame voor de hele familie, en tot speler 500 ook een grotere familie of meer eigen families.</p>
 
   <h2>Kopen</h2>
   <div class="grid grid-2" style="margin-top:12px">
-    <div class="card">
-      <h3>Op Android</h3>
-      <p>De Familiepas is nog niet te koop op Android.</p>
-    </div>
     <div class="card" data-pass data-api="{{cfg:passApi}}" data-on-sale="{{cfg:passOnSale}}" data-lang="nl">
-      <h3>Op iPhone, iPad of computer</h3>
-      <p>Koop de pas hier, met iDEAL, Bancontact of creditcard. De pas komt op de kring van de code die je invult.</p>
+      <h3>Koop de pas hier</h3>
+      <p>Met iDEAL, Bancontact of creditcard, op elke telefoon of computer. De pas komt op de familie van de code die je invult.</p>
       <p data-soon style="margin-top:14px"><a class="btn" aria-disabled="true" role="link">Binnenkort te koop</a></p>
       <form data-pass-form hidden novalidate>
-        <label class="field"><span>Code van de kring</span>
+        <label class="field"><span>Code van de familie</span>
           <input name="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD2345" required></label>
-        <p class="small">Dit is de uitnodigingscode van de kring. In het spel: Ranglijst, ⚙️ Kringen, Uitnodigen.</p>
+        <p class="small">Dit is de uitnodigingscode van de familie. In het spel: Familie, Uitnodigen.</p>
         <p class="small pass-circle" data-circle hidden></p>
+        <fieldset class="pass-use" data-life>
+          <label class="check"><input type="radio" name="life" value="big" checked> <span><b>Eén grote familie:</b> plek voor 20</span></label>
+          <label class="check"><input type="radio" name="life" value="more"> <span><b>2 families erbij</b>, deze familie blijft 8 plekken</span></label>
+        </fieldset>
         <p class="small pass-err" data-why="code" hidden>Deze code kennen we niet. Kijk hem nog eens na.</p>
-        <p class="small pass-err" data-why="free" hidden>Deze kring is gratis. Hier is geen pas voor nodig.</p>
-        <p class="small pass-err" data-why="ahead" hidden>Deze kring heeft al een pas tot <span data-until></span>. Een jaar erbij kan in de laatste 60 dagen.</p>
+        <p class="small pass-err" data-why="free" hidden>Deze familie kan geen pas krijgen. Mail ons als je denkt dat dat niet klopt.</p>
+        <p class="small pass-err" data-why="life" hidden>Deze familie heeft de Familiepas al voor altijd.</p>
+        <p class="small pass-err" data-why="ahead" hidden>Deze familie heeft al een pas tot <span data-until></span>. Een jaar erbij kan in de laatste 60 dagen.</p>
         <label class="field"><span>Je e-mailadres, voor de bevestiging</span>
           <input name="email" type="email" maxlength="120" autocomplete="email" required></label>
         <label class="check"><input name="consent" type="checkbox" required>
@@ -47,11 +59,17 @@
         <p class="small" style="margin-top:10px">Je betaalt veilig via Mollie. Je krijgt een bevestiging per e-mail.</p>
       </form>
     </div>
+    <div class="card">
+      <h3>In de Android-app</h3>
+      <p>Speel je in de app? Dan kun je de pas ook hier kopen: de code van je familie staat in het spel onder Familie, Uitnodigen.</p>
+    </div>
   </div>
 
   <h2>Goed om te weten</h2>
   <ul>
-    <li><b>Geen abonnement.</b> De pas loopt een jaar en stopt dan. Er wordt nooit vanzelf opnieuw afgeschreven. Een maand voor het eind laat het spel het weten.</li>
+    <li data-life><b>Geen abonnement.</b> Gekocht voor speler 500 betaal je één keer en stopt de pas nooit.</li>
+    <li data-year hidden><b>Geen abonnement.</b> De pas loopt een jaar en stopt dan. Er wordt nooit vanzelf opnieuw afgeschreven. Een maand voor het eind laat het spel het weten.</li>
+    <li data-year hidden>Loopt de pas af, dan wordt niemand uit de familie gehaald. Er kan alleen niemand meer bij boven de 8.</li>
     <li><b>Herroepingsrecht.</b> De pas is digitale inhoud die je meteen kunt gebruiken. Bij het kopen vragen we je toestemming om meteen te beginnen. Daarmee vervalt het recht om binnen 14 dagen te herroepen. Gaat er iets mis, mail ons dan gerust: <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</li>
     <li>De prijs is inclusief btw.</li>
     <li>Meer regels staan in de <a href="{{link:terms}}">voorwaarden</a>.</li>

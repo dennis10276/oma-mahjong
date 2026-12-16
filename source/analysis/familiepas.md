@@ -127,3 +127,30 @@ Claude can test steps 1-4 end to end with Play license testers and Mollie's test
   years after buying for two circles), not per circle.
 - Whether Play objects to an Android player seeing a pass that someone bought on the website is not covered by the
   policy text; the Play check advised asking Play support before launch.
+
+## 2.01: selling on omajong.nl, lifetime before player 500 (Dennis, 16 Dec 2026)
+
+Decisions (project thread "Sell Familiepasses on the site"):
+- Joining families stays free and unlimited. The first own family is free for life for players 1-500 (seat at level 10).
+  A family started before level 10 becomes that free family when the seat comes (`Circles.freeOnSeat`, rule: the owner
+  may turn their own `extra` into `founder` with a seat and no free family yet).
+- One Familiepas, same price (EUR 19.99), on ANY family but the legacy one, including a free (founder) family:
+  no ads for anyone in it (unchanged: ads.js `pass`), the family avatars. Room for 20 ONLY with a lifetime `big`
+  (`CIRCLES.passCap`; rules allow joins up to 20 only while `pass/life === 'big'`). A yearly pass (after player 500)
+  keeps the family at its own places (owner, 16 Dec 2026: "stay at 8"). When a pass ends nobody is removed.
+- Until 500 players have their seat, every pass sold is FOR LIFE (`pass.until` = 1 Jan 9999, `ledger.PASS.life`).
+  The website buyer chooses: `big` (room for 20) or `more` (the family keeps its room, `pass.room = 8`, and its owner
+  gets 2 families to start later: `lifeCredits/<pid> = { left, orders, used }`; the game calls passApi `/life` when the
+  owner starts a family, or from the family screen). A Play purchase before 500 is granted as `big` (Play shows a
+  prepaid year; the ledger gives more, never less). Refund of a lifetime pass: the family's pass ends now and unused
+  credits go; a family that already got a credit keeps it.
+- One live switch for the sale: `sale/pass` (public read, admin write). The game (`passSale()` in circles/screen.js) and
+  the website (site.js, when config `passOnSale` is true) both follow it. While it is off and the family launch runs,
+  extra families stay free (`launch`); once it is on they follow the free week, then the pass.
+- Android: `Android.installer()` (MainActivity) tells a Play install from the APK. Only a Play install sells through
+  Play and never mentions the website; the APK (and an app without `installer()`, none was on Play) pays on the website.
+- The "no ads" promise is gone (site home, help, old download page and privacy page, web app manifest, store listing
+  draft). `adsOn: true` in the website config, so the privacy page describes the ads (off until 500 players).
+
+Switch-on order: rules.json published -> functions deployed -> real MOLLIE_API_KEY in Secret Manager -> website live
+with passOnSale true -> set `sale/pass` = true in the Firebase console (Realtime Database). Off again: delete it.

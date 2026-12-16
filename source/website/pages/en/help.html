@@ -1,9 +1,9 @@
-<!--{"title":"Help","desc":"Answers about Omajong: playing, putting it on your phone, a new phone, circles and the Family Pass."}-->
+<!--{"title":"Help","desc":"Answers about Omajong: playing, putting it on your phone, a new phone, families and the Family Pass."}-->
 <section class="page-head felt">
   <div class="wrap">
     <h1>Help</h1>
     <p>Question not here? E-mail us: <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
-    <nav class="toc" aria-label="Topics"><a href="#playing">Playing</a><a href="#install">On your phone</a><a href="#phone">New phone</a>{{if:circlesPublic}}<a href="#circles">Circles</a>{{end}}<a href="#pass">Family Pass</a></nav>
+    <nav class="toc" aria-label="Topics"><a href="#playing">Playing</a><a href="#install">On your phone</a><a href="#phone">New phone</a>{{if:circlesPublic}}<a href="#families">Families</a>{{end}}<a href="#pass">Family Pass</a></nav>
   </div>
 </section>
 <div class="wrap prose">
@@ -27,11 +27,11 @@
   <details class="q" id="iphone-install" open><summary>iPhone or iPad</summary><div>
     <ol>
       <li>Open <a href="{{cfg:gameUrl}}" data-game>the game</a> in <b>Safari</b>.</li>
-      <li>Tap <b>Share</b> at the bottom (the square with the arrow pointing up).</li>
-      <li>Choose <b>Add to Home Screen</b> and tap <b>Add</b>.</li>
+      <li>Tap <b>Share</b>, using the Safari page menu first if needed.</li>
+      <li>Choose <b>Add to Home Screen</b>. If you see <b>Open as Web App</b>, turn it on. Then tap <b>Add</b>.</li>
     </ol>
     <p>Omajong now sits with your apps, works without internet too and is always the newest version. There is no App Store version yet.</p>
-    <p><b>Important:</b> play from the icon on your home screen. An iPhone wipes the data of websites you haven't opened for a week; from the home screen that doesn't happen.</p>
+    <p><b>Important:</b> play from the icon on your home screen. To keep playing, use the same icon rather than opening a new Safari tab.</p>
   </div></details>
   <details class="q" id="android-install" open><summary>Android</summary><div>
 {{if:playStoreUrl}}    <p>Install Omajong from <a href="{{cfg:playStoreUrl}}">Google Play</a>.</p>
@@ -57,12 +57,12 @@
     <p>Code expired? Open the old Omajong again: it makes a new one. Still stuck? Write to <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p>
   </div></details>
 
-{{end}}{{if:circlesPublic}}  <h2 id="circles">Circles</h2>
-  <details class="q"><summary>What is a circle?</summary><div>
-    <p>A circle is your own ranking with up to 8 people, like a group chat. You only see the people you share a circle with. You can be in several circles; your level and points count in all of them.</p>
+{{end}}{{if:circlesPublic}}  <h2 id="families">Families</h2>
+  <details class="q"><summary>What is a family?</summary><div>
+    <p>A family is your own ranking with up to 8 people, family or friends, like a group chat. Give it any name you like. You only see the people you share a family with. You can be in several families; your level and points count in all of them.</p>
   </div></details>
   <details class="q"><summary>How do I invite someone?</summary><div>
-    <p>In the game, tap <b>Circles</b> and then <b>Invite</b>. Send the link by WhatsApp, text or e-mail. Whoever opens the link plays along in your circle right away. Start your own circle with <b>New circle</b>; leave one with <b>Leave this circle</b>.</p>
+    <p>In the game, tap <b>Family</b> and then <b>Invite</b>. Send the link by WhatsApp, text or e-mail. Whoever opens the link plays along in your family right away. Make your own family with <b>New family</b>; leave one with <b>Leave this family</b>.</p>
   </div></details>
   <details class="q"><summary>Someone sends unpleasant messages. What do I do?</summary><div>
     <p>Tap the name in the ranking and choose <b>Block</b> or <b>Report</b>. You can also report a message you received directly. Blocked players can't send you hearts or messages any more. We read reports ourselves. See also the <a href="{{link:terms}}">terms</a>.</p>
@@ -70,7 +70,7 @@
 
 {{end}}  <h2 id="pass">Family Pass</h2>
   <details class="q"><summary>What is the Family Pass?</summary><div>
-    <p>With the pass you start your own circle for 8 people, without ads, for a year. Then it stops by itself. Read everything on the <a href="{{link:pass}}">Family Pass</a> page.</p>
+    <p>The pass gives a family no ads for anyone in it and the family avatars. Until player 500 it's for life, and you choose: room for 20 or 2 more families. After that it runs for a year, the family keeps its own places, and it stops by itself. Read everything on the <a href="{{link:pass}}">Family Pass</a> page.</p>
   </div></details>
   <details class="q"><summary>Can I get my money back?</summary><div>
 {{if:passOnSale}}    <p>For a pass bought on this website, e-mail us within 14 days and we’ll look at what went wrong together.</p>{{else}}    <p>The Family Pass is not for sale yet.</p>{{end}}

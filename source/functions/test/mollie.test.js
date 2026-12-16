@@ -65,3 +65,18 @@ test('the designed mail: the details, escaped, in both languages', () => {
   assert.match(h, /https:\/\/omajong\.nl\/img\/icon\.png/);
   assert.match(mail.html({ lang: 'en', circleName: 'B', until: 0, paymentId: 'x', priceText: '€19.99', support: 's' }), /Thank you!/);
 });
+test('a lifetime pass (before player 500): the same price, its use in the metadata, and a mail that says so', async () => {
+  let sent = null;
+  const f = async (url, o) => { sent = { body: JSON.parse(o.body) }; return { ok: true, json: async () => ({ id: 'tr_9', _links: { checkout: { href: 'x' } } }) }; };
+  await M.create('k', { ref: 'R9', cid: 'c1', life: 'more', circleName: 'Oma', lang: 'nl', site: 'https://omajong.nl', webhook: 'w' }, f);
+  assert.deepStrictEqual(sent.body.amount, { currency: 'EUR', value: '19.99' });
+  assert.deepStrictEqual(sent.body.metadata, { ref: 'R9', cid: 'c1', life: 'more' });
+  assert.match(sent.body.description, /voor altijd/);
+  const back = await M.read('k', 'tr_9', async () => ({ ok: true, json: async () => ({ id: 'tr_9', status: 'paid', metadata: { cid: 'c1', ref: 'R9', life: 'more' } }) }));
+  assert.strictEqual(back.life, 'more');
+  const m = mail.text({ lang: 'nl', life: 'more', circleName: 'Oma', until: Date.UTC(9999, 0, 1), paymentId: 'tr_9', priceText: '€ 19,99', support: 's' });
+  assert.match(m.body, /voor altijd/);
+  assert.match(m.body, /2 families erbij/);
+  assert.match(m.body, /herroepingsrecht/);
+  assert.doesNotMatch(mail.html({ lang: 'en', life: 'big', circleName: 'Oma', until: Date.UTC(9999, 0, 1), paymentId: 'tr_9', priceText: '€19.99', support: 's' }), /9999/);
+});
