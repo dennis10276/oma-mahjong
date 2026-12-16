@@ -106,7 +106,9 @@
       e.preventDefault();
       var c = clean(code.value), email = form.elements.email.value.trim(), ok = form.elements.consent.checked;
       var use = form.querySelector('input[name="life"]:checked'), life = use && !use.closest('[hidden]') ? use.value : '';
-      if (c.length !== 8 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !ok) { errors('form'); return; }
+      // no code: no family yet, the payment gives a pass code to make one in the game
+      if (c.length && c.length !== 8) { errors('code'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !ok) { errors('form'); return; }
       var btn = form.querySelector('button[type="submit"]'); btn.disabled = true; errors('');
       fetch(api + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: c, email: email, consent: true, lang: lang, life: life }) })
@@ -128,7 +130,11 @@
     var ask = function () {
       if (!ref) { state('unknown'); return; }
       getJSON(dapi + '/status?ref=' + encodeURIComponent(ref)).then(function (j) {
-        if (j.state === 'paid') {
+        if (j.state === 'paid' && j.voucher !== undefined) {
+          Array.prototype.forEach.call(done.querySelectorAll('[data-code]'), function (el) { el.textContent = j.voucher || ''; });
+          show(done, '[data-life-more]', j.life === 'more');
+          state('paid-code');
+        } else if (j.state === 'paid') {
           Array.prototype.forEach.call(done.querySelectorAll('[data-name]'), function (el) { el.textContent = j.name || ''; });
           var u = done.querySelector('[data-until]'); if (u) u.textContent = j.until ? dateText(j.until, dlang) : '';
           show(done, '[data-life-more]', j.life === 'more');

@@ -14,17 +14,20 @@ const VERSION_URL = UPDATE_URL.replace('bundle.json', 'version.json');
 async function checkUpdate() {
   if (location.protocol === 'https:') return checkWebUpdate();          // the web / iPhone version
   if (location.protocol !== 'file:' || updateReady || updating) return;   // the Android app
-  if (IS_TEST_APP) return;   // the test app keeps its branch code; it updates as a whole app
+  // the test app: the newest test build's game files, the same way (testGet below); never the live game's
+  if (IS_TEST_APP && !(window.OmaTest && OmaTest.shell)) return;
   if (Date.now() - lastUpdateCheck < 30 * 1000) return;
   lastUpdateCheck = Date.now();
   updating = true;
   try {
     // first a tiny file with just the newest version number, the big download only when needed
-    const rv = await fetch(VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' });
-    if (rv.ok) { const vv = await rv.json(); if (!vv || !verNewer(vv.v, window.__mjCode || APP_VERSION) || localStorage.getItem('omamj.badv') === vv.v) return; }
-    const r = await fetch(UPDATE_URL + '?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) return;
-    const b = await r.json();
+    const vv = IS_TEST_APP ? await testGet('version.json')
+      : await fetch(VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null);
+    if (vv && (!verNewer(vv.v, window.__mjCode || APP_VERSION) || localStorage.getItem('omamj.badv') === vv.v)) return;
+    // a test build with a different Android shell comes as a whole app (TestChannel.java asks to install it)
+    if (IS_TEST_APP && (!vv || vv.shell !== OmaTest.shell())) return;
+    const b = IS_TEST_APP ? await testGet('bundle.json')
+      : await fetch(UPDATE_URL + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null);
     if (!b || !b.v || !Array.isArray(b.js) || !b.body || !b.css) return;
     if (!verNewer(b.v, window.__mjCode || APP_VERSION)) return;
     if (localStorage.getItem('omamj.badv') === b.v) return;   // this one did not start before: skip it
@@ -32,6 +35,18 @@ async function checkUpdate() {
     updateReady = true;
     applyUpdate();
   } catch (e) { } finally { updating = false; }
+}
+/* The test app (android/src/debug/.../TestChannel.java): its files are on the GitHub release "test-app", which a page
+   cannot fetch itself (no CORS), so the app fetches them: OmaTest.fetch(id, name) answers window.__omaTestDone(id, text). */
+const testWaiting = {};
+let testAsked = 0;
+window.__omaTestDone = (id, text) => { const done = testWaiting[id]; delete testWaiting[id]; if (done) done(text); };
+function testGet(name) {
+  return new Promise(res => {
+    const id = ++testAsked;
+    testWaiting[id] = text => { try { res(text ? JSON.parse(text) : null); } catch (e) { res(null); } };
+    try { OmaTest.fetch(id, name); } catch (e) { delete testWaiting[id]; res(null); }
+  });
 }
 // web / iPhone: the newest files are on the website, a reload is enough
 async function checkWebUpdate() {

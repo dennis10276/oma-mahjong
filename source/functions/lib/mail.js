@@ -13,7 +13,18 @@ const LIFE = {
   en: { big: 'For life. Room for 20, and nobody in the family sees ads.', more: 'For life. Nobody in the family sees ads, and you can start 2 more families in the game that get the same (Family, New family).' },
   nl: { big: 'Voor altijd. Plek voor 20, en niemand in de familie krijgt reclame.', more: 'Voor altijd. Niemand in de familie krijgt reclame, en je kunt in het spel 2 families erbij maken die hetzelfde krijgen (Familie, Nieuwe familie).' },
 };
-function text({ lang, kind, life, circleName, playerName, until, paymentId, priceText, support }) {
+// bought without a family: the pass code and where it goes in the game
+const CODE_LINE = {
+  en: code => `Your pass code: ${code}\nIn the game: Family > Enter code. Put it on a new family or on one of your own.`,
+  nl: code => `Je pascode: ${code}\nIn het spel: Familie > Code invullen. Zet hem op een nieuwe familie of op een eigen familie.`,
+};
+function text({ lang, kind, life, code, circleName, playerName, until, paymentId, priceText, support }) {
+  const m = textBody({ lang, kind, life, circleName, playerName, until, paymentId, priceText, support });
+  if (!code) return m;
+  const en = lang === 'en';
+  return { subject: m.subject, body: m.body.replace(/^(Family|Familie): .*$/m, CODE_LINE[en ? 'en' : 'nl'](code)) };
+}
+function textBody({ lang, kind, life, circleName, playerName, until, paymentId, priceText, support }) {
   const d = new Date(until);
   if (kind === 'solo') return soloText({ lang, playerName, d, paymentId, priceText, support });
   if (life) {
@@ -116,19 +127,20 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 
 /* The same confirmation as a designed mail in the website's colours (felt green, cream, gold). Plain tables and
    inline styles only: that is what every mail program shows the same way. The plain text stays in the mail too. */
-function html({ lang, life, circleName, until, paymentId, priceText, support, site = 'https://omajong.nl' }) {
+function html({ lang, life, code, circleName, until, paymentId, priceText, support, site = 'https://omajong.nl' }) {
   const en = lang === 'en';
+  if (code) circleName = '';
   const d = life ? (en ? 'For life' : 'Voor altijd')
     : new Date(until).toLocaleDateString(en ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' });
   const T = en ? {
-    pre: life ? `Your Family Pass for ${circleName} is yours for life.` : `Your Family Pass for ${circleName} runs until ${d}.`, title: 'Thank you!',
+    pre: !circleName ? 'Your Family Pass code is ready.' : life ? `Your Family Pass for ${circleName} is yours for life.` : `Your Family Pass for ${circleName} runs until ${d}.`, title: 'Thank you!',
     intro: life ? (LIFE.en[life] || LIFE.en.big) : 'Your Family Pass is active. Everyone in the family sees their own ranking again.',
     circle: 'Family', valid: life ? 'Valid' : 'Valid until', price: 'Price', paid: 'paid once, incl. VAT', pay: 'Payment',
     once: life ? 'Bought before player 500, so it never ends. You are never charged again.' : 'Not a subscription: the pass stops by itself after a year. You are never charged again automatically.',
     consent: 'You agreed that the pass starts right away, and that you therefore lose the 14-day right of withdrawal.',
     help: 'Something not right? Just reply to this e-mail or write to', terms: 'Terms', privacy: 'Privacy', tp: '/en/terms/', pp: '/en/privacy/',
   } : {
-    pre: life ? `Je Familiepas voor ${circleName} is voor altijd.` : `Je Familiepas voor ${circleName} loopt tot ${d}.`, title: 'Bedankt!',
+    pre: !circleName ? 'Je Familiepas-code staat klaar.' : life ? `Je Familiepas voor ${circleName} is voor altijd.` : `Je Familiepas voor ${circleName} loopt tot ${d}.`, title: 'Bedankt!',
     intro: life ? (LIFE.nl[life] || LIFE.nl.big) : 'Je Familiepas staat aan. Iedereen in de familie ziet zijn eigen ranglijst weer.',
     circle: 'Familie', valid: life ? 'Geldig' : 'Geldig tot', price: 'Prijs', paid: 'eenmalig, incl. btw', pay: 'Betaling',
     once: life ? 'Gekocht voor speler 500, dus hij stopt nooit. Er wordt nooit opnieuw afgeschreven.' : 'Geen abonnement: de pas stopt na een jaar vanzelf. Er wordt nooit vanzelf opnieuw afgeschreven.',
@@ -150,8 +162,9 @@ function html({ lang, life, circleName, until, paymentId, priceText, support, si
     <div style="${font}color:#3b2a14;font-size:26px;font-weight:900;">${esc(T.title)}</div>
     <p style="${font}color:#3b2a14;font-size:17px;line-height:1.5;margin:10px 0 18px;">${esc(T.intro)}</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      ${row(esc(T.circle), esc(circleName))}${row(esc(T.valid), esc(d))}${row(esc(T.price), `${esc(priceText)} <span style="font-weight:700;color:#6b5432;font-size:14px;">${esc(T.paid)}</span>`)}${row(esc(T.pay), `<span style="font-weight:700;font-size:14px;">${esc(paymentId)}</span>`)}
+      ${code ? row(en ? 'Pass code' : 'Pascode', `<span style="font-size:20px;letter-spacing:2px;">${esc(code)}</span>`) : row(esc(T.circle), esc(circleName))}${row(esc(T.valid), esc(d))}${row(esc(T.price), `${esc(priceText)} <span style="font-weight:700;color:#6b5432;font-size:14px;">${esc(T.paid)}</span>`)}${row(esc(T.pay), `<span style="font-weight:700;font-size:14px;">${esc(paymentId)}</span>`)}
     </table>
+    ${code ? `<p style="${font}color:#3b2a14;font-size:16px;line-height:1.5;margin:16px 0 0;">${esc(en ? 'In the game: Family > Enter code. Put it on a new family or on one of your own.' : 'In het spel: Familie > Code invullen. Zet hem op een nieuwe familie of op een eigen familie.')}</p>` : ''}
     <p style="${font}background:#fff1c7;border-radius:12px;color:#5a3a00;font-size:15px;line-height:1.5;margin:20px 0 0;padding:12px 14px;">${esc(T.once)}</p>
     <p style="${font}color:#6b5432;font-size:14px;line-height:1.5;margin:16px 0 0;">${esc(T.consent)}</p>
     <p style="${font}color:#3b2a14;font-size:15px;line-height:1.5;margin:16px 0 22px;">${esc(T.help)} <a href="mailto:${esc(support)}" style="color:#0f6b50;">${esc(support)}</a>.</p>
@@ -162,14 +175,14 @@ function html({ lang, life, circleName, until, paymentId, priceText, support, si
 </table></td></tr></table></body></html>`;
 }
 
-async function send({ host, port = 587, user, password, from, to, lang, kind, life = '', circleName, playerName, until, paymentId, priceText, support }) {
+async function send({ host, port = 587, user, password, from, to, lang, kind, life = '', code = '', circleName, playerName, until, paymentId, priceText, support }) {
   if (!host || !user || !password || !to) return false;
   const nodemailer = require('nodemailer');
   port = Number(port) || 587;
   const t = nodemailer.createTransport({ host, port, secure: port === 465, requireTLS: port !== 465, auth: { user, pass: password } });
-  const m = text({ lang, kind, life, circleName, playerName, until, paymentId, priceText, support });
+  const m = text({ lang, kind, life, code, circleName, playerName, until, paymentId, priceText, support });
   // the designed mail is the Familiepas one; the solo pass goes as plain text
-  const extra = kind === 'solo' ? {} : { html: html({ lang, life, circleName, until, paymentId, priceText, support }) };
+  const extra = kind === 'solo' ? {} : { html: html({ lang, life, code, circleName, until, paymentId, priceText, support }) };
   await t.sendMail({ from, to, replyTo: support, subject: m.subject, text: m.body, ...extra });
   return true;
 }

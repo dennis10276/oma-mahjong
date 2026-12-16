@@ -287,7 +287,8 @@ The owner uses more than one AI agent on this project. Read this before changing
 - Today's players stay in one ranking: the legacy circle `cfamily` (no cap). The owner: "This first circle I want to be able to
   put players in and out still" -> only the dashboard (admin) adds or removes its players; it never gets an invite link.
   New players count toward the 500 and follow the normal rules. The dashboard's "Familiekring maken" makes it once, with
-  seats 1..N by first game.
+  seats 1..N by first game. Test players get a founder seat (one circle free forever, also below level 10; Dennis
+  2026-12-15): "Familiekring maken" seats everyone, and a player added to the family circle later gets the next seat.
 - Off until `RULES.circles.on`: it needs the database lock's sign-in (`owners/<pid>/uid`, `pidOf/<uid>`, `admins/<uid>`)
   and the circle rules published. The rules are generated: edit `firebase/rules_circles.js`, run
   `node source/firebase/rules_circles.js`; test on the emulator with
@@ -299,6 +300,8 @@ The owner uses more than one AI agent on this project. Read this before changing
   `source/site/dash/live/` (`stats.js` the numbers, `live.js` fetch and draw), notes in `source/analysis/live-dashboard.md`.
   It only reads. Never make it read all of `plays/`. A new private node it reads needs an admin `.read` on that node
   and a line in `tests/dash_rules_emulator.js`. Tests: `t_dash_live.js`.
+- Who brought whom (Dennis, 2026-12-16): `LiveStats.network()` follows `members[pid].via` (invite code) to
+  `invites/<code>.by`, falling back to the circle owner when the invite was deleted.
 - What players have on (Dennis, 2026-12-15: "We need to record the background of players"): every `open` and `start`
   event carries `lookInfo()` (`core/telemetry.js`): `th` tiles, `bg` background, `fin`, `tray`, `fx`, `mu` music track
   (`off` when music is off, `mx: 1` shuffle), `sx` tile sounds (`off`). Before, only the tile set was recorded (in the

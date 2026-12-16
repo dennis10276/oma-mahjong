@@ -155,6 +155,7 @@ async function takeMolliePayment(id) {
   if (p.refunded) { const r = await ledger.revoke(db, { src: 'mollie', order: p.id }); logger.info('Familiepas refunded (Mollie)', r); return r; }
   if (p.state !== 'paid') return { state: p.state };
   const order = p.ref ? await db.get(`passCheckout/${clean(p.ref, 24)}`) : null;
+  if ((order && order.voucher) || p.voucher) return takeVoucherPayment(p, order);
   const pid = (order && order.pid) || clean(p.pid, 40);
   const cid = pid ? '' : (order && order.cid) || clean(p.cid, 40);
   const life = pid ? '' : (order && order.life) || p.life || '';   // what the buyer was shown at checkout counts
@@ -174,6 +175,22 @@ async function takeMolliePayment(id) {
     } catch (e) { logger.error('Confirmation e-mail failed', { err: String(e && e.message || e) }); }
   }
   return g;
+}
+
+// bought without a family: a pass code (sent by e-mail and shown on the done page)
+async function takeVoucherPayment(p, order) {
+  const life = (order && order.life) || p.life || '';
+  const v = await ledger.issueVoucher(db, { src: 'mollie', order: p.id, life, by: 'web' });
+  logger.info('Familiepas code from the website', { state: v.state, test: p.test });
+  if (order && order.email && !order.mailed && v.state === 'voucher') {
+    try {
+      const sent = await mail.send({ host: SMTP_HOST.value(), port: SMTP_PORT.value(), user: SMTP_USER.value(), password: SMTP_PASSWORD.value(),
+        from: SMTP_FROM.value(), to: order.email, lang: order.lang, kind: 'pass', life, code: v.code, circleName: '',
+        until: Date.now() + ledger.PASS.days * ledger.DAY, paymentId: p.id, priceText: PRICE_TEXT[order.lang] || PRICE_TEXT.nl, support: SUPPORT });
+      if (sent) { await db.set(`passCheckout/${clean(p.ref, 24)}/mailed`, Date.now()); await db.remove(`passCheckout/${clean(p.ref, 24)}/email`); }
+    } catch (e) { logger.error('Confirmation e-mail failed', { err: String(e && e.message || e) }); }
+  }
+  return v;
 }
 
 // ---------- the HTTPS entry ----------
@@ -228,6 +245,15 @@ exports.passApi = onRequest({ secrets: [MOLLIE_API_KEY, SMTP_PASSWORD], cors: fa
         res.json({ url: p.url });
         return;
       }
+      // no family yet (the code field left empty): the payment gives a pass code to use in the game (ledger.issueVoucher)
+      if (!String(body.code || '').trim()) {
+        const life = ledger.lifeOnSale(await foundersCount()) ? (body.life === 'more' ? 'more' : 'big') : '';
+        const ref = crypto.randomBytes(12).toString('base64url');
+        const p = await mollie.create(MOLLIE_API_KEY.value(), { ref, voucher: true, life, lang, site: SITE.value(), webhook: `${API_URL.value()}/mollie` });
+        await db.set(`passCheckout/${ref}`, { voucher: true, pay: p.id, t: Date.now(), lang, consent: Date.now(), ...(life ? { life } : {}), ...(email ? { email } : {}) });
+        res.json({ url: p.url });
+        return;
+      }
       const f = await circleByCode(body.code);
       if (!f) { res.status(404).json({ error: 'code' }); return; }
       const b = ledger.buyable(f.c);
@@ -251,6 +277,24 @@ exports.passApi = onRequest({ secrets: [MOLLIE_API_KEY, SMTP_PASSWORD], cors: fa
       res.json(r);
       return;
     }
+    if (route === '/voucher' && req.method === 'GET') {
+      // the game checks a typed code that is not an invite: is it an unused pass code? (says nothing else about it)
+      const code = String(req.query.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      const v = code.length === 8 ? await db.get(`passVouchers/${code}`) : null;
+      if (!v) { res.status(404).json({ found: false }); return; }
+      res.json({ found: true, used: !!v.cid, void: !!v.void, life: v.life || '' });
+      return;
+    }
+    if (route === '/redeem' && req.method === 'POST') {
+      const pid = await playerOf(req);
+      if (!pid) { res.status(401).json({ state: 'signed-out' }); return; }
+      const cid = clean(body.cid, 40);
+      if (!cid) { res.status(400).json({ state: 'bad' }); return; }
+      const r = await ledger.redeemVoucher(db, { code: body.code, pid, cid });
+      logger.info('Familiepas code used', { state: r.state });
+      res.json({ state: r.state, until: r.until || 0, life: r.life || '' });
+      return;
+    }
     if (route === '/mollie' && req.method === 'POST') {
       const id = String(body.id || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 40);
       if (id) await takeMolliePayment(id);
@@ -268,6 +312,11 @@ exports.passApi = onRequest({ secrets: [MOLLIE_API_KEY, SMTP_PASSWORD], cors: fa
       const state = rec ? (rec.state === 'refunded' ? 'refunded' : 'paid') : p ? p.state : 'open';
       if (order.pid) {
         res.json({ state, kind: 'solo', name: String((await db.get(`scores/${order.pid}/name`)) || ''), until: Number(await db.get(`adFree/${order.pid}/until`)) || 0 });
+        return;
+      }
+      if (order.voucher) {
+        const okey = ledger.orderKey('mollie', order.pay), r = rec || await db.get(`passOrders/${okey}`);
+        res.json({ state, voucher: (r && r.voucher) || '', used: !!(r && r.cid), life: order.life || '' });
         return;
       }
       const c = await db.get(`circles/${order.cid}`);

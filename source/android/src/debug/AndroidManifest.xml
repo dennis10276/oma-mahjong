@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The test app only (./gradlew assembleDebug): it may install its own next build (TestChannel.java).
-     omaTestFeed is filled in by build.gradle.kts from OMA_TEST_FEED (empty: no update channel). -->
+     omaTestFeed and omaTestShell are filled in by build.gradle.kts from OMA_TEST_FEED (empty: no update channel)
+     and OMA_TEST_SHELL (a hash of source/android: builds with the same one update in the background). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application>
         <meta-data android:name="omaTestFeed" android:value="${omaTestFeed}" />
+        <meta-data android:name="omaTestShell" android:value="${omaTestShell}" />
         <activity
             android:name=".TestInstall"
             android:exported="false"

@@ -97,6 +97,48 @@ async function passUseLife(cid) {
   } catch (e) { return null; }
 }
 const lifeLeft = () => Number(circleData.credits) || 0;
+
+/* A Familiepas bought on the website without a family gives a pass code (Dennis, 16 Dec 2026). Typed under
+   Family > Enter code, it goes on a new family or on one of my own (the server checks and writes it). */
+async function passCheckCode(code) {
+  if (!RULES.circles.passApi) return null;
+  try { const r = await fetch(`${RULES.circles.passApi}/voucher?code=${encodeURIComponent(code)}`); return r.status === 404 ? { found: false } : r.ok ? await r.json() : null; } catch (e) { return null; }
+}
+async function passRedeem(code, cid) {
+  try {
+    await Auth.ready();
+    if (!DB_AUTH) return null;
+    const r = await fetch(`${RULES.circles.passApi}/redeem`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${DB_AUTH}` }, body: JSON.stringify({ code, cid }),
+    });
+    const j = r.status >= 500 ? null : await r.json().catch(() => null);
+    if (j && j.state === 'granted') {
+      logEvt('pass_code_used', { cid });
+      await fetchCircleRanking();
+      if (curScreen === 'ranking') renderRanking();
+      toast(tx('passCodeDone'), 4000);
+    } else toast(tx(j && j.state === 'used' ? 'passCodeUsed' : 'passCodeFail'), 4000);
+    return j;
+  } catch (e) { toast(tx('passCodeFail'), 4000); return null; }
+}
+function offerPassCode(code, v) {
+  if (v.used || v.void) { toast(tx('passCodeUsed'), 4000); return; }
+  const mine = myCircleIds().filter(id => { const c = circleData.list[id]; return c && c.owner === S.pid && c.kind !== 'legacy' && !Circles.isLife(c); });
+  openModal(`<div class="heart-big sm">🎟️</div><h2>${tx('passCodeTitle')}</h2>
+    <p>${tx(v.life === 'more' ? 'passCodeMore' : v.life ? 'passCodeBig' : 'passCodeYear')}</p>
+    ${mine.length ? `<p class="note">${tx('passCodePick')}</p>` : ''}
+    ${mine.map(id => `<button class="big-btn gold" data-vcid="${id}"><span class="bb-text"><b>${esc(circleData.list[id].name)}</b></span></button>`).join('')}
+    <button class="big-btn play" id="vcNew"><span class="bb-text"><b>${tx('passCodeNewBtn')}</b></span></button>
+    <button class="link-btn" id="vcBack">${tx('backPlain')}</button>`, true, null, 'circles-panel');
+  $('#vcBack').onclick = closeModal;
+  $('#vcNew').onclick = () => { closeModal(); startCircle(code); };
+  document.querySelectorAll('[data-vcid]').forEach(b => b.onclick = async () => {
+    document.querySelectorAll('[data-vcid],#vcNew').forEach(x => x.disabled = true);
+    const r = await passRedeem(code, b.dataset.vcid);
+    closeModal();
+    if (r && r.state === 'granted') { S.circleCur = b.dataset.vcid; save(); show('ranking'); }
+  });
+}
 const passShowing = () => !!(passOpen && $('#psClose'));    // the pass screen is the pop-up on screen now
 function passSay(text) {
   const m = $('#psMsg');

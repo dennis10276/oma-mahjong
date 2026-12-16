@@ -145,7 +145,7 @@ module.exports = [
       t.ok((await modal(ann)).buttons.includes('ciPass'), 'a free (founder) family offers the pass too', await modal(ann));
       await click(ann, '#ciPass'); await sleep(200);
       const m = await modal(ann);
-      t.ok(/voor altijd/.test(m.text) && /plek voor 20/.test(m.text) && /2 families erbij/.test(m.text), 'before player 500: for life, room for 20 or 2 more families', m.text);
+      t.ok(/voor altijd/.test(m.text) && /plek voor 20/.test(m.text) && /drie families van 8/.test(m.text), 'before player 500: for life, room for 20 or 2 more families', m.text);
       t.ok(!/na een jaar stopt/.test(m.text), 'no "stops after a year" before player 500', m.text);
       await click(ann, '#psBuy'); await sleep(500);
       t.ok(/^https:\/\/omajong\.nl\/familiepas\/\?c=[A-Z0-9]{8}$/.test((await ann.evaluate(() => window.__opened))[0] || ''), 'the website opens', await ann.evaluate(() => window.__opened));
@@ -209,6 +209,38 @@ module.exports = [
       t.eq(db.get('founders/of/test-ann'), 4, 'she took seat 4');
       t.eq(db.get('circles/cbridge/kind'), 'founder', 'her family is now free for life');
       t.eq(db.get('founders/free/test-ann'), 'cbridge', 'and counts as her free one');
+      t.eq(ann.errors, [], 'no errors');
+    },
+  },
+  {
+    name: 'family pass: a pass code bought on the website without a family goes on a new family typed under Enter code',
+    async run(t, { FakeDB, sleep, modal, click }) {
+      const LIFE = Date.UTC(9999, 0, 1);
+      const db = dbWith(FakeDB, {});
+      db.set('founders/of/test-ann', 3); db.set('founders/free/test-ann', 'cbridge');
+      const asked = [];
+      const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
+      const routes = [...on(), [/cloudfunctions\.net\/passApi\/voucher/, route => route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify({ found: true, used: false, life: 'big' }) })],
+        [/cloudfunctions\.net\/passApi\/redeem/, async route => {
+          const req = route.request();
+          if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+          const b = JSON.parse(req.postData()); asked.push(b);
+          db.set(`circles/${b.cid}/pass`, { until: LIFE, life: 'big' });
+          route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify({ state: 'granted', until: LIFE, life: 'big' }) });
+        }]];
+      const ann = await t.phone({ db, routes, state: { level: 40, pid: 'test-ann', name: 'Ann', circleCur: 'cbridge' } });
+      await ann.evaluate(() => fetchCircleRanking()); await sleep(300);
+      await ann.evaluate(() => { DB_AUTH = 'tok-u1-1'; askInviteCode(); });
+      await ann.fill('#ivCode', 'PASS2345'); await click(ann, '#ivGo'); await sleep(500);
+      const m = await modal(ann);
+      t.ok(/Je Familiepas/.test(m.title || '') && /plek voor 20/.test(m.text), 'the code is recognised as a Family Pass', m);
+      await click(ann, '#vcNew'); await sleep(200);
+      t.ok(/De Familiepas gaat er meteen op/.test((await modal(ann)).text), 'make a family for it');
+      await ann.fill('#ciName', 'Kleinkinderen');
+      await click(ann, '#ciMake'); await sleep(1200);
+      const cid = await ann.evaluate(() => S.circleCur);
+      t.ok(cid !== 'cbridge' && asked[0] && asked[0].cid === cid && asked[0].code === 'PASS2345', 'the new family gets the pass code', { cid, asked });
+      t.eq(db.get(`circles/${cid}/pass/life`), 'big', 'for life');
       t.eq(ann.errors, [], 'no errors');
     },
   },
