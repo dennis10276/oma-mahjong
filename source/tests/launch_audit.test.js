@@ -5,6 +5,13 @@ const {canonicalBody,coverage,curve,validateFiveMinutes,fiveMinuteTarget,inspect
 
 const simple={tiles:[[0,0,0],[4,0,0],[8,0,0],[12,0,0],[16,0,0],[20,0,0]],
   faces:[0,1,1,0,1,1],down:[2],obst:{ice:{3:1},keys:[0,5],locks:[4]},clock:{i:4,n:12}};
+test('ordinary drafts cannot qualify in scheduled Joker slots, and experimental Joker proofs stay pending',()=>{
+  const misplaced=inspect({level:350,design:{...simple,solution:[0,1,2,3,4,5]}});
+  assert.ok(misplaced.issues.includes('missingScheduledJoker'));
+  const joker={...simple,faces:[101,...simple.faces.slice(1)]};
+  assert.ok(inspect({level:375,design:joker}).issues.includes('jokerQualificationPending'));
+  assert.ok(inspect({level:376,design:joker}).issues.includes('unscheduledJoker'));
+});
 test('a free second-set key must have a proved opening trap',()=>{
   const design={tiles:[[0,0,0],[0,0,1],[8,0,0],[12,0,0],[12,0,1],[18,0,0]],
     faces:[0,0,1,1,2,2],down:[],obst:{keys2:[2,3],locks2:[5]},clock:{i:0,n:2},solution:[1,0,2,4,3,5]};

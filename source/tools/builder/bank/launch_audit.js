@@ -14,6 +14,7 @@ const calibration=require('./trap_calibration');
 const {closeTwins}=require('./separate');
 const {expert}=require('./feel');
 const ledger=require('./ledger');
+const {jokerReservation}=require('./range');
 
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const ranges=[{from:350,to:500},{from:501,to:650},{from:651,to:800},{from:801,to:1000}];
@@ -89,7 +90,11 @@ function approvedEvidence(d, evidence) {
 function inspect(record,model) {
   const {level,design:d}=record;
   const out={level,issues:[],progress:null,progressStatus:'unproven'};
-  if(!d?.tiles?.length||!d.faces||d.faces.length!==d.tiles.length||!d.clock||!Array.isArray(d.solution)) {
+  const joker=d?.faces?.includes(101) || false;
+  const requiresJoker=!!jokerReservation(level);
+  if(requiresJoker&&!joker) out.issues.push('missingScheduledJoker');
+  if(joker&&!requiresJoker) out.issues.push('unscheduledJoker');
+  if(!d?.tiles?.length||!d.faces||d.faces.length!==d.tiles.length||!d.clock||(!joker&&!Array.isArray(d.solution))) {
     out.issues.push('missingDesign');return out;
   }
   const problem=name=>out.issues.push(name);
@@ -108,6 +113,9 @@ function inspect(record,model) {
   out.layoutFamily=record.layout??record.recipe?.layout??record.source??null;
   if(out.layoutFamily===null) problem('missingLayoutFamily');
   out.body=canonicalBody(d);
+  // The ordinary replay, shortest-clock and difficulty proofs below need a
+  // Joker-aware counterpart before a scheduled Joker draft can qualify.
+  if(joker) {problem('jokerQualificationPending');return out;}
   const game=E.game(d),trace=E.trace(game,d.solution);
   if(!trace.ok) {problem('noWinningRoute');return out;}
   const min=E.clockShortest(game,budget);

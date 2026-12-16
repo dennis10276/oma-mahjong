@@ -16,9 +16,13 @@ test('range jobs cover both endpoints and change donors on retry while preservin
   const catalog={layouts,donors,players:['A','B']}, a=range.recipes(catalog,350,1000), b=range.recipes(catalog,350,500,1);
   assert.equal(a.length,651); assert.equal(b.length,151);
   assert.deepEqual(a.slice(0,151),range.recipes(catalog,350,500));
-  assert.ok(a.every(r=>!r.shortage));
+  const jokers=a.filter(r=>r.jokerRequired);
+  assert.deepEqual(jokers.map(r=>r.level),Array.from({length:27},(_,i)=>350+25*i));
+  assert.equal(jokers.filter(r=>r.tenth).length,14);
+  assert.ok(jokers.every(r=>r.shortage==='qualified Joker draft pending'&&!r.layout));
+  assert.ok(a.filter(r=>!r.jokerRequired).every(r=>!r.shortage));
   assert.deepEqual(a.slice(0,151).map(r=>[r.layout,r.spare]),b.map(r=>[r.layout,r.spare]));
-  assert.notDeepEqual(a[0].donors,b[0].donors);
+  assert.notDeepEqual(a[1].donors,b[1].donors);
 });
 test('96-tile growth rotates ordinary templates and excludes the adjacent tenth family',()=>{
   const board=(layout,count=84)=>({layout,design:{tiles:Array(count)}});

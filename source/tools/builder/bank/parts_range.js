@@ -20,6 +20,7 @@ const Fair = require('./fairness');
 const Engine = require('../engine');
 const {polishDraft} = require('./repair_replay_finish');
 const {canonicalBody} = require('./launch_audit');
+const {jokerReservation} = require('./range');
 const ledger = require('./ledger');
 const QUALIFICATION = 1;
 
@@ -80,6 +81,12 @@ function recipes(catalog, from, to, generation=0) {
   // Walk from 350 even for a resumed subrange so adjoining jobs share history.
   const result=[], used=new Set(), recent=[];
   for (let level=350; level<=to; level++) {
+    const reserved=jokerReservation(level);
+    if (reserved) {
+      recent.push(null);
+      if (level>=from) result.push(reserved);
+      continue;
+    }
     const rng=random(Math.imul(level,2654435761));
     const tenth=level%10===0;
     const hosts=catalog.layouts.filter(l=>(l.tiles.length===96)===tenth && !recent.slice(-8).includes(l.shape));
@@ -167,6 +174,7 @@ function main(argv) {
     for (const name of fs.readdirSync(v.out).filter(name=>/^slot-\d+\.json$/.test(name))) {
       const row=JSON.parse(fs.readFileSync(path.join(v.out,name)));
       if (row.source!==digest) throw Error('Different source report in '+name);
+      if (jokerReservation(row.recipe.level)) continue;
       if (row.accepted&&row.qualification===QUALIFICATION) {
         selected.add(combination(row.recipe));
         bodies.add(canonicalBody(row.board.design));

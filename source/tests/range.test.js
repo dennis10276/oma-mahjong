@@ -45,7 +45,9 @@ test('the remix is told to avoid the outlines of the 8 levels before', () => {
 test('a slot without a usable trap is reported as a shortage, not thrown', () => {
   const rows = fill({ from: 350, to: 352, ranked: [src(251, 9)], remix: fake([]) });
   assert.equal(rows.filter(r => r.shortage).length, 2);
-  assert.equal(rows[0].shortage, 'no 96-tile trap left');
+  assert.equal(rows[0].shortage, 'qualified Joker draft pending');
+  assert.equal(rows[0].jokerRequired, true);
+  assert.equal(rows[0].tenth, true);
 });
 
 test('with a hardener, every draft is hardened and a source that cannot be hardened is skipped', () => {

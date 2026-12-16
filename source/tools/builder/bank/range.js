@@ -9,10 +9,18 @@ const USES = 2, APART = 40, TOP = 10, RECENT = 8;
 const spareFor = level => (level - 350) % 3 === 0 ? 1 : 0;
 const PERMANENT = new Set(['clockOver25', 'sourceClockUnproven']);
 
+function jokerReservation(level) {
+  if (level < 350 || level > 1000 || level % 25 !== 0) return null;
+  return { level, jokerRequired: true, tenth: level % 10 === 0, spare: spareFor(level),
+    shortage: 'qualified Joker draft pending' };
+}
+
 function fill({ from, to, ranked, remix, harden, wallMs }) {
   const usable = ranked.filter(r => r.score !== null && r.design?.clock).sort((a, b) => b.score - a.score);
   const top = new Set(usable.slice(0, TOP).map(r => r.lv)), used = new Map(), dead = new Set(), rows = [];
   for (let level = from; level <= to; level++) {
+    const reserved = jokerReservation(level);
+    if (reserved) { rows.push(reserved); continue; }
     const spare = spareFor(level), tenth = level % 10 === 0, prev = rows.at(-1);
     const avoid = rows.slice(-RECENT).map(r => r.outline).filter(Boolean);
     let row = null;
@@ -38,7 +46,7 @@ function fill({ from, to, ranked, remix, harden, wallMs }) {
   return rows;
 }
 
-module.exports = { fill, spareFor };
+module.exports = { fill, spareFor, jokerReservation };
 
 if (require.main === module) {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
