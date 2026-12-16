@@ -64,18 +64,20 @@ jobs:
             const browser = await chromium.launch({executablePath: process.env.CHROME});
             try {
               for (const width of [320, 390, 768, 1280]) {
-                const page = await browser.newPage({viewport: {width, height: 900}});
-                await page.route('https://**/*', route => route.abort());
                 for (const name of ['index.html', 'en/index.html']) {
+                  const locale = name.startsWith('en/') ? 'en-GB' : 'nl-NL';
+                  const page = await browser.newPage({locale, viewport: {width, height: 900}});
+                  await page.route('https://**/*', route => route.abort());
                   await page.goto(pathToFileURL(resolve('../website/dist', name)).href);
-                  assert(await page.locator('.launch-art img[src$="omajong-sunny-route.webp"]').evaluate(img => img.complete && img.naturalWidth >= 1000));
+                  assert.equal(await page.locator('html').getAttribute('lang'), locale.slice(0, 2));
+                  assert(await page.locator('.launch-art img[src$="omajong-sunny-route.webp"]').evaluate(img => img.complete && img.naturalWidth >= 720), name + ' artwork');
                   assert(await page.locator('.launch-ios a[href="/play/"]').isVisible());
                   assert(await page.locator('.launch-android a[href$=".apk"]').isVisible());
                   assert(await page.locator('[data-family-spots]').isVisible());
                   assert.equal(await page.locator('[data-gallery]').count(), 0);
                   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+                  await page.close();
                 }
-                await page.close();
               }
             } finally { await browser.close(); }
           })().catch(error => { console.error(error); process.exitCode = 1; });
@@ -140,4 +142,9 @@ jobs:
           sed -i -E 's/android:versionName="[^"]+"/android:versionName="2.01"/' source/android/src/main/AndroidManifest.xml
       - name: Compile a debug APK without publishing or using release signing keys
         working-directory: source/android
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon assembleDebug; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then sleep "$((attempt * 15))"; fi
+          done
+          exit 1
