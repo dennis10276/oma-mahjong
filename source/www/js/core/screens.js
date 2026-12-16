@@ -45,6 +45,15 @@ function renderHome() {
   $('#trophyCount').textContent = `${trophyCount()}/${TROPHIES.length}`;
   $('#rankBadge').textContent = '#' + myRank(undefined, 'week');
   $('#shopFree').hidden = !freeHelperWaiting();
+  const familyHome = $('#homeFamily');
+  if (familyHome) {
+    familyHome.hidden = !circlesOn() || !freeFamilyLaunch() || careMode();
+    if (!familyHome.hidden) {
+      $('#homeFamilyTitle').textContent = tx(S.circleCur ? 'familyHomeTitle' : 'familyLaunchCreate');
+      $('#homeFamilyCount').textContent = founderAvailability();
+      $('#btnHomeFamily').onclick = () => openCircles();
+    }
+  }
   renderTaskChip();
   if (S.lastWeek) checkLastWeek();
   else if (S.pendingHearts.length) setTimeout(() => { if (curScreen === 'home' && modalFree() && S.pendingHearts.length) { const h = S.pendingHearts; S.pendingHearts = []; save(); showHearts(h, () => renderHome()); } }, 400);

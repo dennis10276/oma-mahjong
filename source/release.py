@@ -201,11 +201,19 @@ def web_only(out, preview_move=False):
     v = re.search(r"const APP_VERSION = '([^']*)'", open(os.path.join(WWW, 'js', 'core', 'save.js'), encoding='utf-8').read()).group(1)
     out = os.path.abspath(out)
     build_web(v, game_files(), out)
+    with open(os.path.join(ROOT, 'website', 'config.json'), encoding='utf-8') as config:
+        settings = json.load(config)
+    launch_free = settings.get('familyLaunch') is True and settings.get('circlesPublic') is True and not settings.get('passOnSale')
+    if launch_free:
+        sub(os.path.join(out, 'index.html'), r'<script id="boot">',
+            '<script>window.__familyLaunch = true;</script>\n<script id="boot">')
     if not preview_move:
         return
     old = os.path.join(os.path.dirname(out), 'play-old')
     shutil.rmtree(old, ignore_errors=True)
     shutil.copytree(out, old)
+    if launch_free:
+        sub(os.path.join(old, 'index.html'), r'<script>window\.__familyLaunch = true;</script>\n', '')
     for folder, on in [(out, 'false'), (old, 'true')]:
         sub(os.path.join(folder, 'index.html'), r'<script id="boot">',
             f'<script>window.__move = {{ on: {on}, home: location.origin + "/play/" }};</script>\n<script id="boot">')

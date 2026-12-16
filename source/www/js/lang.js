@@ -504,6 +504,17 @@ const TEXT = {
   iosMove: ['Je voortgang in Safari gaat niet vanzelf mee naar het beginscherm. Mail support@omajong.nl met je spelersnaam, dan krijg je een code om hem over te zetten.', "Your progress in Safari doesn't move to the home screen by itself. Write to support@omajong.nl with your player name and you get a code to bring it along."],
 
   // ---------- circles (features/circles) ----------
+  familyLaunchTitle: ['Familie', 'Family'],
+  familyLaunchCreate: ['Maak je familie', 'Start your family'],
+  familyHomeTitle: ['Speel met je familie', 'Play with your family'],
+  familyLaunchBadge: ['Gratis bij de lancering', 'Free at launch'],
+  familyCountUnavailable: ['Aantal levenslange plekken tijdelijk niet beschikbaar', 'Lifetime spots temporarily unavailable'],
+  familyCountZero: ['Alle levenslange plekken zijn vergeven', 'All lifetime spots are taken'],
+  familyCountOne: ['Nog 1 levenslang gratis Familiepas', '1 free lifetime Family Pass left'],
+  familyCountMany: [n => `Nog ${n} levenslang gratis Familiepassen`, n => `${n} free lifetime Family Passes left`],
+  familyFounderRule: [n => `Haal level ${n} om je plek te claimen zolang er plekken zijn`, n => `Beat level ${n} to claim a spot while they last`],
+  familySeatReserved: [n => `Jouw gratis plek: ${n}`, n => `Your free spot: ${n}`],
+  familyLaunchWhat: ['Maak gratis je eigen familie. Geef jullie groep een naam en nodig tot zeven anderen uit voor jullie eigen ranglijst.', 'Start your own family for free. Give your group a name and invite up to seven others to your private leaderboard.'],
   circlesBtn: ['Kringen', 'Circles'],
   circlesTitle: ['Jouw kringen', 'Your circles'],
   circlesWhat: ['Een kring is een eigen ranglijst met de mensen die jij uitnodigt, tot 8 spelers. Meedoen is altijd gratis.', 'A circle is a ranking of your own with the people you invite, up to 8 players. Joining is always free.'],
