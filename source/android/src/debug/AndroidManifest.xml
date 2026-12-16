@@ -13,5 +13,11 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Phone check only: puts an invite link on the clipboard, or logs the clipboard (ClipSet.java) -->
+        <activity
+            android:name=".ClipSet"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true" />
     </application>
 </manifest>

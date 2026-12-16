@@ -34,4 +34,42 @@ echo "RUNNING api$API: $(adb shell pidof $PKG || echo no)"
 adb shell am start -W -n $PKG/nl.oma.mahjong.MainActivity; sleep 5
 shot 5-reopen; top 5-reopen
 echo "CRASHES api$API:"; adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime: |Uncaught" | tail -20
-true
+
+# ---- invites (2.01): an invite survives the install, and a link opens the app with its code ----
+# The website's invite page copies omajong.nl/uitnodiging/?c=CODE in the tap that downloads the APK; the
+# app's very first start reads it once (MainActivity.firstLoad). ClipSet (test app only) plays the page.
+FAILS=0
+ok() { if eval "$2"; then echo "INVITE OK   api$API: $1"; else echo "INVITE FAIL api$API: $1"; FAILS=$((FAILS+1)); fi; }
+store() { adb exec-out run-as $PKG sh -c "find app_webview -path '*Local Storage*' -type f -exec cat {} +" 2>/dev/null > "$OUT/ls.bin"; }
+has() { python3 -c "import sys; d=open(sys.argv[1],'rb').read(); c=sys.argv[2]; sys.exit(0 if c.encode() in d or c.encode('utf-16-le') in d else 1)" "$OUT/ls.bin" "$1"; }
+log() { adb logcat -d -s OmajongInvite:I; }
+clip() { adb shell am start -W -n $PKG/nl.oma.mahjong.ClipSet --es text "'$1'" >/dev/null; sleep 2; }
+adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb logcat -c
+clip 'Doe mee: https://omajong.nl/uitnodiging/?c=ABCD2345&van=Ria'
+adb shell am start -W -n $PKG/nl.oma.mahjong.MainActivity >/dev/null; sleep 25
+shot 6-invite-first-start
+store
+ok "first start reads the invite from the clipboard" "log | grep -q 'clipboard invite: ABCD2345'"
+ok "the game keeps the code" "has ABCD2345"
+ok "checked once (prefs)" "adb exec-out run-as $PKG cat shared_prefs/omajong.xml | grep -q 'clipChecked\" value=\"true'"
+adb shell am start -W -n $PKG/nl.oma.mahjong.ClipSet --ez read true >/dev/null; sleep 3
+ok "the clipboard is cleared after use" "log | grep -q 'clip now: \[\]'"
+# a later start never reads the clipboard again
+clip 'https://omajong.nl/en/invite/?c=PQRS2345'
+adb shell am force-stop $PKG; adb shell am start -W -n $PKG/nl.oma.mahjong.MainActivity >/dev/null; sleep 15
+store
+ok "a later start leaves the clipboard alone" "! has PQRS2345 && ! log | grep -q PQRS2345"
+# the invite page's button when the app is installed: omajong://join?kring=CODE, while open and from cold
+adb shell am start -W -a android.intent.action.VIEW -d "'omajong://join?kring=jklm2345'" >/dev/null; sleep 10
+store
+ok "a link while the app is open passes the code" "log | grep -q 'link while open: JKLM2345' && has JKLM2345"
+adb shell am force-stop $PKG
+adb shell am start -W -a android.intent.action.VIEW -d "'omajong://join?kring=NPQR2345'" >/dev/null; sleep 20
+shot 7-invite-cold-link
+store
+ok "a link from cold opens the game with the code" "has NPQR2345"
+adb shell am start -W -a android.intent.action.VIEW -d "'omajong://join?kring=<script>'" >/dev/null; sleep 5
+ok "a bad code is dropped" "log | grep -q 'link while open: none'"
+echo "INVITE api$API: $FAILS failed"
+echo "CRASHES api$API (invites):"; adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime: " | tail -20
+[ "$FAILS" = 0 ]

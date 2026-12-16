@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.View;
@@ -119,6 +120,7 @@ public class MainActivity extends Activity {
         firstLoadWaits = false;
         prefs().edit().putBoolean("clipChecked", true).apply();
         String code = clipboardInvite();
+        Log.i("OmajongInvite", "first start, clipboard invite: " + (code == null ? "none" : code));   // (Phone check reads this)
         web.loadUrl(GAME + (code != null ? "?kring=" + code : ""));
     }
 
@@ -151,7 +153,7 @@ public class MainActivity extends Activity {
         String c = u.getQueryParameter("kring");
         if (c == null) return null;
         c = c.toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z0-9]", "");
-        return c.length() >= 4 && c.length() <= 12 ? c : null;
+        return c.length() == 8 ? c : null;   // Circles.CIRCLES.codeLen
     }
 
     private void passInvite(String code) {
@@ -163,6 +165,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         String code = inviteCode(intent);
+        Log.i("OmajongInvite", "link while open: " + (code == null ? "none" : code));
         if (code != null && web != null) passInvite(code);
     }
 
