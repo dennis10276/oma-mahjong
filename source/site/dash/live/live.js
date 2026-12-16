@@ -67,9 +67,9 @@ const Live = (() => {
   async function load() {
     refused = [];
     const now = Date.now();
-    const [liveV, scores, owners, count, circles, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, runs] = await Promise.all([
+    const [liveV, scores, owners, count, circles, invites, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, runs] = await Promise.all([
       fetch('../../play/version.json?t=' + now, { cache: 'no-store' }).then(r => r.json()).then(j => j.v).catch(() => ''),
-      soft('scores'), soft('owners'), soft('founders/count'), soft('circles'), soft('reports'), soft('blocks'), soft('deletions'),
+      soft('scores'), soft('owners'), soft('founders/count'), soft('circles'), soft('invites'), soft('reports'), soft('blocks'), soft('deletions'),
       soft('passOrders'), soft('passPending'), soft('passCheckout'), soft('ops'),
       RULES.circles && RULES.circles.pass ? pingPassApi() : Promise.resolve({ up: null }),
       workflowRuns(),
@@ -92,7 +92,7 @@ const Live = (() => {
       if (l) look[pid] = l;
     }
     return {
-      data: { liveV, scores, owners, founders: { count }, circles, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, last, look, recent },
+      data: { liveV, scores, owners, founders: { count }, circles, invites, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, last, look, recent },
       runs, now,
     };
   }
@@ -146,6 +146,24 @@ const Live = (() => {
       </div><div>
         <h3>Laatst gezien</h3><table>${P.recent.map(p => `<tr><td>${esc(p.name)}</td><td class="num">lv ${p.level}</td><td class="muted">${now - p.at < 90e3 ? '<span class="pill good">online</span>' : ago(p.at, now)}</td></tr>`).join('')}</table>
       </div></div>`;
+
+    // who brought whom, and whose circle is whose
+    const N = S.network, kindShort = { founder: 'gratis', extra: 'extra' };
+    const nodeHTML = n => `<li><b>${esc(n.name)}</b> <span class="muted">lv ${n.level}${n.family ? ' · familie' : ''}</span>${n.owns.map(c => ` <span class="pill">${esc(c.name)} ${c.n}</span>`).join('')}${n.kids.length ? `<ul>${n.kids.map(nodeHTML).join('')}</ul>` : ''}</li>`;
+    $('network').innerHTML = N.fresh || N.circles.length ? `<div class="tiles">
+        ${tile('Nieuwe spelers in kringen', N.fresh, `${N.invited} via een uitnodiging`)}
+        ${tile('Met een eigen kring', `${N.ownCircle} <small>${pct(N.ownShare)}</small>`, 'van de nieuwe spelers')}
+        ${tile('Nodigden zelf iemand uit', `${N.inviter} <small>${pct(N.inviteShare)}</small>`, 'van de nieuwe spelers')}
+        ${tile('Nieuwe spelers per uitgenodigde', N.k === null ? '–' : N.k.toFixed(2), 'boven 1 groeit het vanzelf', N.k !== null && N.k < 1 ? 'warn' : '')}
+      </div>
+      <div class="cols"><div>
+        <h3>Generaties</h3><table>${N.gens.map(g => `<tr><td>${g.g === 1 ? '1e: uitgenodigd door familie of oprichter' : `${g.g}e: uitgenodigd door een ${g.g - 1}e`}</td><td class="num">${g.n}</td><td class="w">${bar(g.n, Math.max(...N.gens.map(x => x.n)))}</td></tr>`).join('') || '<tr><td class="muted">Nog niemand uitgenodigd</td></tr>'}</table>
+        <h3>Wie brengt de meeste spelers</h3><table><tr><th>Speler</th><th class="num">Bracht</th><th class="num">Die verder uitnodigden</th></tr>${N.top.map(r => `<tr><td>${esc(r.name)}${r.family ? ' <span class="muted">familie</span>' : ''}</td><td class="num">${r.n}</td><td class="num">${r.further}</td></tr>`).join('')}</table>
+      </div><div>
+        <h3>Wie bracht wie (met hun eigen kringen)</h3>${N.tree.length ? `<ul class="tree">${N.tree.map(nodeHTML).join('')}</ul>` : '<p class="muted">Nog geen uitnodigingen gebruikt.</p>'}
+      </div></div>
+      <h3>Wie zit in wiens kring</h3><div class="scroll"><table><tr><th>Kring</th><th>Eigenaar</th><th>Leden (gebracht door)</th></tr>${N.circles.map(c => `<tr><td><b>${esc(c.name)}</b><br><small class="muted">${kindShort[c.kind] || esc(c.kind)}${c.from ? ` · gestart vanuit ${esc(c.from)}` : ''}</small></td><td>${esc(c.ownerName)}</td><td>${c.members.map(m => `${esc(m.name)}${m.owner ? '' : m.by ? ` <small class="muted">← ${esc(m.by)}</small>` : ''}`).join(', ')}</td></tr>`).join('')}</table></div>`
+      : '<p class="muted">Nog geen kringen buiten de familiekring. Dit vult zich zodra kringen aan staan in de app.</p>';
 
     // what the players have on (open and start events carry it, from the version after 1.98)
     const L = S.looks, item = (cat, id) => {

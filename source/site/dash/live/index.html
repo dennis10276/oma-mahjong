@@ -66,6 +66,10 @@ td .bar { margin: 6px 0 0; }
 .ok { color: var(--good-ink); margin: 0; }
 .note { margin: 0 0 8px; }
 q { color: var(--ink-2); }
+ul.tree, ul.tree ul { list-style: none; margin: 0; padding-left: 18px; border-left: 2px solid var(--line); }
+ul.tree { padding-left: 0; border: 0; } ul.tree li { margin: 4px 0; } ul.tree .pill { margin-left: 4px; }
+.scroll { max-height: 420px; overflow: auto; }
+.tile .val small { font-size: 14px; color: var(--ink-3); font-weight: 600; }
 #gate { text-align: center; padding: 40px 16px; }
 body:not(.admin) .data { display: none; }
 </style>
@@ -90,6 +94,7 @@ body:not(.admin) .data { display: none; }
       <section class="wide"><h2>De app</h2><div id="app"></div></section>
       <section><h2>Spelers</h2><div id="players"></div></section>
       <section><h2>Kringen</h2><div id="circles"></div></section>
+      <section class="wide"><h2>Uitnodigingen: wie bracht wie</h2><div id="network"></div></section>
       <section><h2>Betalingen (Familiepas)</h2><div id="payments"></div></section>
       <section><h2>Meldingen en privacy</h2><div id="care"></div></section>
       <section class="wide"><h2>Wat spelers aan hebben</h2><div id="looks"></div></section>
