@@ -83,8 +83,31 @@ public class MainActivity extends Activity {
                 });
         }
         TestChannel.attach(this, web);   // the test app only: looks for new test builds (src/debug); the real app: nothing
-        if (state != null) web.restoreState(state);
-        else web.loadUrl("file:///android_asset/www/index.html");
+        String code = inviteCode(getIntent());
+        if (state != null) { web.restoreState(state); if (code != null) passInvite(code); }
+        else web.loadUrl("file:///android_asset/www/index.html" + (code != null ? "?kring=" + code : ""));
+    }
+
+    // omajong://join?kring=CODE (the website's invite page): only letters and digits get through
+    static String inviteCode(Intent i) {
+        Uri u = i == null ? null : i.getData();
+        if (u == null || !"omajong".equals(u.getScheme())) return null;
+        String c = u.getQueryParameter("kring");
+        if (c == null) return null;
+        c = c.toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z0-9]", "");
+        return c.length() >= 4 && c.length() <= 12 ? c : null;
+    }
+
+    private void passInvite(String code) {
+        web.evaluateJavascript("window.joinInvite && window.joinInvite('" + code + "')", null);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {   // singleTask: an invite while the game is already open
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String code = inviteCode(intent);
+        if (code != null && web != null) passInvite(code);
     }
 
     class Bridge {

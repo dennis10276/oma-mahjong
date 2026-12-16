@@ -580,6 +580,7 @@ const TEXT = {
   seatText: ['Je hoort bij de eerste 500. Je mag één eigen familie maken, voor altijd gratis, met wie jij wilt: familie of vrienden.', 'You are one of the first 500. You may make one family of your own, free forever, with whoever you like: family or friends.'],
   inviteText: [(c, n) => `${n} nodigt je uit voor de familie ${c} in Omajong. Versla oma in haar eigen spel!`, (c, n) => `${n} invites you to the family ${c} in Omajong. Beat grandma at her own game!`],
   inviteFrom: [(n, c) => `${n} nodigt je uit voor ${c}`, (n, c) => `${n} invites you to ${c}`],
+  inviteIosNote: [c => `Op een iPhone: zet het spel eerst op je beginscherm (Deel, Zet op beginscherm). Open het daar en vul bij Familie, Code invullen de code <b>${c}</b> in. Wat je hier in Safari speelt, gaat niet mee naar het beginscherm.`, c => `On an iPhone: first put the game on your home screen (Share, Add to Home Screen). Open it there and under Family, Enter a code type <b>${c}</b>. What you play here in Safari doesn't move to the home screen.`],
   inviteJoinText: ['Dan zie je elkaar in een eigen ranglijst en kun je elkaar hartjes sturen. Meedoen is gratis.', 'You will see each other in a ranking of your own and can send each other hearts. Joining is free.'],
   inviteCopy: ['Stuur deze link, bijvoorbeeld via WhatsApp:', 'Send this link, for example on WhatsApp:'],
   inviteCodeIs: [c => `Of geef de code: ${c}`, c => `Or give the code: ${c}`],
