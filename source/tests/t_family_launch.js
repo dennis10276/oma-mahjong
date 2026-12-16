@@ -11,7 +11,7 @@ module.exports = {
     await click(host, '#btnHomeFamily');
     t.ok(/Familie/.test((await modal(host) || {}).title || ''), 'Family Pass is the circle entry point');
     await click(host, '#ciNew');
-    t.ok(/Maak gratis/.test((await modal(host) || {}).text || ''), 'a player can start immediately without a founder seat');
+    t.ok(/Familie of vrienden/.test((await modal(host) || {}).text || ''), 'a player can start immediately without a founder seat');
     await host.fill('#ciName', 'De Zonnebloemen');
     await click(host, '#ciMake');
     await host.waitForSelector('#ivClose');

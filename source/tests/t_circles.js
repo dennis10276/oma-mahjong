@@ -22,7 +22,7 @@ module.exports = [
       t.eq(db.get('founders/of/test-ann'), 1, 'her seat number');
       t.ok(/speler 1!/.test((await modal(ann) || {}).title || ''), 'she is told at home', await modal(ann));
       await click(ann, '#stGo'); await sleep(500);
-      t.ok(/Speler 1: deze kring is voor altijd gratis/.test((await modal(ann) || {}).text || ''), 'a free circle', await modal(ann));
+      t.ok(/Speler 1: deze familie is voor altijd gratis/.test((await modal(ann) || {}).text || ''), 'a free circle', await modal(ann));
       await ann.fill('#ciName', 'Familie');
       await click(ann, '#ciMake'); await sleep(900);
       const cid = await ann.evaluate(() => S.circleCur), code = await ann.evaluate(() => S.circleCodes[S.circleCur]);

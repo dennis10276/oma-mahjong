@@ -50,7 +50,7 @@ function renderHome() {
   if (familyHome) {
     familyHome.hidden = !circlesOn() || !freeFamilyLaunch() || careMode();
     if (!familyHome.hidden) {
-      $('#homeFamilyTitle').textContent = tx(S.circleCur ? 'familyHomeTitle' : 'familyLaunchCreate');
+      $('#homeFamilyTitle').textContent = tx('familyHomeTitle');
       $('#homeFamilyCount').textContent = founderAvailability();
       $('#btnHomeFamily').onclick = () => openCircles();
     }
