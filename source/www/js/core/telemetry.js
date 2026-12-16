@@ -134,9 +134,12 @@ function replayMark(kind, data = null) {
   try {
     const rp = G && G.rp;
     if (!rp || rp.cut || rp.closed) return;
-    const e = [replayTime(), kind, data], size = JSON.stringify(e).length;
+    // Keep recordings ordered when a page resumes or its active clock is rebased between events.
+    const lastMs = rp.lastMs ?? rp.events[rp.events.length - 1]?.[0] ?? 0;
+    const ms = rp.lastMs = Math.max(lastMs, replayTime());
+    const e = [ms, kind, data], size = JSON.stringify(e).length;
     if (rp.chars + size > REPLAY.attemptChars || rp.events.length >= REPLAY.pending) {
-      rp.cut = true; rp.events.push([replayTime(), 'truncated', null]);
+      rp.cut = true; rp.events.push([ms, 'truncated', null]);
     } else { rp.events.push(e); rp.chars += size; }
     if (rp.events.length >= REPLAY.batch) { clearTimeout(replayTimer); replayTimer = null; }
     if (!replayTimer) {
