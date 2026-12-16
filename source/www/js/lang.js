@@ -138,7 +138,7 @@ const TEXT = {
   trophyCabinet: ['Prijzenkast', 'Trophy cabinet'],
   tilesHead: ['Stenen', 'Tiles'],
   bgHead: ['Achtergrond', 'Background'],
-  greet: [h => h < 6 ? 'Goedenacht, oma! 🌙' : h < 12 ? 'Goedemorgen, oma! ☀️' : h < 18 ? 'Goedemiddag, oma! 🌼' : 'Goedenavond, oma! 🌙',
+  greet: [(h, oma) => (h < 6 ? 'Goedenacht' : h < 12 ? 'Goedemorgen' : h < 18 ? 'Goedemiddag' : 'Goedenavond') + (oma ? ', oma' : '') + (h < 6 ? '! 🌙' : h < 12 ? '! ☀️' : h < 18 ? '! 🌼' : '! 🌙'),   // "oma" only for grandma (grandma mode)
     h => h < 6 ? 'Good night! 🌙' : h < 12 ? 'Good morning! ☀️' : h < 18 ? 'Good afternoon! 🌼' : 'Good evening! 🌙'],
   continueLevel: [n => `Verder met level ${n}`, n => `Continue level ${n}`],
   dailyDone: ['Vandaag gehaald! 👑', 'Done today! 👑'],

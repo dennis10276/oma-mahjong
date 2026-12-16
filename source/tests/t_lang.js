@@ -8,6 +8,17 @@ const windLetters = p => p.evaluate(() => [27, 28, 29, 30].map(k => (Tiles.faceH
 
 module.exports = [
   {
+    name: 'lang: the Dutch greeting says "oma" only to grandma, not to the rest of the family',
+    async run(t) {
+      const p = await t.phone({ state: { level: 6 } });
+      const greet = () => p.evaluate(() => { renderHome(); return document.querySelector('#greet').textContent; });
+      t.ok(!/oma/i.test(await greet()), 'a family player is greeted without "oma"');
+      t.ok(/^Goede(nacht|morgen|middag|navond)!/.test(await greet()), 'still a Dutch greeting');
+      await p.evaluate(() => { S.cfg = { ...(S.cfg || {}), super: true }; });
+      t.ok(/, oma!/.test(await greet()), 'grandma (grandma mode) is greeted with "oma"');
+    },
+  },
+  {
     name: 'lang: every text used in the game exists in Dutch and English',
     async run(t, { WWW }) {
       const p = await t.phone({});
