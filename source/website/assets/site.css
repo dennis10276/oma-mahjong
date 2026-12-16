@@ -65,7 +65,7 @@ mark.todo { background: #ffe58a; color: #5a3a00; padding: 0 4px; border-radius: 
 .x-store svg { width: 26px; height: 26px; }
 .x-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .x-actions .x-play { flex: 1 1 100%; max-width: 420px; }
-.is-ios .x-store[href*="apk"], .is-android .x-store[href*="iphone"] { display: none; }
+.is-ios .x-android, .is-android .x-ios { display: none; }
 
 /* sections */
 .x-sec { padding-block: clamp(56px, 9vw, 112px); }

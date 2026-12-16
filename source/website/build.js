@@ -21,6 +21,8 @@ const fs = require('fs'), path = require('path'), os = require('os'), { createHa
 
 const HERE = __dirname, SOURCE = path.join(HERE, '..'), REPO = path.join(SOURCE, '..');
 const CFG = JSON.parse(fs.readFileSync(path.join(HERE, 'config.json'), 'utf8'));
+// androidUrl: where the Android buttons point: Google Play once playStoreUrl is filled in, the APK until then
+CFG.androidUrl = (typeof CFG.playStoreUrl === 'string' && CFG.playStoreUrl.trim()) || CFG.apkUrl;
 if (CFG.gameOnSite) CFG.gameUrl = '/play/';   // the game lives on this site (README.md, "Moving the game")
 // Bust long-lived asset caches whenever the content changes.
 const assetVersion = f => createHash('sha256').update(fs.readFileSync(path.join(HERE, 'assets', f))).digest('hex').slice(0, 12);
