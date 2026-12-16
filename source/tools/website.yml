@@ -70,7 +70,9 @@ jobs:
           branch="${{ github.ref_name }}"
           channel=$(printf '%s' "${branch##*/}" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9-' '-' | cut -c1-20 | sed 's/-*$//')
           channel="br-${channel:-x}"
-          for old in $(npx --yes firebase-tools@14 hosting:channel:list --project "$PROJECT" --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const r=JSON.parse(s).result||{};const list=r.channels||r||[];for(const c of list){const id=(c.name||'').split('/').pop();if(/^b-\\d+$/.test(id))console.log(id)}})"); do
+          npx --yes firebase-tools@14 hosting:channel:list --project "$PROJECT" --json > channels.json || cat channels.json
+          olds=$(node -e "const j=require('./channels.json');const r=j.result;const list=Array.isArray(r)?r:(r&&r.channels)||[];console.error('channels:',list.map(c=>(c.name||'').split('/').pop()).join(' '));for(const c of list){const id=(c.name||'').split('/').pop();if(/^b-[0-9]+$/.test(id))console.log(id)}")
+          for old in $olds; do
             npx --yes firebase-tools@14 hosting:channel:delete "$old" --project "$PROJECT" --force || true
           done
           if ! npx --yes firebase-tools@14 hosting:channel:deploy "$channel" --expires 7d --project "$PROJECT" --json > deploy.json; then cat deploy.json; exit 1; fi
