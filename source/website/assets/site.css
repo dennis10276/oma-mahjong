@@ -389,8 +389,8 @@ details.q[open] { background: #fffefb; }
 .rv-steps li { counter-increment: s; background: #fff; border-radius: 22px; padding: 20px; box-shadow: inset 0 0 0 1px var(--cream-edge), 0 8px 20px #534b2414; }
 .rv-steps li::before { content: counter(s); display: grid; place-items: center; width: 40px; height: 48px; margin-bottom: 10px; border-radius: 10px;
   font-weight: 900; font-size: 22px; color: var(--gold-ink); background: linear-gradient(#fffef8, #f4ead2); box-shadow: 2px 4px 0 var(--tile-edge); }
-.rv-steps b { display: block; font-size: 21px; font-weight: 900; }
-.rv-steps span { display: block; margin-top: .4rem; }
+.rv-steps > li > b { display: block; font-size: 21px; font-weight: 900; }
+.rv-steps > li > span { display: block; margin-top: .4rem; }
 
 .rv-price { background: #fffdf6; }
 .rv-plan { border-radius: 24px; padding: 22px; background: #fff; box-shadow: inset 0 0 0 1px var(--cream-edge), 0 8px 20px #534b2414; }
@@ -405,3 +405,6 @@ details.q[open] { background: #fffefb; }
 .rv-end h2 { margin-inline: auto; }
 .rv-end p { margin-top: 1rem; }
 .rv-plan .ticks { margin-top: 14px; }
+.rv-h1 { font-size: clamp(36px, 7vw, 60px); line-height: 1.02; letter-spacing: -.035em; max-width: 18ch; }
+.rv-pass-art { justify-self: center; width: min(70vw, 300px); border-radius: 26px; border: 6px solid #fff; box-shadow: 0 16px 34px #23383040; transform: rotate(-2deg); }
+.rv-ticks { margin-top: 18px; }
