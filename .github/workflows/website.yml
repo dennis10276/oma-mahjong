@@ -53,6 +53,8 @@ jobs:
       - name: Check every page and link
         run: node source/website/build.js --check
       - name: Build
+        env:
+          OMAJONG_PUBLIC_CONTACT_ADDRESS: ${{ github.ref == 'refs/heads/main' && steps.mode.outputs.live == 'yes' && secrets.OMAJONG_PUBLIC_CONTACT_ADDRESS || '' }}
         run: node source/website/build.js ${{ steps.mode.outputs.live == 'yes' && '--live' || '' }}
       - name: The game at /play/
         if: steps.mode.outputs.game == 'yes'

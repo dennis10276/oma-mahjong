@@ -21,6 +21,8 @@ const fs = require('fs'), path = require('path'), os = require('os'), { createHa
 
 const HERE = __dirname, SOURCE = path.join(HERE, '..'), REPO = path.join(SOURCE, '..');
 const CFG = JSON.parse(fs.readFileSync(path.join(HERE, 'config.json'), 'utf8'));
+// The public repository and preview builds never carry a private address.
+CFG.publicContactAddress = process.env.OMAJONG_PUBLIC_CONTACT_ADDRESS?.trim() || '';
 if (CFG.gameOnSite) CFG.gameUrl = '/play/';   // the game lives on this site (README.md, "Moving the game")
 // Bust long-lived asset caches whenever the content changes.
 const assetVersion = f => createHash('sha256').update(fs.readFileSync(path.join(HERE, 'assets', f))).digest('hex').slice(0, 12);
@@ -211,7 +213,7 @@ function build() {
     fs.writeFileSync(path.join(OUT, 'ads.txt'), `google.com, ${CFG.adsensePublisherId}, DIRECT, f08c47fec0942fa0\n`);
   }
   fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${CFG.site}/sitemap.xml\n`);
-  const urls = written.filter(w => w.key !== '404' && w.key !== 'invite' && w.key !== 'passDone' && w.key !== 'adfreeDone').map(w => `  <url><loc>${CFG.site}/${w.addr}</loc></url>`);
+  const urls = written.filter(w => w.key !== '404' && w.key !== 'contact' && w.key !== 'invite' && w.key !== 'passDone' && w.key !== 'adfreeDone').map(w => `  <url><loc>${CFG.site}/${w.addr}</loc></url>`);
   fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
   return written;
 }

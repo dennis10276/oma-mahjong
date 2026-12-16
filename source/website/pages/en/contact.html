@@ -1,4 +1,4 @@
-<!--{"title":"Contact","desc":"Contact the maker of Omajong."}-->
+<!--{"title":"Contact","desc":"Contact the maker of Omajong.","noindex":true}-->
 <section class="page-head felt">
   <div class="wrap">
     <h1>Contact</h1>
@@ -13,7 +13,7 @@
   <h2>Business details</h2>
   <table>
     <tr><th scope="row">Name</th><td>Omajong (sole proprietorship)</td></tr>
-    {{if:postalAddress}}<tr><th scope="row">Postal address</th><td>{{cfg:postalAddress}}, the Netherlands</td></tr>{{end}}
+    {{if:publicContactAddress}}<tr><th scope="row">Business address</th><td>{{cfg:publicContactAddress}}</td></tr>{{end}}
     <tr><th scope="row">Chamber of Commerce (KvK)</th><td>{{cfg:kvk}}</td></tr>
     <tr><th scope="row">Phone</th><td><a href="tel:{{cfg:phoneIntl}}">{{cfg:phone}}</a></td></tr>
     <tr><th scope="row">E-mail</th><td><a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a></td></tr>
