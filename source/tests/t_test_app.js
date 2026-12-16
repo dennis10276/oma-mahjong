@@ -37,4 +37,31 @@ module.exports = [
       t.ok(!r.test && !r.url.endsWith('/test') && !r.circles, 'the real game: as before', r);
     },
   },
+  {
+    name: 'test app: a newer test build with the same shell comes in the background; a new shell waits for the app install',
+    async run(t) {
+      // the app's bridge (TestChannel.java): shell() and fetch(id, name) -> window.__omaTestDone(id, text)
+      const bridge = () => {
+        const ua = navigator.userAgent + ' OmaTestApp'; Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => ua });
+        window.__served = { 'version.json': { v: '99.1', shell: 'sAAA' }, 'bundle.json': { v: '99.1', css: 'x', body: 'x', js: ['1'] } };
+        window.__asked = [];
+        window.OmaTest = { shell: () => 'sAAA', fetch: (id, name) => { __asked.push(name); setTimeout(() => window.__omaTestDone(id, JSON.stringify(__served[name] || null)), 5); } };
+      };
+      const p = await t.phone({ url: 'file://' + path.join(__dirname, '..', 'www', 'index.html'), clock: false, init: bridge });
+      const run = () => p.evaluate(async () => {
+        applyUpdate = () => false; lastUpdateCheck = 0; updateReady = false;
+        localStorage.removeItem('omamj.code');
+        await checkUpdate();
+        const c = JSON.parse(localStorage.getItem('omamj.code') || 'null');
+        return { v: c && c.v, asked: __asked.splice(0) };
+      });
+      let r = await run();
+      t.eq(r.v, '99.1', 'same shell: the new game files are kept for the next start');
+      t.eq(r.asked, ['version.json', 'bundle.json'], 'asked the app for version.json, then bundle.json');
+      await p.evaluate(() => { __served['version.json'].shell = 'sBBB'; });
+      r = await run();
+      t.eq(r.v, null, 'another shell: nothing taken (the app offers the install)');
+      t.eq(r.asked, ['version.json'], 'only version.json asked');
+    },
+  },
 ];

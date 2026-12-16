@@ -28,6 +28,7 @@ val appVersionName = Regex("""android:versionName="([^"]*)"""").find(manifestTex
 val signStore: String? = providers.environmentVariable("OMA_SIGN_STORE").orNull
 val testCode: Int? = providers.environmentVariable("OMA_TEST_CODE").orNull?.trim()?.toIntOrNull()
 val testFeed: String = (providers.environmentVariable("OMA_TEST_FEED").orNull ?: "").trim()
+val testShell: String = (providers.environmentVariable("OMA_TEST_SHELL").orNull ?: "").trim()
 
 // AdMob (AdsBridge.java). The real ids go in gradle.properties (omaAdmobAppId, omaAdmobInterstitial) once the owner has the
 // AdMob account; until then, and always in the test build, Google's own test ids (they show "Test Ad").
@@ -146,6 +147,7 @@ androidComponents {
 android.buildTypes.getByName("debug") {
     if (signStore != null) signingConfig = android.signingConfigs.getByName("oma")
     manifestPlaceholders["omaTestFeed"] = testFeed
+    manifestPlaceholders["omaTestShell"] = testShell
 }
 androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
     if (testCode != null) {
