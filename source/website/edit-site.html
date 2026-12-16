@@ -10,10 +10,9 @@
   [role=status]{min-height:1.6em}
 </style>
 <h1>Omajong website-editor</h1>
-<p>Pas de tekst en afbeeldingen van Oma’s zonnige route aan. Bewerk je een bestaande versie? Open dan eerst <code>content.json</code>.</p>
+<p>Pas de kop, korte verkooptekst en omslagafbeelding van de homepage aan. Bewerk je een bestaande versie? Open dan eerst <code>content.json</code>.</p>
 <label>Open content.json <input id="import" type="file" accept=".json,application/json"></label>
-<div id="copy"></div><h2>Afbeeldingen</h2><div id="images"></div>
-<button id="add" type="button">Afbeelding toevoegen</button>
+<div id="copy"></div><h2>Omslagafbeelding</h2><div id="images"></div>
 <button id="save" type="button">Download content.json</button>
 <p id="status" role="status"></p>
 <p>Zet de afbeeldingen in <code>source/website/assets/</code> en vervang <code>source/website/content.json</code> met je download. Dit bestand publiceert niets zelf.</p>
@@ -21,158 +20,27 @@
 'use strict';
 let data = {
   "nl": {
-    "heading": "Oma’s zonnige route",
-    "kicker": "Zo speel je Omajong",
-    "intro": "Een vrolijk steentjesspel met twee routes. Speel rustig op je eigen tempo of kies een moeilijker bord."
+    "heading": "Oma wint. Alweer.",
+    "kicker": "Mahjong zonder reclame",
+    "intro": "Vind de paren op jouw tempo. Speel een rustig potje op oma’s zonnige route, of kies de steile route en probeer haar in te halen."
   },
   "en": {
-    "heading": "Grandma’s sunny route",
-    "kicker": "See Omajong in play",
-    "intro": "A cheerful tile game with two routes. Play at your own pace or pick a tougher board."
+    "heading": "Grandma wins. Again.",
+    "kicker": "Mahjong without ads",
+    "intro": "Match tiles at your own pace. Take it easy on Grandma’s sunny route, or try the steep route and see if you can catch up."
   },
   "slides": [
     {
-      "image": "promo-home-nl.webp",
-      "width": 780,
-      "height": 1560,
+      "image": "omajong-sunny-route.webp",
+      "width": 1080,
+      "height": 1920,
       "nl": {
-        "title": "Oma’s zonnige route",
-        "description": "Een vrolijk steentjesspel met twee routes. Speel rustig op je eigen tempo of kies een moeilijker bord.",
-        "alt": "Het startscherm van Omajong in het zonnige thema, met de knoppen Spelen, Dagpuzzel en Ranglijst.",
-        "caption": ""
+        "caption": "Oma’s zonnige route",
+        "alt": "De originele zonnige Omajong-illustratie: bij, zonnebloem en lieveheersbeestje op het startscherm met twee speelroutes."
       },
       "en": {
-        "image": "promo-home-en.webp",
-        "title": "Grandma’s sunny route",
-        "description": "A cheerful tile game with two routes. Play at your own pace or pick a tougher board.",
-        "alt": "The Omajong home screen in the sunflower theme, with Play, Daily Puzzle and Leaderboard buttons.",
-        "caption": ""
-      }
-    },
-    {
-      "image": "promo-ranking-nl.webp",
-      "width": 780,
-      "height": 1560,
-      "nl": {
-        "title": "Oma wint. Alweer.",
-        "description": "Elke week begint de ranglijst opnieuw. Lukt het jou deze keer om oma in te halen?",
-        "alt": "De weekranglijst van Omajong met een voorbeeldscore en Oma bovenaan.",
-        "caption": ""
-      },
-      "en": {
-        "image": "promo-ranking-en.webp",
-        "title": "Grandma wins. Again.",
-        "description": "The leaderboard resets every week. Can you catch up to Grandma this time?",
-        "alt": "The weekly Omajong leaderboard with sample scores and Grandma in first place.",
-        "caption": ""
-      }
-    },
-    {
-      "image": "promo-pairs-nl.webp",
-      "width": 780,
-      "height": 1560,
-      "nl": {
-        "title": "Vind het paar. Hou ruimte over.",
-        "description": "Tik twee dezelfde stenen weg. Hou intussen genoeg plek vrij in je bakje voor de volgende zet.",
-        "alt": "Level 18 met een bord vol dieren en bloemen en vier lege vakjes.",
-        "caption": ""
-      },
-      "en": {
-        "image": "promo-pairs-en.webp",
-        "title": "Match a pair. Keep a slot free.",
-        "description": "Tap two matching tiles to clear them. Leave enough room in your tray for whatever comes next.",
-        "alt": "Level 18 with animal and flower tiles and four empty tray slots.",
-        "caption": ""
-      }
-    },
-    {
-      "image": "promo-daily-nl.webp",
-      "width": 780,
-      "height": 1560,
-      "nl": {
-        "title": "Morgen ligt er weer een puzzel",
-        "description": "Elke dag staat er een nieuw bord klaar. Speel je vaker, dan zie je je reeks groeien op de kalender.",
-        "alt": "De dagpuzzelkalender met zes gespeelde puzzels op rij.",
-        "caption": ""
-      },
-      "en": {
-        "image": "promo-daily-en.webp",
-        "title": "A fresh puzzle tomorrow",
-        "description": "A new board is ready every day. Come back and watch your streak grow on the calendar.",
-        "alt": "The daily puzzle calendar showing a six-day streak.",
-        "caption": ""
-      }
-    },
-    {
-      "image": "promo-sun-nl.webp",
-      "width": 780,
-      "height": 1560,
-      "nl": {
-        "title": "Geen haast op de zonnige route",
-        "description": "Kies de zonnige route voor een rustig potje. Op de steile route wachten uitdagendere borden.",
-        "alt": "Level 14 op de zonnige route met dieren- en bloemstenen.",
-        "caption": ""
-      },
-      "en": {
-        "image": "promo-sun-en.webp",
-        "title": "Take it easy on the sunny route",
-        "description": "Choose the sunny route for a gentler game. Switch to the steep route when you want tougher boards.",
-        "alt": "Level 14 on the sunny route with animal and flower tiles.",
-        "caption": ""
-      }
-    },
-    {
-      "image": "promo-easy-nl.webp",
-      "width": 780,
-      "height": 1560,
-      "nl": {
-        "title": "Je eerste paar is zo gevonden",
-        "description": "De eerste levels beginnen klein. Zo leer je welke stenen vrijliggen voordat de borden groter worden.",
-        "alt": "Het kleine bord van level 4 met vrolijke dierenstenen.",
-        "caption": ""
-      },
-      "en": {
-        "image": "promo-easy-en.webp",
-        "title": "Your first match comes quickly",
-        "description": "The opening levels start small. Learn which tiles are free before the boards get bigger.",
-        "alt": "The small level 4 board with colourful animal tiles.",
-        "caption": ""
-      }
-    },
-    {
-      "image": "promo-challenge-nl.webp",
-      "width": 780,
-      "height": 1560,
-      "nl": {
-        "title": "Klaar voor ijs en sloten?",
-        "description": "Verderop veranderen ijs, sloten en klokstenen je plan. Soms moet je eerst een heel ander paar wegspelen.",
-        "alt": "Level 80 met bevroren stenen, sloten en klokstenen.",
-        "caption": ""
-      },
-      "en": {
-        "image": "promo-challenge-en.webp",
-        "title": "Ready for ice and locks?",
-        "description": "Later on, ice, locks and clock tiles change your plan. Sometimes you have to clear a different pair first.",
-        "alt": "Level 80 with frozen tiles, locks and clock tiles.",
-        "caption": ""
-      }
-    },
-    {
-      "image": "promo-shop-nl.webp",
-      "width": 780,
-      "height": 1560,
-      "nl": {
-        "title": "Oma koos de zonnebloemen",
-        "description": "Verdien munten tijdens het spelen. Kies in de winkel je favoriete stenen, achtergrond en muziek.",
-        "alt": "De winkel van Omajong met tegelsets zoals Zonnebloem, Hollands en Gezellige keuken.",
-        "caption": ""
-      },
-      "en": {
-        "image": "promo-shop-en.webp",
-        "title": "Grandma picked the sunflowers",
-        "description": "Earn coins as you play and use them in the shop for different tiles, backgrounds and music. Make the game your own.",
-        "alt": "The Omajong shop with tile sets including Sunflower, Dutch Icons and Cozy Kitchen.",
-        "caption": ""
+        "caption": "Grandma’s sunny route",
+        "alt": "The original sunny Omajong artwork: a bee, sunflower and ladybug on the home screen with two routes."
       }
     }
   ]
@@ -199,7 +67,7 @@ function draw() {
     const set = group($('copy'),name);
     for(const [key,label] of [['heading','Kop'],['kicker','Bovenregel'],['intro','Korte tekst']]) field(set,label,data[lang][key],v=>data[lang][key]=v);
   }
-  data.slides.forEach((s,i) => {
+  data.slides.slice(0,1).forEach((s,i) => {
     const set = group($('images'),'Afbeelding '+(i+1));
     field(set,'Bestandsnaam (PNG, JPG of WebP)',s.image,v=>{const name=v.trim(); if(name!==s.image)delete s.panel; s.image=name;});
     const pick=document.createElement('input'), pic=document.createElement('img'), label=document.createElement('label');
@@ -213,18 +81,12 @@ function draw() {
     });
     label.append(pick); set.append(label,pic);
     for(const [lang,tag] of [['nl','NL'],['en','EN']]){
-      field(set,'Kop bij dit beeld '+tag,s[lang].title,v=>s[lang].title=v);
-      field(set,'Verkooptekst bij dit beeld '+tag,s[lang].description,v=>s[lang].description=v);
       field(set,'Optioneel beeldbestand '+tag,s[lang].image,v=>{ if(v.trim()) s[lang].image=v.trim(); else delete s[lang].image; });
       field(set,'Bijschrift '+tag,s[lang].caption,v=>s[lang].caption=v);
       field(set,'Beschrijving voor schermlezers '+tag,s[lang].alt,v=>s[lang].alt=v);
     }
     function move(j){[data.slides[i],data.slides[j]]=[data.slides[j],data.slides[i]];draw();}
-    action(set,'Omhoog',()=>move(i-1),i===0);
-    action(set,'Omlaag',()=>move(i+1),i===data.slides.length-1);
-    action(set,'Verwijderen',()=>{data.slides.splice(i,1);draw();},data.slides.length===1);
   });
-  $('add').disabled=data.slides.length>=12;
 }
 function valid(candidate, complete) {
   return ['nl','en'].every(l=>candidate[l]&&['heading','kicker','intro'].every(k=>typeof candidate[l][k]==='string')) &&
@@ -232,7 +94,6 @@ function valid(candidate, complete) {
     candidate.slides.every(s=>typeof s.image==='string' && (!complete || /^[a-zA-Z0-9_-]+\.(webp|png|jpe?g)$/.test(s.image)) &&
       ['nl','en'].every(l=>typeof s[l]?.alt==='string'&&typeof s[l]?.caption==='string'&&(!complete||s[l].alt.trim())&&(!s[l].image||/^[a-zA-Z0-9_-]+\.(webp|png|jpe?g)$/.test(s[l].image))));
 }
-$('add').onclick=()=>{data.slides.push({image:'',nl:{caption:'',alt:''},en:{caption:'',alt:''}});draw();};
 $('import').onchange=async e=>{
   try{const x=JSON.parse(await e.target.files[0].text());if(!valid(x,false))throw Error();data=x;draw();$('status').textContent='Bestand geopend.';}
   catch{$('status').textContent='Dit is geen geldig Omajong-contentbestand.';}

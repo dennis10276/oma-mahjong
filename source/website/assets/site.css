@@ -305,3 +305,41 @@ details.q[open] { background: #fffefb; }
   .sunny-still > .sunny-gallery { width: min(100%, 290px); }
 }
 
+
+/* Mobile-first storefront: one striking image, two explicit install routes. */
+.launch-hero { padding: clamp(24px, 5vw, 65px) 0; background: linear-gradient(160deg, #dff3ff 0%, #f6fcff 54%, #fff1bd 100%); }
+.launch-grid { display: grid; gap: clamp(26px, 5vw, 72px); align-items: center; }
+.launch-copy { min-width: 0; }
+.launch-kicker { margin: 0 0 .45rem; color: #295568; font-size: .92rem; font-weight: 900; }
+.launch-copy h1 { margin: 0; font-size: clamp(42px, 9.5vw, 74px); line-height: .98; letter-spacing: -.04em; }
+.launch-lead { max-width: 33rem; margin: .8rem 0 1.15rem; color: #274c55; font-size: clamp(17px, 2.4vw, 23px); line-height: 1.4; }
+.launch-play { justify-content: center; }
+.launch-meta { margin: .6rem 0 1rem; color: #31555d; font-size: .9rem; }
+.launch-installs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; max-width: 34rem; }
+.launch-install { border: 1px solid #a7cfdf; background: #ffffffd9; padding: 10px 12px; border-radius: 14px; min-width: 0; }
+.launch-install h2 { font-size: .9rem; line-height: 1.2; margin: 0 0 .15rem; color: #385968; }
+.launch-install a { text-decoration: underline; text-underline-offset: .15em; font-weight: 900; display: inline-flex; min-height: 33px; align-items: center; line-height: 1.1; }
+.launch-install p { margin: 0; font-size: .79rem; line-height: 1.35; color: #284956; }
+.launch-install .launch-help { min-height: 30px; font-size: .77rem; }
+.is-ios .launch-ios, .is-android .launch-android { background: #fff; border: 2px solid #31697e; padding: 9px 11px; }
+.launch-art { margin: 0; width: min(100%, 370px); justify-self: center; }
+.launch-art img { display: block; width: 100%; height: auto; border-radius: 20px; box-shadow: 0 12px 30px #4c394b30; }
+.launch-art figcaption { margin-top: .5rem; text-align: center; font-size: .86rem; color: #31555d; }
+.launch-detail { padding-block: clamp(28px, 5vw, 58px); }
+.launch-detail .card { padding: 16px; }
+.launch-detail .card h3 { margin-top: 0; }
+.launch-detail .card p { margin-bottom: 0; }
+@media (min-width: 760px) { .launch-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); } }
+@media (max-width: 759px) { .launch-art { width: min(78vw, 305px); } .launch-grid { gap: 20px; } }
+@media (max-width: 370px) { .launch-install { padding-inline: 8px; } .is-ios .launch-ios, .is-android .launch-android { padding-inline: 7px; } }
+
+@media (min-width: 760px) {
+  .launch-copy { align-self: start; padding-top: clamp(18px, 3vw, 52px); }
+}
+@media (max-width: 759px) {
+  .p-home .top-in { flex-direction: row; flex-wrap: nowrap; justify-content: space-between; gap: .45rem; }
+  .p-home .top-in .logo { flex: 0 0 auto; white-space: nowrap; }
+  .p-home .top-in .logo img { width: 36px; height: 36px; }
+  .p-home .top-in .nav { width: auto; gap: .2rem; justify-content: flex-end; }
+  .p-home .top-in .nav a.btn { display: none; }
+}
