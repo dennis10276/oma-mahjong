@@ -22,7 +22,7 @@ module.exports=[{name:'gate 2: all 49 authored rows round-trip; released rows st
   for(const n of[550,749,750,1000])t.eq(H.designVersion(n),13,'later repeat revision '+n);
  }finally{global.HARD_LEVELS=previous;}
 }},{name:'gate 2: old authored and repeat saves restart; current and released saves resume without changing progress',async run(t,{startLevel}){
- const p=await t.phone({state:{name:'Gate 2 QA',pid:'test-gate2-save',level:750,stars:{251:2,300:3},seenSp:{clock:true,clockMoves:true,ice:true,lock:true}}});
+ const p=await t.phone({state:{name:'Gate 2 QA',pid:'test-gate2-save',level:750,stars:{251:2,300:3},seenSp:{clock:true,clockMoves:true,ice:true,lock:true}},tune:{RULES:{levels:{blockedFrom:null}}}});
  for(const n of[301,349,350,501,550]){
   await startLevel(p,n);await p.evaluate(n=>{G.mv=2;saveCur();const c=JSON.parse(localStorage.getItem(CUR));c.hv=9;localStorage.setItem(CUR,JSON.stringify(c));__mj.startLevel(n);},n);
   t.eq(await p.evaluate(()=>[G.mv,JSON.parse(localStorage.getItem(CUR)).hv]),[0,n===301?12:13],'old saved board restarts '+n);
