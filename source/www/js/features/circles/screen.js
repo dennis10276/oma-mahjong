@@ -169,12 +169,12 @@ function openCircles() {
 // no seat yet, places left and no family of my own: this one becomes my free family once I win level 10 (freeOnSeat)
 const firstFamilyLater = () => !circleData.f.of && Circles.placesLeft(circleData.f) > 0
   && !Object.values(circleData.list).some(c => c.owner === S.pid && c.kind !== 'legacy');
-function startCircle() {
+function startCircle(voucher = '') {   // voucher: a pass code bought on the website, put on the new family (pass.js)
   const opt = Circles.startOption(S, circleData.f);
   const free = opt.kind === 'founder';
-  if (!free && !firstFamilyLater() && !freeFamilyLaunch() && !familyPass.available() && !RULES.circles.extraBeforePass) { familyPass.offer(); return; }
+  if (!free && !voucher && !firstFamilyLater() && !freeFamilyLaunch() && !familyPass.available() && !RULES.circles.extraBeforePass) { familyPass.offer(); return; }
   openModal(`<h2>${tx(freeFamilyLaunch() ? 'familyLaunchCreate' : 'circleNew')}</h2>
-    <p class="note">${free ? tx('circleNewFree', opt.seat) : lifeLeft() > 0 ? tx('circleNewLife', lifeLeft())
+    <p class="note">${voucher ? tx('passCodeNew') : free ? tx('circleNewFree', opt.seat) : lifeLeft() > 0 ? tx('circleNewLife', lifeLeft())
       : freeFamilyLaunch() ? tx('familyLaunchWhat') : firstFamilyLater() ? tx('circleNewFirst', Circles.CIRCLES.seatLevel) : tx('circleNewExtra')}</p>
     <input id="ciName" maxlength="${Circles.CIRCLES.nameMax}" placeholder="${tx('circleNamePh')}" autocomplete="off">
     <div class="heart-error" id="ciErr" role="status" hidden></div>
@@ -196,7 +196,8 @@ function startCircle() {
     if (await patchRoot(w)) {
       S.circleCur = cid; S.circleCodes = { ...(S.circleCodes || {}), [cid]: code }; save();
       logEvt('circle_new', { cid, kind, from: fromCid || undefined });
-      if (kind !== 'founder' && lifeLeft() > 0) await passUseLife(cid);   // one of my "2 more families" (lifetime pass)
+      if (voucher) await passRedeem(voucher, cid);
+      else if (kind !== 'founder' && lifeLeft() > 0) await passUseLife(cid);   // one of my "2 more families" (lifetime pass)
       await fetchCircleRanking();
       closeModal(); if (curScreen === 'ranking') renderRanking();
       shareInvite(cid, circleData.list[cid]);
@@ -241,7 +242,12 @@ async function offerInvite(code) {
   if (gNeeded('circles')) return googleGate('circles', () => offerInvite(code));   // (code stays in S.inviteCode until then)
   S.inviteCode = ''; save();
   const inv = await dbGet(`invites/${code}`);
-  if (!inv || !inv.cid) { toast(tx('circleCodeBad')); return; }
+  if (!inv || !inv.cid) {
+    // not an invite: maybe a Familiepas code bought on the website without a family (pass.js)
+    const v = await passCheckCode(code);
+    if (v && v.found) { offerPassCode(code, v); return; }
+    toast(tx('circleCodeBad')); return;
+  }
   if (circleData.list[inv.cid]) { S.circleCur = inv.cid; save(); toast(tx('circleAlready')); return; }
   const [name, n, cap, kind, until, life] = await Promise.all(['name', 'n', 'cap', 'kind', 'pass/until', 'pass/life'].map(k => dbGet(`circles/${inv.cid}/${k}`)));
   const c = { name, n, cap, kind, ...(until ? { pass: { until, ...(life ? { life } : {}) } } : {}) };   // (a lifetime pass 'big' gives room for 20)

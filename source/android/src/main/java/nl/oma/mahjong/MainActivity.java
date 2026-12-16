@@ -1,11 +1,16 @@
 package nl.oma.mahjong;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.SharedPreferences;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.View;
@@ -26,6 +31,8 @@ public class MainActivity extends Activity {
     private PassBilling pass;
     private AdsBridge ads;   // made only when the game first asks about ads
     private GoogleLogin google;
+    private static final String GAME = "file:///android_asset/www/index.html";
+    private boolean firstLoadWaits;   // the very first start: wait for window focus, look for an invite on the clipboard
 
     @Override
     protected void onCreate(Bundle state) {
@@ -85,7 +92,56 @@ public class MainActivity extends Activity {
         TestChannel.attach(this, web);   // the test app only: looks for new test builds (src/debug); the real app: nothing
         String code = inviteCode(getIntent());
         if (state != null) { web.restoreState(state); if (code != null) passInvite(code); }
-        else web.loadUrl("file:///android_asset/www/index.html" + (code != null ? "?kring=" + code : ""));
+        else if (code != null) web.loadUrl(GAME + "?kring=" + code);
+        else if (!prefs().getBoolean("clipChecked", false)) {
+            // Installed from the website's invite page (the APK, no Play): the page put the invite link on the
+            // clipboard. Android only lets an app read it once its window has focus, so the first start waits
+            // for that (or 1.5 s at most) and opens the game with the code.
+            firstLoadWaits = true;
+            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override
+                public void run() { firstLoad(); }
+            }, 1500);
+        }
+        else web.loadUrl(GAME);
+    }
+
+    private SharedPreferences prefs() { return getSharedPreferences("omajong", MODE_PRIVATE); }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) firstLoad();
+    }
+
+    private void firstLoad() {
+        if (!firstLoadWaits) return;
+        firstLoadWaits = false;
+        prefs().edit().putBoolean("clipChecked", true).apply();
+        String code = clipboardInvite();
+        web.loadUrl(GAME + (code != null ? "?kring=" + code : ""));
+    }
+
+    // Our own invite link on the clipboard (omajong.nl/uitnodiging/?c=CODE or /en/invite/?c=CODE): its code,
+    // and the clipboard is cleared so it is used once. Anything else on the clipboard is left alone.
+    private String clipboardInvite() {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()) return null;
+            ClipData clip = cm.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return null;
+            CharSequence text = clip.getItemAt(0).getText();
+            String code = inviteFromText(text == null ? null : text.toString());
+            if (code != null && Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip();
+            return code;
+        } catch (Exception e) { return null; }
+    }
+
+    static String inviteFromText(String t) {
+        if (t == null || t.length() > 500) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern
+            .compile("omajong\\.nl/(?:uitnodiging|en/invite)/?\\?c=([A-Za-z0-9]{8})(?![A-Za-z0-9])").matcher(t);
+        return m.find() ? m.group(1).toUpperCase(java.util.Locale.ROOT) : null;
     }
 
     // omajong://join?kring=CODE (the website's invite page): only letters and digits get through

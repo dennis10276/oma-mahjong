@@ -22,6 +22,14 @@
     <p>You get a confirmation by e-mail. Go back to the game; the pass is on your family now.</p>
     <p style="margin-top:14px"><a class="btn" href="{{cfg:gameUrl}}">Back to the game</a></p>
   </div>
+  <div data-state="paid-code" hidden>
+    <h2>Done! This is your pass code:</h2>
+    <p class="pass-code" style="font-size:2em;font-weight:900;letter-spacing:.12em;margin:10px 0" data-code></p>
+    <p>Open the game, tap <b>Family</b>, then <b>Enter code</b>, and type this code. Make a new family or pick one of yours: the pass goes on it right away.</p>
+    <p data-life-more hidden>You chose three families: the family you put the code on, and then 2 new ones through Family, New family.</p>
+    <p>The code is in your confirmation e-mail too.</p>
+    <p style="margin-top:14px"><a class="btn" href="{{cfg:gameUrl}}">To the game</a></p>
+  </div>
   <div data-state="failed" hidden>
     <h2>The payment did not go through</h2>
     <p>Nothing has been charged. You can try again.</p>

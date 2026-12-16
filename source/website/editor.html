@@ -2,6 +2,7 @@
 <html lang="nl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Omajong website-editor</title>
 <style>
   :root { --navy: #17374b; --sky: #dff3ff; --sun: #ffc531; }
@@ -49,6 +50,7 @@
   <span class="seg" id="sizes"><button type="button" data-w="390" aria-pressed="true">📱 Telefoon</button><button type="button" data-w="1280" aria-pressed="false">🖥️ Computer</button></span>
   <button id="undo" type="button" disabled>↶ Ongedaan</button>
   <button id="save" class="main" type="button" disabled>💾 Opslaan</button>
+  <button id="forget" type="button" hidden title="Sleutel uit deze browser halen">Uitloggen</button>
   <span id="status" role="status"></span>
 </header>
 
@@ -77,6 +79,24 @@
 </div>
 
 <div class="start" id="start">
+  <div id="remote" hidden>
+    <h2>Eenmalig: je GitHub-sleutel</h2>
+    <p>De editor bewaart je wijzigingen in GitHub. Daarvoor heeft hij een sleutel nodig die alleen in deze browser blijft.</p>
+    <ol>
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">een nieuwe sleutel maken</a> (je bent al ingelogd bij GitHub).</li>
+      <li>Naam: <b>Omajong editor</b>. Expiration: <b>1 jaar</b>.</li>
+      <li>Repository access: <b>Only select repositories</b> → <b>oma-mahjong</b>.</li>
+      <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
+      <li><b>Generate token</b>, kopieer hem en plak hem hieronder.</li>
+    </ol>
+    <form id="keyForm">
+      <label>Sleutel <input id="key" type="password" autocomplete="off" required></label>
+      <details><summary>Branch</summary><label>Opslaan op branch <input id="branch"></label></details>
+      <p><button class="main" type="submit">Starten</button></p>
+      <p id="keyMsg" role="status"></p>
+    </form>
+  </div>
+  <div id="local">
   <h2>Zo werkt het</h2>
   <ol>
     <li>Klik op <b>Map openen</b> en kies de map <b>oma-mahjong</b> (of <b>source/website</b> daarin). Chrome of Edge vraagt één keer of de editor mag opslaan.</li>
@@ -84,49 +104,112 @@
     <li>Klik op een blok of afbeelding en verplaats het met <b>Omhoog</b>/<b>Omlaag</b>. <b>Groter blok</b> pakt het hele stuk eromheen, zoals een hele sectie.</li>
     <li><b>Opslaan</b> schrijft het paginabestand terug. Online komt het pas als het wordt gepusht en gepubliceerd.</li>
   </ol>
+  </div>
 </div>
 
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+const DEFAULT_BRANCH = 'claude/project-thread-9ezrd1';   // where the editor saves; the build fills in config.json's editBranch
 const ED_ATTRS = ['data-ed-src', 'data-ed-ce'];
-let site = null, srcDir = null, fontsDir = null, config = {}, pages = [], lang = 'en', cur = null, sel = null, dirty = false, history = [], blobs = [];
+let store = null, config = {}, pages = [], lang = 'en', cur = null, sel = null, dirty = false, history = [], blobs = [];
+
+/* Two ways to reach the files: on the website (/edit/) through GitHub with the owner's own key, or a local folder. */
+const HOSTED = location.protocol === 'https:';
+const REPO = 'dennis10276/oma-mahjong', BASE = 'source/website/';
+const b64 = t => { const u = new TextEncoder().encode(t); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+const unb64 = c => new TextDecoder().decode(Uint8Array.from(atob(c.replace(/\s/g, '')), ch => ch.charCodeAt(0)));
+
+function githubStore(token, branch) {
+  const shas = {};
+  const api = async (path, opt = {}) => {
+    const r = await fetch('https://api.github.com/repos/' + REPO + path, { ...opt, cache: 'no-store',
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', ...(opt.headers || {}) } });
+    if (!r.ok) throw new Error((r.status === 401 ? 'De GitHub-sleutel klopt niet of is verlopen. ' : r.status === 409 ? 'Iemand anders heeft dit bestand net veranderd: open de pagina opnieuw. ' : '') + 'GitHub ' + r.status);
+    return r.json();
+  };
+  const site = new URL('../', location.href);
+  return {
+    async check() { const j = await api(''); if (!j.permissions || !j.permissions.push) throw new Error('Deze sleutel mag niet schrijven. Zet bij Contents: Read and write.'); },
+    async pages() {
+      const out = [];
+      for (const l of ['en', 'nl']) for (const f of await api('/contents/' + BASE + 'pages/' + l + '?ref=' + encodeURIComponent(branch)))
+        if (f.type === 'file' && f.name.endsWith('.html')) out.push({ lang: l, name: f.name, path: 'pages/' + l + '/' + f.name });
+      return out;
+    },
+    async read(path) { const j = await api('/contents/' + BASE + path + '?ref=' + encodeURIComponent(branch)); shas[path] = j.sha; return unb64(j.content); },
+    async write(path, text, what) {
+      const j = await api('/contents/' + BASE + path, { method: 'PUT', body: JSON.stringify({ message: 'Website-editor: ' + what, content: b64(text), sha: shas[path], branch }) });
+      shas[path] = j.content.sha;
+    },
+    async url(rel) { return new URL(rel, site).href; },          // pictures and fonts from this site itself
+    async css() { const t = await (await fetch(new URL('assets/site.css', site), { cache: 'no-store' })).text();
+      return t.replace(/url\((?!data:)([^)]+)\)/g, (_, u) => 'url(' + new URL(u, new URL('assets/', site)).href + ')'); },
+    async images() { return (await api('/contents/' + BASE + 'assets?ref=' + encodeURIComponent(branch))).filter(f => f.type === 'file').map(f => f.name); },
+    where: 'GitHub, branch ' + branch
+  };
+}
+
+function localStore(site, src) {
+  const sub = async (d, path) => { for (const p of path.split('/').filter(Boolean)) d = await d.getDirectoryHandle(p); return d; };
+  const fh = async (d, path) => { const parts = path.split('/'); return (await sub(d, parts.slice(0, -1).join('/'))).getFileHandle(parts.at(-1)); };
+  const blobUrl = async (d, path) => { try { const u = URL.createObjectURL(await (await fh(d, path)).getFile()); blobs.push(u); return u; } catch { return ''; } };
+  return {
+    async check() {},
+    async pages() {
+      const out = [];
+      for (const l of ['en', 'nl']) for await (const [name, h] of (await sub(site, 'pages/' + l)).entries())
+        if (h.kind === 'file' && name.endsWith('.html')) out.push({ lang: l, name, path: 'pages/' + l + '/' + name });
+      return out;
+    },
+    async read(path) { return (await (await fh(site, path)).getFile()).text(); },
+    async write(path, text) { const w = await (await fh(site, path)).createWritable(); await w.write(text); await w.close(); },
+    async url(rel) { return rel.startsWith('img/') ? (src ? blobUrl(src, 'site/' + rel) : '') : blobUrl(site, rel); },
+    async css() {
+      let css = await this.read('assets/site.css');
+      for (const f of css.match(/url\(fonts\/[^)]+\)/g) || []) { const u = src ? await blobUrl(src, 'www/fonts/' + f.slice(10, -1)) : ''; css = css.split(f).join('url(' + u + ')'); }
+      return css;
+    },
+    async images() { const out = []; for await (const [n, h] of (await sub(site, 'assets')).entries()) if (h.kind === 'file') out.push(n); return out; },
+    where: 'je map'
+  };
+}
+
+async function start(st) {
+  await st.check();
+  store = st;
+  config = JSON.parse(await store.read('config.json'));
+  pages = await store.pages();
+  fillPages(); $('start').hidden = true; $('stage').hidden = false;
+  await load();
+}
+
+if (HOSTED) {
+  $('open').hidden = true; $('local').hidden = true; $('remote').hidden = false;
+  const saved = (() => { try { return localStorage.getItem('omajong-editor-key') || ''; } catch { return ''; } })();
+  const go = async key => {
+    try { await start(githubStore(key, $('branch').value.trim() || DEFAULT_BRANCH)); try { localStorage.setItem('omajong-editor-key', key); } catch {} $('forget').hidden = false; }
+    catch (e) { $('keyMsg').textContent = e.message; }
+  };
+  $('branch').value = DEFAULT_BRANCH;
+  $('keyForm').onsubmit = e => { e.preventDefault(); $('keyMsg').textContent = 'Even kijken…'; go($('key').value.trim()); };
+  $('forget').onclick = () => { try { localStorage.removeItem('omajong-editor-key'); } catch {} location.reload(); };
+  if (saved) go(saved);
+}
 
 $('open').onclick = async () => {
   if (!window.showDirectoryPicker) { alert('Open deze editor in Chrome of Edge.'); return; }
   try {
     const dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'omajong-site' });
-    site = await findSite(dir);
+    const has = async (d, n) => { try { await d.getDirectoryHandle(n); return true; } catch { return false; } };
+    let site = null, src = null;
+    if (await has(dir, 'pages') && await has(dir, 'assets')) site = dir;
+    else if (await has(dir, 'source')) { src = await dir.getDirectoryHandle('source'); site = await src.getDirectoryHandle('website'); }
+    else if (await has(dir, 'website')) { src = dir; site = await dir.getDirectoryHandle('website'); }
     if (!site) { alert('Dit is niet de goede map. Kies de map oma-mahjong of source/website.'); return; }
-    config = JSON.parse(await text(await site.getFileHandle('config.json')));
-    pages = (await listPages());
-    fillPages(); $('start').hidden = true; $('stage').hidden = false;
-    await load();
+    await start(localStore(site, src));
   } catch (e) { if (e.name !== 'AbortError') alert('Openen lukte niet: ' + e.message); }
 };
-
-async function findSite(dir) {
-  const has = async (d, n) => { try { await d.getDirectoryHandle(n); return true; } catch { return false; } };
-  const sub = async (d, ...names) => { for (const n of names) d = await d.getDirectoryHandle(n); return d; };
-  let src = null;
-  if (await has(dir, 'pages') && await has(dir, 'assets')) site = dir;
-  else if (await has(dir, 'source')) { src = await sub(dir, 'source'); site = await sub(src, 'website'); }
-  else if (await has(dir, 'website')) { src = dir; site = await sub(dir, 'website'); }
-  else return null;
-  srcDir = src;
-  try { fontsDir = src ? await sub(src, 'www', 'fonts') : null; } catch { fontsDir = null; }
-  return site;
-}
-async function text(fh) { return (await fh.getFile()).text(); }
-async function listPages() {
-  const out = [];
-  const dir = await site.getDirectoryHandle('pages');
-  for (const l of ['en', 'nl']) {
-    const d = await dir.getDirectoryHandle(l);
-    for await (const [name, h] of d.entries()) if (h.kind === 'file' && name.endsWith('.html')) out.push({ lang: l, name, h });
-  }
-  return out;
-}
 const NAMES = { home: 'Home', passLaunch: 'Familiepas (lancering)', pass: 'Familiepas (verkoop)', passDone: 'Familiepas betaald', invite: 'Uitnodiging',
   help: 'Hulp', contact: 'Contact', privacy: 'Privacy', terms: 'Voorwaarden', delete: 'Gegevens wissen', adfree: 'Reclamevrij', adfreeDone: 'Reclamevrij betaald', '404': 'Niet gevonden (404)' };
 function fillPages() {
@@ -152,22 +235,14 @@ async function leave() { return !dirty || confirm('Je hebt niet opgeslagen wijzi
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---- loading a page into the frame ---- */
-async function fileUrl(dir, path) {
-  try { let d = dir; const parts = path.split('/'); for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p);
-    const u = URL.createObjectURL(await (await d.getFileHandle(parts.at(-1))).getFile()); blobs.push(u); return u; } catch { return ''; }
-}
 async function load() {
   blobs.forEach(URL.revokeObjectURL); blobs = [];
   cur = pages.find(p => p.lang === lang && p.name === $('page').value);
-  const raw = await text(cur.h);
+  const raw = await store.read(cur.path);
   const m = /^<!--(\{[\s\S]*?\})-->\n/.exec(raw);
   cur.meta = m ? JSON.parse(m[1]) : {}; cur.body = m ? raw.slice(m[0].length) : raw;
   $('mTitle').value = cur.meta.title || ''; $('mDesc').value = cur.meta.desc || '';
-  let css = await text(await (await site.getDirectoryHandle('assets')).getFileHandle('site.css'));
-  for (const f of css.match(/url\(fonts\/[^)]+\)/g) || []) {
-    const u = fontsDir ? await fileUrl(fontsDir, f.slice(10, -1)) : '';
-    css = css.split(f).join(u ? `url(${u})` : 'url()');
-  }
+  let css = await store.css();
   css = css.replace(/url\(meadow\.svg\)/g, 'none');
   const doc = $('frame').contentDocument;
   doc.open();
@@ -202,14 +277,37 @@ function setBody(body) {
     const m = /^\{\{root\}\}(.+)$/.exec(src);
     if (!m) return;
     img.dataset.edSrc = src;
-    const path = m[1];
-    // assets/ lives in source/website; img/ is copied from source/site/img when the site is built
-    img.src = path.startsWith('img/') ? (srcDir ? await fileUrl(srcDir, 'site/' + path) : '') : await fileUrl(site, path);
+    img.src = await store.url(m[1]);
   });
   root.querySelectorAll('*').forEach(el => {
     if (el.closest('[data-ed-ce]') || ['SCRIPT', 'STYLE', 'svg', 'IMG', 'X-V'].includes(el.tagName) || el.closest('svg')) return;
     if ([...el.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) { el.contentEditable = 'true'; el.dataset.edCe = ''; }
   });
+  // picture strips: drag left and right with the mouse, like on the site; a drag is not a click
+  let drag = null, dragged = false;
+  root.addEventListener('dragstart', e => { if (e.target.closest('.swipe-track, .x-cards')) e.preventDefault(); });
+  root.addEventListener('pointerdown', e => {
+    const strip = e.target.closest('.swipe-track, .x-cards');
+    dragged = false;
+    if (!strip || e.button !== 0 || strip.scrollWidth <= strip.clientWidth + 2) return;
+    drag = { strip, x: e.clientX, s: strip.scrollLeft };
+    strip.style.scrollSnapType = 'none'; strip.style.scrollBehavior = 'auto'; strip.style.cursor = 'grabbing';
+  });
+  doc.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 5) { dragged = true; e.preventDefault(); }
+    drag.strip.scrollLeft = drag.s - dx;
+  });
+  doc.addEventListener('pointerup', () => {
+    if (!drag) return;
+    const st = drag.strip; drag = null;
+    let best = null, dist = 1e9;
+    for (const k of st.children) { const left = k.offsetLeft - (st.clientWidth - k.offsetWidth) / 2, d = Math.abs(left - st.scrollLeft); if (d < dist) { dist = d; best = left; } }
+    st.style.scrollSnapType = ''; st.style.scrollBehavior = ''; st.style.cursor = '';
+    if (best !== null) st.scrollTo({ left: best, behavior: 'smooth' });
+  });
+  root.addEventListener('click', e => { if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); } }, true);
   root.addEventListener('click', e => { if (e.target.closest('a, button')) e.preventDefault(); select(e.target.closest('#ed-root > *, #ed-root *')); });
   root.addEventListener('beforeinput', () => snapshot(), { capture: true });
   root.addEventListener('input', () => { dirty = true; status(); });
@@ -246,11 +344,10 @@ $('save').onclick = async () => {
   if (bad) { alert('Niet opgeslagen: ' + bad); return; }
   const meta = { ...cur.meta, title: $('mTitle').value.trim(), desc: $('mDesc').value.trim() };
   try {
-    const w = await cur.h.createWritable();
-    await w.write('<!--' + JSON.stringify(meta) + '-->\n' + body.replace(/^\n+/, '').replace(/\s*$/, '\n'));
-    await w.close();
-    cur.meta = meta; dirty = false; status('Opgeslagen ✓');
-  } catch (e) { alert('Opslaan lukte niet: ' + e.message); }
+    $('save').disabled = true; status('Opslaan…');
+    await store.write(cur.path, '<!--' + JSON.stringify(meta) + '-->\n' + body.replace(/^\n+/, '').replace(/\s*$/, '\n'), lang + '/' + cur.name);
+    cur.meta = meta; dirty = false; status(HOSTED ? 'Opgeslagen ✓ De voorbeeldsite is over ±2 minuten bijgewerkt.' : 'Opgeslagen ✓');
+  } catch (e) { status(); alert('Opslaan lukte niet: ' + e.message); }
 };
 function status(msg) { $('status').textContent = msg || (dirty ? 'Niet opgeslagen' : ''); $('status').className = dirty ? 'dirty' : ''; $('save').disabled = !dirty; }
 
@@ -305,13 +402,11 @@ $('del').onclick = () => {
 /* ---- swapping a picture ---- */
 async function showPics(img) {
   const box = $('pics'); box.innerHTML = '';
-  const dir = await site.getDirectoryHandle('assets');
-  const names = [];
-  for await (const [n, h] of dir.entries()) if (h.kind === 'file' && /\.(webp|png|jpe?g)$/i.test(n) && !/^store-/.test(n)) names.push(n);
+  const names = (await store.images()).filter(n => /\.(webp|png|jpe?g)$/i.test(n) && !/^store-/.test(n));
   names.sort((a, b) => (b.includes('-' + lang + '.') - a.includes('-' + lang + '.')) || a.localeCompare(b));
   for (const n of names) {
     const b = document.createElement('button'); b.type = 'button'; b.title = n;
-    const i = document.createElement('img'); i.alt = n; i.src = await fileUrl(site, 'assets/' + n); b.append(i);
+    const i = document.createElement('img'); i.alt = n; i.src = await store.url('assets/' + n); b.append(i);
     b.onclick = () => { snapshot(); img.dataset.edSrc = '{{root}}assets/' + n; img.src = i.src; dirty = true; status(); };
     box.append(b);
   }

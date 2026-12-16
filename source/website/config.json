@@ -8,6 +8,8 @@
   "playStoreUrl": "",
   "postalAddress": "",
   "vatId": "",
+  "kor": true,
+  "_comment_kor": "kor: true while Omajong uses the small business scheme (KOR): prices say no VAT is charged instead of including VAT.",
   "publicationDateNl": "16 december 2026",
   "publicationDateEn": "16 December 2026",
   "supportEmail": "support@omajong.nl",
@@ -30,5 +32,6 @@
   "adsOn": true,
   "admobPublisherId": "",
   "adsensePublisherId": "",
-  "_comment_ads": "adsOn: true from launch (decided 15 Dec: the ad code ships in the launch release, switched off until 500 players); the privacy page then describes the ads. admobPublisherId: the AdMob publisher id (pub-...), writes /app-ads.txt (see source/analysis/ads.md). adsensePublisherId: the AdSense publisher id for the game's ads on iPhone and the web (writes /ads.txt). soloOnSale: true once the website may sell the solo ad-free pass (Cloud Functions live, like passOnSale)."
+  "_comment_ads": "adsOn: true from launch (decided 15 Dec: the ad code ships in the launch release, switched off until 500 players); the privacy page then describes the ads. admobPublisherId: the AdMob publisher id (pub-...), writes /app-ads.txt (see source/analysis/ads.md). adsensePublisherId: the AdSense publisher id for the game's ads on iPhone and the web (writes /ads.txt). soloOnSale: true once the website may sell the solo ad-free pass (Cloud Functions live, like passOnSale).",
+  "editBranch": "claude/project-thread-9ezrd1"
 }

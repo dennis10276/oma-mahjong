@@ -97,11 +97,58 @@ async function grant(db, { src, order, cid, pid, by, life, now = Date.now() }) {
   return { okey, ...pl.who, state: 'granted', until };
 }
 
+/* Bought on the website WITHOUT a family code (Dennis, 16 Dec 2026: "you can also not be in a family yet"): the
+   payment gives a pass code instead. passVouchers/<CODE> = { okey, life, t, cid? (once used) }, server-only.
+   In the game the buyer types it under Family > Enter code and puts it on a family of their own (redeemVoucher). */
+const VCHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', VLEN = 8;
+const newVoucher = () => Array.from(crypto.randomBytes(VLEN), b => VCHARS[b % VCHARS.length]).join('');
+async function issueVoucher(db, { src, order, life, by, now = Date.now() }) {
+  const okey = orderKey(src, order);
+  let code = '';
+  for (let i = 0; i < 5 && !code; i++) {
+    const c = newVoucher();
+    if (await db.get(`invites/${c}`) || await db.get(`passVouchers/${c}`)) continue;
+    code = c;
+  }
+  if (!code) throw new Error('issueVoucher: no free code');
+  const bound = await db.transaction(`passOrders/${okey}`, cur => cur || { voucher: code, ...(life ? { life } : {}),
+    src, order: String(order), by: String(by || ''), t: now, state: 'voucher' });
+  const rec = bound.value;
+  if (rec.state === 'refunded') return { okey, state: 'refunded' };
+  if (!rec.voucher) return { okey, state: rec.state, cid: rec.cid };     // (this order was already bound to a family)
+  if (!(await db.get(`passVouchers/${rec.voucher}`))) await db.set(`passVouchers/${rec.voucher}`, { okey, t: now, ...(rec.life ? { life: rec.life } : {}) });
+  return { okey, state: 'voucher', code: rec.voucher, life: rec.life || '' };
+}
+/* { state: 'granted' | 'none' (no such code) | 'used' | 'void' (refunded) | 'not-yours' | 'gone' | <buyable why> } */
+async function redeemVoucher(db, { code, pid, cid, now = Date.now() }) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, VLEN);
+  const v = code.length === VLEN ? await db.get(`passVouchers/${code}`) : null;
+  if (!v || !v.okey) return { state: 'none' };
+  if (v.void) return { state: 'void' };
+  if (v.cid && v.cid !== cid) return { state: 'used' };
+  const c = await db.get(`circles/${cid}`);
+  if (!c || !c.owner) return { state: 'gone' };
+  if (c.owner !== pid) return { state: 'not-yours' };
+  if (!v.cid) { const b = buyable(c, now); if (!b.ok) return { state: b.why }; }
+  const took = await db.transaction(`passVouchers/${code}/cid`, cur => cur || cid);
+  if (took.value !== cid) return { state: 'used' };
+  const rec = await db.get(`passOrders/${v.okey}`);
+  if (!rec) return { state: 'none' };
+  if (!rec.cid) await db.transaction(`passOrders/${v.okey}`, cur => cur && !cur.cid ? { ...cur, cid, state: 'granting' } : cur);
+  const g = await grant(db, { src: rec.src, order: rec.order, cid, life: rec.life, by: rec.by, now });
+  return { ...g, life: rec.life || '' };
+}
+
 /* A refund or chargeback: take the year back. Unknown orders (never granted) are ignored. */
 async function revoke(db, { src, order, now = Date.now() }) {
   const okey = orderKey(src, order);
   const rec = await db.get(`passOrders/${okey}`);
   if (!rec) return { okey, state: 'unknown' };
+  if (rec.voucher && !rec.cid) {
+    // a pass code nobody used yet: it stops working
+    if (rec.state !== 'refunded') { await db.set(`passVouchers/${rec.voucher}/void`, now); await db.set(`passOrders/${okey}/state`, 'refunded'); await db.set(`passOrders/${okey}/refundedAt`, now); }
+    return { okey, state: 'refunded', voucher: rec.voucher };
+  }
   const pl = place(rec);
   if (rec.state === 'refunded') return { okey, ...pl.who, state: 'refunded' };
   if (!(await db.get(pl.alive))) { await db.set(`passOrders/${okey}/state`, 'refunded'); return { okey, ...pl.who, state: 'refunded', until: 0 }; }
@@ -148,4 +195,4 @@ async function useCredit(db, { pid, cid, now = Date.now() }) {
   return { state: 'granted', cid, until: PASS.life };
 }
 
-module.exports = { PASS, DAY, orderKey, isLife, lifeOnSale, buyable, grant, revoke, findOrder, useCredit };
+module.exports = { PASS, DAY, orderKey, isLife, lifeOnSale, buyable, grant, revoke, findOrder, useCredit, issueVoucher, redeemVoucher };

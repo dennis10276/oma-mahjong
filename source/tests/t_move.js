@@ -86,6 +86,27 @@ module.exports = [
     },
   },
   {
+    name: 'move: a fresh player in Safari at omajong.nl is asked once and one tap opens the old Omajong',
+    async run(t, lib) {
+      const { FakeDB, modal, click } = lib;
+      const OLD = 'https://dennis10276.github.io/oma-mahjong/play/';
+      const r = [...routes(lib), [OLD + '**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>old</p>' })]];
+      const p = await t.phone({ db: new FakeDB({ scores: {} }), ios: true, init, initArg: { key: 'test-key', home: HOME }, routes: r, url: HOME, state: null });
+      await p.waitForSelector('#mvOld', { timeout: 6000 });
+      const a = await modal(p);
+      t.ok(a && /Speelde je al Omajong/.test(a.title), 'a fresh Safari visit asks whether the player played before', a && a.title);
+      t.ok(a && /oude Omajong-icoon/.test(a.text) && /6 tekens/.test(a.text), 'with the iPhone icon hint and both kinds of code', a && a.text);
+      t.ok(a && a.buttons.includes('mvHave'), 'and a code can still be typed');
+      t.ok(await p.evaluate(() => __mj.S.moveAsked === true), 'asked only once');
+      await click(p, '#mvOld');
+      await p.waitForURL(OLD + '**', { timeout: 5000 }).catch(() => {});
+      t.ok(p.url().startsWith(OLD), 'one tap opens the old address, which moves the progress here', p.url());
+      const b = await t.phone({ db: new FakeDB({ scores: {} }), init, initArg: { key: 'test-key', home: HOME }, routes: routes(lib), url: HOME, state: null });
+      await b.waitForSelector('#mvOld', { timeout: 6000 });
+      t.ok(!/oude Omajong-icoon/.test((await modal(b)).text), 'another browser gets no iPhone hint');
+    },
+  },
+  {
     name: 'move: in Safari the code stays for the home-screen app, and a wrong code says so',
     async run(t, lib) {
       const { FakeDB, modal, click, sleep } = lib;
@@ -131,7 +152,7 @@ module.exports = [
     name: 'move: one switch moves updates, invite links and the terms link; off changes nothing',
     async run(t, lib) {
       const { FakeDB, modal, sleep } = lib;
-      const off = await t.phone({ db: new FakeDB({ scores: {} }) });
+      const off = await t.phone({ db: new FakeDB({ scores: {} }), init: () => { window.__move = { on: false }; } });   // 2.01 ships it on
       await sleep(900);
       t.eq(await modal(off), null, 'switched off: no moving screen');
       t.eq(await off.evaluate(() => [UPDATE_URL, Move.isOld()]), ['https://dennis10276.github.io/oma-mahjong/play/bundle.json', false], 'switched off: the app updates from the old address');
