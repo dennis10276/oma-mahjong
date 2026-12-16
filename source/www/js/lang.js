@@ -223,7 +223,10 @@ const TEXT = {
   mvOldIcon: ['Staat de oude Omajong nog op je beginscherm of in je bladwijzers? Die mag nu weg.', 'Is the old Omajong still on your home screen or in your bookmarks? You can remove it now.'],
   mvIosHome: [c => `<b>Nog één stap:</b> zet Omajong op je beginscherm. Tik onderaan op <b>Deel</b> ⬆️ en kies <b>Zet op beginscherm</b>. Open de nieuwe app en vul daar nog één keer je verhuiscode <b>${c}</b> in: een app op het beginscherm onthoudt niets van Safari.`, c => `<b>One more step:</b> put Omajong on your home screen. Tap <b>Share</b> ⬆️ at the bottom and choose <b>Add to Home Screen</b>. Open the new app and type your moving code <b>${c}</b> there once more: a home-screen app remembers nothing from Safari.`],
   mvAskTitle: ['Speelde je al Omajong?', 'Did you already play Omajong?'],
-  mvAskText: ['Heb je een verhuiscode van de oude Omajong? Vul hem in, dan speel je verder waar je was.', 'Do you have a moving code from the old Omajong? Type it in and you play on where you were.'],
+  mvAskText: ['Speelde je al Omajong op het oude adres of op een andere telefoon? Neem je levels, sterren en munten mee en speel verder waar je was.', 'Did you already play Omajong at the old address or on another phone? Bring your levels, stars and coins along and play on where you were.'],
+  mvOpenOld: ['Open mijn oude Omajong', 'Open my old Omajong'],
+  mvAskIos: ['Op een iPhone met Omajong op je beginscherm: open het oude Omajong-icoon. Daar staat een verhuiscode die je hier invult.', 'On an iPhone with Omajong on your home screen: open the old Omajong icon. It shows a moving code to type in here.'],
+  mvAskCodes: ['Een verhuiscode (8 tekens) of een code van de maker voor een nieuwe telefoon (6 tekens) werken allebei.', 'A moving code (8 characters) or a new-phone code from the maker (6 characters) both work.'],
   mvHave: ['Ik heb een verhuiscode', 'I have a moving code'],
   mvNew: ['Nee, ik begin nieuw', 'No, I am new'],
 
