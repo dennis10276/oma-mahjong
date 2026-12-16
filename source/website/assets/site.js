@@ -163,59 +163,6 @@
   });
 })();
 
-(function () {
-  document.querySelectorAll('[data-gallery]').forEach(function (gallery) {
-    var track = gallery.querySelector('.sunny-track'), controls = gallery.querySelector('.sunny-controls');
-    if (!controls) return;
-    var slides = Array.from(track.querySelectorAll('.sunny-slide')), index = 0;
-    var prev = controls.querySelector('[data-prev]'), next = controls.querySelector('[data-next]');
-    var position = controls.querySelector('[data-position]');
-    var section = gallery.closest('.sunny-still');
-    var title = section.querySelector('[data-slide-title]'), description = section.querySelector('[data-slide-description]');
-    var last = -1;
-    function render() {
-      if (last !== index) {
-        title.textContent = slides[index].dataset.title;
-        description.textContent = slides[index].dataset.description;
-        slides.forEach(function (slide, i) {
-          if (i === index) slide.setAttribute('aria-current', 'true');
-          else slide.removeAttribute('aria-current');
-        });
-        last = index;
-      }
-      prev.disabled = index === 0;
-      next.disabled = index === slides.length - 1;
-      position.textContent = gallery.dataset.label + ' ' + (index + 1) + ' / ' + slides.length;
-    }
-    function go(i) {
-      index = Math.max(0, Math.min(i, slides.length - 1));
-      var left = slides[index].offsetLeft - slides[0].offsetLeft;
-      track.scrollTo({left: left, behavior: 'instant'});
-      render();
-    }
-    var timer;
-    track.addEventListener('scroll', function () {
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        index = slides.reduce(function (near, slide, i) {
-          var target = slide.offsetLeft - slides[0].offsetLeft;
-          var best = slides[near].offsetLeft - slides[0].offsetLeft;
-          return Math.abs(target - track.scrollLeft) < Math.abs(best - track.scrollLeft) ? i : near;
-        }, 0);
-        render();
-      }, 120);
-    }, {passive: true});
-    prev.addEventListener('click', function () { go(index - 1); });
-    next.addEventListener('click', function () { go(index + 1); });
-    track.addEventListener('keydown', function (e) {
-      var to = {ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: slides.length - 1};
-      if (Object.prototype.hasOwnProperty.call(to, e.key)) { e.preventDefault(); go(to[e.key]); }
-    });
-    controls.hidden = false;
-    render();
-  });
-}());
-
 
 (function () {
   var labels = document.querySelectorAll('[data-family-spots]');

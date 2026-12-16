@@ -80,54 +80,50 @@ function readPage(lang, key) {
 
 const CONTENT = JSON.parse(fs.readFileSync(path.join(HERE, 'content.json'), 'utf8'));
 
-function installActions(lang, addr) {
-  const nl = lang === 'nl', help = rel(addr, PAGES.help[lang]);
-  return `<div class="sunny-install">
-    <div data-show="ios"><a class="btn" href="${help}#iphone-install">${nl ? 'Zet op beginscherm' : 'Add to Home Screen'}</a><p>${nl ? 'Open in Safari en tik op Deel → Zet op beginscherm.' : 'Open in Safari and tap Share → Add to Home Screen.'}</p></div>
-    <div data-show="android"><a class="btn" href="${esc(CFG.apkUrl)}">${nl ? 'Download de APK' : 'Download the APK'}</a><p><a href="${help}#android-install">${nl ? 'Zo installeer je Omajong op Android' : 'How to install Omajong on Android'}</a></p></div>
-    <div data-show="desktop"><a class="btn" href="${help}#${nl ? 'installeren' : 'install'}">${nl ? 'Zet Omajong op je telefoon' : 'Get Omajong on your phone'}</a></div>
-    <a class="sunny-browser-link" href="${esc(CFG.gameUrl)}" data-game>${nl ? 'Liever eerst spelen in je browser?' : 'Prefer to try it in your browser first?'}</a>
-  </div>`;
-}
-
-function sunnyGallery(lang, addr) {
-  const ui = lang === 'nl' ? ['Vorige afbeelding', 'Volgende afbeelding', 'Afbeelding', 'Veeg voor meer'] : ['Previous image', 'Next image', 'Image', 'Swipe for more'];
-  const copy = CONTENT[lang], slides = CONTENT.slides, root = '../'.repeat(depth(addr));
-  if (!copy || !Array.isArray(slides) || !slides.length || slides.length > 12) throw new Error('content.json: add 1–12 gallery images');
-  const mult = slides.length > 1;
-  const first = slides[0][lang] || {};
-  return `<div class="wrap sunny-still">
-    <div><p class="sunny-still-kicker">${esc(copy.kicker)}</p><div class="sunny-story" aria-live="polite" aria-atomic="true"><h2 id="shots-h" data-slide-title>${esc(first.title || copy.heading)}</h2><p class="sunny-still-lead" data-slide-description>${esc(first.description || copy.intro)}</p></div>${installActions(lang, addr)}</div>
-    <div class="sunny-gallery" data-gallery data-label="${ui[2]}">
-      <div class="sunny-track" ${mult ? 'tabindex="0" role="group" aria-label="${esc(copy.kicker)}"' : ''}>
-        ${slides.map(({ image: defaultImage, panel, width, height, [lang]: text }, index) => {
-          const image = text?.image || defaultImage;
-          if (!/^[a-zA-Z0-9_-]+\.(webp|png|jpe?g)$/.test(image) || !text?.alt?.trim() ||
-              !fs.existsSync(path.join(HERE, 'assets', image))) throw new Error(`content.json: invalid slide ${index + 1} image or alt text`);
-          const w = Number.isSafeInteger(width) && width > 0 ? width : 1080;
-          const h = Number.isSafeInteger(height) && height > 0 ? height : 1920;
-          let art = `<img src="${root}assets/${image}" alt="${esc(text.alt)}" loading="${index === 0 ? 'eager' : 'lazy'}" decoding="async" width="${w}" height="${h}">`;
-          if (panel) {
-            const { x, y, w, h, sourceWidth, sourceHeight } = panel;
-            if (![x, y, w, h, sourceWidth, sourceHeight].every(Number.isInteger) ||
-                x < 0 || y < 0 || w < 1 || h < 1 || x + w > sourceWidth || y + h > sourceHeight) {
-              throw new Error(`content.json: invalid image window at slide ${index + 1}`);
-            }
-            art = `<span class="sunny-image-window" style="--panel-ratio:${w}/${h};--panel-x:${-100*x/w}%;--panel-y:${-100*y/h}%;--panel-width:${100*sourceWidth/w}%"><img src="${root}assets/${image}" alt="${esc(text.alt)}" loading="lazy" decoding="async" width="${sourceWidth}" height="${sourceHeight}"></span>`;
-          }
-          return `<figure class="sunny-slide" data-title="${esc(text.title || text.caption || copy.heading)}" data-description="${esc(text.description || copy.intro)}">${art}${text.caption ? `<figcaption>${esc(text.caption)}</figcaption>` : ''}</figure>`;
-        }).join('')}
+function mobileHero(lang, addr) {
+  const nl = lang === 'nl', copy = CONTENT[lang], art = CONTENT.slides?.[0];
+  const text = art?.[lang], image = text?.image || art?.image;
+  if (!copy || !text?.alt?.trim() || !/^[a-zA-Z0-9_-]+\.(webp|png|jpe?g)$/.test(image || '') ||
+      !fs.existsSync(path.join(HERE, 'assets', image))) throw new Error('content.json: choose a valid cover image and alt text');
+  const help = rel(addr, PAGES.help[lang]), root = '../'.repeat(depth(addr));
+  const gameUrl = esc(CFG.gameUrl), apkUrl = esc(CFG.apkUrl);
+  const w = Number.isSafeInteger(art.width) && art.width > 0 ? art.width : 1080;
+  const h = Number.isSafeInteger(art.height) && art.height > 0 ? art.height : 1920;
+  return `<section class="launch-hero" aria-labelledby="launch-title">
+  <div class="wrap launch-grid">
+    <div class="launch-copy">
+      <p class="launch-kicker">${esc(copy.kicker)}</p>
+      <h1 id="launch-title">${esc(copy.heading)}</h1>
+      <p class="launch-lead">${esc(copy.intro)}</p>
+      <a class="btn launch-play" href="${gameUrl}" data-game>${nl ? 'Speel direct gratis' : 'Play free now'}</a>
+      <p class="launch-meta">${nl ? 'Geen account of download nodig.' : 'No account or download needed.'}</p>
+      <div class="launch-installs" aria-label="${nl ? 'Op je telefoon zetten' : 'Install on your phone'}">
+        <div class="launch-install launch-ios">
+          <h2>iPhone &amp; iPad</h2>
+          <a href="${gameUrl}" data-game>${nl ? 'Speel in Safari' : 'Play in Safari'}</a>
+          <p>${nl ? 'Tik in Safari op Deel → Zet op beginscherm.' : 'In Safari, tap Share → Add to Home Screen.'}</p>
+          <a class="launch-help" href="${help}#iphone-install">${nl ? 'Installatiehulp' : 'Install help'}</a>
+        </div>
+        <div class="launch-install launch-android">
+          <h2>Android</h2>
+          <a href="${apkUrl}">${nl ? 'Download APK' : 'Download the APK'}</a>
+          <p>${nl ? 'Installeer de Android-app rechtstreeks.' : 'Install the Android app directly.'}</p>
+          <a class="launch-help" href="${help}#android-install">${nl ? 'Installatiehulp' : 'Install help'}</a>
+        </div>
       </div>
-      ${mult ? `<div class="sunny-controls" hidden><button type="button" data-prev aria-label="${ui[0]}">←</button><span data-position aria-live="polite">${ui[2]} 1 / ${slides.length}</span><button type="button" data-next aria-label="${ui[1]}">→</button></div><p class="sunny-hint">${ui[3]}</p>` : ''}
     </div>
-  </div>`;
+    <figure class="launch-art">
+      <img src="${root}assets/${image}" alt="${esc(text.alt)}" width="${w}" height="${h}" fetchpriority="high" decoding="async">
+      ${text.caption ? `<figcaption>${esc(text.caption)}</figcaption>` : ''}
+    </figure>
+  </div>
+</section>`;
 }
 
 function fill(text, lang, key, addr, file) {
   const other = LANGS.find(l => l !== lang);
   return text
-    .replace('{{sunnyGallery}}', () => sunnyGallery(lang, addr))
-    .replace('{{installActions}}', () => installActions(lang, addr))
+    .replace('{{mobileHero}}', () => mobileHero(lang, addr))
     .replace(/\{\{if:(\w+)\}\}([\s\S]*?)(?:\{\{else\}\}([\s\S]*?))?\{\{end\}\}/g, (_, n, yes, no = '') => {
       if (!(n in CFG)) throw new Error(`${file}: unknown setting {{if:${n}}}`);
       return CFG[n] === true || (typeof CFG[n] === 'string' && CFG[n].trim().length > 0) ? yes : no;
