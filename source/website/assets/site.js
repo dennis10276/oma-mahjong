@@ -39,6 +39,12 @@
         u.searchParams.set('kring', code);
         a.href = u.toString();
       });
+      // Android: open the installed app (2.01+) with the code; without it, Android downloads the app instead
+      var app = document.querySelector('[data-android-app]');
+      if (app && android) {
+        app.href = 'intent://join?kring=' + encodeURIComponent(code) + '#Intent;scheme=omajong;package=nl.oma.mahjong;S.browser_fallback_url=' +
+          encodeURIComponent(new URL(app.getAttribute('href'), location.href).toString()) + ';end';
+      }
       var shown = document.querySelector('[data-code]');
       if (shown) { shown.textContent = code; var hid = shown.closest('[hidden]'); if (hid) hid.hidden = false; }
     }
@@ -163,24 +169,6 @@
   });
 })();
 
-(function () {
-  var labels = document.querySelectorAll('[data-family-spots]');
-  if (!labels.length) return;
-  var en = document.documentElement.lang === 'en';
-  fetch('https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app/founders/count.json',
-    {cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'})
-    .then(function (r) { if (!r.ok) throw new Error('Count unavailable'); return r.json(); })
-    .then(function (count) {
-      if (count === null) count = 0;
-      if (!Number.isInteger(count) || count < 0 || count > 500) return;
-      var left = 500 - count;
-      var text = en
-        ? (left === 0 ? 'All lifetime spots are taken.' : left === 1 ? '1 free lifetime Family Pass left.' : left + ' free lifetime Family Passes left.')
-        : (left === 0 ? 'Alle levenslange plekken zijn vergeven.' : left === 1 ? 'Nog 1 levenslang gratis Familiepas.' : 'Nog ' + left + ' levenslang gratis Familiepassen.');
-      labels.forEach(function (label) { label.textContent = text; });
-    }).catch(function () {});
-}());
-
 /* Swipe galleries ([data-swipe]): the pictures scroll and snap by themselves; this adds arrows, dots and
    marks the picture in the middle. Without this file they still swipe. */
 (function () {
@@ -226,3 +214,21 @@
     mark();
   });
 })();
+
+(function () {
+  var labels = document.querySelectorAll('[data-family-spots]');
+  if (!labels.length) return;
+  var en = document.documentElement.lang === 'en';
+  fetch('https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app/founders/count.json',
+    {cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'})
+    .then(function (r) { if (!r.ok) throw new Error('Count unavailable'); return r.json(); })
+    .then(function (count) {
+      if (count === null) count = 0;
+      if (!Number.isInteger(count) || count < 0 || count > 500) return;
+      var left = 500 - count;
+      var text = en
+        ? (left === 0 ? 'All lifetime spots are taken.' : left === 1 ? '1 free lifetime Family Pass left.' : left + ' free lifetime Family Passes left.')
+        : (left === 0 ? 'Alle levenslange plekken zijn vergeven.' : left === 1 ? 'Nog 1 levenslang gratis Familiepas.' : 'Nog ' + left + ' levenslang gratis Familiepassen.');
+      labels.forEach(function (label) { label.textContent = text; });
+    }).catch(function () {});
+}());

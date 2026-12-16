@@ -169,6 +169,8 @@ mark.todo { background: #ffe58a; color: #5a3a00; padding: 0 4px; border-radius: 
 .invite .x-actions .x-play { flex: 1 1 100%; max-width: 420px; }
 .x-code { display: inline-flex; gap: 10px; align-items: center; margin-top: 30px; padding: 10px 20px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 2px var(--sky-edge); }
 .x-code b { letter-spacing: .12em; }
+.x-ios-steps { max-width: 560px; margin: 30px auto 0; grid-template-columns: 1fr !important; text-align: left; }
+.x-ios-steps li { font-size: 19px; }
 .x-already { margin-top: 14px; color: var(--navy-soft); }
 
 /* text pages: help, privacy, terms, contact */

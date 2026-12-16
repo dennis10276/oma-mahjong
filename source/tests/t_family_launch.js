@@ -11,14 +11,14 @@ module.exports = {
     await click(host, '#btnHomeFamily');
     t.ok(/Familie/.test((await modal(host) || {}).title || ''), 'Family Pass is the circle entry point');
     await click(host, '#ciNew');
-    t.ok(/Maak gratis/.test((await modal(host) || {}).text || ''), 'a player can start immediately without a founder seat');
+    t.ok(/Familie of vrienden/.test((await modal(host) || {}).text || ''), 'a player can start immediately without a founder seat');
     await host.fill('#ciName', 'De Zonnebloemen');
     await click(host, '#ciMake');
     await host.waitForSelector('#ivClose');
     const [cid, code] = await host.evaluate(() => [S.circleCur, S.circleCodes[S.circleCur]]);
     const circle = db.get('circles/' + cid);
     t.ok(circle && circle.name === 'De Zonnebloemen' && circle.owner === 'test-host', 'the named circle is persisted');
-    t.ok((await modal(host) || {}).text.includes('/play/?kring=' + code), 'the invite points to this site, not the old game');
+    t.ok((await modal(host) || {}).text.includes('omajong.nl/uitnodiging/?c=' + code), 'the invite points to the website invite page, not the old game');
     t.eq(db.get('invites/' + code + '/cid'), cid, 'invite resolves to the correct circle');
     const guest = await t.phone({ db, init, state: { level: 3, pid: 'test-guest', name: 'Sam' } });
     await guest.goto(new URL('?kring=' + code, guest.url()).href);
@@ -29,6 +29,14 @@ module.exports = {
     t.eq(await guest.evaluate(() => Circles.entries(curCircle()).map(x => x.name).sort()), ['Famke', 'Sam'], 'only the two members are ranked');
     t.ok(await guest.evaluate(() => !familyPass.on() && !RULES.ads.on), 'payments and advertising are off');
     t.ok(!db.get('circles/' + cid + '/trial'), 'the trial timer does not run during the free launch');
+    // the Android app opened from the website's invite page (omajong://join?kring=CODE) while it was already running
+    const app = await t.phone({ db, init, state: { level: 4, pid: 'test-app', name: 'Ans' } });
+    await app.evaluate(() => window.__mjBoot);
+    await app.evaluate(c => window.joinInvite(c.toLowerCase()), code);
+    await app.waitForSelector('#ivJoin');
+    t.ok(true, 'the running app offers the invite it was opened with');
+    await app.evaluate(() => window.joinInvite('<script>'));
+    t.ok(await app.evaluate(() => !S.inviteCode || S.inviteCode.length === 8), 'a bad code is ignored');
     const priority = await t.phone({ db: new FakeDB({ founders: { count: 498 } }), init, state: { level: 11, pid: 'test-priority', name: 'Noor' } });
     await priority.evaluate(() => window.__mjBoot);
     t.ok((await priority.locator('#homeFamilyCount').textContent()).includes('Nog 1 '), 'claiming a lifetime place updates the remaining counter');

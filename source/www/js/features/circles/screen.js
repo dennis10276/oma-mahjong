@@ -190,7 +190,8 @@ async function inviteCode(cid) {
 async function shareInvite(cid, c) {
   const code = await inviteCode(cid);
   if (!code) { toast(tx('circleFail')); return; }
-  const link = freeFamilyLaunch() ? Circles.inviteLink(typeof window.Android === 'object' || !/^https?:$/.test(location.protocol) ? 'https://omajong.nl/play/' : new URL('/play/', location.origin).href, code) : RULES.move.on ? Move.inviteLink(code, S.name) : Circles.inviteLink(RULES.circles.inviteBase || location.href, code);   // after the move: the website's invite page
+  // the website's invite page: it sends an Android phone to the app (installing it first) and an iPhone to the home-screen game
+  const link = freeFamilyLaunch() || RULES.move.on ? Move.inviteLink(code, S.name) : Circles.inviteLink(RULES.circles.inviteBase || location.href, code);
   const text = tx('inviteText', c?.name || '', S.name || '');
   logEvt('invite', { cid });
   if (navigator.share) { try { await navigator.share({ title: 'Omajong', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -223,6 +224,7 @@ async function offerInvite(code) {
   if (Circles.isFull(c)) { openModal(`<h2>${esc(name)}</h2><p>${tx('circleFull')}</p><button class="big-btn play" id="ivOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`); $('#ivOk').onclick = closeModal; return; }
   openModal(`<div class="heart-big sm">🀄</div><h2>${tx('inviteFrom', esc(inv.bn || tx('someone')), esc(name))}</h2>
     <p>${tx('inviteJoinText')}</p>
+    ${Move.iosSafari() && /^https:$/.test(location.protocol) ? `<p class="note small">${tx('inviteIosNote', esc(code))}</p>` : ''}
     <div class="heart-error" id="ivErr" role="status" hidden></div>
     <button class="big-btn play" id="ivJoin"><span class="bb-text"><b>${tx('circleJoin')}</b></span></button>
     <button class="link-btn" id="ivNo">${tx('notNow')}</button>`, true, null, 'circles-panel');
@@ -235,6 +237,13 @@ async function offerInvite(code) {
     } else { $('#ivJoin').disabled = false; $('#ivErr').textContent = tx('circleFail'); $('#ivErr').hidden = false; }
   };
 }
+// the Android app opened with omajong://join?kring=CODE (the website's invite page) while the game was already running
+window.joinInvite = code => {
+  code = Circles.cleanCode(code);
+  if (code.length !== Circles.CIRCLES.codeLen || !circlesOn()) return;
+  S.inviteCode = code; save();
+  if (modalFree()) maybeOfferInvite();
+};
 // a waiting invite (from the link) is offered once the player has a name
 function maybeOfferInvite() {
   if (!circlesOn() || !S.inviteCode || !modalFree()) return;
@@ -376,5 +385,21 @@ function showSeatNews(then) {
     <button class="big-btn play" id="stGo"><span class="bb-text"><b>${tx(freeFamilyLaunch() ? 'familyLaunchCreate' : 'circleNew')}</b></span></button>
     <button class="link-btn" id="stLater">${tx('notNow')}</button>`, true, then);
   $('#stLater').onclick = closeModal;
-  $('#stGo').onclick = () => { closeModal(); show('ranking'); startCircle(); };
+  // "start one" leaves whatever was to follow (after a win: the next level), so drop it before closing
+  $('#stGo').onclick = () => { modalOnClose = null; closeModal(); show('ranking'); startCircle(); };
+}
+
+/* After a win (features/win): while families are free at launch, a short line that asks to start one, or to
+   invite someone into the one you started alone. Once a day at most, from level 3, never in grandma mode,
+   and not for a player whose own family already has others in it. */
+function familyWinPromo() {
+  if (!circlesOn() || !freeFamilyLaunch() || careMode() || topLevel() < 3) return '';
+  const own = myCircleIds().map(cid => circleData.list[cid]).filter(c => c && c.owner === S.pid && c.kind !== 'legacy');
+  if (own.some(c => Circles.count(c) > 1)) return '';
+  const today = todayKey();
+  if (S.famPromoDay === today) return '';
+  S.famPromoDay = today; save();
+  const left = founderCountFresh ? Circles.placesLeft(circleData.f) : -1;
+  const count = left > 0 && !circleData.f.of ? ' · ' + tx(left === 1 ? 'familyCountOne' : 'familyCountMany', left) : '';
+  return `<button class="link-btn fam-promo" id="wFamPromo">🌻 ${tx(own.length ? 'familyPromoInvite' : 'familyPromoCreate')}${count}</button>`;
 }

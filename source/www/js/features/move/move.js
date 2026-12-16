@@ -212,5 +212,5 @@ const Move = (() => {
     setTimeout(() => { if (curScreen === 'home' && modalFree()) askFresh(); }, 900);
   }
 
-  return { boot, oldScreen, isOld, atHome, isHandover, typed, claim, makeCode, inviteLink, siteUrl, newCode };
+  return { boot, oldScreen, isOld, atHome, isHandover, typed, claim, makeCode, inviteLink, siteUrl, newCode, iosSafari };
 })();

@@ -25,7 +25,7 @@ function show(id, { missingStars = false } = {}) {
 function renderHome() {
   if (applyUpdate()) return;
   setTimeout(maybeDailyGift, 900);
-  $('#greet').innerHTML = fx('greet', new Date().getHours());
+  $('#greet').innerHTML = fx('greet', new Date().getHours(), typeof careMode === 'function' && careMode());
   homeTip();
   renderHomeCoins();
   const cur = loadCur();
@@ -50,7 +50,7 @@ function renderHome() {
   if (familyHome) {
     familyHome.hidden = !circlesOn() || !freeFamilyLaunch() || careMode();
     if (!familyHome.hidden) {
-      $('#homeFamilyTitle').textContent = tx(S.circleCur ? 'familyHomeTitle' : 'familyLaunchCreate');
+      $('#homeFamilyTitle').textContent = tx('familyHomeTitle');
       $('#homeFamilyCount').textContent = founderAvailability();
       $('#btnHomeFamily').onclick = () => openCircles();
     }

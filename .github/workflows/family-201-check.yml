@@ -1,7 +1,7 @@
 name: Omajong 2.01 Family launch
 on:
   push:
-    branches: ['preview/2.01-family-integration']
+    branches: ['preview/2.01-family-integration', 'claude/project-thread-ksavrh']
     paths: ['.github/workflows/family-201-check.yml']
 permissions:
   contents: read
