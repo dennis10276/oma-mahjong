@@ -39,8 +39,14 @@
         u.searchParams.set('kring', code);
         a.href = u.toString();
       });
+      // Android: open the installed app (2.01+) with the code; without it, Android downloads the app instead
+      var app = document.querySelector('[data-android-app]');
+      if (app && android) {
+        app.href = 'intent://join?kring=' + encodeURIComponent(code) + '#Intent;scheme=omajong;package=nl.oma.mahjong;S.browser_fallback_url=' +
+          encodeURIComponent(new URL(app.getAttribute('href'), location.href).toString()) + ';end';
+      }
       var shown = document.querySelector('[data-code]');
-      if (shown) { shown.textContent = code; shown.closest('[hidden]') && (shown.closest('[hidden]').hidden = false); }
+      if (shown) { shown.textContent = code; var hid = shown.closest('[hidden]'); if (hid) hid.hidden = false; }
     }
   }
 })();
@@ -163,6 +169,51 @@
   });
 })();
 
+/* Swipe galleries ([data-swipe]): the pictures scroll and snap by themselves; this adds arrows, dots and
+   marks the picture in the middle. Without this file they still swipe. */
+(function () {
+  'use strict';
+  var en = document.documentElement.lang === 'en';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-swipe]'), function (box) {
+    var track = box.querySelector('.swipe-track');
+    var slides = Array.prototype.slice.call(track.children);
+    if (slides.length < 2) return;
+    box.classList.add('js');
+    var nav = document.createElement('div'); nav.className = 'swipe-nav';
+    function arrow(txt, label) { var b = document.createElement('button'); b.type = 'button'; b.className = 'arrow'; b.textContent = txt; b.setAttribute('aria-label', label); return b; }
+    var prev = arrow('‹', en ? 'Previous picture' : 'Vorige afbeelding'), next = arrow('›', en ? 'Next picture' : 'Volgende afbeelding');
+    var dots = document.createElement('div'); dots.className = 'dots';
+    var dotEls = slides.map(function (s, i) {
+      var d = document.createElement('button'); d.type = 'button';
+      d.setAttribute('aria-label', (en ? 'Picture ' : 'Afbeelding ') + (i + 1));
+      d.addEventListener('click', function () { go(i); });
+      dots.appendChild(d); return d;
+    });
+    nav.appendChild(prev); nav.appendChild(dots); nav.appendChild(next); box.appendChild(nav);
+    var cur = -1;
+    function go(i) {
+      var s = slides[Math.max(0, Math.min(slides.length - 1, i))];
+      track.scrollTo({ left: s.offsetLeft - (track.clientWidth - s.offsetWidth) / 2 });
+    }
+    function mark() {
+      var mid = track.scrollLeft + track.clientWidth / 2, best = 0, dist = 1e9;
+      slides.forEach(function (s, i) { var d = Math.abs(s.offsetLeft + s.offsetWidth / 2 - mid); if (d < dist) { dist = d; best = i; } });
+      if (best === cur) return;
+      cur = best;
+      slides.forEach(function (s, i) { s.classList.toggle('on', i === cur); dotEls[i].setAttribute('aria-current', i === cur ? 'true' : 'false'); });
+      prev.disabled = cur === 0; next.disabled = cur === slides.length - 1;
+    }
+    prev.addEventListener('click', function () { go(cur - 1); });
+    next.addEventListener('click', function () { go(cur + 1); });
+    track.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+    });
+    var t; track.addEventListener('scroll', function () { cancelAnimationFrame(t); t = requestAnimationFrame(mark); }, { passive: true });
+    window.addEventListener('resize', mark);
+    mark();
+  });
+})();
 
 (function () {
   var labels = document.querySelectorAll('[data-family-spots]');

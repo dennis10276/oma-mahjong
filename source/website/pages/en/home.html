@@ -1,29 +1,104 @@
-<!--{"title":"Omajong: Grandma wins. Again.","desc":"Play Omajong free and without ads. Match colourful tiles on the sunny or steep route, on iPhone, Android or in your browser."}-->
-{{mobileHero}}
-
-{{if:circlesPublic}}<section class="sec felt" aria-labelledby="fam-h"><div class="wrap"><div class="founders">
-  <b id="fam-h">Play with your family on your own leaderboard.</b>
-  <p>Family or friends: give your group a name and invite up to seven others. Joining is always free.</p>
-  <p data-family-spots role="status">The first 500 players to beat level 10 keep their family free for life.</p>
-  <a class="btn" href="{{link:pass}}">Play with your family</a>
-</div></div></section>{{end}}
-<section class="launch-detail" aria-labelledby="how-h">
-  <div class="wrap">
-    <div class="sec-head"><h2 id="how-h">Play at your own pace</h2></div>
-    <div class="grid grid-3">
-      <div class="card"><h3>Find a matching pair</h3><p>Tap two free tiles that match. Leave a space in your tray for whatever comes next.</p></div>
-      <div class="card"><h3>Take it easy or think ahead</h3><p>Take your time on the sunny route or try thinking a few moves ahead on the steep route.</p></div>
-      <div class="card"><h3>A new puzzle tomorrow</h3><p>There’s a fresh board every day. And every week is another chance to catch up with Grandma.</p></div>
+<!--{"title":"Omajong: Grandma wins. Again.","desc":"While Grandma is having a lovely time matching tiles, the rest of the family is struggling to keep up. The free tile game for the whole family, on iPhone, Android and in your browser."}-->
+<section class="x-hero">
+  <div class="wrap x-hero-in">
+    <div class="x-hero-copy">
+      <h1>Grandma wins. Again.</h1>
+      <p class="x-lead">While Grandma is having a lovely time matching tiles, the rest of the family is struggling to keep up.</p>
+      <div class="x-actions">
+        <a class="btn x-play" href="{{cfg:gameUrl}}" data-game>Play free</a>
+        <a class="x-store x-ios" href="{{link:help}}#iphone-install"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"></rect><circle cx="12" cy="18.2" r="1.2" fill="currentColor"></circle></svg>iPhone &amp; iPad</a>
+        <a class="x-store x-android" href="{{cfg:androidUrl}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 9h12v8a1.5 1.5 0 0 1-1.5 1.5H15V21a1.2 1.2 0 0 1-2.4 0v-2.5h-1.2V21A1.2 1.2 0 0 1 9 21v-2.5H7.5A1.5 1.5 0 0 1 6 17zM3.6 9a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5A1.2 1.2 0 0 1 3.6 9m16.8 0a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5A1.2 1.2 0 0 1 20.4 9M6 8a6 6 0 0 1 2.8-4.7L7.9 1.8a.4.4 0 0 1 .7-.4l.9 1.6a6.4 6.4 0 0 1 5 0l.9-1.6a.4.4 0 0 1 .7.4l-.9 1.5A6 6 0 0 1 18 8zm3.5-2.6a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6m5 0a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6"></path></svg>Android</a>
+      </div>
+    </div>
+    <div class="swipe" data-swipe aria-roledescription="carousel" aria-label="Screenshots">
+      <div class="swipe-track" tabindex="0">
+        <figure class="phone"><img src="{{root}}assets/promo-home-en.webp" alt="The home screen with Grandma's sunny route and the steep route" width="780" height="1560" fetchpriority="high"></figure>
+        <figure class="phone"><img src="{{root}}assets/promo-sun-en.webp" alt="A level full of sunflowers, bees and ladybirds" width="780" height="1560" loading="lazy"></figure>
+        <figure class="phone"><img src="{{root}}assets/promo-pairs-en.webp" alt="Matching pairs of tiles" width="780" height="1560" loading="lazy"></figure>
+        <figure class="phone"><img src="{{root}}assets/promo-ranking-en.webp" alt="The family leaderboard with Grandma in first place" width="780" height="1560" loading="lazy"></figure>
+        <figure class="phone"><img src="{{root}}assets/promo-challenge-en.webp" alt="A hard level on the steep route" width="780" height="1560" loading="lazy"></figure>
+        <figure class="phone"><img src="{{root}}assets/promo-daily-en.webp" alt="The daily puzzle calendar" width="780" height="1560" loading="lazy"></figure>
+        <figure class="phone"><img src="{{root}}assets/promo-easy-en.webp" alt="A calm, easy level" width="780" height="1560" loading="lazy"></figure>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="launch-detail felt" aria-labelledby="story-h">
-  <div class="wrap story">
-    <img src="{{root}}img/icon.png" alt="" width="160" height="160" loading="lazy">
-    <div class="sec-head">
-      <h2 id="story-h">Made for Grandma</h2>
-      <p>Omajong began as a little game for Grandma because the ads in other mahjong games bothered her. Then the family wanted to play too, and to beat her. We’re still trying.</p>
+<section class="x-sec x-family">
+  <div class="wrap x-split">
+    <div>
+      <h2>Play with your family. Lose to Grandma together.</h2>
+      <p class="x-lead">One link and the whole family is on the same leaderboard.</p>
+{{if:familyLaunch}}      <p class="x-spots" data-family-spots role="status">500 free lifetime Family Passes</p>
+{{end}}      <a class="btn" href="{{link:pass}}">Play with your family</a>
     </div>
+    <div class="x-board" role="img" aria-label="Family leaderboard: Grandma 242, Henk 231, Lisa 210, Tim 160">
+      <div class="x-board-head">The Jansen family</div>
+      <ol>
+        <li class="x-win"><span>👑</span><b>Grandma</b><i>242</i></li>
+        <li><span>2</span><b>Henk</b><i>231</i></li>
+        <li><span>3</span><b>Lisa</b><i>210</i></li>
+        <li><span>4</span><b>Tim</b><i>160</i></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="x-sec x-routes">
+  <div class="wrap">
+    <h2>Two routes. Grandma takes the sunny one.</h2>
+  </div>
+  <div class="x-cards">
+    <a class="x-card x-sunny" href="{{cfg:gameUrl}}" data-game>
+      <img src="{{root}}assets/promo-sun-en.webp" alt="" width="780" height="1560" loading="lazy">
+      <span><b>☀️ The sunny route</b>Calm levels, a cup of tea, a lovely time.</span>
+    </a>
+    <a class="x-card x-steep" href="{{cfg:gameUrl}}" data-game>
+      <img src="{{root}}assets/promo-challenge-en.webp" alt="" width="780" height="1560" loading="lazy">
+      <span><b>⛰️ The steep route</b>Ice, locks and face-down tiles. Good luck.</span>
+    </a>
+  </div>
+</section>
+
+<section class="x-sec x-price">
+  <div class="wrap">
+    <h2>Playing is free</h2>
+    <div class="x-two">
+      <div class="x-plan">
+        <h3>Free</h3>
+        <ul class="ticks">
+          <li>Every level and the daily puzzle</li>
+          <li>Join any family you're invited to</li>
+          <li>No account, no ads in your way</li>
+        </ul>
+        <a class="btn btn-cream" href="{{cfg:gameUrl}}" data-game>Play free</a>
+      </div>
+      <div class="x-plan x-plan-pass">
+        <h3>Family Pass</h3>
+        <ul class="ticks">
+          <li>Your own family of up to eight</li>
+{{if:familyLaunch}}          <li>Free for life for the first 500 players to beat level 10</li>
+{{else}}          <li>{{cfg:passPriceEn}} a year, no subscription</li>
+{{end}}        </ul>
+        <a class="btn" href="{{link:pass}}">Family Pass</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="x-sec x-story">
+  <div class="wrap x-story-in">
+    <img src="{{root}}img/icon.png" alt="" width="140" height="140" loading="lazy">
+    <div>
+      <h2>Made for one grandma</h2>
+      <p class="x-lead">It began as a little game without ads for one grandma. Then the family wanted to beat her. We're still trying.</p>
+    </div>
+  </div>
+</section>
+
+<section class="x-end">
+  <div class="wrap">
+    <h2>Your turn. Grandma is waiting.</h2>
+    <a class="btn x-play" href="{{cfg:gameUrl}}" data-game>Try to beat her</a>
   </div>
 </section>

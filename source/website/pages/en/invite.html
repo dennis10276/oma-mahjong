@@ -1,19 +1,21 @@
-<!--{"title":"You're invited","desc":"You are invited to a family in Omajong. Grandma is already winning. Free, you only choose a name.","noindex":true}-->
-{{if:circlesPublic}}<section class="invite felt" data-invite>
+<!--{"title":"You're invited","desc":"You are invited to a family in Omajong. Grandma is already winning.","noindex":true}-->
+{{if:circlesPublic}}<section class="invite" data-invite>
   <div class="wrap">
-    <img class="invite-art" src="{{root}}img/icon.png" alt="" width="128" height="128">
-    <h1><span data-if-name hidden><span data-inviter></span> asks you to join their family</span><span data-if-noname>You're invited to a family</span></h1>
-    <p class="lead">Grandma is already having a lovely time. Now it's your turn to try and keep up. Beat grandma at her own game!</p>
-    <div class="cta"><a class="btn" href="{{cfg:gameUrl}}" data-game><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>Join</a></div>
-    <p class="cta-note">Free. You only choose a name, no e-mail address.</p>
-    <ol class="steps">
-      <li>Tap <b>Join</b>. The game opens in your browser.</li>
-      <li>Play level 1 and choose a name. Then you're in the family.</li>
-      <li data-show="ios">On an iPhone: then tap <b>Share</b> and <b>Add to Home Screen</b>, and the game sits with your apps.</li>
-      <li data-show="android">On Android: add the game to your home screen from your browser's menu, or <a href="{{link:help}}#install">install the app</a>.</li>
+    <img class="invite-art" src="{{root}}img/icon.png" alt="" width="112" height="112">
+    <h1><span data-if-name hidden><span data-inviter></span> invites you to the family</span><span data-if-noname>You're invited to the family</span></h1>
+    <p class="x-lead">Grandma is already having a lovely time. Your turn to try and keep up.</p>
+    <div class="x-actions">
+      <a class="btn x-play" href="{{cfg:gameUrl}}" data-game>Join the family</a>
+      <a class="x-store x-ios" href="{{link:help}}#iphone-install"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"></rect><circle cx="12" cy="18.2" r="1.2" fill="currentColor"></circle></svg>iPhone &amp; iPad</a>
+      <a class="x-store x-android" data-android-app href="{{cfg:androidUrl}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 9h12v8a1.5 1.5 0 0 1-1.5 1.5H15V21a1.2 1.2 0 0 1-2.4 0v-2.5h-1.2V21A1.2 1.2 0 0 1 9 21v-2.5H7.5A1.5 1.5 0 0 1 6 17zM3.6 9a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5A1.2 1.2 0 0 1 3.6 9m16.8 0a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5A1.2 1.2 0 0 1 20.4 9M6 8a6 6 0 0 1 2.8-4.7L7.9 1.8a.4.4 0 0 1 .7-.4l.9 1.6a6.4 6.4 0 0 1 5 0l.9-1.6a.4.4 0 0 1 .7.4l-.9 1.5A6 6 0 0 1 18 8zm3.5-2.6a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6m5 0a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6"></path></svg>Android</a>
+    </div>
+    <p class="x-code" hidden>Code <b data-code></b></p>
+    <ol class="x-steps x-ios-steps" data-show="ios">
+      <li>Tap <b>Join the family</b></li>
+      <li><b>Share</b> › <b>Add to Home Screen</b></li>
+      <li>Open Omajong from your home screen › <b>Family</b> › <b>Enter a code</b></li>
     </ol>
-    <p class="cta-note" hidden>Family code: <b data-code></b></p>
-    <p class="cta-note" style="margin-top:28px">Already playing? Open the game, tap <b>Family</b> and then <b>Enter a code</b> with the code above.</p>
+    <p class="x-already">Already playing? Tap <b>Family</b>, then <b>Enter a code</b>.</p>
   </div>
 </section>
-{{else}}<section class="invite felt"><div class="wrap"><h1>Family invitations are not available yet</h1><p><a class="btn" href="{{cfg:gameUrl}}" data-game>Play free</a></p></div></section>{{end}}
+{{else}}<section class="invite"><div class="wrap"><h1>Family invitations are not available yet</h1><div class="x-actions"><a class="btn x-play" href="{{cfg:gameUrl}}" data-game>Play free</a></div></div></section>{{end}}
