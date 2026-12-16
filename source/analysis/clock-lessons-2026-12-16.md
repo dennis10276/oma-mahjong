@@ -96,4 +96,38 @@ one with one or two tiles on it, on 28 only a free tile so far (among them 86, 9
 the level table should then fail for a clock that is hidden, has more than 3 tiles on it, or lies under a locked
 or frozen tile.
 
+### Correction: sight is not what makes a clock level hard
+
+The owner pointed out that level 81 was doable while 80 and 82 stopped PUK, although 81 is the level whose
+clock cannot be seen at all. Checked on the boards and in the recordings:
+
+| Level | Clock layer (0 = bottom) | On it | Face-down among them | Dig tiles without a twin in reach | Recorded tries | Lost to the clock | `info.rate` |
+| ----- | ------------------------ | ----- | -------------------- | --------------------------------- | -------------- | ----------------- | ----------- |
+| 80    | 0 of 4                   | 4     | 2                    | 3                                 | 56             | 34                | 0.20        |
+| 81    | 3 of 4                   | 2     | 0                    | 0                                 | 6              | 0                 | 0.46        |
+| 82    | 1 of 3                   | 3     | 1                    | 2                                 | 143            | 38                | 0.16        |
+| 83    | 1 of 3                   | 2     | 1                    | 1                                 | 15             | 3                 | 0.09        |
+
+On 81 the two tiles on the clock are top tiles that pair straight away and the clock's own twin can be taken,
+so ordinary pair play frees the clock. On 80 and 82 the player has to take tiles that cannot be paired, some
+face-down, from low in the pile. On 82 the other players caught the clock in 104 tries and then got stuck in
+101: the clock tile and a face-down tile on it have buried twins and stay in the tray as singles.
+
+The level table says the same. `info.rate` (the sensible test player) is 0.46-0.72 on levels 76-79 and the
+target for 80-85 is 0.38-0.40, but levels 80 and 82-87 score 0.09-0.22; `info.strong` stays near 0.60. The
+clock levels were tuned on the strong player only.
+
+So the rule is "like level 81": every tile on the clock is face-up, not locked or frozen, and has a twin that
+can be taken at the start; the clock tile's own twin can be taken at the start; at least a corner of the clock
+shows and at most 3 tiles lie on it. Only 10 of the 270 clock levels pass today (81, 107, 108, 143, 197, 262,
+315, 317, 326, 348). Add a no-cliff test: the sensible player's rate on the first ten levels of a new mechanic
+may not fall below the average of the five levels before it, and no level may sit under half its target.
+
+Feasibility on levels 80-109 by moving only the clock: a free clock that fits on 26 of 30 boards, a clock with
+one pairable tile on it on 6 (82, 90, 91, 92, 94, 102). The other boards also need faces swapped between tiles
+(board shape unchanged); not tested yet.
+
+The calm clock's counter is green (the Play button's colour), not blue, and the offer shows the PERFECT badge
+(`.pf`), both at the owner's request.
+
 Nothing of this is built; it waits for the owner's decision.
