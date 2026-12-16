@@ -65,3 +65,35 @@ pointing hand for level 1 is also planned in the onboarding update (`wip/onboard
 
 Mockups (drawn in the real game with overlays) and the scripts that made them are in the owner's project
 files, folder `puk-clock`.
+
+## Addition, same day: where the clock lies (owner's request)
+
+The owner asked that no clock lies deep or out of sight, early or perhaps at all, as already decided for
+levels 350 and up (a visible corner, no big digging), and that mockups use the sunflower look players have.
+
+Measured on the level table (270 clock levels, 80-349; levels 1-79 have no clock). "Hidden" = no quarter of the
+clock tile is uncovered at the start; "on it" = tiles that must go before the clock is free (covers of covers
+included).
+
+| Levels  | Clock levels | Hidden | More than 3 on it | Most on it | Free |
+| ------- | ------------ | ------ | ----------------- | ---------- | ---- |
+| 80-89   | 10           | 1      | 5                 | 6          | 0    |
+| 90-109  | 20           | 4      | 6                 | 6          | 0    |
+| 110-149 | 40           | 5      | 8                 | 6          | 0    |
+| 150-249 | 100          | 10     | 34                | 8          | 1    |
+| 250-349 | 100          | 5      | 8                 | 13         | 39   |
+
+74 levels are hidden or have more than 3 tiles on the clock (15 on 80-109, 59 above). Level 80: under 4 on a
+96-tile board. Level 81: fully hidden under 2, closed on both sides. Level 82: under 3, closed. Hidden clocks:
+81 98 101 104 106 110 120 128 133 149 152 201 202 213 215 224 228 230 232 248 257 264 269 273 280.
+
+Proposed ladder (replaces point 4 above): level 80 no clock; 81-83 clock free and fully in view; 84-89 one tile
+on it; 90-109 one or two; 110 and up at most 3 on it and at least a corner in view. A tile on the clock is never
+locked or frozen. Only the clock moves, to another tile on the same board, with its countdown set as today
+(moves on a proven route plus `clockSpare`). Checked with `tools/sim/clock_routes.js` (`clockRoute` +
+`validSolution`): each of the 74 levels has a tile that fits with a proven solution; on 46 the search also found
+one with one or two tiles on it, on 28 only a free tile so far (among them 86, 95, 99, 105, 106, 108). A test on
+the level table should then fail for a clock that is hidden, has more than 3 tiles on it, or lies under a locked
+or frozen tile.
+
+Nothing of this is built; it waits for the owner's decision.
