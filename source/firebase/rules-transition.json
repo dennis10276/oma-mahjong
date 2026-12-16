@@ -641,6 +641,7 @@
         }
       },
       "invites": {
+        ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
         "$code": {
           ".read": "auth != null",
           ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true) || ((!data.exists()) && (auth != null && root.child('test/pidOf/' + auth.uid).exists()) && (newData.child('by').val() === root.child('test/pidOf/' + auth.uid).val()) && (newData.parent().parent().child('circles/' + newData.child('cid').val() + '/members/' + root.child('test/pidOf/' + auth.uid).val()).exists()) && (newData.parent().parent().child('circles/' + newData.child('cid').val() + '/kind').val() !== 'legacy')) || ((!newData.exists()) && (auth != null && root.child('test/pidOf/' + auth.uid).exists()) && ((data.child('by').val() === root.child('test/pidOf/' + auth.uid).val()) || (root.child('test/circles/' + data.child('cid').val() + '/owner').val() === root.child('test/pidOf/' + auth.uid).val())))",
