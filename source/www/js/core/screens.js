@@ -48,7 +48,7 @@ function renderHome() {
   $('#shopFree').hidden = !freeHelperWaiting();
   const familyHome = $('#homeFamily');
   if (familyHome) {
-    familyHome.hidden = !circlesOn() || !freeFamilyLaunch() || careMode();
+    familyHome.hidden = !circlesOn() || !familyLaunchOn() || careMode();
     if (!familyHome.hidden) {
       $('#homeFamilyTitle').textContent = tx('familyHomeTitle');
       $('#homeFamilyCount').textContent = founderAvailability();

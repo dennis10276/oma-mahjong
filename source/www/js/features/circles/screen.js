@@ -6,7 +6,11 @@
 'use strict';
 
 const CIRCLE_CACHE = 'omamj.circles';
-const freeFamilyLaunch = () => RULES.circles.launchFree === true;
+// familyLaunchOn: this build is the 2.01 family launch (entry points, website links). freeFamilyLaunch: new families are
+// free, which ends by itself once the first 500 lifetime places are taken (owner, 16 Dec 2026: "until the 500 players").
+const familyLaunchOn = () => RULES.circles.launchFree === true;
+const foundersFull = () => Number.isInteger(circleData.f.count) && circleData.f.count >= Circles.CIRCLES.founders;
+const freeFamilyLaunch = () => familyLaunchOn() && !foundersFull();
 const circleState = c => freeFamilyLaunch() && c?.kind === 'extra' ? { id: 'launch' } : Circles.state(c);
 const circlesOn = () => !!(RULES.circles && RULES.circles.on && DB_URL);
 let circleData = (() => { try { return JSON.parse(localStorage.getItem(CIRCLE_CACHE) || 'null') || {}; } catch (e) { return {}; } })();
@@ -93,7 +97,7 @@ function circleBarHTML() {
   const note = !ids.length ? tx('circleNone')
     : st.id === 'sleeping' ? tx('circleSleeping') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends))
     : st.pass && st.until - Date.now() < 30 * 864e5 && !careMode() ? tx('passEndsSoon', dateText(st.until)) : '';
-  return `<div class="circle-bar">${chips}<button class="cb-chip cb-more" id="cbMore" aria-label="${tx('circlesTitle')}">${ids.length ? '⚙️' : '＋'} ${tx(freeFamilyLaunch() ? 'familyLaunchTitle' : 'circlesBtn')}</button></div>${note ? `<p class="note small circle-note">${note}</p>` : ''}`;
+  return `<div class="circle-bar">${chips}<button class="cb-chip cb-more" id="cbMore" aria-label="${tx('circlesTitle')}">${ids.length ? '⚙️' : '＋'} ${tx(familyLaunchOn() ? 'familyLaunchTitle' : 'circlesBtn')}</button></div>${note ? `<p class="note small circle-note">${note}</p>` : ''}`;
 }
 function bindCircleBar(root) {
   root.querySelectorAll('.cb-chip[data-cid]').forEach(b => b.onclick = () => {
@@ -131,9 +135,9 @@ function openCircles() {
   const places = c && c.kind !== 'legacy' ? tx('circlePlaces', Circles.count(c), Circles.capOf(c)) : c ? tx('circleMembers', Circles.count(c)) : '';
   const stateLine = !c ? '' : st.id === 'free' ? (st.pass ? tx('circlePassUntil', dateText(st.until)) : tx('circleFree'))
     : st.id === 'launch' ? tx('familyLaunchBadge') : st.id === 'open' ? tx('circleOpen') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends)) : tx('circleSleeping');
-  openModal(`<h2>${c ? esc(c.name) : tx(freeFamilyLaunch() ? 'familyLaunchTitle' : 'circlesTitle')}</h2>
+  openModal(`<h2>${c ? esc(c.name) : tx(familyLaunchOn() ? 'familyLaunchTitle' : 'circlesTitle')}</h2>
     ${c ? `<p class="note">${places} · ${stateLine}</p>` : `<p>${tx(freeFamilyLaunch() ? 'familyLaunchWhat' : 'circlesWhat')}</p>`}
-    <p class="note small founders-line">${freeFamilyLaunch() ? founderPlaceLine() : foundersLine()}</p>
+    <p class="note small founders-line">${familyLaunchOn() ? founderPlaceLine() : foundersLine()}</p>
     ${c && c.kind !== 'legacy' ? `<button class="big-btn play" id="ciInvite"><span class="bb-text"><b>${tx('circleInvite')}</b></span></button>` : ''}
     ${c && familyPass.on() && c.kind === 'extra' && passOption(c).id !== 'ahead' ? `<button class="big-btn gold" id="ciPass"><span class="bb-text"><b>${tx('passBuy')}</b></span></button>` : ''}
     <div class="btn-row"><button class="btn2" id="ciNew">${tx(freeFamilyLaunch() ? 'familyLaunchCreate' : 'circleNew')}</button><button class="btn2" id="ciCode">${tx('circleCode')}</button></div>
@@ -191,7 +195,7 @@ async function shareInvite(cid, c) {
   const code = await inviteCode(cid);
   if (!code) { toast(tx('circleFail')); return; }
   // the website's invite page: it sends an Android phone to the app (installing it first) and an iPhone to the home-screen game
-  const link = freeFamilyLaunch() || RULES.move.on ? Move.inviteLink(code, S.name) : Circles.inviteLink(RULES.circles.inviteBase || location.href, code);
+  const link = familyLaunchOn() || RULES.move.on ? Move.inviteLink(code, S.name) : Circles.inviteLink(RULES.circles.inviteBase || location.href, code);
   const text = tx('inviteText', c?.name || '', S.name || '');
   logEvt('invite', { cid });
   if (navigator.share) { try { await navigator.share({ title: 'Omajong', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -321,7 +325,7 @@ function openReport(pid, name, text) {
 function needTerms(then) {
   if (S.termsOk || !circlesOn()) return then();
   openModal(`<h2>${tx('termsTitle')}</h2><p style="text-align:left">${tx('termsText')}</p>
-    <p class="note small"><a href="${RULES.move.on || freeFamilyLaunch() ? Move.siteUrl('terms') : RULES.circles.termsUrl}" target="_blank" rel="noopener">${tx('termsRead')}</a></p>
+    <p class="note small"><a href="${RULES.move.on || familyLaunchOn() ? Move.siteUrl('terms') : RULES.circles.termsUrl}" target="_blank" rel="noopener">${tx('termsRead')}</a></p>
     <button class="big-btn play" id="tmOk"><span class="bb-text"><b>${tx('termsAgree')}</b></span></button>
     <button class="link-btn" id="tmNo">${tx('backPlain')}</button>`, true, null, 'circles-panel');
   $('#tmNo').onclick = closeModal;
