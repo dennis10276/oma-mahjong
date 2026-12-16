@@ -34,7 +34,7 @@ module.exports = [
       const p = await t.phone({ state: { name: 'OmaHanny', pid: 'test-oma', level: 30, sunV: undefined } });   // (her 30 levels become her sunny route)
       await p.evaluate(() => __mj.show('home')); await sleep(300);
       const h = await homeButtons(p);
-      t.eq(h, { play: 'Zonnige route · Level 30', playSun: true, route: 'Steil', routeLabel: '1' }, 'her big button is the sunny route');
+      t.eq(h, { play: '🌻 Level 30', playSun: true, route: 'Steil', routeLabel: '1' }, 'her big button is the sunny route');
     },
   },
   {
@@ -42,7 +42,7 @@ module.exports = [
     async run(t, { sleep }) {
       const p = await t.phone({ state: { ...DAAN, sun: { level: 9 } } });
       await p.evaluate(() => __mj.show('home')); await sleep(300);
-      t.eq(await homeButtons(p), { play: 'Zonnige route · Level 9', playSun: true, route: 'Steil', routeLabel: '5' }, 'sunny 9 > steep 5: Spelen is sunny');
+      t.eq(await homeButtons(p), { play: '🌻 Level 9', playSun: true, route: 'Steil', routeLabel: '5' }, 'sunny 9 > steep 5: Spelen is sunny');
       await p.evaluate(() => { localStorage.removeItem('omamj.cur'); document.querySelector('#btnPlay').click(); });
       await p.waitForFunction(() => __mj.G && __mj.G.key === 'Z9', null, { timeout: 30000 });
       await p.evaluate(() => { __mj.S.level = 9; __mj.show('home'); }); await sleep(300);
