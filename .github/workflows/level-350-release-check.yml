@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           testdeps="$RUNNER_TEMP/oma-release-tests"
-          npm install --prefix "$testdeps" --no-audit --no-fund playwright@1.56.1
+          npm install --prefix "$testdeps" --no-audit --no-fund playwright@1.63.0
           "$testdeps/node_modules/.bin/playwright" install --with-deps chromium
           export NODE_PATH="$testdeps/node_modules"
           printf 'NODE_PATH=%s\n' "$NODE_PATH" >> "$GITHUB_ENV"
@@ -40,7 +40,9 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          git rev-parse HEAD^ | tee "$RUNNER_TEMP/candidate-sha.txt"
+          candidate=$(git rev-parse HEAD^^2)
+          test "$(git diff --name-only "$candidate" HEAD)" = '.github/workflows/level-350-release-check.yml'
+          printf '%s\n' "$candidate" | tee "$RUNNER_TEMP/candidate-sha.txt"
           node source/tests/run.js |& tee "$RUNNER_TEMP/release-tests.txt"
       - name: Verify the website, rule source and versioned build
         run: |
