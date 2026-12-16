@@ -1,24 +1,114 @@
-<!--{"title":"Omajong: Oma wint. Alweer.","desc":"Speel Omajong gratis en zonder reclame. Match vrolijke stenen op de zonnige of steile route. Voor iPhone, Android en je browser."}-->
+<!--{"title":"Omajong: Oma wint. Alweer.","desc":"Terwijl oma heerlijk stenen zit te matchen, doet de rest van de familie z'n uiterste best om haar bij te houden. Het gratis steentjesspel voor de hele familie, op iPhone, Android en in je browser."}-->
 {{mobileHero}}
 
-{{if:circlesPublic}}<section class="sec" aria-label="Familie"><div class="wrap"><a class="btn" href="{{link:pass}}">Ontdek Familie in Omajong</a></div></section>{{end}}
-<section class="launch-detail" aria-labelledby="how-h">
+{{if:circlesPublic}}<section class="rv rv-family" aria-labelledby="family-h">
+  <div class="wrap rv-split">
+    <div>
+      <p class="rv-kicker">Familie</p>
+      <h2 id="family-h">Speel met je familie. Samen verliezen van oma.</h2>
+      <p class="rv-lead">Maak een familie in het spel, deel één linkje, en iedereen staat in dezelfde eigen ranglijst. Elke week begint iedereen op nul. Raad eens wie toch wint.</p>
+      <p>Tot acht spelers per familie, met familie of vrienden.</p>
+{{if:familyLaunch}}      <p class="rv-spots" data-family-spots role="status">De eerste 500 spelers die level 10 halen, krijgen een Familiepas voor altijd gratis.</p>
+{{end}}      <a class="btn" href="{{link:pass}}">Speel met je familie</a>
+    </div>
+    <figure class="rv-board" aria-label="Voorbeeld van een familieranglijst: oma heeft de meeste punten, 242">
+      <figcaption>Deze week bij familie Jansen</figcaption>
+      <ol>
+        <li class="rv-win"><span class="rv-crown" aria-hidden="true">👑</span><b>Oma</b><span>242</span></li>
+        <li><b>Henk</b><span>231</span></li>
+        <li><b>Lisa</b><span>210</span></li>
+        <li><b>Tim</b><span>160</span></li>
+      </ol>
+      <p>Henk is er nog steeds niet overheen.</p>
+    </figure>
+  </div>
+</section>
+{{end}}
+<section class="rv rv-shots" aria-labelledby="shots-h">
   <div class="wrap">
-    <div class="sec-head"><h2 id="how-h">Een potje op jouw tempo</h2></div>
-    <div class="grid grid-3">
-      <div class="card"><h3>Vind twee dezelfde</h3><p>Tik vrije stenen aan en maak een paar. Houd ruimte over in je bakje voor de volgende zet.</p></div>
-      <div class="card"><h3>Rustig of uitdagend</h3><p>Begin op de zonnige route zonder haast, of kies de steile route en denk een paar zetten vooruit.</p></div>
-      <div class="card"><h3>Morgen weer een puzzel</h3><p>Elke dag ligt er een nieuw bord klaar. En iedere week kun je opnieuw proberen oma in te halen.</p></div>
+    <p class="rv-kicker">Even kijken</p>
+    <h2 id="shots-h">Zonnebloemen, bijen en heel veel stenen</h2>
+  </div>
+  <div class="rv-strip" tabindex="0" aria-label="Schermafbeeldingen, veeg voor meer">
+    <figure><img src="{{root}}assets/promo-pairs-nl.webp" alt="Paren stenen in een level" width="780" height="1560" loading="lazy"><figcaption>Zoek de paren</figcaption></figure>
+    <figure><img src="{{root}}assets/promo-sun-nl.webp" alt="Een level in het zonnebloemthema" width="780" height="1560" loading="lazy"><figcaption>Oma's zonnige route</figcaption></figure>
+    <figure><img src="{{root}}assets/promo-challenge-nl.webp" alt="Een moeilijker level op de steile route" width="780" height="1560" loading="lazy"><figcaption>De steile route</figcaption></figure>
+    <figure><img src="{{root}}assets/promo-daily-nl.webp" alt="De kalender met dagpuzzels" width="780" height="1560" loading="lazy"><figcaption>Elke dag een nieuwe puzzel</figcaption></figure>
+    <figure><img src="{{root}}assets/promo-ranking-nl.webp" alt="De weekranglijst" width="780" height="1560" loading="lazy"><figcaption>De weekranglijst</figcaption></figure>
+    <figure><img src="{{root}}assets/promo-easy-nl.webp" alt="Een rustig, makkelijk level" width="780" height="1560" loading="lazy"><figcaption>Op je eigen tempo</figcaption></figure>
+  </div>
+</section>
+
+<section class="rv rv-routes" aria-labelledby="routes-h">
+  <div class="wrap">
+    <p class="rv-kicker">Twee routes</p>
+    <h2 id="routes-h">Kies je route</h2>
+    <div class="rv-two">
+      <div class="rv-route rv-sunny">
+        <h3>☀️ Oma's zonnige route</h3>
+        <p>Rustige, kleurrijke levels met zonnebloemen, bijen en lieveheersbeestjes. Een kopje thee, een paar levels, heerlijk. Hier woont oma.</p>
+      </div>
+      <div class="rv-route rv-steep">
+        <h3>⛰️ De steile route</h3>
+        <p>Omgedraaide stenen, ijs, sloten en een wekker. Een paar zetten vooruit denken, of opnieuw beginnen. Hier probeert de familie haar in te halen.</p>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="launch-detail felt" aria-labelledby="story-h">
-  <div class="wrap story">
+<section class="rv rv-how" aria-labelledby="how-h">
+  <div class="wrap">
+    <p class="rv-kicker">Zo werkt het</p>
+    <h2 id="how-h">In een minuut geleerd. Oma verslaan duurt langer.</h2>
+    <ol class="rv-steps">
+      <li><b>Oma speelt</b><span>Tik twee vrije stenen die hetzelfde zijn aan en ze verdwijnen. Houd plek in je bakje voor wat er nog komt.</span></li>
+      <li><b>De familie wordt erbij gehaald</b><span>Eén linkje is genoeg. Wie het opent, staat meteen in oma's ranglijst. Terug kan niet meer.</span></li>
+      <li><b>Iedereen probeert bij te blijven</b><span>De eerste overwinningen van de dag tellen het zwaarst. Oma speelt elke dag even, met een kopje thee erbij. Daarom haalt niemand haar in.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="rv rv-price" aria-labelledby="price-h">
+  <div class="wrap">
+    <p class="rv-kicker">Prijs</p>
+    <h2 id="price-h">Spelen is gratis</h2>
+    <div class="rv-two">
+      <div class="rv-plan">
+        <h3>Gratis</h3>
+        <ul class="ticks">
+          <li>Alle levels, beide routes en de dagpuzzel</li>
+          <li>Meedoen in elke familie waarvoor je wordt uitgenodigd</li>
+          <li>Geen account, geen e-mailadres</li>
+        </ul>
+        <a class="btn btn-cream" href="{{cfg:gameUrl}}" data-game>Speel gratis</a>
+      </div>
+{{if:circlesPublic}}      <div class="rv-plan rv-plan-pass">
+        <h3>Familiepas</h3>
+        <ul class="ticks">
+          <li>Je eigen familie van maximaal acht, met een eigen ranglijst</li>
+{{if:familyLaunch}}          <li>Voor altijd gratis voor de eerste 500 spelers die level 10 halen</li>
+{{else}}          <li>{{cfg:passPriceNl}} per jaar, en dan stopt het vanzelf. Geen abonnement.</li>
+{{end}}        </ul>
+        <a class="btn" href="{{link:pass}}">Meer over de Familiepas</a>
+      </div>
+{{end}}    </div>
+  </div>
+</section>
+
+<section class="rv rv-story" aria-labelledby="story-h">
+  <div class="wrap rv-split">
     <img src="{{root}}img/icon.png" alt="" width="160" height="160" loading="lazy">
-    <div class="sec-head">
+    <div>
       <h2 id="story-h">Gemaakt voor oma</h2>
-      <p>Omajong begon als een spelletje voor oma, omdat de reclame in andere mahjongspellen haar stoorde. Al snel wilde de familie meedoen en haar verslaan. We zijn het nog steeds aan het proberen.</p>
+      <p class="rv-lead">Omajong begon als een spelletje voor één oma, omdat de reclame in andere mahjongspellen haar stoorde. Toen wilde de familie ook meedoen, en haar verslaan. We zijn het nog steeds aan het proberen.</p>
     </div>
+  </div>
+</section>
+
+<section class="rv rv-end" aria-labelledby="end-h">
+  <div class="wrap">
+    <h2 id="end-h">Jouw beurt. Oma wacht al.</h2>
+    <a class="btn" href="{{cfg:gameUrl}}" data-game>Probeer haar te verslaan</a>
+    <p>Gratis, in je browser. Zet het op je telefoon: <a href="{{link:help}}#iphone-install">iPhone</a> of <a href="{{link:help}}#android-install">Android</a>.</p>
   </div>
 </section>

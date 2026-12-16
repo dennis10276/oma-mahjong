@@ -13,7 +13,7 @@
      {{alt}}          the address of this page in the other language
      {{root}}         the way back to the site root (for /assets, /img)
      {{cfg:<name>}}   a value from config.json
-     {{if:<name>}}...{{else}}...{{end}}   the first part when config.json's <name> is true or a non-empty string, else the second (no nesting)
+     {{if:<name>}}...{{else}}...{{end}}   the first part when config.json's <name> is true or a non-empty string, else the second (may nest)
      <mark class="todo">...</mark>   something the owner still has to fill in (--live refuses these)
    No dependencies: plain Node. */
 'use strict';
@@ -122,12 +122,18 @@ function mobileHero(lang, addr) {
 
 function fill(text, lang, key, addr, file) {
   const other = LANGS.find(l => l !== lang);
-  return text
-    .replace('{{mobileHero}}', () => mobileHero(lang, addr))
-    .replace(/\{\{if:(\w+)\}\}([\s\S]*?)(?:\{\{else\}\}([\s\S]*?))?\{\{end\}\}/g, (_, n, yes, no = '') => {
+  // {{if}} blocks may be nested: resolve the innermost ones first (a block with no {{if: inside it).
+  const inner = /\{\{if:(\w+)\}\}((?:(?!\{\{if:)[\s\S])*?)(?:\{\{else\}\}((?:(?!\{\{if:)[\s\S])*?))?\{\{end\}\}/g;
+  for (let guard = 0; inner.test(text) && guard < 20; guard++) {
+    inner.lastIndex = 0;
+    text = text.replace(inner, (_, n, yes, no = '') => {
       if (!(n in CFG)) throw new Error(`${file}: unknown setting {{if:${n}}}`);
       return CFG[n] === true || (typeof CFG[n] === 'string' && CFG[n].trim().length > 0) ? yes : no;
-    })
+    });
+    inner.lastIndex = 0;
+  }
+  return text
+    .replace('{{mobileHero}}', () => mobileHero(lang, addr))
     .replace(/\{\{link:([a-z]+)(#[\w-]+)?\}\}/g, (_, k, hash) => {
       if (!PAGES[k]) throw new Error(`${file}: unknown page {{link:${k}}}`);
       return rel(addr, PAGES[k][lang]) + (hash || '');
