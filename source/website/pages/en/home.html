@@ -1,114 +1,104 @@
 <!--{"title":"Omajong: Grandma wins. Again.","desc":"While Grandma is having a lovely time matching tiles, the rest of the family is struggling to keep up. The free tile game for the whole family, on iPhone, Android and in your browser."}-->
-{{mobileHero}}
+<section class="x-hero">
+  <div class="wrap x-hero-in">
+    <div class="x-hero-copy">
+      <h1>Grandma wins. Again.</h1>
+      <p class="x-lead">While Grandma is having a lovely time matching tiles, the rest of the family is struggling to keep up.</p>
+      <div class="x-actions">
+        <a class="btn x-play" href="{{cfg:gameUrl}}" data-game>Play free</a>
+        <a class="x-store" href="{{link:help}}#iphone-install"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18.2" r="1.2" fill="currentColor"/></svg>iPhone &amp; iPad</a>
+        <a class="x-store" href="{{if:playStoreUrl}}{{cfg:playStoreUrl}}{{else}}{{cfg:apkUrl}}{{end}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 9h12v8a1.5 1.5 0 0 1-1.5 1.5H15V21a1.2 1.2 0 0 1-2.4 0v-2.5h-1.2V21A1.2 1.2 0 0 1 9 21v-2.5H7.5A1.5 1.5 0 0 1 6 17zM3.6 9a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5A1.2 1.2 0 0 1 3.6 9m16.8 0a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5A1.2 1.2 0 0 1 20.4 9M6 8a6 6 0 0 1 2.8-4.7L7.9 1.8a.4.4 0 0 1 .7-.4l.9 1.6a6.4 6.4 0 0 1 5 0l.9-1.6a.4.4 0 0 1 .7.4l-.9 1.5A6 6 0 0 1 18 8zm3.5-2.6a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6m5 0a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6"/></svg>Android</a>
+      </div>
+    </div>
+    <div class="swipe" data-swipe aria-roledescription="carousel" aria-label="Screenshots">
+      <div class="swipe-track" tabindex="0">
+        <figure class="phone"><img src="{{root}}assets/promo-home-en.webp" alt="The home screen with Grandma's sunny route and the steep route" width="780" height="1560" fetchpriority="high"></figure>
+        <figure class="phone"><img src="{{root}}assets/promo-sun-en.webp" alt="A level full of sunflowers, bees and ladybirds" width="780" height="1560" loading="lazy"></figure>
+        <figure class="phone"><img src="{{root}}assets/promo-pairs-en.webp" alt="Matching pairs of tiles" width="780" height="1560" loading="lazy"></figure>
+        <figure class="phone"><img src="{{root}}assets/promo-ranking-en.webp" alt="The family leaderboard with Grandma in first place" width="780" height="1560" loading="lazy"></figure>
+        <figure class="phone"><img src="{{root}}assets/promo-challenge-en.webp" alt="A hard level on the steep route" width="780" height="1560" loading="lazy"></figure>
+        <figure class="phone"><img src="{{root}}assets/promo-daily-en.webp" alt="The daily puzzle calendar" width="780" height="1560" loading="lazy"></figure>
+        <figure class="phone"><img src="{{root}}assets/promo-easy-en.webp" alt="A calm, easy level" width="780" height="1560" loading="lazy"></figure>
+      </div>
+    </div>
+  </div>
+</section>
 
-{{if:circlesPublic}}<section class="rv rv-family" aria-labelledby="family-h">
-  <div class="wrap rv-split">
+<section class="x-sec x-family">
+  <div class="wrap x-split">
     <div>
-      <p class="rv-kicker">Family</p>
-      <h2 id="family-h">Play with your family. Lose to Grandma together.</h2>
-      <p class="rv-lead">Make a family in the game, share one link, and everyone lands on the same private leaderboard. Every week starts from zero. Guess who wins anyway.</p>
-      <p>Up to eight players per family, with family or friends.</p>
-{{if:familyLaunch}}      <p class="rv-spots" data-family-spots role="status">The first 500 players to beat level 10 get a Family Pass free for life.</p>
+      <h2>Play with your family. Lose to Grandma together.</h2>
+      <p class="x-lead">One link and the whole family is on the same leaderboard.</p>
+{{if:familyLaunch}}      <p class="x-spots" data-family-spots role="status">500 free lifetime Family Passes</p>
 {{end}}      <a class="btn" href="{{link:pass}}">Play with your family</a>
     </div>
-    <figure class="rv-board" aria-label="Example of a family leaderboard: Grandma leads with 242 points">
-      <figcaption>This week in the Jansen family</figcaption>
+    <div class="x-board" role="img" aria-label="Family leaderboard: Grandma 242, Henk 231, Lisa 210, Tim 160">
+      <div class="x-board-head">The Jansen family</div>
       <ol>
-        <li class="rv-win"><span class="rv-crown" aria-hidden="true">👑</span><b>Grandma</b><span>242</span></li>
-        <li><b>Henk</b><span>231</span></li>
-        <li><b>Lisa</b><span>210</span></li>
-        <li><b>Tim</b><span>160</span></li>
+        <li class="x-win"><span>👑</span><b>Grandma</b><i>242</i></li>
+        <li><span>2</span><b>Henk</b><i>231</i></li>
+        <li><span>3</span><b>Lisa</b><i>210</i></li>
+        <li><span>4</span><b>Tim</b><i>160</i></li>
       </ol>
-      <p>Henk is still not over it.</p>
-    </figure>
-  </div>
-</section>
-{{end}}
-<section class="rv rv-shots" aria-labelledby="shots-h">
-  <div class="wrap">
-    <p class="rv-kicker">A look inside</p>
-    <h2 id="shots-h">Sunflowers, bees and a lot of tiles</h2>
-  </div>
-  <div class="rv-strip" tabindex="0" aria-label="Screenshots, swipe for more">
-    <figure><img src="{{root}}assets/promo-pairs-en.webp" alt="Matching pairs of tiles in a level" width="780" height="1560" loading="lazy"><figcaption>Find the pairs</figcaption></figure>
-    <figure><img src="{{root}}assets/promo-sun-en.webp" alt="A level in the sunflower theme" width="780" height="1560" loading="lazy"><figcaption>Grandma's sunny route</figcaption></figure>
-    <figure><img src="{{root}}assets/promo-challenge-en.webp" alt="A harder level on the steep route" width="780" height="1560" loading="lazy"><figcaption>The steep route</figcaption></figure>
-    <figure><img src="{{root}}assets/promo-daily-en.webp" alt="The daily puzzle calendar" width="780" height="1560" loading="lazy"><figcaption>A new puzzle every day</figcaption></figure>
-    <figure><img src="{{root}}assets/promo-ranking-en.webp" alt="The weekly leaderboard" width="780" height="1560" loading="lazy"><figcaption>The weekly leaderboard</figcaption></figure>
-    <figure><img src="{{root}}assets/promo-easy-en.webp" alt="An easy, relaxed level" width="780" height="1560" loading="lazy"><figcaption>At your own pace</figcaption></figure>
-  </div>
-</section>
-
-<section class="rv rv-routes" aria-labelledby="routes-h">
-  <div class="wrap">
-    <p class="rv-kicker">Two routes</p>
-    <h2 id="routes-h">Pick your route</h2>
-    <div class="rv-two">
-      <div class="rv-route rv-sunny">
-        <h3>☀️ Grandma's sunny route</h3>
-        <p>Calm, colourful levels with sunflowers, bees and ladybirds. A cup of tea, a few levels, a lovely time. This is where Grandma lives.</p>
-      </div>
-      <div class="rv-route rv-steep">
-        <h3>⛰️ The steep route</h3>
-        <p>Face-down tiles, ice, locks and an alarm clock. Think a few moves ahead, or start again. This is where the family tries to catch up.</p>
-      </div>
     </div>
   </div>
 </section>
 
-<section class="rv rv-how" aria-labelledby="how-h">
+<section class="x-sec x-routes">
   <div class="wrap">
-    <p class="rv-kicker">How it works</p>
-    <h2 id="how-h">Learned in a minute. Beating Grandma takes longer.</h2>
-    <ol class="rv-steps">
-      <li><b>Grandma plays</b><span>Tap two free tiles that match and they disappear. Leave room in your tray for whatever comes next.</span></li>
-      <li><b>The family gets dragged in</b><span>One link is enough. Whoever opens it is on Grandma's leaderboard straight away. No backing out now.</span></li>
-      <li><b>Everyone tries to keep up</b><span>The first wins of the day count the most. Grandma plays a little every day with her tea. That's why nobody catches her.</span></li>
-    </ol>
+    <h2>Two routes. Grandma takes the sunny one.</h2>
+  </div>
+  <div class="x-cards">
+    <a class="x-card x-sunny" href="{{cfg:gameUrl}}" data-game>
+      <img src="{{root}}assets/promo-sun-en.webp" alt="" width="780" height="1560" loading="lazy">
+      <span><b>☀️ The sunny route</b>Calm levels, a cup of tea, a lovely time.</span>
+    </a>
+    <a class="x-card x-steep" href="{{cfg:gameUrl}}" data-game>
+      <img src="{{root}}assets/promo-challenge-en.webp" alt="" width="780" height="1560" loading="lazy">
+      <span><b>⛰️ The steep route</b>Ice, locks and face-down tiles. Good luck.</span>
+    </a>
   </div>
 </section>
 
-<section class="rv rv-price" aria-labelledby="price-h">
+<section class="x-sec x-price">
   <div class="wrap">
-    <p class="rv-kicker">Price</p>
-    <h2 id="price-h">Playing is free</h2>
-    <div class="rv-two">
-      <div class="rv-plan">
+    <h2>Playing is free</h2>
+    <div class="x-two">
+      <div class="x-plan">
         <h3>Free</h3>
         <ul class="ticks">
-          <li>Every level, both routes and the daily puzzle</li>
+          <li>Every level and the daily puzzle</li>
           <li>Join any family you're invited to</li>
-          <li>No account, no e-mail address</li>
+          <li>No account, no ads in your way</li>
         </ul>
         <a class="btn btn-cream" href="{{cfg:gameUrl}}" data-game>Play free</a>
       </div>
-{{if:circlesPublic}}      <div class="rv-plan rv-plan-pass">
+      <div class="x-plan x-plan-pass">
         <h3>Family Pass</h3>
         <ul class="ticks">
-          <li>Your own family of up to eight, with its own leaderboard</li>
+          <li>Your own family of up to eight</li>
 {{if:familyLaunch}}          <li>Free for life for the first 500 players to beat level 10</li>
-{{else}}          <li>{{cfg:passPriceEn}} a year, then it stops by itself. No subscription.</li>
+{{else}}          <li>{{cfg:passPriceEn}} a year, no subscription</li>
 {{end}}        </ul>
-        <a class="btn" href="{{link:pass}}">About the Family Pass</a>
+        <a class="btn" href="{{link:pass}}">Family Pass</a>
       </div>
-{{end}}    </div>
-  </div>
-</section>
-
-<section class="rv rv-story" aria-labelledby="story-h">
-  <div class="wrap rv-split">
-    <img src="{{root}}img/icon.png" alt="" width="160" height="160" loading="lazy">
-    <div>
-      <h2 id="story-h">Made for Grandma</h2>
-      <p class="rv-lead">Omajong began as a little game for one grandma, because the ads in other mahjong games bothered her. ("Oma" is Dutch for grandma.) Then the family wanted to play too, and to beat her. We're still trying.</p>
     </div>
   </div>
 </section>
 
-<section class="rv rv-end" aria-labelledby="end-h">
+<section class="x-sec x-story">
+  <div class="wrap x-story-in">
+    <img src="{{root}}img/icon.png" alt="" width="140" height="140" loading="lazy">
+    <div>
+      <h2>Made for one grandma</h2>
+      <p class="x-lead">It began as a little game without ads for one grandma. Then the family wanted to beat her. We're still trying.</p>
+    </div>
+  </div>
+</section>
+
+<section class="x-end">
   <div class="wrap">
-    <h2 id="end-h">Your turn. Grandma is waiting.</h2>
-    <a class="btn" href="{{cfg:gameUrl}}" data-game>Try to beat her</a>
-    <p>Free, in your browser. Put it on your phone from <a href="{{link:help}}#iphone-install">iPhone</a> or <a href="{{link:help}}#android-install">Android</a>.</p>
+    <h2>Your turn. Grandma is waiting.</h2>
+    <a class="btn x-play" href="{{cfg:gameUrl}}" data-game>Try to beat her</a>
   </div>
 </section>

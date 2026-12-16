@@ -78,48 +78,6 @@ function readPage(lang, key) {
   return { meta: JSON.parse(m[1]), body: text.slice(m[0].length), file };
 }
 
-const CONTENT = JSON.parse(fs.readFileSync(path.join(HERE, 'content.json'), 'utf8'));
-
-function mobileHero(lang, addr) {
-  const nl = lang === 'nl', copy = CONTENT[lang], art = CONTENT.slides?.[0];
-  const text = art?.[lang], image = text?.image || art?.image;
-  if (!copy || !text?.alt?.trim() || !/^[a-zA-Z0-9_-]+\.(webp|png|jpe?g)$/.test(image || '') ||
-      !fs.existsSync(path.join(HERE, 'assets', image))) throw new Error('content.json: choose a valid cover image and alt text');
-  const help = rel(addr, PAGES.help[lang]), root = '../'.repeat(depth(addr));
-  const gameUrl = esc(CFG.gameUrl), apkUrl = esc(CFG.apkUrl);
-  const w = Number.isSafeInteger(art.width) && art.width > 0 ? art.width : 1080;
-  const h = Number.isSafeInteger(art.height) && art.height > 0 ? art.height : 1920;
-  return `<section class="launch-hero" aria-labelledby="launch-title">
-  <div class="wrap launch-grid">
-    <div class="launch-copy">
-      <p class="launch-kicker">${esc(copy.kicker)}</p>
-      <h1 id="launch-title">${esc(copy.heading)}</h1>
-      <p class="launch-lead">${esc(copy.intro)}</p>
-      <a class="btn launch-play" href="${gameUrl}" data-game>${nl ? 'Speel direct gratis' : 'Play free now'}</a>
-      <p class="launch-meta">${nl ? 'Geen account of download nodig.' : 'No account or download needed.'}</p>
-      <div class="launch-installs" aria-label="${nl ? 'Op je telefoon zetten' : 'Install on your phone'}">
-        <div class="launch-install launch-ios">
-          <h2>iPhone &amp; iPad</h2>
-          <a href="${gameUrl}" data-game>${nl ? 'Speel in Safari' : 'Play in Safari'}</a>
-          <p>${nl ? 'Tik in Safari op Deel → Zet op beginscherm.' : 'In Safari, tap Share → Add to Home Screen.'}</p>
-          <a class="launch-help" href="${help}#iphone-install">${nl ? 'Installatiehulp' : 'Install help'}</a>
-        </div>
-        <div class="launch-install launch-android">
-          <h2>Android</h2>
-          <a href="${apkUrl}">${nl ? 'Download APK' : 'Download the APK'}</a>
-          <p>${nl ? 'Installeer de Android-app rechtstreeks.' : 'Install the Android app directly.'}</p>
-          <a class="launch-help" href="${help}#android-install">${nl ? 'Installatiehulp' : 'Install help'}</a>
-        </div>
-      </div>
-    </div>
-    <figure class="launch-art">
-      <img src="${root}assets/${image}" alt="${esc(text.alt)}" width="${w}" height="${h}" fetchpriority="high" decoding="async">
-      ${text.caption ? `<figcaption>${esc(text.caption)}</figcaption>` : ''}
-    </figure>
-  </div>
-</section>`;
-}
-
 function fill(text, lang, key, addr, file) {
   const other = LANGS.find(l => l !== lang);
   // {{if}} blocks may be nested: resolve the innermost ones first (a block with no {{if: inside it).
@@ -133,7 +91,6 @@ function fill(text, lang, key, addr, file) {
     inner.lastIndex = 0;
   }
   return text
-    .replace('{{mobileHero}}', () => mobileHero(lang, addr))
     .replace(/\{\{link:([a-z]+)(#[\w-]+)?\}\}/g, (_, k, hash) => {
       if (!PAGES[k]) throw new Error(`${file}: unknown page {{link:${k}}}`);
       return rel(addr, PAGES[k][lang]) + (hash || '');
@@ -183,7 +140,7 @@ ${meta.noindex ? '<meta name="robots" content="noindex">\n' : ''}</head>
     <nav class="nav" aria-label="${u.menu}">
 ${CFG.circlesPublic ? `      <a href="${L('pass')}"${key === 'pass' ? ' aria-current="page"' : ''}>${u.pass}</a>` : ''}
       <a href="${L('help')}"${key === 'help' ? ' aria-current="page"' : ''}>${u.help}</a>
-      <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}" data-lang="${other}">${u.lang}</a>
+      <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}" data-lang="${other}"><span class="lang-long">${u.lang}</span><span class="lang-short">${other.toUpperCase()}</span></a>
       <a class="btn btn-sm" href="${esc(CFG.gameUrl)}" data-game>${u.play}</a>
     </nav>
   </div>
