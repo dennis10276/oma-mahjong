@@ -154,6 +154,7 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 #levelsFilter::before { width: calc((100% - 14px) / 2); }
 #lvReplay:not(:empty) { margin-bottom: 18px; }
 .levels-ready { text-align: center; font-size: 20px; font-weight: 800; }
+.level-hold { margin: 0 12px 8px; overflow-wrap: anywhere; }
 #home .daily-shortcuts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
 #home .daily-shortcuts #btnDaily { min-width: 0; padding-inline: 12px; }
 #home .daily-shortcuts .bb-text { min-width: 0; width: 100%; }

@@ -60,7 +60,10 @@ const RULES = {
     typeof window !== 'undefined' && window.__move || {}),
 };
 
-const levelBlocked = level => RULES.levels.blockedFrom != null && level >= RULES.levels.blockedFrom;
+let globalLevelLock = null;
+const blockedFrom = () => globalLevelLock ? globalLevelLock.from || null : RULES.levels.blockedFrom;
+const levelBlocked = level => { const from = blockedFrom(); return from != null && level >= from; };
+const blockedMessage = () => globalLevelLock?.message || tx('levelsOnHold', blockedFrom());
 
 /* Help: what every player gets. (Grandma's extra help is gone; she keeps only her own, easier levels:
    PARTS below.) */

@@ -7,7 +7,11 @@ const careMode = () => isCarePlayer(S.pid, S.name, S.cfg || {});
 const part = id => partOn(id, S.pid, S.name, S.cfg || {});
 // this player's settings from the family dashboard (grandma mode); kept on the phone for offline starts
 async function loadCfg() {
-  if (!DB_URL || !S.pid) return;
+  if (!DB_URL) return;
+  await Promise.all([loadLevelLock(), loadPlayerCfg()]);
+}
+async function loadPlayerCfg() {
+  if (!S.pid) return;
   try {
     const c = playerCfg(Object.values(await dbGet(`plays/${cfgKey(cfgPid(S.pid))}`) || {}));
     if (JSON.stringify(c) === JSON.stringify(S.cfg || {})) return;

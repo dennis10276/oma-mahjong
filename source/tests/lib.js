@@ -20,8 +20,9 @@ fs.writeFileSync(BLANK, '<!doctype html><title>blank</title>');
 // mounts: { '/play/': WWW } serves that url prefix from another folder (the dashboard loads ../play/js/rules.js)
 const SERVER_CODE = `
 const http = require('http'), fs = require('fs'), path = require('path'), { parentPort, workerData } = require('worker_threads');
-const { dir, mounts, types } = workerData;
+const { dir, mounts, types, hang } = workerData;
 const srv = http.createServer((req, res) => {
+  if (hang.includes(req.url)) return;
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p.endsWith('/')) p += 'index.html';
   const m = Object.keys(mounts).find(pre => p.startsWith(pre));
@@ -32,10 +33,10 @@ const srv = http.createServer((req, res) => {
 });
 srv.listen(0, '127.0.0.1', () => parentPort.postMessage(srv.address().port));`;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
-function serve(dir, mounts = {}) {
+function serve(dir, mounts = {}, { hang = [] } = {}) {
   const { Worker } = require('worker_threads');
   return new Promise(resolve => {
-    const w = new Worker(SERVER_CODE, { eval: true, workerData: { dir, mounts, types: TYPES } });
+    const w = new Worker(SERVER_CODE, { eval: true, workerData: { dir, mounts, types: TYPES, hang } });
     w.once('message', port => resolve({ url: `http://127.0.0.1:${port}/`, close: () => w.terminate() }));
   });
 }

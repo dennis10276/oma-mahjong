@@ -284,6 +284,16 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .circles-admin .ca-done { opacity: .5; }
 .circles-admin .ca-badge { background: #e33; color: #fff; border-radius: 999px; padding: 0 8px; font-size: 14px; }
 .circles-admin .ca-row { margin: 8px 0; }
+.ll-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin-top: 10px; }
+.ll-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.ll-field input { font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.ll-num-row { display: flex; gap: 6px; align-items: center; }
+.ll-num input { width: 112px; }
+.ll-msg { flex: 1 1 260px; min-width: 220px; }
+.ll-msg input { width: 100%; }
+.ll-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ll-save { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ll-status { font-weight: 700; color: var(--accent); margin-left: 6px; }
 </style>
 <link rel="stylesheet" href="layout.css?v=c070f6b2d968">
 </head>
@@ -304,6 +314,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     <button class="btn" id="layoutEdit" aria-expanded="false" aria-controls="layoutEditor">✏️ Indeling aanpassen</button>
     <button class="btn" id="notify" hidden>🔔 Meldingen aan</button>
   </div>
+  <section class="card wide" id="levelLockBox" hidden></section>
   <section class="card wide" id="cfgBox" hidden></section>
   <datalist id="msgIdeas"><option value="Goed bezig oma! 💪"><option value="Wat knap, oma! 🌟"><option value="Ik denk aan je 😘"><option value="Wie haalt het volgende level eerst? 😉"><option value="Even doorzetten, je kan het! 🍀"></datalist>
   <div id="notice"></div>
@@ -372,6 +383,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="remove-player.js"></script>
 <script src="../play/js/features/circles/circles.js"></script>
 <script src="circles-admin.js"></script>
+<script src="level-lock.js"></script>
 <script>
 /* Predictions are off (the owner, 2026-10-22: not good enough). Codex and Gemini are making better ones,
    to show in the live game and the level cards. dash/?pred=1 still shows the old Voorspelling card for
@@ -580,6 +592,7 @@ function heatmap(el, ev) {
 function render() {
   renderAlerts();
   renderRanking();
+  if (typeof LevelLock !== 'undefined') LevelLock.render();
   if (!sel) { DashWatch.follow(null, '', []); return; }
   const ev = events(sel), sc = SCORES[sel] || {}, last = ev[ev.length - 1];
   const { levels, days } = analyse(ev);
@@ -1157,7 +1170,7 @@ function busyPlayers() {
 async function tick() {
   await loadScores(); render();
   if (!liveOK) return catchUp();
-  const ids = busyPlayers(); if (sel) ids.push(msgKey(sel), cfgKey(cfgPid(sel)));
+  const ids = busyPlayers(); if (!FIREBASE_KEY || DashAuth.admin()) ids.push('cfg-global'); if (sel) ids.push(msgKey(sel), cfgKey(cfgPid(sel)));
   return refetch(...ids);
 }
 function refetch(...ids) { return cache.sync(ids).catch(() => { }); }   // (a failure: the next round tries again)

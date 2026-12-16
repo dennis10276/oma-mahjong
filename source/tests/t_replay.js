@@ -73,6 +73,21 @@ module.exports = [
     },
   },
   {
+    name: 'replay: a repeated foreground event preserves the running attempt clock',
+    async run(t, { startLevel }) {
+      const p = await t.phone({ state: { level: 16 } });
+      await startLevel(p, 16);
+      const [before, after] = await p.evaluate(() => {
+        G.tStart = performance.now() - 2000;
+        replayMark('before');
+        const before = replayTime();
+        resumeClock();
+        return [before, replayTime()];
+      });
+      t.ok(after >= before, 'a duplicate resume cannot move the replay back', { before, after });
+    },
+  },
+  {
     name: 'replay: reopening after a loss starts a fresh try instead of replaying the ended board',
     async run(t, { startLevel, sleep }) {
       const pid = 'test-replay-ended', p = await t.phone({ state: { level: 158, name: 'Daan', pid, sunSeen: true } });

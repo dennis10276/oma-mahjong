@@ -28,7 +28,7 @@ function saveCur() {
 }
 function syncClock() { if (G && G.tStart) { const n = performance.now(); G.elapsed += (n - G.tStart) / 1000; G.tStart = n; } }
 function pauseClock() { syncClock(); if (G) { G.tStart = 0; replayMark('pause'); replayCapture(); replayDrain(G); } saveCur(); }
-function resumeClock() { if (G && !G.done && !G.introducing && curScreen === 'game') { G.tStart = performance.now(); replayMark('resume'); } }
+function resumeClock() { if (G && !G.tStart && !G.done && !G.introducing && curScreen === 'game') { G.tStart = performance.now(); replayMark('resume'); } }
 
 // ---------- starting a level ----------
 // the steep route: the levels everyone has; the sunny route (startSun): the gentler levels made on the phone
@@ -75,7 +75,7 @@ function begin(o, restart = false) {
   if (o.mode === 'level' && levelBlocked(o.level)) {
     levelsSun = !!o.sun;
     show('levels');
-    toast(tx('levelsOnHold', RULES.levels.blockedFrom), 4500);
+    toast(blockedMessage(), 4500);
     return;
   }
   stopPeek();
