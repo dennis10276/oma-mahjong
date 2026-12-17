@@ -50,6 +50,11 @@ const Remind = (() => {
     // install. Only live updates"): an app with cap "remindArt" shows a planned reminder as the game's own pictures
     // when its plan item carries `art` (closed) and/or `artBig` (opened), base64 pictures drawn here. Not used yet.
     look: Object.freeze(typeof window !== 'undefined' && window.__remindLook || { style: 'chat', tiles: true }),
+    // ... and on phones that put the app's own icon at the top of every reminder themselves, the chat style would show
+    // the logo twice (the phone draws its small one on the corner of ours, and no app can take that away). The owner
+    // on his own Xiaomi, after trying them: "B looks okay but The small icon in the big icon should go away" and
+    // "D looked okay ... just the icon on top is nice". So there: the same message without a chat picture of its own.
+    lookBy: Object.freeze({ xiaomi: { style: 'chat-bare', tiles: true }, redmi: { style: 'chat-bare', tiles: true }, poco: { style: 'chat-bare', tiles: true } }),
   });
   const R = REMIND_RULES;
   // texts are fixed at planning time, in the player's language (nl, en)
@@ -250,7 +255,7 @@ const REMIND_PIC = { w: 392, h: 196, tw: 66.8, th: 83.2, gap: 3.8, top: 61.5, d:
   // the five faces: a pair in it, as on the board (sunflower: the built-in picture's bee, sunflower, honey, ladybird)
   faces: theme => theme === 'sunflower' ? [1, 0, 32, 0, 2] : theme === 'classic' ? [31, 34, 35, 34, 32] : [0, 4, 8, 4, 12] };
 const remindPicSig = () => [S.theme, ShopEconomy.resolveEquippedItem(S, 'finish'), ShopEconomy.resolveEquippedItem(S, 'bg'),
-  document.body.classList.contains('nonum') ? 'n' : '', isEn() ? 'e' : '', remindMsgWidth(), SHOP_RULES.week.dailyPt, SHOP_RULES.coins.dailyBase].join(',');
+  document.body.classList.contains('nonum') ? 'n' : '', isEn() ? 'e' : '', remindMsgWidth()].join(',');
 // the background and a row of five of my tiles, as the markup of an SVG picture (w x h CSS px); L = where the tiles go
 function remindTilesMarkup(w, h, L, field) {
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -298,50 +303,56 @@ async function remindTilesPic() {
   } catch (e) { return ''; }
 }
 // The whole picture of the daily message (owner, 2026-12-17, after trying the looks on his phone: "use the dagpuzzle
-// button and picture"): my tiles on my background, and under them the Dagpuzzel button of the home screen as it is
-// there (its orange, "Dagpuzzel", what it earns, "Nieuwe puzzel wacht!"). Handed over as the look's `chat` picture;
-// the app only makes it fit. Android shows a picture in a message at most about 136dp high and as wide as the screen
-// less about 144dp, so it is drawn for that room (remindMsgWidth) and 126 high. The words are written on the canvas:
-// a picture made of markup cannot use the game's font, the canvas can.
+// button and picture", then "The image should show daypuzzle with the calendar like in homescreen ... No points or
+// coins on there"): my tiles on my background, and under them the home screen's own row: the orange Dagpuzzel button
+// ("Dagpuzzel", "Nieuwe puzzel wacht!", without what it earns) with the Kalender button beside it. Handed over as
+// the look's `chat` picture; the app only makes it fit. Android shows a picture in a message at most about 136dp
+// high and as wide as the screen less about 144dp, so it is drawn for that room (remindMsgWidth) and 126 high. The
+// words are written on the canvas: a picture made of markup cannot use the game's font, the canvas can.
 const remindMsgWidth = () => Math.max(170, Math.min(280, Math.round(Math.min(innerWidth, screen.width || innerWidth)) - 144));
 async function remindChatPic() {
   try {
-    const W = remindMsgWidth(), H = 126, K = 3, pad = 6;
-    const by = 60, bh = 54, br = 17, lip = 5;
+    const W = remindMsgWidth(), H = 126, K = 3, pad = 6, f = Math.min(1, W / 248);   // (f: smaller words on a narrow picture)
+    const by = 60, bh = 54, br = 17, lip = 5, gap = 6;
     // (five tiles in a row, smaller on a narrow picture so all five stay whole)
     const tw = Math.min(35.3, (W - 2 * pad - 12 - 8) / 5), th = tw * 66 / 53;
     const L = { tw, th, gap: 3, top: 5 + (44 - th) / 2, d: tw * 0.088, fs: th * 0.545 };
-    const root = getComputedStyle(document.documentElement), orangeD = root.getPropertyValue('--orange-d').trim() || '#d9621a';
+    const root = getComputedStyle(document.documentElement), v = (n, d) => root.getPropertyValue(n).trim() || d;
     const probe = document.createElement('button'); probe.className = 'big-btn daily'; probe.style.cssText = 'position:fixed;left:-999px;top:0';
     document.body.appendChild(probe);
     const grad = getComputedStyle(probe).backgroundImage;
     probe.remove();
-    const btn = `<div style="position:absolute;left:${pad}px;top:${by}px;width:${W - 2 * pad}px;height:${bh}px;border-radius:${br}px;background:${grad.replace(/"/g, '&quot;')};box-shadow:0 ${lip}px 0 ${orangeD}, 0 ${lip + 2}px 8px rgba(0,0,0,.3)"></div>`;
-    const c = await remindCanvas(W, H, K, remindTilesMarkup(W, H, L, false).replace(/<\/div>$/, btn + '</div>'));
+    const calW = Math.round(60 * f), calX = W - pad - calW, dayW = calX - gap - pad;
+    const box = (x, w, bg, edge) => `<div style="position:absolute;left:${x}px;top:${by}px;width:${w}px;height:${bh}px;border-radius:${br}px;background:${bg};box-shadow:0 ${lip}px 0 ${edge}, 0 ${lip + 2}px 8px rgba(0,0,0,.3)"></div>`;
+    const cal = `<div style="position:absolute;left:${calX}px;top:${by + 3}px;width:${calW}px;text-align:center;font-size:${(25 * f).toFixed(1)}px;line-height:1.2;font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif">📅</div>`;
+    const row = box(pad, dayW, grad.replace(/"/g, '&quot;'), v('--orange-d', '#d9621a')) + box(calX, calW, v('--cream', '#fff8e8'), v('--cream2', '#f6e9c8')) + cal;
+    const c = await remindCanvas(W, H, K, remindTilesMarkup(W, H, L, false).replace(/<\/div>$/, row + '</div>'));
     if (!c) return '';
     try { await Promise.all([document.fonts.load('900 20px Nunito'), document.fonts.load('800 14px Nunito')]); } catch (e) { }
     const x = c.getContext('2d'); x.scale(K, K); x.textBaseline = 'middle';
-    const font = (wt, px) => `${wt} ${px}px Nunito, 'Segoe UI', Roboto, Arial, sans-serif`;
-    const left = pad + 13, right = W - pad - 10;
+    const font = (wt, px) => `${wt} ${(px * f).toFixed(1)}px Nunito, 'Segoe UI', Roboto, Arial, sans-serif`;
+    const left = pad + 12 * f, room = dayW - 20 * f;
     // "Dagpuzzel" and the line under it, white with the button's soft shadow
     x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowOffsetY = 2 * K; x.shadowBlur = 0;
-    x.font = font(900, 21); x.fillText(tx('daily'), left, by + 19);
-    const nameW = x.measureText(tx('daily')).width;
-    x.font = font(800, 13.5); x.fillText(tx('dailyWaiting'), left, by + 40, right - left);
-    // what it earns, on its cream chip (left out when the picture is too narrow for it)
+    x.font = font(900, 22); x.fillText(tx('daily'), left, by + 19, room);
+    x.font = font(800, 13.5); x.fillText(tx('dailyWaiting'), left, by + 40, room);
+    // "Kalender" under its calendar
     x.shadowColor = 'transparent'; x.shadowOffsetY = 0;
-    const earn = tx('dailyHomeReward', SHOP_RULES.week.dailyPt, SHOP_RULES.coins.dailyBase);
-    x.font = font(900, 12.5);
-    const ew = x.measureText(earn).width, cw = ew + 12, ch = 21;
-    if (left + nameW + 8 + cw <= right) {
-      const cx = right - cw, cy = by + 19 - ch / 2, r = 8;
-      x.fillStyle = root.getPropertyValue('--cream').trim() || '#fff8e8';
-      x.beginPath(); x.moveTo(cx + r, cy); x.arcTo(cx + cw, cy, cx + cw, cy + ch, r); x.arcTo(cx + cw, cy + ch, cx, cy + ch, r); x.arcTo(cx, cy + ch, cx, cy, r); x.arcTo(cx, cy, cx + cw, cy, r); x.closePath(); x.fill();
-      x.fillStyle = root.getPropertyValue('--ink').trim() || '#3b2a14';
-      x.fillText(earn, cx + 6, by + 19.5);
-    }
+    x.fillStyle = v('--ink', '#3b2a14'); x.textAlign = 'center';
+    x.font = font(900, 12); x.fillText(tx('dailyCalendar'), calX + calW / 2, by + 43, calW - 6);
     return remindJpeg(c);
   } catch (e) { return ''; }
+}
+// the look for this phone: the rule for its maker when there is one (REMIND_RULES.lookBy), else the general one
+function remindLookRule() {
+  const R = Remind.REMIND_RULES;
+  try {
+    if (typeof window.__remindLook === 'undefined' && typeof window.Android.caps === 'function') {
+      const by = R.lookBy[String(JSON.parse(window.Android.caps()).maker || '')];
+      if (by) return by;
+    }
+  } catch (e) { }
+  return R.look || {};
 }
 // the look of the reminders (REMIND_RULES.look): handed to the app once, and again only when it (or my avatar, or
 // my tiles) changed. `me` and `tiles` are the game's own keys: the app gets the pictures they stand for.
@@ -350,7 +361,7 @@ async function remindLookSync() {
   try {
     const A = window.Android;
     if (!A || typeof A.remindLook !== 'function' || remindLookBusy) return;
-    const { me, tiles, ...look } = remindTestLook || Remind.REMIND_RULES.look || {};
+    const { me, tiles, ...look } = remindTestLook || remindLookRule();
     const mark = JSON.stringify(look) + (me ? '|' + (S.figOn && typeof figCode === 'function' ? figCode() : S.avatar || '') : '') + (tiles ? '|t:' + remindPicSig() : '');
     if (localStorage.getItem('omamj.rlook') === mark) return;
     remindLookBusy = true;

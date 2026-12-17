@@ -367,7 +367,9 @@ final class Reminders {
         String sid = week ? "remind-week" : "remind-daily";
         Icon icon = Icon.createWithBitmap(round(logo, 0));   // (a chat picture is round; Android leaves a square one square)
         android.app.Person.Builder who = new android.app.Person.Builder().setName(title).setKey(sid);
-        if (!bare) who.setIcon(icon);
+        // (bare: no picture of the sender at all; without one Android draws a circle with the title's first letter,
+        // owner on his phone: "D looked okay but the that D icon. just the icon on top is nice", so an empty picture)
+        who.setIcon(bare ? Icon.createWithBitmap(Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)) : icon);
         android.app.Person game = who.build();
         if (!bare) {
             // Android only counts it as a chat with a lasting shortcut; this one simply opens the game

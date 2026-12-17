@@ -21,7 +21,8 @@ function fakeAndroid(o) {
     remindSettings() { this.calls.push('settings'); },
     ...(o.look ? { remindLook(json) { this.calls.push('look:' + json); return true; } } : {}),
     // "Autostart" on phones that stop closed apps: o.auto = what the phone says (1 on, 0 off, -1 it does not say), o.maker = who made it
-    ...(o.auto !== undefined ? { auto: o.auto, autostart() { return this.auto; }, autostartOpen() { this.calls.push('autostart'); }, caps() { return JSON.stringify({ code: 123, caps: [], maker: o.maker || 'google' }); } } : {}),
+    ...(o.auto !== undefined ? { auto: o.auto, autostart() { return this.auto; }, autostartOpen() { this.calls.push('autostart'); } } : {}),
+    ...(o.auto !== undefined || o.maker ? { caps() { return JSON.stringify({ code: 123, caps: [], maker: o.maker || 'google' }); } } : {}),
     reviewAsk() { this.calls.push('review'); setTimeout(() => window.remindEvent(JSON.stringify({ type: 'review' })), 20); },
   };
 }
@@ -204,8 +205,10 @@ module.exports = [
       // the whole picture of the message: my tiles and under them the home screen's Dagpuzzel button, sized for a message
       const whole = await size(l[0].chat);
       t.ok(whole && whole[1] === 378 && whole[0] >= 510 && whole[0] <= 840, 'the message picture fits a message (at most 280 by 126, three times as fine)', whole);
-      const orange = await px(l[0].chat, whole[0] - 70, 322), back = await px(l[0].chat, 8, 8);
+      // (bottom left: the Dagpuzzel button; bottom right: the cream Kalender button beside it, as on the home screen)
+      const orange = await px(l[0].chat, 30, 322), cream = await px(l[0].chat, whole[0] - 60, 322), back = await px(l[0].chat, 8, 8);
       t.ok(orange[0] > 240 && orange[1] > 120 && orange[1] < 190 && orange[2] < 130, 'the Dagpuzzel button\'s orange is in it', orange);
+      t.ok(cream[0] > 240 && cream[1] > 235 && cream[2] > 215, 'with the Kalender button beside it', cream);
       t.ok(back[2] > 200 && back[2] > back[0] + 40, 'on my own background', back);
       const first = l[0].pic, firstChat = l[0].chat;
       await p.reload(); await sleep(1200);
@@ -236,6 +239,13 @@ module.exports = [
       await sleep(700);
       l = await looks(p);
       t.ok(l.length === 1 && l[0].large && l[0].large.length > 2000, 'the head of my figure is the picture', l.map(x => (x.large || '').length));
+      await p.ctx.close();
+      // a phone that shows the app's own icon at the top itself (Xiaomi): the message without a chat picture of its own
+      p = await t.phone({ state: st({ theme: 'sunflower', bg: 'sunfield' }), init: fakeAndroid, initArg: { look: true, maker: 'xiaomi' } });
+      await p.waitForFunction(() => typeof Remind !== 'undefined' && !!window.Android.calls.length, null, { timeout: 15000 });
+      await sleep(400);
+      l = await looks(p);
+      t.ok(l.length === 1 && l[0].style === 'chat-bare' && l[0].pic && l[0].chat && !l[0].large, 'a Xiaomi gets the message without a chat picture', l.map(x => [x.style, Object.keys(x)]));
       await p.ctx.close();
       p = await start({ style: 'chat', daily: '#14804B' });
       t.eq((await calls(p)).filter(c => c.startsWith('look:')), ['look:{"style":"chat","daily":"#14804B"}'], 'another look in the rules: handed over as it is');
