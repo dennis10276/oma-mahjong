@@ -1,0 +1,138 @@
+/* The website's visit counter (owner, 17 Dec 2026: "I want to see who did what on my site"; he chose counts plus
+   anonymous visit trails, no cookie). The whole road: the real website is built (website/build.js) and visited as
+   https://omajong.nl with the game at /play/; what the pages send to the counter (Cloud Function siteHit) goes through
+   the counter's own code (functions/lib/site.js record) into a fake database, and the admin's live dashboard
+   (site/dash/live, panel "Website") draws it.
+   SITE_SHOT=<file.png> saves a picture of the panel. */
+'use strict';
+const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
+const SiteCount = require('../functions/lib/site.js');
+const SITE = 'https://omajong.nl/';
+const HIT = /^https:\/\/europe-west1-oma-mahjong\.cloudfunctions\.net\/siteHit/;
+const PASS = /^https:\/\/europe-west1-oma-mahjong\.cloudfunctions\.net\/passApi\//;
+const DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';   // (a headless browser's own name counts as a robot)
+const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const json = (body, status = 200) => ({ status, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+// the counter's database interface (functions/index.js siteDb) on the tests' fake database
+const counterDb = db => ({
+  transaction: async (p, fn) => { const n = fn(db.get(p)); if (n !== undefined) db.set(p, n); },
+  increment: async (p, names) => { for (const n of names) db.set(p + '/' + n, (db.get(p + '/' + n) || 0) + 1); },
+  dropTrailsUpTo: async upTo => { for (const k of Object.keys(db.get('ops/site/trail') || {})) if (k <= upTo) db.set('ops/site/trail/' + k, null); },
+});
+
+module.exports = [
+  {
+    name: 'site visits: pages, clicks, a new player and a paid pass reach the counter, and the live dashboard shows who did what',
+    async run(t, { ROOT, WWW, serve, browser, FakeDB, IPHONE_UA, sleep }) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'omajong-site-'));
+      execFileSync('node', [path.join(ROOT, 'website', 'build.js'), dir], { stdio: 'pipe' });
+      const srv = await serve(dir, { '/play/': WWW });
+      const dash = await serve(path.join(ROOT, 'site'), { '/play/': WWW });
+      const db = new FakeDB({ scores: {}, founders: { count: 37 }, sale: { pass: true } });
+      const store = new FakeDB({});   // the counter's own data (ops/site), apart from what the game writes while it plays
+      const cdb = counterDb(store), hits = [];
+      const ctxs = [];
+      async function visitor({ ua, size = [390, 820] } = {}) {
+        const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, ...(ua ? { userAgent: ua } : {}), locale: 'nl-NL', serviceWorkers: 'block' });
+        ctxs.push(ctx);
+        await ctx.route(SITE + '**', async route => {
+          const u = new URL(route.request().url());
+          return route.fulfill({ response: await route.fetch({ url: srv.url + u.pathname.slice(1) + u.search }) });
+        });
+        await ctx.route(/^https:\/\/[^/]*firebasedatabase\.app\//, r => db.handle(r));
+        await ctx.route(/^https:\/\/(identitytoolkit|securetoken)\.googleapis\.com\//, r => r.abort());
+        await ctx.route(HIT, async r => {
+          const req = r.request(), body = JSON.parse(req.postData() || 'null');
+          hits.push(body);
+          if (!SiteCount.isBot(req.headers()['user-agent'])) await SiteCount.record(cdb, body, Date.now());
+          return r.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
+        });
+        await ctx.route(PASS, r => {
+          const u = new URL(r.request().url());
+          if (u.pathname.endsWith('/circle')) return r.fulfill(json({ found: true, name: 'De Jansens', members: 4, buyable: true }));
+          if (u.pathname.endsWith('/checkout')) return r.fulfill(json({ url: SITE + 'familiepas/klaar/?ref=r1' }));
+          if (u.pathname.endsWith('/status')) return r.fulfill(json({ state: 'paid', name: 'De Jansens', until: Date.now() + 864e5 * 365, life: 'big' }));
+          return r.fulfill(json({}, 404));
+        });
+        // (test browsers are never counted: __hitTest lets this one through; the game: no sign-in, no move)
+        await ctx.addInitScript(() => { window.__hitTest = true; window.__fbKey = ''; window.__gClient = ''; window.__move = { on: false }; });
+        const p = await ctx.newPage();
+        p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
+        return p;
+      }
+      const waitHit = async (what, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { if (hits.some(h => h.w === what)) return true; await sleep(100); } return false; };
+      try {
+        // 1. a computer, from Facebook: looks at the pictures, goes to the Familiepas page, then "Speel met je familie": a new player
+        const pc = await visitor({ ua: DESKTOP, size: [1280, 900] });
+        await pc.goto(SITE, { referer: 'https://l.facebook.com/' });
+        await pc.click('.swipe-nav .arrow:last-child'); await pc.click('.swipe-nav .arrow:last-child');
+        await pc.click('header .nav a[href*="familiepas"]');
+        await pc.waitForURL(/familiepas/);
+        await pc.click('.page-head a[data-family="nieuw"]');
+        t.ok(await waitHit('newplayer'), 'the game at /play/ (same tab) reports a brand-new player for this visit', hits);
+        const first = hits[0];
+        t.eq([first.k, first.w, first.f, first.r, first.d, first.l], ['v', 'home', 1, 'l.facebook.com', 'desktop', 'nl'], 'the first message: page, first, where from, device, language');
+        t.ok(!JSON.stringify(hits).includes(await pc.evaluate(() => JSON.parse(localStorage.getItem('omamj.v1') || '{}').pid || 'none')), 'the player id never goes to the counter');
+        t.eq(hits.filter(h => h.w === 'gallery').length, 1, 'swiping through the pictures counts once per page');
+        t.ok(await pc.evaluate(() => !document.cookie), 'no cookie');
+
+        // 2. an iPhone from a newsletter link: the Familiepas, a family code, pays (Mollie), and comes back paid
+        const ip = await visitor({ ua: IPHONE_UA });
+        await ip.goto(SITE + 'familiepas/?utm_source=nieuwsbrief');
+        await ip.waitForSelector('[data-pass-form]:not([hidden])');
+        await ip.fill('[data-pass-form] input[name="code"]', 'ABCD2345');
+        t.ok(await waitHit('pass-code'), 'a family code that was found');
+        await ip.fill('[data-pass-form] input[name="email"]', 'koper@example.com');
+        await ip.check('[data-pass-form] input[name="consent"]');
+        await ip.click('[data-pass-form] button[type="submit"]');
+        t.ok(await waitHit('paid'), 'checkout, Mollie and back: paid');
+        t.ok(!JSON.stringify(hits).includes('koper@'), 'the e-mail address never goes to the counter');
+
+        // 3. an Android phone that only looks at the home page and downloads the app; 4. a robot (link preview): not counted
+        const an = await visitor({ ua: ANDROID, size: [412, 915] });
+        await an.goto(SITE);
+        await an.evaluate(() => document.querySelector('a[href$=".apk"][download]').addEventListener('click', e => e.preventDefault(), { once: true }));
+        await an.click('a[href$=".apk"][download]');
+        t.ok(await waitHit('apk'), 'the app download');
+        const bot = await visitor({ ua: 'facebookexternalhit/1.1' });
+        await bot.goto(SITE); await sleep(400);
+
+        const today = SiteCount.dayKey(Date.now()), day = store.get('ops/site/day/' + today);
+        t.eq([day.visits, day.src.facebook, day.src.nieuwsbrief, day.src.direct, day.ug.game, day.ue.newplayer, day.ue.paid, day.ug.install],
+          [3, 1, 1, 1, 1, 1, 1, 1], 'three visits counted (not the robot), where they came from, into the game, new player, paid, app download', day);
+        const trails = store.get('ops/site/trail/' + today);
+        t.eq(Object.keys(trails).length, 3, 'one trail per visit');
+        const pcTrail = Object.values(trails).find(v => v.src === 'facebook');
+        t.eq(pcTrail.s.split('\n').map(l => l.split(' ').slice(1, 3).join(' ')),
+          ['v home', 'c gallery', 'v pass', 'c family-new', 'e newplayer'], 'the computer\'s visit, step by step', pcTrail.s);
+        for (const p of [pc, ip, an]) t.eq(p.errors.filter(e => !/Failed to fetch|NetworkError/.test(e)), [], 'no errors on the pages');
+
+        // the admin's live dashboard
+        const ctx = await browser.newContext({ viewport: { width: 1300, height: 1000 } }); ctxs.push(ctx);
+        await ctx.route(/^https:\/\/[^/]*firebasedatabase\.app\//, r => store.handle(r));
+        await ctx.route(u => u.hostname === 'www.gstatic.com', r => r.abort());
+        await ctx.route(u => u.hostname === 'api.github.com', r => r.fulfill(json({ workflow_runs: [] })));
+        await ctx.route(/\/play\/version\.json/, r => r.fulfill(json({ v: '2.01' })));
+        await ctx.addInitScript(() => { window.__fbKey = 'test-key'; });
+        const d = await ctx.newPage(); const errs = []; d.on('pageerror', e => errs.push(e.message));
+        await d.goto(dash.url + 'dash/live/'); await sleep(600);
+        store.log.length = 0;
+        await d.evaluate(() => { DashAuth.admin = () => true; Live.start(); });
+        await d.waitForFunction(() => document.querySelector('#site .tile'));
+        await sleep(200);
+        const text = await d.locator('#site').innerText();
+        for (const want of ['Bezoeken vandaag', 'Nieuwe spelers via de site', 'Facebook', 'nieuwsbrief', 'Speel met je familie', 'Nieuwe speler', 'Betaald', 'Familiecode gevonden', 'Android-app downloaden', 'Wie deed wat', '3 bezoeken'])
+          t.ok(text.toLowerCase().includes(want.toLowerCase()), 'the Website panel shows ' + want, text.slice(0, 600));
+        const reads = store.log.filter(e => e.m === 'GET').map(e => e.p);
+        t.ok(!reads.includes('/ops') && !reads.includes('/ops/site') && !reads.includes('/ops/site/trail'), 'ops/ is read per part, never whole (the trails grow every day)', reads);
+        t.eq(reads.filter(p => p.startsWith('/ops/site/trail/')).length, 2, 'trails of today and yesterday only', reads);
+        if (process.env.SITE_SHOT) await d.locator('#site').locator('..').screenshot({ path: process.env.SITE_SHOT });
+        await d.click('#moreTrails');
+        await d.waitForFunction(() => !document.querySelector('#moreTrails'));
+        t.eq(store.log.filter(e => e.m === 'GET' && e.p.startsWith('/ops/site/trail/')).length, 2 + 7, '"Meer dagen" reads a week of trails', store.log.map(e => e.p));
+        t.eq(errs, [], 'no errors on the dashboard');
+      } finally { for (const c of ctxs) await c.close(); srv.close(); dash.close(); }
+    },
+  },
+];

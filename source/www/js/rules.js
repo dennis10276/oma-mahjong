@@ -139,6 +139,9 @@ const helpFor = () => HELP.normal;
    ranking, so it plays exactly like a brand-new player, with circles on. Its player id also starts with test-. */
 const IS_TEST_APP = typeof navigator !== 'undefined' && /OmaTestApp/.test(navigator.userAgent || '');
 const DB_URL = 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app' + (IS_TEST_APP ? '/test' : '');
+/* The website's visit counter (Cloud Function siteHit, website assets/site.js): a player made in a tab that came from
+   omajong.nl is reported there as "newplayer" for that visit (main.js siteNewPlayer). */
+const SITE_HIT = 'https://europe-west1-oma-mahjong.cloudfunctions.net/siteHit';
 if (IS_TEST_APP) RULES.circles.on = true;
 /* Sign-in (Firebase Authentication). FIREBASE_KEY is the project's Web API key: public by design, it only
    names the project; the database rules (source/firebase/rules.json) decide who may read or write what.
