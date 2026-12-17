@@ -205,5 +205,14 @@ const Tiles = (() => {
     return `<i class="fi" data-f="${kind}"></i>`;
   }
 
-  return { THEMES, faceHTML, boardFace, useFaces, warm };
+  // a face as markup that stands on its own in a picture (the reminder's tiles picture, remind.js): the classic
+  // faces with their corner marks as outlines (a picture cannot use the page's fonts), left out with "numbers off"
+  function flatFace(theme, kind) {
+    const t = THEMES[theme] || THEMES.classic;
+    if (!t.svg || !classic[kind]) return faceHTML(theme, kind);
+    const pic = cornerAsPaths((typeof isEn === 'function' && isEn() ? classicEn : classic)[kind]);
+    return document.body.classList.contains('nonum') ? pic.replace(/<g class="cn"[^]*?<\/g>/, '') : pic;
+  }
+
+  return { THEMES, faceHTML, boardFace, flatFace, useFaces, warm };
 })();

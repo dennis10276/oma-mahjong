@@ -156,6 +156,8 @@ shot 9-reminder-shade
 # tiles and the button as a picture in the message); the old emulator's WebView cannot run the game and a chat needs
 # Android 11, so there the app shows its plain look
 [ "$API" -ge 30 ] && ok "reminder: it wears the look the game handed over (chat style with the picture)" "rlog | grep -q 'shown daily 1 (own look) chat pic'"
+# ... and the picture in it shows the player's own tiles: the game drew it and handed it over (Android 12 and up use it)
+[ "$API" -ge 30 ] && ok "reminder: the game drew the picture with the player's own tiles for it" "adb shell run-as $PKG ls files/remind-look/ 2>/dev/null | grep -qx pic"
 XY=$(remind_xy); echo "REMIND api$API: text at ${XY:-not found}"
 adb logcat -c
 [ -n "$XY" ] && adb shell input tap $XY
@@ -196,6 +198,13 @@ wait_ok "reminder look: the next reminder is plain" "rlog | grep -q 'shown daily
 ok "reminder: one at a time (the older one made room)" "[ \"\$(notes)\" = 1 ]"
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
 shot 9c-reminder-plain
+# the plain look without the logo on the right ("bare"): for phones that put the app's own icon top left themselves
+remind_look bare
+wait_ok "reminder look: bare asked for" "rlog | grep -q 'test look bare: true'" 20
+remind_in 15 3
+wait_ok "reminder look: the next reminder is bare" "rlog | grep -q 'shown daily 3 (own look) bare'" 240
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
+shot 9e-reminder-bare
 remind_look off
 wait_ok "reminder look: back to the built-in look" "rlog | grep -q 'look set: 0'" 20
 adb shell cmd statusbar collapse >/dev/null 2>&1

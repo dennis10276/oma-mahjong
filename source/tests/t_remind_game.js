@@ -126,11 +126,16 @@ module.exports = [
       await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
       await p.evaluate(() => document.querySelector('#remTestB').click()); await sleep(600);
       const lk = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
-      t.eq(lk, [{ style: 'chat' }], 'B hands over the chat style with the app logo (no avatar) first');
+      t.ok(lk.length === 1 && lk[0].style === 'chat' && !lk[0].large && lk[0].pic, 'B hands over the chat style with the app logo (no avatar) and my tiles first', lk.map(x => Object.keys(x)));
       await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
       await p.evaluate(() => document.querySelector('#remTest').click()); await sleep(700);
       const la = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
-      t.ok(la.length === 1 && !la[0].style && la[0].large, 'A hands over the card with my avatar first', la.map(x => Object.keys(x)));
+      t.ok(la.length === 1 && !la[0].style && la[0].large && la[0].pic, 'A hands over the card with my avatar and my tiles first', la.map(x => Object.keys(x)));
+      // button C: the plain look without the logo on the right (one logo on phones that show the app icon themselves)
+      await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
+      await p.evaluate(() => document.querySelector('#remTestC').click()); await sleep(700);
+      const lc = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
+      t.ok(lc.length === 1 && lc[0].style === 'bare' && !lc[0].large && lc[0].pic, 'C hands over the bare look with my tiles first', lc.map(x => Object.keys(x)));
       await p.ctx.close();
     },
   },
@@ -172,20 +177,38 @@ module.exports = [
     name: 'remind: the look of the reminders goes to an app that can take one, once, and again when it changed',
     async run(t, { sleep }) {
       const start = async look => {
-        const p = await t.phone({ state: st(), init: fakeAndroid, initArg: { look: true, rules: look } });
+        const p = await t.phone({ state: st({ theme: 'sunflower', bg: 'sunfield' }), init: fakeAndroid, initArg: { look: true, rules: look } });
         await p.waitForFunction(() => typeof Remind !== 'undefined' && !!window.Android.calls.length, null, { timeout: 15000 });
         await sleep(400);
         return p;
       };
       const looks = async p => (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
       let p = await start(null);
-      t.eq((await calls(p)).filter(c => String(c).startsWith('look:')), ['look:{"style":"chat"}'], 'a fresh phone: the chat style with the app logo (no avatar), said once');
+      let l = await looks(p);
+      t.eq(l.map(x => Object.keys(x).sort().join()), ['pic,style'], 'a fresh phone: the chat style with the app logo (no avatar) and a picture of my tiles, said once');
+      t.eq(l[0].style, 'chat', 'the chat style');
+      const size = b64 => p.evaluate(b64 => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.onerror = () => r(null); i.src = 'data:image/jpeg;base64,' + b64; }), b64);
+      t.eq(await size(l[0].pic), [784, 392], 'the tiles picture is a real picture, twice as wide as high (like the app\'s own)');
+      t.ok(l[0].pic.length < 800000, 'small enough for the app', l[0].pic.length);
+      // what is in it: the sky of the sunflower field at the top, the cream of a tile in the middle
+      const px = (b64, x, y) => p.evaluate(([b64, x, y]) => new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); r([...g.getImageData(x, y, 1, 1).data].slice(0, 3)); }; i.src = 'data:image/jpeg;base64,' + b64; }), [b64, x, y]);
+      const sky = await px(l[0].pic, 60, 20), tile = await px(l[0].pic, 56, 150);
+      t.ok(sky[2] > 200 && sky[2] > sky[0] + 40, 'the sunflower field\'s blue sky is the background', sky);
+      t.ok(tile[0] > 235 && tile[1] > 225 && tile[2] > 170, 'a tile lies on it', tile);
+      const first = l[0].pic;
       await p.reload(); await sleep(1200);
       t.eq(await looks(p), [], 'the next start: not again');
+      // other tiles and another background: the picture goes again when the game is put away
+      await p.evaluate(() => { __mj.S.theme = 'classic'; __mj.S.bg = 'jade'; applyBg(); applyTheme(); Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+      await sleep(700);
+      l = await looks(p);
+      t.ok(l.length === 1 && l[0].pic && l[0].pic !== first, 'my new tiles are handed over when the game is put away', l.map(x => Object.keys(x)));
+      const green = await px(l[0].pic, 60, 20);
+      t.ok(green[1] > green[0] + 40 && green[1] > green[2], 'now on the jade table', green);
       await p.ctx.close();
       // the rule { me: true }: the card with my avatar as the large picture
       p = await start({ me: true });
-      let l = await looks(p);
+      l = await looks(p);
       t.eq(l.map(x => Object.keys(x).sort().join()), ['large'], 'me: my avatar is drawn and handed over as the large picture, no style');
       const png = await p.evaluate(b64 => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.onerror = () => r(null); i.src = 'data:image/png;base64,' + b64; }), l[0].large);
       t.eq(png, [192, 192], 'the avatar is a real square picture');

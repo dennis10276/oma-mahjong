@@ -336,6 +336,9 @@ public class MainActivity extends Activity {
                 JSONObject j = new JSONObject();
                 j.put("code", BuildConfig.VERSION_CODE);
                 j.put("caps", new org.json.JSONArray(java.util.Arrays.asList(Extras.CAPS)));
+                // who made the phone ("xiaomi", "samsung", "google"): some makers draw notifications their own way,
+                // so a later game update can pick a reminder look per maker (REMIND_RULES.look). Stays in the game.
+                j.put("maker", String.valueOf(android.os.Build.MANUFACTURER).toLowerCase(java.util.Locale.ROOT));
                 return j.toString();
             } catch (Exception e) { return "{}"; }
         }

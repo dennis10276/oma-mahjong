@@ -59,7 +59,10 @@ import java.util.concurrent.TimeUnit;
    The look can change later without a new app (owner, same day: "Can always change it later right?"): the game may
    hand over another look (window.Android.remindLook -> look()): { daily: "#RRGGBB", week: "#RRGGBB", small, large, pic,
    picWeek: pictures as base64 (PNG, JPEG or WebP), style: "plain" (no card: the plain look, also the way out should
-   the card misbehave on some phone), "chat" or "chat-text" }.
+   the card misbehave on some phone), "bare" (the plain look without the logo on the right: on phones that put the
+   app's own icon top left themselves, such as Xiaomi, that leaves one logo; owner, 2026-12-17, on the chat style
+   on his own phone: "remove the small logo on the big logo", which that phone draws itself), "chat" or "chat-text" }.
+   The game hands over the picture with the player's own tiles as pic (remind.js, remindTilesPic).
    Style "chat" (owner: "I want the logo in the left corner just like whatsapp"): Android puts a picture in colour in
    the top left corner only for a chat (MessagingStyle with a lasting shortcut, Android 11 and up), so this style shows
    the reminder as a chat line from the game itself: the app logo as the picture, the reminder's title as the name.
@@ -165,7 +168,7 @@ final class Reminders {
                     n++;
                 }
                 String style = o.optString("style");
-                if ("plain".equals(style) || "chat".equals(style) || "chat-text".equals(style)) { e.putString("remindStyle", style); n++; }
+                if ("plain".equals(style) || "bare".equals(style) || "chat".equals(style) || "chat-text".equals(style)) { e.putString("remindStyle", style); n++; }
                 for (String name : LOOK_PICS) {
                     String b64 = o.optString(name);
                     if (b64.isEmpty()) continue;
@@ -227,7 +230,8 @@ final class Reminders {
         }
         String style = "";
         try { style = ctx.getSharedPreferences("omajong", Context.MODE_PRIVATE).getString("remindStyle", ""); } catch (Throwable t) { }
-        boolean plain = "plain".equals(style);
+        boolean bare = "bare".equals(style);   // (the plain look without the logo on the right)
+        boolean plain = "plain".equals(style) || bare;
         boolean ownLook = !style.isEmpty() || small != null || large != null || own != null || color != (week ? COLOR_WEEK : COLOR_DAILY);
         // the chat style without a small icon from the game: an empty one (owner, 2026-12-17, on the bell on the corner
         // of the chat picture: "Show no notification icon only the app icon here"). Android demands a small icon and
@@ -267,7 +271,7 @@ final class Reminders {
             }
         }
         if (!card && !chat) {
-            if (logo != null) b.setLargeIcon(logo);
+            if (logo != null && !bare) b.setLargeIcon(logo);
             if (pic != null) b.setStyle(new Notification.BigPictureStyle().bigPicture(pic));
             else b.setStyle(new Notification.BigTextStyle().bigText(text));
             // the button does what a tap on the reminder does; its word comes from the game, so it is in the game's language
@@ -278,7 +282,7 @@ final class Reminders {
             // into a group that a tap only unfolds
             for (int i = 1; i <= SLOTS; i++) if (i != id) nm.cancel(NOTE_BASE + i);
             nm.notify(NOTE_BASE + id, b.build());
-            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (chat ? chatPic ? " chat pic" : " chat" : card ? " card" : " plain"));
+            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (chat ? chatPic ? " chat pic" : " chat" : card ? " card" : bare ? " bare" : " plain"));
         } catch (SecurityException e) {
             Log.i(TAG, "not shown " + kind + " " + id + ": " + e.getMessage());
         }
