@@ -55,7 +55,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   stills OK'd by the owner on 2026-12-17 ("can this go live now") | no rules, no new APK; functions deploy siteHit after
   the release (Cloud Shell)
 
-## Since 2.01.5
+## Since 2.01.5 (released as 2.02, shown as Versie 1.0, on 2026-12-17)
 - 2026-12-17 | Site visitors part 2: the owner's own visits show as 🏠 Jij and are never counted (browser marked once with
   omajong.nl/?ik=beheer, or an admin's player id), G mark for Google-linked players (no e-mail), dash/live: app card
   first, Website card smaller (numbers line, Wie deed wat, tables under Meer cijfers); privacy line on the G mark |
@@ -105,3 +105,5 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   steep route and the daily puzzle set none ready and give none | claude/project-thread-pike1y | proposal OK'd by
   the owner in words and the stills on 2026-12-17 ("OK, release 1.0"); "Make them only on sunny" + his card pick "Only the
   helper at loss 5" | no rules; the app part is in the NEW APK
+
+## Since 2.02
