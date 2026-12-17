@@ -59,6 +59,32 @@ The owner uses more than one AI agent on this project. Read this before changing
    Maven Central's 429) and fetches Maven Central from Google's mirror first (`source/android/settings.gradle.kts`). The
    Phone check retries its emulator only when `phone_check.sh` never started (its `started` marker); a check that ran and
    failed is a real failure. In `phone_check.sh` wait for a state (`wait_ok`), not a fixed sleep.
+   The name players see is not the release number (owner, 2026-12-17: "we want to name 2.02 1.0"): release with the
+   real number as always (`release.py 2.02`, then 2.02.1, 2.03 ...), because phones compare that number to find an
+   update and 1.0 would be older than 2.01.5. Players see "Versie 1.0" (2.02), "1.0.1" (2.02.1), "1.1" (2.03):
+   `shownVersion` in `www/js/core/save.js` for Settings and the "bijgewerkt" message, `shown_version` in `release.py` for
+   the download page and Android's versionName (what Android and Google Play show; versionCode keeps counting up).
+   Dashboards, play data and `version.json` keep the real number. Test: `t_version_name.js`.
+   The new app is a must (owner, 2026-12-17: "make the players forcefully download the new APK"): an Android app whose
+   own number (`Android.shellCode()`, its versionCode; older apps have none) is below `RULES.app.minShell` gets a full
+   screen that stays until the new app is installed (`checkMustUpdate` in `www/js/core/update.js`, test
+   `t_app_must.js`). It only comes once the website really serves a new enough APK: the APK workflow writes `apk.json`
+   (`{code, name}`) next to `OmasMahjong.apk`, the website build copies it to omajong.nl/apk.json, and the game reads it
+   first (a release puts the game live minutes before the APK; without this check phones would download the old app
+   again and stay locked). Never in a level, in the test app, in a Play install, in a browser or on an iPhone.
+   `RULES.app.must = false` switches it off with a game update. Raise `minShell` only when a new APK is a must again,
+   and never above the versionCode that release will make.
+   Ready for later (owner, same day: "think about things we would want in the future that would need a new apk"):
+   `source/android/.../Extras.java` holds things the game does not use yet, all asleep until the game calls them:
+   `Android.caps()` (what this app can do), `share(text)` / `shareImage(pngBase64, text)`, `webLinks(on)` (omajong.nl
+   invite and /open links open the app; also needs /.well-known/assetlinks.json on the site), `pushOn(appId, apiKey,
+   projectId, senderId)` / `pushOff()` (Firebase Cloud Messaging; answers `window.pushEvent`; no token before pushOn;
+   a message whose data has `omaText` (+ `omaTitle`, `omaGo`, `omaKind` daily|week, `omaOpen` daily|ranking, `omaId`)
+   is shown by `PushService` as one of the game's own reminders, same look and channels: that is how "someone passed
+   you" can come later without a new app, cap `pushRemind`),
+   `autostart()` / `autostartOpen()` (is the phone's "Autostart" switch on: 1, 0, -1 unknown; and its screen: see Reminders),
+   `playUpdate()` (Google Play's own update screen). Use one only behind a switch in `rules.js` and after checking
+   `caps()`; push and web links need the privacy page updated when they go on.
 4. The APK signing key (`source/android/keystore/`) is never committed. Keep the same key, or installed
    apps cannot update. The Android shell is a Gradle project (`source/android/`, since December 2026).
    `release.py` raises the version in `source/android/src/main/AndroidManifest.xml`; with the key and
@@ -107,6 +133,12 @@ The owner uses more than one AI agent on this project. Read this before changing
   level list: `source/analysis/levels-250-300-2026-11-14.md`. The builder lives on `wip/cc-builder-loop`
   (`source/tools/builder/bank/`, decisions in `source/analysis/builder/LEVEL-DESIGN-FACTS.md`); only the table it
   wrote is in the game. The owner approved release with "Release" on 2026-11-14.
+- Exception for levels 1-3 (2.02; the owner approved the 2.02 package that contains it on 2026-12-17: "Do the recommended.
+  Make it all"): levels 1, 2 and 3 have 24, 36 and 48 tiles instead of 56, 58 and 60 (`FIRST_TARGETS` in `www/layouts.js`),
+  on the steep and the sunny route, so a new player's first win comes within about two minutes. Their points stay what they
+  were (`ptsScale` against the old size); a game saved on the old board starts again (the tile count differs), stars stay.
+  Level 4 and up are unchanged (`tests/t_d_levels.js` compares targetFor with the old rule up to 600). Measured with
+  `tools/sim/first_levels.js` (`analysis/first-levels-2.02.json`). Nothing else in 1-91 changes.
 - Latest decision (2026-10-16, release 1.54): levels 1-91 stay fixed; 92-269 are reordered using
   both fitted personal players, including retries, in five-point ease bands with smoothing.
   Each complete 1.53 board is preserved exactly, with large boards every tenth level. See
@@ -181,12 +213,66 @@ The owner uses more than one AI agent on this project. Read this before changing
   A name starting with "Oma" does NOT give it (it still makes the sunny route the Spelen button, as before).
 - The oma tag (`features/grandma/grandma.js`): once, on the home screen, a player with a name is asked "Ben je 70 jaar of
   ouder?" (`askOma`). Yes = `S.oma70 = true` = the tag: always PERFECT, with "Voor ons altijd PERFECT 🌻" on her plaque. Her
-  route stays her own choice. Yes/no, not an age: the game never learns that a player is a child. The answer stays on the
-  phone (never uploaded or logged; do not add it to an event or to `scores/`: the pop-up promises that, and the privacy
-  page does not list it); only the sign is seen. Changed in Settings ("Ik ben 70 of ouder"). A restored or new phone asks
+  route stays her own choice. Yes/no, not an age: the game never learns that a player is a child. Since 2.02 (design H, the
+  owner: "should also give a grandma mark or something ... so that players dont just do that to get a perfect sticker") the
+  answers are "👵 Ja, ik ben oma" / "👴 Ja, ik ben opa" / "Nee": `S.gp = 'oma' | 'opa'`, and the mark 👵 / 👴 (`gpMark`)
+  shows beside the name on rows, the climb, the family box, the card (pill) and the plaque. No mark, no gift: the always-PERFECT
+  counts only with `S.gp`; a yes from before 2.02 is asked once "Oma of opa?" / "Toch niet". The mark is no longer
+  phone-only: whether you are an oma or opa (only when you say so yourself) is visible to your family, through the field
+  `gp` in `scores/` and circle cards (rules: 'oma' or 'opa'; sent with the `dPts` fall-back, so ONE publish of rules.json
+  covers both; until then the mark shows only on her own phone). The privacy page lists it. Never logged in events; the
+  "70" answer itself is never uploaded. Settings: "Ik ben 70 of ouder" 👵 Oma / 👴 Opa / uit. A restored or new phone asks
   again. The dashboard does not know the answer: its "Altijd PERFECT" switch shows Uit for such a player until switched by
   hand. Other phones show what is in `scores/<pid>/perfect`: a phone on an older version keeps its old sign until it
   updates. No rule change. Tests: `t_grandma.js` (oma tag), `t_family_ranking.js`, `t_week_win.js`, `t_dash.js`.
+
+## The first five minutes (2.02 part D; the owner approved the 2.02 package on 2026-12-17)
+
+- A new player's first level opens the first lesson (`LESSONS.start`, `www/js/features/lessons.js`) instead of the text
+  explanation (`showIntro` in `core/screens.js` hands over when `firstLessonDue()`): three tiny levels she plays herself
+  (small piles like the game's: six tiles side by side, a pair with the hand, then alone; a block of six with two tiles on top and tiles waiting in the 4 slots; a block of eight with two on top and one
+  face-down tile, alone, ending with "now the real game"). Skip and the language switch from the first card. Finished or
+  skipped it sets `S.seenIntro`/`S.seenTray` and logs `intro {step, skip}`. A player with `S.seenIntro` never gets it by
+  itself; Settings > How to play > tile tips plays it again. Tests: `t_d_first_lesson.js`, `t_lessons.js`.
+- The home screen grows (`www/js/features/start/grow.js`, `homeGrow()` at the end of `renderHome`): a new player sees
+  Spelen, the greeting and the settings; level 2 adds Dagpuzzel, coins, Levels (and the tip); 3 Winkel, Prijzen, tasks,
+  the goal bar, the family button, Kalender; 4 Ranglijst; 5 (or 3 lost tries in a row on a level) the route button. Each
+  new button has a "Nieuw" badge until tapped (`S.seen`, event `home_new {id}`). A player from before 2.02, a restored
+  player or one who wiped progress (all have `S.seenIntro`) sees everything at once (`S.seen.all`); a player who came by an
+  invite or family link, or has a family, has the family button from the start. grow.js only hides: nothing is locked and
+  no button changes what it does (grandma mode keeps its own Spelen). Numbers in `GROW_RULES`. Tests: `t_d_home_grow.js`.
+
+## The week ranking as a race (2.02 part F; the owner approved it on 2026-12-17: "Do the first")
+
+- `www/js/features/family/race.js` (numbers in `RACE_RULES`, plain logic in `RaceCalc`). The week page's tile names the nearest
+  goal (the person directly above, the next cup, a new record, or alone "jezelf van vorige week") with a ▶ Speel button that starts
+  what the home Spelen button starts, and one honest line only when true today ("Eén winst is genoeg (+15 punten)", the daily
+  puzzle, two or three wins; nothing past three). First place: "Je staat N pt voor op X". Sunday: "⏳ Laatste dag", no countdown.
+  One zoomed track (0 to the first cup above me and the one I chase) with at most 5 figures: me, then the one above, the one below,
+  the second ones; a figure with no free spot (low or high) is left off, so none covers another. The All-time page is unchanged.
+- Rows (one sub-line, ellipsis): "+20 vandaag" / "vandaag nog niet gespeeld" from the score line's `dPts` ("YYYY-MM-DD:n", the day
+  inside because a circle card's `t` is its join time; a line without it shows nothing), "▲ 1 plek" since my last look
+  (`S.rkSeen`), "📈 Stijger" Thursday to Sunday (largest gain over their own last week, last week played, 30+ points, ties share).
+  Monday: last week's Stijger is named in the welcome card / podium and gets 10 coins once (`src: 'riser'`, event `riser`).
+- A row is one glance (2.02 H, `designs/H-cards-and-oma-mark.md`, the owner OK'd it 2026-12-17): place, picture, name + PERFECT
+  (the name keeps at least 8 letters), ONE line under it (week: `raceRowLine`, first of "📈 Stijger · +55 vandaag", "+40 vandaag
+  [· ▲ 1 plek]", "vandaag nog niet gespeeld", nothing; all-time: nickname, else prize avatar, else last seen), the points (a small
+  🌻 before them = sunny route), the heart. Last seen, heart seen, prize avatar and route words are on the card behind a tap.
+  A hint "👆 Tik op iemand voor de hele kaart" shows under the list on one visit only (`S.rkSeen.card`: 1 shown, 2 done).
+- The card behind a tap on a row or a track figure (2.02 H, `www/js/features/family/card.js`, `openRankCard(pid)`; it replaced
+  the figure card and the circles player card): picture, name, pills (Stijger, #1 deze week), PERFECT with its reason; between
+  you and them (above: "X staat 15 pt voor je" + the tile's honest line + Speel; below: the lead + "Vandaag al +55 gehaald",
+  no Speel); this week / today / last week; one line "⛰️ level 14 · ⭐ 39 · 📅 ✔" and a small line with last seen / heart
+  seen only when there is any (nickname and prize avatar are pills); a heart, then Sluiten (+ Blokkeren · Melden ·
+  Verwijderen with circles). It is a tall sheet with the whole figure on top (24vh with the row of worn pieces from
+  `figWornHTML`, 30vh without) and must fit without scrolling: 1.0 at 392x800, 0.85+ at 360x640 (test "cards H 2b").
+  In the rows PERFECT sits small on the picture itself (owner, 2026-12-17), a tap on it still opens the plaque.
+  My own card: the tile's goal with Speel, my day streak, "Poppetje aankleden". No new reads. Events `card {w: me|up|down}`,
+  `race_go {g: 'card'}`. A blocked player gets only the old small card (`openPlayer`) to unblock or report.
+- One line of family news on top of the list (replaces the sunny wink there), worked out on the phone from `S.rkSnap`: daily puzzle
+  won, new level, cup, passing someone, Stijger. Never about the player, never bad news. "meer ›" opens a sheet of 5 with one-tap hearts.
+- `dPts` (and since 2.02 H `gp`, the oma/opa mark) are new fields in `scores/` and circle cards: rules.json carries them; until the
+  owner publishes the new rules the phone sends without them (one extra request) and nobody shows the day line or the mark. Tests: `t_f_race.js` (Node), `t_f_ranking.js`.
 
 ## The alarm clock, taught in the game (owner, 2026-12-16; from 2.01)
 
@@ -428,6 +514,94 @@ The owner uses more than one AI agent on this project. Read this before changing
   `release.py` refuses to release with the switch on while `omajong.nl/play/version.json` does not answer.
 - The website carries the game at `/play/` (`release.py --web-only`); previews also carry `/play-old/` to try the move.
   Steps and console clicks: `source/website/README.md`, "Moving the game". Tests: `tests/t_move.js`.
+
+## Reminders (2.02, Android app only; the owner chose the review's "Recommended" package, 2026-12-17)
+
+- Opt-in local notifications, no server and no push service: `www/js/features/remind/remind.js` plans them
+  (`Remind.plan`, pure, `tests/t_remind_plan.js`) and hands the whole plan to the app (`window.Android.remindSet`);
+  `Reminders.java` schedules one WorkManager job per item, `RemindWorker` shows exactly what was planned. Hard limits:
+  asked once after a daily win from the second day, "Nee" is final; at most one a day; never 21:00-9:00; at the usual
+  hour (the last ten opens, 9-20, or the hour set in Settings); 3 daily, then 3 weekly, then silence until the game is
+  opened again (every open plans afresh). The family week one (Sunday 18:00, own switch, only in a family where someone
+  else played this week, not when more than 60 points behind) says only what the app knew at the last visit. Never a
+  countdown, guilt, a loss or someone "waiting". Not shown while the game is on screen; a tap opens the daily screen.
+- Settings has one line "🔔 Seintjes: aan/uit" that opens the Seintjes pop-up (the rows inside Settings made it too long).
+  The look (owner, 2026-12-17: "nicer logo also and the app colours and theme", then "more inapplike"; `Reminders.show`):
+  small icon = a plain bell (`ic_remind.xml`; not a logo: the owner wants no drawn stand-in for the logo there, "Only the official logo", and turned down a sunflower, a tile with a sunflower and three tiles with the sun; Android always
+  draws the small icon in one colour, so the full-colour logo cannot go there), accent = the daily button's orange or the
+  family week's green (dark enough that Android leaves them alone). From Android 12 the reminder is an Omajong card
+  (`res/layout/remind_card.xml`, closed `remind_row.xml`): a picture of sunflower tiles on the sunflower field
+  (`res/drawable-nodpi/remind_pic.webp`, made from the real game), the logo in colour beside the title, Nunito, the game's
+  cream and the game's button with the game's own word (`go` in the plan: "Nu spelen" / "Ranglijst bekijken"). Android
+  7-11 get the plain look (logo as large icon, whole text, Android's own button). Never make a reminder look like a chat
+  message from a person. It can change without a new app (owner: "Can always change it later right?"):
+  `Android.remindLook(json)` (`caps()` has `remindLook`) takes `{ daily, week: "#RRGGBB", small, large, pic, picWeek:
+  base64 pictures, style: "plain" }` and replaces the whole look, `""` goes back; the game does not call it yet. The
+  arrangement of the card itself lives in the APK. `style: "chat"` (owner: "I want the logo in the left corner just like
+  whatsapp") shows the reminder as a chat line from the game itself, the only way Android puts a picture in colour in
+  the top left corner, in Android's own colours; the tiles and the game's button come inside the message as a picture
+  (owner: "cant we use these colors ... In this message"; `chat-text` = without it). The game sets the look with `REMIND_RULES.look` in `remind.js`
+  (`remindLookSync`, handed over once and again when it changed; `{}` = the card with the logo). An earlier default was
+  `{ style: 'chat', tiles: true }`, the owner's choice after seeing both ("Show no notification icon only the app icon here no
+  avatar"): the app logo top left, no sign of our own on its corner (`ic_remind_none`, an empty small icon; Android
+  still draws its little circle, and phones like Xiaomi and Samsung put the app's own icon there themselves), the
+  tiles and button as a picture in the message. The first daily words were the owner's too: "Nieuwe dagpuzzel. Verlies je
+  reeks van N dagen niet!" (shortened later, see below, to fit the folded row). `me: true` (owner: "The small icon should show the apps icon. The bigger one can be your avatar") makes the game draw
+  the player's own avatar (emoji, or the head of the figure) as `large`: on the card it is the round picture with the
+  app logo in colour as a badge on its corner, in chat style it is the picture top left (Android's own badge there is
+  always one colour). `tiles: true` (in the default; owner, after trying it on his own phone: "use the tiles the
+  players uses in game") makes the game draw the picture itself, with five tiles of the player's own tile set, tile
+  colour and background (`remindTilesPic`: the real tile styles in an SVG picture, 784x392 JPEG, handed over as
+  `pic`; sent again when the player changes them and puts the game away; the app's built-in sunflower picture
+  stays the fallback). With `tiles: true` the game also draws the pictures of the daily message. A FOLDED reminder
+  is one row, and there the phone itself shows the middle square of the message's LAST picture beside the words (no
+  app can put it under them); opened, every picture lies under the words. The owner, after trying a scene, a play
+  button and a wide button that the folded row cut to "agpuz": "Folded: small daily calendar button (with correct
+  date). Opened: normal orange button from daily puzzle." and, after trying that on his phone: "when opened the
+  calendar goes under the button. It can go in the button or next to it but under looks weird." So every daily plan
+  item carries ONE picture of its own, `chat` (`remindDayPng`, `REMIND_DAY`, `remindPlanOut`; cap `remindOwnPic`; the
+  app keeps it as `remind-art/<id>-c` and shows it in place of the look's picture): the orange Dagpuzzel button with
+  the calendar leaf of that reminder's OWN day in the MIDDLE, "Dagpuzzel" on its left and the play sign with the
+  button word on its right, a PNG with nothing around it. Folded, the phone's middle square is the leaf on orange;
+  opened, it is one whole button with nothing under it. Keep the words outside the middle. The look's `chat` picture
+  (`remindChatPic`, `REMIND_BTN`: the plain orange button, never what it earns: "No points or coins on there") is
+  only the fallback for a reminder without a picture of its own. The app can also add a second, last picture per
+  item (`fold`, cap `remindFold`); the game does not use it. The folded row is ONE line and holds about 25 letters
+  beside the picture (owner: "the message is cut off at hij sta... Make sure to fit a full message there"), so the
+  title is only "Dagpuzzel 🌻" (with "Nieuwe dagpuzzel" as the title his phone put dots beside it: "Folded I see
+  ... Next to dagpuzzel. Can that go away?") and the line "Er staat een nieuwe klaar." or "Verlies je reeks niet!
+  🔥N" (his first, longer sentences did not fit); `t_remind_plan` keeps them short.
+  Words on these pictures are written on the canvas (a markup picture cannot use Nunito). The app only makes them fit; the bare and plain
+  looks show it as their big picture. `style: 'bare'` = the plain look without the logo on the right: on a Xiaomi the chat style
+  shows the app icon twice (the phone draws its own small one on the corner of ours; owner: "remove the small logo
+  on the big logo", which an app cannot do), and the bare look leaves only the phone's own. `Android.caps().maker`
+  tells the game who made the phone, so a later game update can pick a look per maker. The test app's Seintjes
+  pop-up has "Proefseintje" buttons A (card), B (chat), C (bare), D (`chat-bare`: the message with the picture, no
+  chat picture of its own) that plan one reminder 10 seconds ahead (owner: "Make the different seintjes come within 10s").
+  FINAL DEFAULT (owner, on his own Xiaomi, which draws the app's icon small on the corner of the big picture; "The
+  small icon in the big icon should go away" is something no app can do there): "Then in B make the big icon your
+  own avatar and the small the app icon." = `{ style: 'chat', me: true, tiles: true }`: the chat style, the player's
+  avatar as the big picture, the small one the phone's own (the app icon on such phones, the bell on stock Android).
+  `REMIND_RULES.lookBy` can give the phones of one maker another look (e.g. `chat-bare`, the test app's button D:
+  the message without any sender picture, not even Android's letter circle); empty now.
+  The ring around the phone's small icon in the chat style (owner: "Can you make the small icon in the avatar not
+  fall away cause a black ring?") is drawn by the phone in the message's own colour; no app can change it. The look
+  without it is `{ style: 'chat-bare', me: true }` (test button E): the avatar as the sender beside the words and
+  the phone's app icon on top, two separate pictures (the app shows the look's `large` as the sender in `chat-bare`).
+  Any look later without a new app (owner: "Lets make to APK so that we can switch to any popup but need no new app
+  install. Only live updates"): the look keys above switch live per game update (and per phone maker), and a planned
+  reminder may bring its own pictures in its plan item (`art` = closed, `artBig` = opened, base64; cap `remindArt`):
+  the reminder then IS that picture (`layout/remind_art.xml`), so the game can draw any design. Not used by the
+  game yet; the Phone check proves it (shot 9g).
+  Closed apps (owner, on his Xiaomi: "If I press seintje and then forcefully close the app it wont come"): Xiaomi,
+  Oppo, Vivo, Huawei and the like stop a swiped-away app for good, planned work included, unless the phone's
+  "Autostart" switch is on for it; no app can flip that switch. So on those phones (`REMIND_AUTO_MAKERS`, or a Xiaomi
+  that says the switch is off) the Seintjes pop-up shows one line with a button to the phone's screen
+  (`remindAutoNeed`, `Android.autostartOpen`), and it opens by itself right after "Ja, graag". Event `remind { a: 'auto' }`.
+  Two Android channels (Dagpuzzel, Familieweek). Event `remind { a: ask|yes|no|sched|open|off, rk, n }` (never a field
+  named `k`: logEvt keeps the event name there). Google's review box: once ever, after a PERFECT level past 10, only in an
+  app installed from Play (`installer()`). Tests: `t_remind_plan.js`, `t_remind_game.js`; the Phone check plans one
+  reminder (`RemindTest`, test app only), sees it in `dumpsys notification`, taps it, and checks the denied case on 13+.
 
 ## Firebase
 

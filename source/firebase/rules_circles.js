@@ -69,6 +69,8 @@ const card = {
   daily: { '.validate': str(10) },
   prevWk: { '.validate': str(10) },
   prevWkPts: { '.validate': num(0, 100000) },
+  dPts: { '.validate': str(16) },   // today and the week points earned today, "2026-12-17:40" (family/race.js, 2.02)
+  gp: { '.validate': "newData.isString() && (newData.val() === 'oma' || newData.val() === 'opa')" },   // the oma/opa mark, only when she said so herself (grandma/grandma.js, 2.02 H)
   $other: { '.validate': false },
 };
 

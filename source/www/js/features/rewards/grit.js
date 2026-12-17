@@ -9,7 +9,7 @@
 
   /**
    * Bijna! 5-petal Grit Flower (`rewards/grit.js`).
-   * Triggers on `stuck` loss OR manual `restart` at >= 60% cleared; max 1 petal per calendar day.
+   * Triggers on `stuck` loss OR manual `restart` at >= 60% cleared; max `perDay` (3) petals per calendar day.
    */
   function recordGritAttempt(S, { cleared = 0, total = 0, reason = 'stuck', today = ECON.localDateKey() }, hooks = {}) {
     const pct = total > 0 ? cleared / total : 0;
@@ -22,12 +22,17 @@
     if (pct + 1e-9 < RULES.grit.minClear) {
       return { added: false, reason: 'below_threshold', pct, petals: S.grit.petals, bloomed: false, coins: 0 };
     }
-    if (S.grit.lastDay === today) {
+    // at most RULES.grit.perDay petals a day (2.02; before, one). S.grit.n = petals given today; an old save has only lastDay: one
+    const perDay = RULES.grit.perDay || 1;
+    const givenToday = S.grit.lastDay === today ? (S.grit.n == null ? 1 : Math.floor(Number(S.grit.n) || 0)) : 0;
+    if (givenToday >= perDay) {
       return { added: false, reason: 'already_today', pct, petals: S.grit.petals, bloomed: false, coins: 0 };
     }
 
     S.grit.lastDay = today;
+    S.grit.n = givenToday + 1;
     S.grit.petals = (Math.floor(Number(S.grit.petals) || 0)) + 1;
+    if (typeof hooks.log === 'function') hooks.log('petal', { n: S.grit.n });
 
     let bloomed = false;
     let coins = 0;

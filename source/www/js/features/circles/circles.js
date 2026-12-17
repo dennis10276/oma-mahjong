@@ -208,6 +208,8 @@
       ...(m.title ? { title: String(m.title).slice(0, 16) } : {}), ...(m.perfect === true ? { perfect: true } : {}),
       ...(m.sun === true ? { sun: true } : {}),
       ...(typeof m.fig === 'string' && m.fig ? { fig: m.fig.slice(0, 24) } : {}),
+      ...(typeof m.dPts === 'string' && m.dPts ? { dPts: m.dPts.slice(0, 16) } : {}),
+      ...(m.gp === 'oma' || m.gp === 'opa' ? { gp: m.gp } : {}),
     }));
   }
 

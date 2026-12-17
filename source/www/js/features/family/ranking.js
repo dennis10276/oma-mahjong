@@ -43,14 +43,14 @@ function famHTML(mode, list, title = tx('family'), withHearts = false, activity 
   return `<div class="fam-box${activity ? ' win-family' : ''}"><div class="fam-title">${title}</div>${visible.map(({ e, r }) => {
     const presence = presenceOf(e), heart = withHearts && !e.me ? heartBtn(e) : '';
     const avatar = avatarHTML(e, 'ra', presence?.online);
-    return `<div class="fam-row${e.me ? ' me' : ''}" data-r="${r}"><span class="fr-rank">${medal(r)}</span>${avatar}<span class="fr-name">${esc(e.name)}<small class="fr-sub">${mode === 'week' ? (e.sun ? levelText(e) : `🧩 ${tx('levelWord', e.level)}`) : tx('points', fmtN(e.points))}${presenceSubHTML(presence)}</small>${!e.me && !activity ? heartState(e.id) : ''}</span><span class="fr-val">${activity ? `${heart}<span class="points">${rowVal(e, mode)}</span>` : `${rowVal(e, mode)}${heart}`}</span></div>`;
+    return `<div class="fam-row${e.me ? ' me' : ''}" data-r="${r}"><span class="fr-rank">${medal(r)}</span>${avatar}<span class="fr-name">${esc(e.name)}${gpMark(e)}<small class="fr-sub">${mode === 'week' ? (e.sun ? levelText(e) : `🧩 ${tx('levelWord', e.level)}`) : tx('points', fmtN(e.points))}${presenceSubHTML(presence)}</small>${!e.me && !activity ? heartState(e.id) : ''}</span><span class="fr-val">${activity ? `${heart}<span class="points">${rowVal(e, mode)}</span>` : `${rowVal(e, mode)}${heart}`}</span></div>`;
   }).join('')}</div>`;
 }
 
 function rowHTML(e, rank, mode) {
   const presence = presenceOf(e);
   const sub = mode === 'week' ? levelText(e) : tx('points', fmtN(e.points));
-  const name = esc(e.name) + (e.me ? '' : ' <i class="fam-tag">👪</i>'); // your row is yellow: no "(you)" tag
+  const name = esc(e.name) + gpMark(e) + (e.me ? '' : ' <i class="fam-tag">👪</i>'); // your row is yellow: no "(you)" tag
   return `<span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn">${name}<small>${sub + presenceSubHTML(presence, !!sub)}</small></span><span class="rp">${rowVal(e, mode)}</span>`;
 }
 let rankMode = 'week';
@@ -69,8 +69,8 @@ const isPerfect = () => perfectGift() || (S.level > RULES.perfect.from && !perfe
 const perfectSticker = (cls = '') => `<span class="pf${cls ? ' ' + cls : ''}"><span class="pf-in">PERFECT</span></span>`;
 function showPerfectPlaque(entry) {
   const blockers = perfectBlockers().length, nudge = blockers > 0 && blockers <= 5;
-  openModal(`<div class="perfect-plaque"><div class="plaque-stars">⭐⭐⭐</div>${perfectSticker('pf-hero')}<h2>${esc(entry.name)}</h2>
-    <p>${entry.sun || (entry.me && perfectGift()) ? tx('perfectPlaqueGift') : tx('perfectPlaqueText', entry.level - 1)}</p>
+  openModal(`<div class="perfect-plaque"><div class="plaque-stars">⭐⭐⭐</div>${perfectSticker('pf-hero')}<h2>${esc(entry.name)}${gpMark(entry)}</h2>
+    <p>${entry.sun || gpOf(entry) || (entry.me && perfectGift()) ? tx('perfectPlaqueGift') : tx('perfectPlaqueText', entry.level - 1)}</p>
     ${nudge ? `<p class="plaque-nudge"><span>${tx('perfectPlaqueNudge', blockers)}</span>${perfectSticker('pf-nudge')}</p>
       <button class="big-btn play" id="pfReplay"><span class="bb-text"><b>${fx('perfectPlaquePlay', blockers)}</b></span></button>` : ''}
     <button class="link-btn" id="pfClose">${tx('close')}</button></div>`);
@@ -79,28 +79,48 @@ function showPerfectPlaque(entry) {
 }
 const titleOf = e => { const it = e.title && SHOP_CATALOG.title.find(x => x.id === e.title); return it ? `${it.icon} ${isEn() ? it.en : it.nl}` : ''; };
 const cupName = c => ['bronze', 'silver', 'gold', 'diamond'].includes(c.id) ? tx('cup_' + c.id) : tx('cup_extra');
-function weekTileHTML(list) {
-  const g = WeekEconomy.getCupGoalState(S), tiers = SHOP_RULES.cups.tiers, max = tiers[tiers.length - 1].pt;
-  const place = list.findIndex(e => e.me) + 1;
-  const now = `${g.currentTier ? `${g.currentTier.ico} ${tx('cupHave', cupName(g.currentTier))}` : tx('cupNone')} · ${tx('points', fmtN(g.pts))} · ${tx('rankYouAre', place)}`;
-  return `<div class="week-tile"><div class="wt-top"><span>${tx('cupWeek')}</span><span class="wt-end">${tx('cupEnds')}</span></div>
-    <div class="wgoal"><span class="next">${g.nextTier.ico}</span><div class="gt"><b>${tx('cupToGo', g.ptsToNext)}</b><small>${tx('cupUntil', cupName(g.nextTier))}</small></div><span class="rew">+${g.nextCoins} 🪙</span></div>
-    <div class="track"><i style="width:${Math.min(100, g.pts / max * 100)}%"></i>${tiers.map(t => `<span class="cupmark${g.pts >= t.pt ? '' : ' not'}" style="left:${t.pt / max * 100}%">${t.ico}</span>`).join('')}</div>
-    <div class="now">${now}</div></div>`;
+/* 2.02: someone to beat when you play alone. When nobody else has points this week, one shadow row of the player:
+   last week's points, or (no last week) the best week so far. Own avatar, greyed, no place, no heart; never a made-up name. */
+function ghostEntry(list) {
+  if (list.some(e => !e.me && !e.bot && e.points > 0)) return null;
+  const last = new Date(); last.setDate(last.getDate() - 7);
+  const pw = S.prevWk, best = Math.max(0, Number(S.bestWeekPts) || 0);
+  const pts = pw && pw.id === weekInfo(last).id && pw.pts > 0 ? pw.pts : 0;
+  if (pts) return { name: tx('ghostLastWeek'), points: pts };
+  return best > 0 ? { name: tx('ghostBest'), points: best } : null;
 }
+function ghostRowHTML(g) {
+  const me = myEntry(undefined, 'week');
+  return `<div class="rrow tight ghost" aria-label="${esc(g.name)}"><span class="rk"></span>${avatarHTML({ ...me, frame: 'none' }, 'ra', false)}<span class="rn"><span class="nm1"><span class="nmt">${esc(g.name)}</span></span><small>&nbsp;</small></span><span class="rp">${fmtN(g.points)}</span><span class="hb"></span></div>`;
+}
+/* The All-time tile (owner, 2026-12-17: "This should show your avatar with a perfect over it and the card can use updating"):
+   your own picture with the PERFECT sticker on it (grey and see-through until it is yours), one headline, one line,
+   a thin bar of levels with 3 stars, Speel. */
 function allTileHTML(list) {
   const blockers = S.level > 1 ? perfectBlockers().length : 1, total = Math.max(1, S.level - 1), done = total - blockers;
-  const place = list.findIndex(e => e.me) + 1;
-  const dots = Array.from({ length: 10 }, (_, i) => `<i class="${i < Math.round(done / total * 10) ? '' : 'not'}"></i>`).join('');
-  const from = RULES.perfect.from, gift = perfectGift();
-  const goal = gift ? `<b>${tx('tileYouAre')}</b><small>${tx('tileGift')}</small>`
+  const place = list.findIndex(e => e.me) + 1, me = list.find(e => e.me) || myEntry(0);
+  const from = RULES.perfect.from, gift = perfectGift(), mine = isPerfect();
+  // the word PERFECT is only the badge on the picture (owner, 2026-12-17: "not neccesary to say it with text")
+  const goal = gift ? `<b>${tx('tileGift')}</b>`
     : blockers ? `<b>${tx('tileToGo', blockers)}</b><small>${tx('tileWith3')}</small>`
     : S.level <= from ? `<b>${tx('tileBeat', from)}</b><small>${tx('tileUntil', from + 1 - S.level)}</small>`    // (all 3 stars so far: the sign comes once level 85 is beaten)
-    : `<b>${tx('tileYouAre')}</b><small>${tx('tileAll3')}</small>`;
-  return `<div class="week-tile"><div class="wt-top"><span>${tx('tileTitle')}</span><span class="wt-end">${tx('rankYouAre', place)}</span></div>
-    <div class="wgoal"><div class="gt">${goal}</div><span class="medrew plain">${perfectSticker()}</span></div>
-    <div class="dots">${dots}</div>
-    <div class="foot"><span class="now">${tx('tileDone', done, total)}</span><button class="go" id="rkPlay">${tx('tilePlay')}</button></div></div>`;
+    : `<b>${tx('tileAll3')}</b>`;
+  const sticker = mine ? `<button class="pf-button at-pf" id="rkMyPerfect" aria-label="PERFECT">${perfectSticker()}</button>`
+    : `<span class="at-pf ghost" aria-hidden="true">${perfectSticker()}</span>`;
+  const pct = Math.max(0, Math.min(100, Math.round(done / total * 100)));
+  const st = h => h.replace(/⭐/g, '<i class="st">⭐</i>');   // a gold star on gold needs an edge to be seen
+  const f = typeof figOf === 'function' && figOf(me);
+  // with a figure (owner, 2026-12-17: "show the new avatars here in a cool way"): the whole figure on its own little stage,
+  // my place on a medal at its top, PERFECT at its feet; when PERFECT is mine the stage glows and a glint goes over it
+  if (f) return `<div class="week-tile all-tile with-fig"><div class="at-stage${mine ? ' on' : ''}"><span class="at-fig">${Figure.figureSVG({ ...f, face: mine ? 'smug' : 'smile' })}</span>
+      <span class="at-rank" aria-label="${tx('rankYouAre', place)}">#${place}</span>${sticker}</div>
+    <div class="at-body"><span class="at-title">${st(tx('tileTitle'))}</span><div class="gt">${st(goal)}</div>
+      <div class="at-row"><div class="at-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="width:${pct}%"></i></div><span class="at-n">${done}/${total}</span></div>
+      <button class="go" id="rkPlay">${tx('tilePlay')}</button></div></div>`;
+  return `<div class="week-tile all-tile"><div class="wt-top"><span class="at-title">${st(tx('tileTitle'))}</span><span class="wt-end">${tx('rankYouAre', place)}</span></div>
+    <div class="at-main"><span class="at-me${mine ? ' on' : ''}">${avatarHTML({ ...me, frame: 'none' }, 'ra at-av', false)}${sticker}</span><div class="gt">${st(goal)}</div></div>
+    <div class="at-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="width:${pct}%"></i></div>
+    <div class="foot"><span class="now">${st(tx('tileDone', done, total))}</span><button class="go" id="rkPlay">${tx('tilePlay')}</button></div></div>`;
 }
 // an earned avatar (never sold) says so under the name, in the same quiet line as a nickname. A nickname wins:
 // one label per row at most, so the list stays calm (owner, 2026-12-15: "make sure everything fits and isn't too busy")
@@ -108,19 +128,27 @@ const avTagOf = e => {
   const it = !e.title && typeof avatarItemByIcon === 'function' && avatarItemByIcon(e.avatar);
   return it && it.earnOnly ? `🏆 ${isEn() ? it.en : it.nl}` : '';
 };
-// a ranking row: place · photo · name (jij) PERFECT / shop title · presence · points or level · heart
-function rankRowHTML(e, rank, mode) {
-  const presence = presenceOf(e), title = titleOf(e);
-  const sub = [e.sun && mode === 'week' ? `🌻 ${tx('routeSun').toLowerCase()}` : '', avTagOf(e), title, presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '', isFam(e) ? heartSeenShort(e.id) : ''].filter(Boolean).join(' · ');
-  const val = mode === 'week' ? `<span class="rp">${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>${e.sun ? '🌻 ' : ''}level</small>${e.level}</span>`;
-  const badge = e.perfect ? `<button class="pf-button" data-perfect="${esc(e.id)}" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
-  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) ? ` data-pid="${esc(e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
+// a ranking row (2.02 H): place · photo with PERFECT on it · name 👵/👴 · ONE line under it · points · heart. The rest is on the card behind a tap.
+// week page: the line is about today (family/race.js raceRowLine); a small 🌻 before the points = the sunny route.
+// all-time page: the first of nickname, prize avatar, online / last seen.
+function rankRowHTML(e, rank, mode, risers = []) {
+  const presence = presenceOf(e), week = mode === 'week';
+  const sub = week ? raceRowLine(e, rank, risers)
+    : titleOf(e) || avTagOf(e) || (presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '');
+  const val = week ? `<span class="rp">${e.sun ? '<small class="rsun">🌻</small>' : ''}${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>${e.sun ? '🌻 ' : ''}level</small>${e.level}</span>`;
+  // PERFECT sits on the picture itself (owner, 2026-12-17: "make the perfect go on the avatar tile itself and be smaller on the other places")
+  const badge = e.perfect ? `<button class="pf-button pf-av" data-perfect="${esc(e.id)}" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
+  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) || e.me ? ` data-pid="${esc(e.me ? S.pid : e.id)}"` : ''}><span class="rk">${medal(rank)}</span><span class="rav">${avatarHTML(e, 'ra', presence?.online)}${badge}</span><span class="rn"><span class="nm1"><span class="nmt${[...String(e.name)].length > 8 ? ' lg' : ''}">${esc(e.name)}</span>${gpMark(e)}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
 }
 const rankPageHTML = mode => {
-  const list = ranking(undefined, mode);
-  // someone on the sunny route: a wink at the rest (owner 2026-12-15)
-  const salt = list.some(e => e.sun && !e.bot) ? `<p class="rk-salt">${tx('sunSalt')}</p>` : '';
-  return `${mode === 'week' ? weekTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${list.map((e, i) => rankRowHTML(e, i + 1, mode)).join('')}${salt}</div></div>`;
+  const list = ranking(undefined, mode), week = mode === 'week';
+  // someone on the sunny route: a wink at the rest (owner 2026-12-15); on the week page the family news takes its place
+  const salt = !week && list.some(e => e.sun && !e.bot) ? `<p class="rk-salt">${tx('sunSalt')}</p>` : '';
+  const risers = week ? raceRisers(list) : [];
+  const rows = list.map((e, i) => ({ pts: e.points, html: rankRowHTML(e, i + 1, mode, risers) }));
+  const ghost = week && ghostEntry(list);
+  if (ghost) { const at = rows.findIndex(r => r.pts < ghost.points); rows.splice(at < 0 ? rows.length : at, 0, { html: ghostRowHTML(ghost) }); }
+  return `${week ? raceTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${week ? raceNewsHTML() : ''}${rows.map(r => r.html).join('')}${salt}${raceHintHTML(list)}</div></div>`;
 };
 // the buttons inside a page (hearts, Speel)
 function bindRankPage(root) {
@@ -129,62 +157,118 @@ function bindRankPage(root) {
     const player = ranking(undefined, rankMode).find(entry => entry.id === b.dataset.perfect);
     if (player?.perfect) showPerfectPlaque(player);
   });
-  // a tap on someone: with circles their card with heart, block and report; without, their figure card (figure/wardrobe.js)
-  root.querySelectorAll('.rrow[data-pid]').forEach(r => r.onclick = ev => { if (!ev.target.closest('button')) (circlesOn() ? openPlayer : openFigCard)(r.dataset.pid); });
+  // a tap on someone (or on my own row): the card with everything (family/card.js; heart, block and report on it)
+  root.querySelectorAll('.rrow[data-pid]').forEach(r => r.onclick = ev => { if (!ev.target.closest('button')) openRankCard(r.dataset.pid); });
+  const mine = root.querySelector('#rkMyPerfect');
+  if (mine) mine.onclick = () => showPerfectPlaque(myEntry(0));
   const play = root.querySelector('#rkPlay');
   if (play) play.onclick = () => show('levels', { missingStars: perfectBlockers().length > 0 });
+  bindRace(root);   // the week page: Speel, the figures on the track, the news (family/race.js)
 }
 
+/* Swiping between Deze week and All-time (owner, 2026-12-17: "make that feel nice and slick").
+   - The other page is drawn ahead while the phone is idle (#rankNext, laid out but not shown), so a swipe never waits for it.
+   - The pages move by their own transform, once per frame; nothing above them is restyled while a finger moves.
+   - On release the pages glide the rest of the way (a quick flick is enough) and swap roles: the page you swiped to is
+     kept as it is, not drawn again, and the one you left becomes the ready other page. The height glides along. */
+const RankNav = { stale() { } };
 function bindRankingNavigation() {
-  const viewport = $('#rankViewport'), current = $('#rankList'), next = $('#rankNext'), tabs = $('#ranking .rk-tabs');
+  const viewport = $('#rankViewport'), tabs = $('#ranking .rk-tabs');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const position = mode => mode === 'week' ? 0 : 1;
-  let touch = null, motion = null;
+  const other = () => rankMode === 'week' ? 'all' : 'week';
+  const cur = () => $('#rankList'), nxt = () => $('#rankNext');
+  const idleCall = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 500 }) : f => setTimeout(f, 120);
+  const idleStop = window.cancelIdleCallback ? id => cancelIdleCallback(id) : id => clearTimeout(id);
+  let touch = null, motion = null, frame = 0, idle = 0, missed = false;
 
+  function fill() {
+    const next = nxt(), mode = other();
+    if (next.dataset.mode === mode) return;
+    next.innerHTML = rankPageHTML(mode);
+    bindRankPage(next);
+    fitRankBlock(next);   // the same whole rows as it will have when shown, so the height does not jump on arrival
+    next.dataset.mode = mode;
+  }
+  RankNav.stale = () => {
+    if (motion) { missed = true; return; }
+    nxt().dataset.mode = '';
+    if (idle) idleStop(idle);
+    idle = idleCall(() => { idle = 0; if (!motion && curScreen === 'ranking') fill(); });
+  };
+  const place = (el, x) => { el.style.transform = `translate3d(${x}px,0,0)`; };
   function paint(progress) {
     motion.progress = progress;
-    const offset = (position(rankMode) - progress) * motion.stride;
-    viewport.style.setProperty('--rank-x', offset + 'px');
+    const x = (position(rankMode) - progress) * motion.stride;
+    place(cur(), x); place(nxt(), x + motion.side);
     tabs.style.setProperty('--rank-slide', progress);
     tabs.dataset.spot = progress < .5 ? 'week' : 'all';
   }
+  // touchmove can fire faster than the screen draws: keep the last finger position, draw it on the next frame
+  function paintSoon(progress) {
+    motion.want = progress;
+    if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (motion && !motion.settling) paint(motion.want); });
+  }
   function prepare() {
+    if (idle) { idleStop(idle); idle = 0; }
+    fill();
     const origin = position(rankMode);
-    motion = { mode: origin === 0 ? 'all' : 'week', stride: viewport.clientWidth + 8, settling: false };
-    next.innerHTML = rankPageHTML(motion.mode);
-    viewport.style.setProperty('--rank-side', (origin === 0 ? motion.stride : -motion.stride) + 'px');
-    next.hidden = false;
+    motion = { mode: other(), stride: viewport.clientWidth + 8, settling: false, side: 0, pad: viewport.offsetHeight - cur().offsetHeight };   // pad: the room the viewport keeps under a page
+    motion.side = origin === 0 ? motion.stride : -motion.stride;
+    viewport.style.height = Math.max(cur().offsetHeight, nxt().offsetHeight) + motion.pad + 'px';   // neither page is cut off while both show
+    nxt().hidden = false;
     viewport.classList.add('rank-moving');
     paint(origin);
   }
+  function showTabs() {
+    tabs.dataset.mode = tabs.dataset.spot = rankMode;
+    for (const [id, mode] of [['#rkWeek', 'week'], ['#rkAll', 'all']]) {
+      $(id).classList.toggle('on', rankMode === mode);
+      $(id).setAttribute('aria-pressed', rankMode === mode);
+    }
+  }
   function finish(mode) {
     clearTimeout(motion.timer);
+    if (frame) { cancelAnimationFrame(frame); frame = 0; }
     motion = null;
-    rankMode = mode;
+    const was = cur(), came = nxt();
+    if (mode !== rankMode) {   // swap roles: the page shown stays as it is
+      was.id = 'rankNext'; came.id = 'rankList';
+      was.classList.add('rank-next'); came.classList.remove('rank-next');
+      came.inert = false; came.removeAttribute('aria-hidden');
+      was.inert = true; was.setAttribute('aria-hidden', 'true');
+      came.dataset.mode = ''; was.dataset.mode = rankMode;
+      rankMode = mode;
+    }
     viewport.classList.remove('rank-moving', 'rank-settling');
-    viewport.style.removeProperty('--rank-x');
-    viewport.style.removeProperty('--rank-side');
+    viewport.style.removeProperty('height'); viewport.style.removeProperty('--rank-ms');
     tabs.classList.remove('rank-settling');
-    tabs.style.removeProperty('--rank-slide');
-    next.hidden = true;
-    next.replaceChildren();
-    if (curScreen === 'ranking') renderRanking();
+    tabs.style.removeProperty('--rank-slide'); tabs.style.removeProperty('--rank-ms');
+    cur().style.removeProperty('transform'); nxt().style.removeProperty('transform');
+    nxt().hidden = true;
+    showTabs();
+    if (missed || nxt().dataset.mode !== other()) { missed = false; if (curScreen === 'ranking') renderRanking(); }
   }
   function settle(commit) {
     if (!motion || motion.settling) return;
     const mode = commit ? motion.mode : rankMode, target = position(mode);
+    if (frame) { cancelAnimationFrame(frame); frame = 0; }
+    if (motion.want !== undefined) paint(motion.want);
     if (reduceMotion.matches || motion.progress === target) { finish(mode); return; }
     motion.settling = true;
-    // Establish the drag position before adding a transition, including on a direct tab tap.
-    viewport.getBoundingClientRect();
+    // the rest of the way: shorter when the finger already took most of it
+    const ms = Math.round(150 + 170 * Math.abs(target - motion.progress));
+    viewport.style.setProperty('--rank-ms', ms + 'ms'); tabs.style.setProperty('--rank-ms', ms + 'ms');
+    viewport.getBoundingClientRect();   // the drag position is drawn before the glide starts (also on a direct tab tap)
     viewport.classList.add('rank-settling');
     tabs.classList.add('rank-settling');
     paint(target);
+    viewport.style.height = (mode === rankMode ? cur() : nxt()).offsetHeight + motion.pad + 'px';   // ends exactly at the height it has at rest (no jump)
     motion.done = () => finish(mode);
-    motion.timer = setTimeout(motion.done, 340);
+    motion.timer = setTimeout(motion.done, ms + 80);
   }
-  current.addEventListener('transitionend', e => {
-    if (e.target === current && e.propertyName === 'transform') motion?.done?.();
+  viewport.addEventListener('transitionend', e => {
+    if (motion?.settling && e.target === cur() && e.propertyName === 'transform') motion.done();
   });
   function switchTab(mode) {
     if (mode === rankMode || motion) return;
@@ -199,7 +283,7 @@ function bindRankingNavigation() {
     if (e.touches.length !== 1) { cancelTouch(); return; }
     if (!motion && modalFree()) {
       const { identifier, clientX, clientY } = e.touches[0];
-      touch = { identifier, clientX, clientY, horizontal: false };
+      touch = { identifier, clientX, clientY, horizontal: false, t: e.timeStamp, lastX: clientX, lastT: e.timeStamp, v: 0 };
     }
   }, { passive: true });
   viewport.addEventListener('touchmove', e => {
@@ -213,9 +297,16 @@ function bindRankingNavigation() {
       if (Math.abs(dx) < 10 || Math.abs(dx) <= 1.5 * Math.abs(dy)) return;
       touch.horizontal = true;
     }
+    const dt = e.timeStamp - touch.lastT;   // the finger's speed (px/ms), smoothed, for a flick
+    if (dt > 0) touch.v = .7 * ((moving.clientX - touch.lastX) / dt) + .3 * touch.v;
+    touch.lastX = moving.clientX; touch.lastT = e.timeStamp;
     const towardOther = rankMode === 'week' ? dx < 0 : dx > 0;
     if (!motion && towardOther) prepare();
-    if (motion) paint(Math.max(0, Math.min(1, position(rankMode) - dx / motion.stride)));
+    // past the last page the block only gives a little (rubber band) instead of stopping dead
+    if (motion) {
+      const raw = position(rankMode) - dx / motion.stride, lo = Math.min(0, raw), hi = Math.max(1, raw);
+      paintSoon(raw < 0 ? lo / 4 : raw > 1 ? 1 + (hi - 1) / 4 : raw);
+    }
   }, { passive: true });
   viewport.addEventListener('touchcancel', cancelTouch);
   viewport.addEventListener('touchend', e => {
@@ -225,15 +316,19 @@ function bindRankingNavigation() {
     if (!start?.horizontal) return;
     if (e.cancelable) e.preventDefault();
     if (!motion) return;
-    const travel = Math.abs(motion.progress - position(rankMode)) * motion.stride;
-    const threshold = 24;
-    settle(curScreen === 'ranking' && modalFree() && travel >= threshold);
+    const dir = position(motion.mode) - position(rankMode);   // +1: toward All-time
+    const travel = ((motion.want ?? motion.progress) - position(rankMode)) * dir * motion.stride;
+    const fresh = e.timeStamp - start.lastT < 100, speed = fresh ? -start.v * dir : 0;   // px/ms toward the other page
+    // far enough, or a quick flick that way; a quick flick back keeps the page
+    settle(curScreen === 'ranking' && modalFree() && (speed > .35 || (travel >= 24 && speed > -.35)));
   }, { passive: false });
 }
 
-function renderRanking() {
-  if ($('#rankViewport').classList.contains('rank-moving')) return;
+// newVisit: the screen was just opened (show), not redrawn
+function renderRanking(newVisit = false) {
+  if ($('#rankViewport').classList.contains('rank-moving')) { RankNav.stale(); return; }   // drawn once the glide ends
   ensureId(); ensureWeek();
+  raceNote(newVisit);   // news since the last look, my place, the week history (family/race.js)
   const tabs = $('#ranking .rk-tabs');
   tabs.dataset.mode = tabs.dataset.spot = rankMode;
   for (const [id, mode] of [['#rkWeek', 'week'], ['#rkAll', 'all']]) {
@@ -247,8 +342,9 @@ function renderRanking() {
   rankList.innerHTML = rankPageHTML(rankMode);
   bindRankPage(rankList);
   const rows = rankList.querySelector('.rl-scroll');
-  fitRankBlock();
+  fitRankBlock(rankList);
   if (rows) rows.scrollTop = keep;
+  RankNav.stale();   // the other page is drawn again ahead, while the phone is idle
   const online = !!DB_URL;
   $('#rankName').innerHTML = avatarHTML(myEntry(0), 'ra small');
   $('#rankName').classList.toggle('framed', myEntry(0).frame !== 'none');
@@ -263,8 +359,9 @@ function renderRanking() {
    tile, so its rounded bottom always shows above the phone's bottom edge (2.01.3 on the owner's phone: the family
    buttons above it pushed it under the edge, and the last rows could not be reached without scrolling the page). */
 const RL_MAX = 390, RL_ROW = 66, RL_GAP = 6;
-function fitRankBlock() {
-  const page = $('#ranking > .scroll'), block = page && page.querySelector('.rank-block'), rows = block && block.querySelector('.rl-scroll');
+function fitRankBlock(root) {   // root: the page to fit (#rankList, or the other page drawn ahead for the swipe); without it, both
+  if (!root) { for (const id of ['#rankList', '#rankNext']) if ($(id)) fitRankBlock($(id)); return; }
+  const page = $('#ranking > .scroll'), block = page && root.querySelector('.rank-block'), rows = block && block.querySelector('.rl-scroll');
   if (!rows || !page.clientHeight) return;
   const top = block.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop;
   const room = page.clientHeight - top - 16 - 14;   // 16: the block's padding and border, 14: its 3D edge and some air

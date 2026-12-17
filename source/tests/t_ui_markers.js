@@ -68,7 +68,7 @@ module.exports = [
         [-1, -2, 0], [6, 0, 0], [8, 0, 0], [0, -1, 1], [1, -2, 0]],
       { ice: { 0: 3, 5: 1 }, locks: [1], keys: [6, 7] });
       await p.evaluate(() => {
-        G.alive[8] = 0; S.highlight = false; renderBoard(false);
+        G.alive[8] = 0; renderBoard(false);
         $('#gameTitle').textContent = 'Thaw hint: covered tiles too';
       });
       t.eq(await p.evaluate(() => [free(0), free(1), free(3), canTake(5), canTake(9)]), [true, false, false, false, true], 'fixture includes side-blocked, covered, frozen and takeable neighbours');

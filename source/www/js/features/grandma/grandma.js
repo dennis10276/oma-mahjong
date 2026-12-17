@@ -4,27 +4,42 @@
 
 // 👵 Super-omamodus (grandma, or switched on the dashboard); each part of it can also be on by itself
 const careMode = () => isCarePlayer(S.pid, S.name, S.cfg || {});
-const part = id => partOn(id, S.pid, S.name, S.cfg || {}, S.oma70 === true);
-/* The oma tag (owner, 2026-12-17): one quick question, once, on the home screen: "70 or older?". Yes gives the tag, and
-   with it the PERFECT sign for good (part 'perfect', family/ranking.js isPerfect). The answer stays on the phone
-   (S.oma70: true | false, never uploaded or logged; only the sign shows); it can be changed in Settings. Not asked
+const part = id => partOn(id, S.pid, S.name, S.cfg || {}, S.oma70 === true && gpOf(S) !== '');
+/* The oma tag (owner, 2026-12-17): one quick question, once, on the home screen: "70 or older?". Since 2.02 (design H,
+   the owner: "should also give a grandma mark or something to show its a grandma or grandpa (so that players dont just
+   do that to get a perfect sticker)") the answers are "👵 Ja, ik ben oma", "👴 Ja, ik ben opa", "Nee". Yes gives the tag
+   (S.oma70 = true, S.gp = 'oma' | 'opa'), with it the PERFECT sign for good (part 'perfect', family/ranking.js isPerfect)
+   and the mark 👵 / 👴 beside the name, which the family sees (scores/ and circle cards field `gp`; never logged). No mark,
+   no gift: a yes from before 2.02 (no S.gp) is asked once "Oma of opa?" / "Toch niet". Changed in Settings. Not asked
    before a player has a name, and not asked of grandma herself. */
-const omaAskDue = () => S.oma70 === undefined && !!S.name && topLevel() >= 2 && !GRANDMA.pids.includes(S.pid) && !GRANDMA.like.includes(S.pid);
-function setOma70(yes) {
-  S.oma70 = !!yes; save();
+const GP = { oma: '👵', opa: '👴' };
+const gpOf = e => e && (e.me || e === S ? S.oma70 === true && GP[S.gp] && S.gp : GP[e.gp] && e.gp) || '';
+// the mark beside a name (rows, the climb, the family box, the plaque); '' when there is none
+const gpMark = e => { const g = gpOf(e); return g ? `<i class="gp-mark" title="${tx('gp_' + g)}">${GP[g]}</i>` : ''; };
+const omaAskDue = () => (S.oma70 === undefined || (S.oma70 === true && !GP[S.gp])) && !!S.name && topLevel() >= 2 && !GRANDMA.pids.includes(S.pid) && !GRANDMA.like.includes(S.pid);
+// gp: 'oma' | 'opa' = yes, with that mark; anything else = no
+function setGp(gp) {
+  S.oma70 = !!GP[gp];
+  if (GP[gp]) S.gp = gp; else delete S.gp;
+  save();
   if (typeof pushScore === 'function') pushScore();     // (the ranking of the others follows)
 }
+const setOma70 = yes => setGp(yes ? (GP[S.gp] ? S.gp : 'oma') : '');
 function askOma() {
   if (!omaAskDue() || curScreen !== 'home' || !modalFree()) return;
-  openModal(`<h2>${tx('omaAskTitle')}</h2><p class="oma-q">${tx('omaAskText')}</p>
-    <button class="big-btn play" id="omaYes"><span class="bb-text"><b>${tx('omaYes')}</b></span></button>
-    <button class="btn2" id="omaNo">${tx('omaNo')}</button>
-    <p class="small-note">${tx('omaAskNote')}</p>`, false);
-  $('#omaNo').onclick = () => { closeModal(); setOma70(false); };
-  $('#omaYes').onclick = () => { closeModal(); setOma70(true); if (part('perfect')) omaTagShow(); };
+  const again = S.oma70 === true;   // a yes from before the mark: which one, or not after all
+  openModal(`<h2>${tx(again ? 'omaAgainTitle' : 'omaAskTitle')}</h2><p class="oma-q">${tx(again ? 'omaAgainText' : 'omaAskText')}</p>
+    <button class="big-btn play" id="omaOma"><span class="bb-text"><b>${tx(again ? 'gpOmaShort' : 'omaYesOma')}</b></span></button>
+    <button class="big-btn play" id="omaOpa"><span class="bb-text"><b>${tx(again ? 'gpOpaShort' : 'omaYesOpa')}</b></span></button>
+    <button class="btn2" id="omaNo">${tx(again ? 'omaNotAfterAll' : 'omaNo')}</button>
+    ${again ? '' : `<p class="small-note">${tx('omaAskNote')}</p>`}`, false);
+  $('#omaNo').onclick = () => { closeModal(); setGp(''); };
+  const yes = gp => { closeModal(); setGp(gp); if (!again && part('perfect')) omaTagShow(); };
+  $('#omaOma').onclick = () => yes('oma');
+  $('#omaOpa').onclick = () => yes('opa');
 }
 function omaTagShow() {
-  openModal(`<div class="perfect-plaque"><div class="plaque-stars">🌻</div><p class="oma-q">${tx('omaTagTitle')}</p>${perfectSticker('pf-hero')}
+  openModal(`<div class="perfect-plaque"><div class="plaque-stars">${GP[S.gp] || '🌻'}</div><p class="oma-q">${tx('omaTagTitle')}</p>${perfectSticker('pf-hero')}
     <p>${tx('omaTagText')}</p>
     <button class="big-btn play" id="omaOk"><span class="bb-text"><b>${tx('omaTagOk')}</b></span></button></div>`, false);
   $('#omaOk').onclick = () => { closeModal(); if (curScreen === 'home') renderHome(); };

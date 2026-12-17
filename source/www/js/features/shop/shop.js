@@ -133,7 +133,6 @@
       sfx: true,
       music: true,
       vibrate: true,
-      highlight: true,
       nums: true,
       seenIntro: false,
       sunSeen: false,
@@ -219,7 +218,7 @@
     S.pendingGifts = Array.isArray(S.pendingGifts) ? S.pendingGifts.slice() : [];
     S.pendingGiftOut = normalizePendingGiftOut(parsed.pendingGiftOut);
     S.grit = S.grit && typeof S.grit === 'object'
-      ? { petals: clampInt(S.grit.petals, 0, RULES.grit.petals - 1), lastDay: String(S.grit.lastDay || '') }
+      ? { petals: clampInt(S.grit.petals, 0, RULES.grit.petals - 1), lastDay: String(S.grit.lastDay || ''), ...(S.grit.n != null ? { n: clampInt(S.grit.n, 0, RULES.grit.perDay) } : {}) }
       : { petals: 0, lastDay: '' };
 
     if (!needsMigrate) {

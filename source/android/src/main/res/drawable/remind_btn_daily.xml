@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the reminder's button for the daily puzzle: the game's orange Dagpuzzel button (.big-btn.daily in www/style.css) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="14dp" />
+            <solid android:color="#D9621A" />
+        </shape>
+    </item>
+    <item android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="14dp" />
+            <gradient android:angle="270" android:endColor="#FF8A3D" android:startColor="#FFA865" />
+        </shape>
+    </item>
+</layer-list>

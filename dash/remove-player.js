@@ -10,7 +10,8 @@
 const RemovePlayer = (() => {
   // the player's own places (plays/gift-<pid> holds gifts sent to them, plays/cfg- and msg- their settings and old messages)
   const own = pid => [`scores/${pid}`, `hearts/${pid}`, `msgs/${pid}`, `myCircles/${pid}`, `blocks/${pid}`, `plays/${pid}`,
-    `plays/cfg-${pid}`, `plays/msg-${pid}`, `plays/gift-${pid}`, `replays/${pid}`, `owners/${pid}`];
+    `plays/cfg-${pid}`, `plays/msg-${pid}`, `plays/gift-${pid}`, `replays/${pid}`, `owners/${pid}`,
+    `ops/site/playerIp/${pid}`];   // their last networks from website visits (functions/lib/site.js)
 
   async function remove(pid, io) {
     const done = [], failed = [];
@@ -37,6 +38,12 @@ const RemovePlayer = (() => {
       });
     }
     for (const p of own(pid)) await step(p, () => io.del(p));
+    // website visits linked to them (kept 30 days): the visit stays, their id and address go
+    const trails = await read('ops/site/trail');
+    for (const [day, list] of Object.entries(trails || {})) for (const [v, tr] of Object.entries(list || {})) {
+      if (!tr || tr.pid !== pid) continue;
+      for (const f of ['pid', 'ip', 'known']) if (tr[f] !== undefined) await step(`ops/site/trail/${day}/${v}/${f}`, () => io.del(`ops/site/trail/${day}/${v}/${f}`));
+    }
     for (const [uid, p] of Object.entries(pidOf || {})) if (p === pid) await step(`pidOf/${uid}`, () => io.del(`pidOf/${uid}`));
     return { done, failed };
   }

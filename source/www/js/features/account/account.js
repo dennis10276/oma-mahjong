@@ -100,7 +100,7 @@ async function gSwitch(other, then) {
   const get = async path => { try { const x = await fetch(`${DB_URL}/${path}.json?auth=${encodeURIComponent(other.acct.tok)}`, { cache: 'no-store' }); return x.ok ? x.json() : null; } catch (e) { return null; } };
   const [score, plays, cfg] = await Promise.all([get(`scores/${other.pid}`), get(`plays/${other.pid}`), get(`plays/${cfgKey(other.pid)}`)]);
   if (!score) { toast(tx('gFail'), 3500); if (then) then(false); return false; }
-  const keep = { sfx: S.sfx, music: S.music, musicShuffle: !!S.musicShuffle, vibrate: S.vibrate, highlight: S.highlight, nums: S.nums, lang: S.lang, seenSp: S.seenSp, seenTray: S.seenTray, seenDown: S.seenDown };
+  const keep = { sfx: S.sfx, music: S.music, musicShuffle: !!S.musicShuffle, vibrate: S.vibrate, nums: S.nums, lang: S.lang, seenSp: S.seenSp, seenTray: S.seenTray, seenDown: S.seenDown };
   const next = buildRestoredSave(other.pid, score, Object.values(plays || {}), playerCfg(Object.values(cfg || {})), keep);
   const mine = topLevel() > 1 && S.pid !== other.pid;
   openModal(`<h2>${tx('rcFound', esc(next.name))}</h2>

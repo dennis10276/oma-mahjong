@@ -56,6 +56,16 @@ def run_tests():
         sys.exit('tests failed: nothing was released. Fix them, or use --no-tests if you really must.')
 
 
+def shown_version(v):
+    """The name players see: 2.02 is "1.0", 2.02.1 is "1.0.1", 2.03 is "1.1" (the owner, 2026-12-17: "we want to name
+    2.02 1.0"). The real number stays in APP_VERSION, version.json and bundle.json, because phones compare it to find an
+    update (1.0 would be older than 2.01.5). The same rule as shownVersion in www/js/core/save.js."""
+    a = v.split('.')
+    if a[0] == '2' and len(a) > 1 and int(a[1]) >= 2:
+        return '.'.join(['1', str(int(a[1]) - 2)] + [str(int(x)) for x in a[2:]])
+    return v
+
+
 def sub(path, pattern, repl, count=1):
     s = open(path, encoding='utf-8').read()
     s2, n = re.subn(pattern, repl, s, count=count)
@@ -274,12 +284,14 @@ def main():
         man = os.path.join(ROOT, 'android', 'src', 'main', 'AndroidManifest.xml')
         code = int(re.search(r'android:versionCode="(\d+)"', open(man).read()).group(1)) + 1
         sub(man, r'android:versionCode="\d+"', f'android:versionCode="{code}"')
-        sub(man, r'android:versionName="[^"]*"', f'android:versionName="{v}"')
-        sub(os.path.join(SITE, 'index.html'), r'Versie [0-9.]+ ·', f'Versie {v} ·')
+        sub(man, r'android:versionName="[^"]*"', f'android:versionName="{shown_version(v)}"')   # what Android and Play show
+        sub(os.path.join(SITE, 'index.html'), r'Versie [0-9.]+ ·', f'Versie {shown_version(v)} ·')
         made = build_apk_here()
         if made:
             shutil.copy(made, os.path.join(SITE, 'OmasMahjong.apk'))
             built = True
+            # which APK this is, next to it (the must-update screen reads it from the website: www/js/core/update.js)
+            json.dump({'code': code, 'name': shown_version(v)}, open(os.path.join(REPO, 'apk.json'), 'w'))
             print(f'APK built here: version {v} (code {code})')
         else:
             print(f'GitHub builds and signs APK {v} (code {code}) right after the push '

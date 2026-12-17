@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the one folder a shared picture is handed out from (Extras.shareImage): the app's own cache, folder share/ -->
+<paths>
+    <cache-path name="share" path="share/" />
+    <!-- the picture in a chat-style reminder (Reminders.chatPicture), read by Android's own screen -->
+    <cache-path name="remind" path="remind/" />
+</paths>

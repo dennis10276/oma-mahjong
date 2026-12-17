@@ -111,7 +111,7 @@ ensureId();
     save();
   } }
 // (window.__mjBoot: tests wait for it, so a stuck gift is settled before they look at the wallet)
-window.__mjBoot = fetchOnline().then(async ok => { if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } maybeOfferInvite(); if (S.seatNews && curScreen === 'home' && modalFree()) showSeatNews(); else if (curScreen === 'home') maybeTesterThanks(); setTimeout(maybeOfferGoogle, 1800); });
+window.__mjBoot = fetchOnline().then(async ok => { if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } maybeOfferInvite(); if (!otherPopup('seat')) otherPopup('tester'); setTimeout(() => ACCOUNT.need === 'play' ? maybeOfferGoogle() : otherPopup('google'), 1800); });   // (one "other" pop-up per open: features/welcome)
 // back to the app after a while (phones keep it in memory): the same as opening it again
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
@@ -138,6 +138,9 @@ setInterval(() => {
 document.body.classList.add('nonum');   // the classic tiles never show corner numbers (owner, 2026-11-26)
 show('home');
 Move.boot();   // the move to omajong.nl: the old address points on, the new one takes the progress in (features/move)
+remindBoot();   // reminders the player asked for (Android app only, features/remind)
+// an Android app older than RULES.app.minShell must install the new app (core/update.js, the must-update screen)
+setTimeout(mustWatch, 1200);
 // an Android app from before 2.01: ask to install the new app over it (core/update.js appNudge), once the home screen is free
 if (appNudgeDue()) { let tries = 0; const tryNudge = () => { if (!appNudge() && ++tries < 40) setTimeout(tryNudge, 1500); }; setTimeout(tryNudge, 2500); }
 window.__mjReady = true;   // the boot script and the load-error banner look at this
@@ -172,7 +175,7 @@ function iosHomeTip(why = '') {
   $('#iosOk').onclick = closeModal;
   return true;
 }
-setTimeout(iosHomeTip, 1500);
+setTimeout(() => otherPopup('ios'), 1500);
 // ---------- self-update (see the boot script in index.html) ----------
 // this version started fine: forget earlier failed starts
 try { const c = JSON.parse(localStorage.getItem(CODE_KEY) || 'null'); if (c && c.v === window.__mjCode && c.fail) { c.fail = 0; localStorage.setItem(CODE_KEY, JSON.stringify(c)); } } catch (e) { }
@@ -180,6 +183,6 @@ setTimeout(checkUpdate, 2500);
 setTimeout(() => { try { Tiles.warm(S.theme); } catch (e) { } }, 1200);   // the tile pictures, before the first level (tiles.js)
 setInterval(checkUpdate, 60 * 1000);          // every minute while the app is open
 // just updated between two levels: continue with the next level
-if (S.afterUpdate) { const a = S.afterUpdate; S.afterUpdate = null; save(); setTimeout(() => { if (a.level) startRoute(!!a.sun, a.level); else if (a.show && a.show !== 'home') show(a.show); toast(tx('updatedTo', APP_VERSION), 2200); }, 300); }
+if (S.afterUpdate) { const a = S.afterUpdate; S.afterUpdate = null; save(); setTimeout(() => { if (a.level) startRoute(!!a.sun, a.level); else if (a.show && a.show !== 'home') show(a.show); toast(tx('updatedTo', shownVersion(APP_VERSION)), 2200); }, 300); }
 // for the automated tests
 window.__mj = { get G() { return G; }, S, startLevel, startSun, startDaily, onTap, Layouts, restart, pickTile, show, ranking, myPoints, showClimb, ensureTasks, taskProgress, openChest, openTasks, weekInfo, checkLastWeek, fetchHearts, maybeLucky, renderHome, sendHeart, pushScore, solveNow, canTake };

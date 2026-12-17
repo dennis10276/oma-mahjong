@@ -23,7 +23,10 @@ function site(lib) {                  // one build and one server for this file
 }
 const routes = (s, extra = []) => [[SITE + '**', async route => {
   const u = new URL(route.request().url());
-  return route.fulfill({ response: await route.fetch({ url: s.srv.url + u.pathname.slice(1) + u.search }) });
+  // (a request still under way when the test closes its page must not take the whole run down: CI, 2026-12-17,
+  // "route.fetch: Request context disposed" as an uncaught error ended part 3 of 4)
+  try { return await route.fulfill({ response: await route.fetch({ url: s.srv.url + u.pathname.slice(1) + u.search }) }); }
+  catch (e) { if (!/disposed|closed/i.test(String(e))) throw e; }
 }], ...extra];
 // a visitor of the website on some device (no game state): the pages only
 async function visitor(t, lib, s, { ua, size = [390, 820], extra = [], count = 120 } = {}) {

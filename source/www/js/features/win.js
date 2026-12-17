@@ -29,6 +29,7 @@ function win() {
   if (stars === 3) taskProgress('stars3');
   if (!G.usedHint && !G.usedShuffle && !G.rescued && (toolsOpen() || toolsGone())) taskProgress('nohelp');
   delete S.fails[G.key];   // won: the next level starts without easier retries
+  lossWon();               // (and without its best-try mark: features/loss/loss.js)
   clockWon();
   const streakResult = PrepBoard.stepWinStreak(S, { mode: G.mode, fresh, won: true });
   if (streakResult.changed) {
@@ -54,6 +55,7 @@ function win() {
     earnedCoins = receipt.total + weekReward.cupCoins;
   }
   const wkAfter = weekReward.weekPts;
+  let streakPaid = [];
   if (sun) {
     const z = sunState();
     z.stars[G.level] = Math.max(prevStars, stars);
@@ -64,8 +66,9 @@ function win() {
     S.stars[starKey] = Math.max(prevStars, stars);
     if (G.level === S.level) { S.level++; notePassedBaseline(false); }
   } else {
+    const firstDaily = !S.daily[G.date];
     S.daily[G.date] = Math.max(S.daily[G.date] || 0, stars);
-    const s = streak(); if (s > S.bestStreak) S.bestStreak = s;
+    streakPaid = streakOnDailyWin(G.date, firstDaily);   // 2.02: the day it was played, milestones (rewards/streak.js)
   }
   if (save()) clearCur();
   const rewards = [];
@@ -93,33 +96,48 @@ function win() {
   if (S.level >= RULES.tools.fromLevel && !S.toolsSeen) rewards.push({ type: 'tools' });
   const tr = newTrophies();
   if (tr.length) rewards.push({ type: 'trophies', list: tr });
+  const remindStep = G.film ? null : remindAfterWin({ daily, stars, sun, level: G.level });   // (features/remind: the reminder question, the Play review box)
+  if (remindStep) rewards.push(remindStep);
   const mins = Math.floor(G.elapsed / 60), secs = Math.round(G.elapsed % 60);
-  Sound.win(); FX.confetti(); buzz([30, 60, 30, 60, 60]);
+  // the time only when it is a personal best on a level won before (2.02); the sound rises with first-try wins in a row
+  const bestT = bestTime(!!prevStars);
+  const backLv = exitBackLevel();   // she came here from a hard level after 3 losses: "Terug naar level N" first
+  Sound.win(winStep(fresh && streakResult.changed)); FX.confetti(); buzz([30, 60, 30, 60, 60]);
   const titles = tx('winTitles');
   const title = G.mode === 'daily' ? tx('dailyWon') : titles[Math.floor(Math.random() * titles.length)];
-  const extra = G.mode === 'daily' ? `<p>🔥 ${tx('daysInRow', streak())}!</p>` : stars < 3 ? `<p class="note">${tx(G.clock && G.clock.calm && !G.rescued && !G.usedHint && !G.usedShuffle ? 'calmStars' : G.rescued && !G.usedHint && !G.usedShuffle ? 'noRescueStars' : 'noHelpStars')}</p>` : '';
+  const extra = G.mode === 'daily' ? streakWinHTML(streakPaid) : stars < 3 ? `<p class="note">${tx(G.clock && G.clock.calm && !G.rescued && !G.usedHint && !G.usedShuffle ? 'calmStars' : G.rescued && !G.usedHint && !G.usedShuffle ? 'noRescueStars' : 'noHelpStars')}</p>` : '';
   const nextLevel = daily ? S.level : G.level + 1, nextSun = sun;
   const nextLbl = tx(nextSun ? 'nextSunLevel' : 'nextLevel', nextLevel);
   const cups = weekReward.unlockedCups.map(cup =>
     `<div class="win-cup-reached">${tx('cupReached', cup.ico, cup.id === 'pr' ? tx('weekPersonalBest') : cupName(cup), cup.coins)}</div>`).join('');
   const momentum = streakResult.momentumArmed ? `<div class="win-momentum">${tx('momentumReady', streakResult.winStreak, nextLevel)}</div>` : '';
   const famPromo = G.film ? '' : familyWinPromo();   // (features/circles) start or fill a family, while that is free
+  // this win passed a family member (in the week or the all-time list) who got no heart from me today: one line to send one (at most one per win screen)
+  const passedPal = G.film || !climbMode ? null : overtaken.find(e => !e.me && !e.bot && e.id && !sentToday(e.id) && !isBlocked(e.id));
+  const heartLine = passedPal ? `<div class="win-heart" id="wHeart"><span>${tx('winHeartQ', esc(passedPal.name))}</span><button class="heart-btn" id="wHeartBtn" data-pid="${esc(passedPal.id)}" data-name="${esc(passedPal.name)}" aria-label="${tx('sendHeartLbl')}">💛</button></div>` : '';
   setTimeout(() => {
     openModal(`<h2>${title}</h2>
       <div class="stars"><span class="st">★</span><span class="st">★</span><span class="st">★</span></div>
-      <div class="win-stats"><div class="win-payout"><b>+${earnedCoins} 🪙 · +${weekReward.ptAdded} pt</b></div><div>${tx('timeWord')}<b>${mins}:${pad(secs)}</b></div></div>
+      <div class="win-stats"><div class="win-payout"><b>+${earnedCoins} 🪙 · +${weekReward.ptAdded} pt</b></div>${bestT ? `<div class="win-time">${tx('timeWord')}<b>${mins}:${pad(secs)}</b> · ${tx('winBestTime')}</div>` : ''}</div>
       <div class="perfect" id="wPerfect">${stars === 3 && !sun ? tx('perfect') : ''}</div>
-      ${cups}${momentum}${extra}<div id="wStanding"${climbsInBox && climbMode === 'week' ? ' class="wait"' : ''}>${standingsText()}</div><div id="wFamily">${famNow}</div>
-      <button class="link-btn" id="wRanking">${tx('fullRanking')}</button>${famPromo}
+      ${cups}${momentum}${extra}<div id="wStanding"${climbsInBox && climbMode === 'week' ? ' class="wait"' : ''}>${standingsText()}</div>${heartLine}<div id="wFamily">${famNow}</div>
+      ${famNow ? '' : `<button class="link-btn" id="wRanking">${tx('fullRanking')}</button>`}${famPromo}
       <div class="goal" id="wGoal"></div>
-      ${adNoteHTML()}<button class="big-btn play pulse" id="wNext"><span class="bb-text"><b>${nextLbl}</b></span></button>
+      ${backLv ? `<button class="big-btn play pulse" id="wBack"><span class="bb-text"><b>⛰️ ${tx('lossBack', backLv)}</b></span></button>` : ''}
+      ${adNoteHTML()}<button class="big-btn play${backLv ? '' : ' pulse'}" id="wNext"><span class="bb-text"><b>${nextLbl}</b></span></button>
       <div class="win-links">${daily ? `<button class="link-btn" id="wCalendar">📅 ${tx('dailyCalendar')}</button>` : ''}<button class="link-btn" id="wMenu">${tx('menu')}</button></div>`, false, null, 'compact');
     renderGoal($('#wGoal'));
+    if (streakPaid.length) setTimeout(streakWinFx, 450 + stars * 420 + 300);
     const familyNode = $('#wFamily');
-    const bindHearts = () => familyNode.querySelectorAll('.heart-btn').forEach(btn => btn.onclick = () => {
-      const height = parseFloat(getComputedStyle($('#modalBox')).height), resume = keepModal();
-      sendHeart(btn.dataset.pid, btn.dataset.name, btn, { height, restore: () => { resume(); winFamilyRefresh(); } });
-    });
+    const bindHearts = () => {
+      [...familyNode.querySelectorAll('.heart-btn'), $('#wHeartBtn')].filter(Boolean).forEach(btn => btn.onclick = () => {
+        const height = parseFloat(getComputedStyle($('#modalBox')).height), resume = keepModal();
+        sendHeart(btn.dataset.pid, btn.dataset.name, btn, { height, restore: () => { resume(); winFamilyRefresh(); } });
+      });
+      // the family box is the way to the full ranking (no separate link under it)
+      const title = familyNode.querySelector('.fam-title');
+      if (title) { title.classList.add('go'); title.onclick = () => go('ranking'); }
+    };
     let climbing = climbsInBox, refreshLater = false, stopClimb = null;
     winFamilyRefresh = () => {
       if (!$('#wNext') || $('#wFamily') !== familyNode) return;
@@ -145,21 +163,23 @@ function win() {
     for (let i = 0; i < stars; i++) setTimeout(() => {
       sts[i].classList.add('on'); Sound.star(i); buzz(20);
       const c = centerOf(sts[i]); FX.burst(c.x, c.y, 26, true);
-      if (S.theme === 'sunflower') FX.emoji(c.x, c.y, ['🌻', '✨'], 5);
+      FX.emoji(c.x, c.y, themeFx().star, 5);   // (every tile theme its own puff: THEME_FX, looks/looks.js)
     }, 450 + i * 420);
     const perfectEl = $('#wPerfect');
     if (stars === 3 && !sun) setTimeout(() => { perfectEl.classList.add('on'); Sound.perfect(); }, 450 + 3 * 420 + 150);
     const go = (dest) => {
+      if (dest === 'back') exitBackUsed();
       winFamilyRefresh = null;
       if (stopClimb) stopClimb();
       closeModal();
       const finish = () => {
         if (updateReady) {   // a new version is waiting: switch now, then carry on where we were going
-          S.afterUpdate = dest === 'next' ? { level: nextLevel, sun: nextSun || undefined } : { show: dest === 'calendar' ? 'daily' : dest === 'ranking' || dest === 'family' ? 'ranking' : 'home' };
+          S.afterUpdate = dest === 'next' ? { level: nextLevel, sun: nextSun || undefined } : dest === 'back' ? { level: backLv } : { show: dest === 'calendar' ? 'daily' : dest === 'ranking' || dest === 'family' ? 'ranking' : 'home' };
           save(); updateReady = false; toast(tx('newVersion'), 1500);
           return setTimeout(() => location.reload(), 900);
         }
         if (dest === 'next') startRoute(nextSun, nextLevel);
+        else if (dest === 'back') startLevel(backLv);
         else if (dest === 'family') { show('ranking'); openCircles(); }
         else show(dest === 'calendar' ? 'daily' : dest === 'ranking' ? 'ranking' : 'home');
       };
@@ -174,10 +194,11 @@ function win() {
       });
     };
     if (climbMode && !climbsInBox) familyNode.querySelector('.me')?.classList.add('win-rank-rise');
-    $('#wRanking').onclick = () => go('ranking');
+    if ($('#wRanking')) $('#wRanking').onclick = () => go('ranking');
+    if (backLv) $('#wBack').onclick = () => go('back');
     if ($('#wFamPromo')) $('#wFamPromo').onclick = () => go('family');
     $('#wNext').onclick = () => go('next');
-    $('#wMenu').onclick = () => go('menu');
+    $('#wMenu').onclick = () => { noteDayDone(); go('menu'); };   // (features/welcome: "Morgen: ..." on home)
     if (daily) $('#wCalendar').onclick = () => go('calendar');
   }, 700);
 }
@@ -191,6 +212,7 @@ function runRewards(queue, then) {
   else if (r.type === 'tools') showToolsUnlock(next);
   else if (r.type === 'trophies') showTrophies(r.list, next);
   else if (r.type === 'seat') showSeatNews(next);
+  else if (r.type === 'remind') r.run(next);
 }
 function showToolsUnlock(then) {
   S.toolsSeen = true; save();

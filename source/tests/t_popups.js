@@ -23,6 +23,18 @@ const POPUPS = {
   tasks: () => openTasks(),
   chest: () => { ensureTasks().chest = false; openChest(); },
   'daily gift': () => { S.giftDay = ''; maybeDailyGift(); },
+  // 2.02 the welcome card (features/welcome) with everything in it: gift, four hearts with long messages, six passed, last week
+  'welcome card': () => { S.giftDay = ''; S.daily = { '2026-10-06': 3, '2026-10-05': 3, '2026-10-04': 3 };
+    S.pendingHearts = [1, 2, 3, 4].map(i => ({ from: 'pfam' + i, name: NAMES_[i], t: i, msg: LONG_ }));
+    S.passedNews = { by: onlineEntries('all').slice(0, 6), rank: 9 };
+    S.lastWeek = { id: '2026-09-28', pts: 15000, v: 2 }; lastWeekRead = { id: '2026-09-28', ready: true, rows: onlineEntries('all') };
+    openWelcome(); },
+  // 2.02 F the family news sheet (family/race.js): five items with the longest names
+  'family news': () => { S.rkNews = [['daily'], ['level', { lv: 312 }], ['cup', { c: 'diamond' }], ['pass', { m: NAMES_[7] }], ['riser']].map(([k, more], i) => ({ d: todayKey(), k, id: 'pfam' + (i + 1), n: NAMES_[i + 1], t: 10 - i, ...(more || {}) })); openRaceNews(); },
+  // and last week's Stijger beside the top three (the welcome card with everything in it, plus that line)
+  'welcome card with Stijger': () => { S.giftDay = ''; S.pendingHearts = [1, 2, 3].map(i => ({ from: 'pfam' + i, name: NAMES_[i], t: i, msg: LONG_ }));
+    S.lastWeek = { id: '2026-09-28', pts: 15000, v: 2, base: 1 }; lastWeekRead = { id: '2026-09-28', ready: true, rows: onlineEntries('all') };
+    openWelcome(); },
   'tools unlocked': () => showToolsUnlock(() => {}),
   'one prize': () => showTrophies(TROPHIES.slice(0, 1), () => {}),
   'six prizes': () => showTrophies(TROPHIES.slice(0, 6), () => {}),
@@ -54,6 +66,8 @@ const POPUPS = {
   'helper question': () => askHelper('undo'),
   'start over': () => document.querySelector('#btnRestart').onclick(),
   'tray full': () => gameOver(),
+  // 2.02 (features/loss/loss.js): the fullest loss pop-up: 5th loss, her best, the Terug she has, both ways out
+  'tray full, fifth loss': () => { S.fails[G.key] = 4; S.undoStock = 2; delete S.lossGift; S.best = { [G.key]: 0.5 }; S.daily = {}; gameOver(); },
   // circles (features/circles/screen.js): a full circle on screen, a long circle name
   'my circles': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie van Elisabeth-Marie', owner: S.pid, kind: 'extra', cap: 10, n: 9, t: 1, trial: { start: Date.now() }, members: { [S.pid]: { name: S.name } } } }, f: { count: 241, of: 0 } }; S.circleCur = 'c1'; openCircles(); },
   'new circle': () => { RULES.circles.on = true; RULES.circles.extraBeforePass = true; startCircle(); },
@@ -61,7 +75,11 @@ const POPUPS = {
   // the pass screen (features/circles/pass.js): a long circle name, a pass that runs out soon, the website note (browser)
   'family pass': () => { RULES.circles.on = true; RULES.circles.pass = true; const c = { name: 'Familie van Elisabeth-Marie', owner: S.pid, kind: 'extra', cap: 10, n: 9, t: 1, pass: { until: Date.now() + 20 * 864e5 }, members: { [S.pid]: { name: S.name } } }; circleData = { list: { c1: c }, f: {} }; familyPass.offer('c1', c); },
   'enter a code': () => askInviteCode(),
-  'a figure card': () => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.forEach(e => { e.fig = '1491234524'; e.perfect = true; }); localStorage.setItem('omamj.lb', JSON.stringify(lb)); openFigCard('pfam1'); },
+  // 2.02 H the card behind a tap on a ranking row (family/card.js): a long name, a figure, PERFECT, everything on it
+  'a ranking card': () => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.forEach(e => { e.fig = '1491234524'; e.perfect = true; e.title = 'ttl_cookie'; e.avatar = '🦄'; e.daily = todayKey(); e.dPts = todayKey() + ':55'; e.online = Date.now(); }); localStorage.setItem('omamj.lb', JSON.stringify(lb)); S.heartsOut = { pfam1: { t: Date.now(), seen: Date.now() } }; openRankCard('pfam1'); },
+  'a ranking card of someone above': () => { S.wk = { ...S.wk, pts: 10 }; openRankCard('pfam0'); },
+  'my own card': () => { S.daily = { [todayKey()]: 3 }; S.dailyAt = {}; S.figOn = true; S.fig = { base: 'w30', hat: 'curlers' }; openRankCard(S.pid); },
+  'a ranking card in a circle': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openRankCard('pfam1'); },
   'a figure in a circle': () => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.forEach(e => { e.fig = '1000000000'; }); localStorage.setItem('omamj.lb', JSON.stringify(lb)); RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openPlayer('pfam1'); },
   'a player in a circle': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openPlayer('pfam1'); },
   'block a player': () => confirmBlock('pfam1', 'Elisabeth-Marie'),
@@ -75,13 +93,20 @@ const POPUPS = {
   // the clock on the level (features/clock/clock.js): a level with a clock, the ring message with the Grit flower
   'clock start card': () => { __mj.startLevel(92); clockCard(true); },
   'clock rang': () => { __mj.startLevel(92); ringSheet({ petals: 3 }); },
+  'clock rang, fifth loss': () => { __mj.startLevel(92); S.fails.L92 = 5; S.undoStock = 0; delete S.lossGift; S.daily = {}; G.loss = { pct: 74, prev: 81, record: false, n: 5 }; ringSheet({ petals: 3 }); },
   'calm clock offer': () => { __mj.startLevel(92); calmOffer(null); },
   'oma question': () => { S.oma70 = undefined; askOma(); S.oma70 = false; },
+  'oma or opa again': () => { S.oma70 = true; delete S.gp; askOma(); S.oma70 = false; },
+  'settings with oma': () => { S.oma70 = true; S.gp = 'oma'; openSettings(); S.oma70 = false; delete S.gp; },
   'oma tag': () => omaTagShow(),
+  // reminders (features/remind/remind.js, 2.02): the question after a daily win, Settings with every reminder row (a fake Android bridge)
+  'reminder question': () => { window.Android = { remindSupported: () => true }; askRemind(() => {}); delete window.Android; },
+  'settings with reminders': () => { window.Android = { remindSupported: () => true }; openSettings(); delete window.Android; },
+  'reminder settings': () => { window.Android = { remindSupported: () => true, remindAllowed: () => false, remindSet() {}, remindClear() {} }; S.remind = { asked: true, on: true, daily: true, week: true }; openRemindSettings(); delete window.Android; delete S.remind; },
   'calm clock back': () => { __mj.startLevel(92); S.calm = true; S.calmWins = 12; G.clock.calm = 1; calmNudge(); S.calm = false; S.calmWins = 0; },
 };
-const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full', 'clock start card', 'clock rang', 'calm clock offer', 'calm clock back'];   // these belong to the game screen
-const WAIT = { climb: 4500, 'tray full': 600 };
+const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full', 'tray full, fifth loss', 'clock start card', 'clock rang', 'clock rang, fifth loss', 'calm clock offer', 'calm clock back'];   // these belong to the game screen
+const WAIT = { climb: 4500, 'tray full': 600, 'tray full, fifth loss': 600 };
 
 // what does not fit: everything that scrolls in the pop-up, and what sticks out of the screen
 const look = p => p.evaluate(() => {

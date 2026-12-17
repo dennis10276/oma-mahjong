@@ -67,7 +67,7 @@ module.exports = [
     },
   },
   {
-    name: 'Bijna-bloem counts a manual restart and a same-day loss only once',
+    name: 'Bijna-bloem counts a manual restart and a same-day loss, at most 3 petals a day (2.02)',
     async run(t, { startLevel, TODAY }) {
       const p = await t.phone({ state: { ...player, level: 84, grit: { petals: 4, lastDay: '2026-10-06' } } });
       await startLevel(p, 84);
@@ -80,12 +80,20 @@ module.exports = [
       await p.evaluate(progress, false);
       await p.evaluate(() => { G.boardCoins = 3; restart(); });
       t.eq(await p.evaluate(() => ({ grit: S.grit, blooms: S.stats.gritBlooms, wallet: S.coins, purse: G.boardCoins })),
-        { grit: { petals: 0, lastDay: TODAY }, blooms: 1, wallet: 95, purse: 0 }, 'fifth petal pays a single bloom and discards the purse');
+        { grit: { petals: 0, lastDay: TODAY, n: 1 }, blooms: 1, wallet: 95, purse: 0 }, 'fifth petal pays a single bloom and discards the purse');
       await p.evaluate(progress, true);
       await p.evaluate(() => checkStuck());
       await p.waitForSelector('#sRetry');
       t.eq(await p.evaluate(() => ({ grit: S.grit, blooms: S.stats.gritBlooms, wallet: S.coins })),
-        { grit: { petals: 0, lastDay: TODAY }, blooms: 1, wallet: 95 }, 'a same-day loss cannot add another petal or coins');
+        { grit: { petals: 1, lastDay: TODAY, n: 2 }, blooms: 1, wallet: 95 }, 'a same-day loss adds the second petal of the day');
+      for (let k = 0; k < 2; k++) {
+        await p.evaluate(() => document.querySelector('#sRetry').click());
+        await p.waitForFunction(() => !G.logged && G.attempt > 1);
+        await p.evaluate(progress, true);
+        await p.evaluate(() => checkStuck());
+        await p.waitForSelector('#modal:not(.hidden) #sRetry');
+      }
+      t.eq(await p.evaluate(() => S.grit), { petals: 2, lastDay: TODAY, n: 3 }, 'three petals a day at most');
     },
   },
   {

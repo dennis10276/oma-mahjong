@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The opened reminder as an Omajong card (Reminders.java, Android 12 and up): the picture of sunflower tiles on top,
+     the app logo in colour beside the title, the text and the game's own button, in the game's font and colours.
+     Shown inside Android's own notification (its header with the small icon and the app name stays). A tap anywhere,
+     the button included, opens the game: the button has no action of its own. Keep it under about 280dp high, also
+     with large letters, or Android cuts the bottom off. Only plain views: a notification cannot draw anything else.
+     Android draws a notification's text itself and cannot use the app's own font there, so the title and the button's
+     word are pictures drawn by Reminders.words() in Nunito; the words go along as their descriptions. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rm_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/remind_card_bg"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    tools:ignore="UnusedAttribute">
+
+    <ImageView
+        android:id="@+id/rm_pic"
+        android:layout_width="match_parent"
+        android:layout_height="88dp"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp">
+
+        <!-- the app logo; with a picture of the player from the game (Reminders.look, "large") that picture, round,
+             with the app logo as a small badge on its corner, in full colour (Android's own badge is one colour) -->
+        <FrameLayout
+            android:layout_width="48dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="8dp">
+
+            <ImageView
+                android:id="@+id/rm_logo"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:importantForAccessibility="no" />
+
+            <ImageView
+                android:id="@+id/rm_badge"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="bottom|end"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/rm_title_pic"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:adjustViewBounds="true"
+            android:scaleType="fitStart" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/rm_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="12dp"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:maxLines="3"
+        android:textColor="#5A4424"
+        android:textSize="15sp" />
+
+    <FrameLayout
+        android:id="@+id/rm_go"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/remind_btn_daily">
+
+        <ImageView
+            android:id="@+id/rm_go_pic"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginBottom="2dp"
+            android:adjustViewBounds="true" />
+    </FrameLayout>
+</LinearLayout>

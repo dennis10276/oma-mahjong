@@ -216,6 +216,10 @@ function build() {
   copyDir(path.join(SOURCE, 'site', 'img'), path.join(OUT, 'img'), f => !/^qr\.svg$/.test(f));
   fs.copyFileSync(path.join(SOURCE, 'site', 'favicon.png'), path.join(OUT, 'favicon.png'));
   if (CFG.apkUrl === '/Omajong.apk' && !check) fs.copyFileSync(APK, path.join(OUT, 'Omajong.apk'));
+  // which APK that is (apk.json, written next to the APK by the APK workflow): the game's must-update screen reads it
+  // before it asks an old app to install (www/js/core/update.js). Only together with the APK itself, never alone.
+  const APK_INFO = path.join(REPO, 'apk.json');
+  if (CFG.apkUrl === '/Omajong.apk' && !check && fs.existsSync(APK_INFO)) fs.copyFileSync(APK_INFO, path.join(OUT, 'apk.json'));
   // app-ads.txt: AdMob checks that the ads in the app are sold for its developer's own site (the Play listing's website)
   if (CFG.admobPublisherId) {
     if (!/^pub-\d{10,20}$/.test(CFG.admobPublisherId)) throw new Error('config.json: admobPublisherId must look like pub-1234567890123456');

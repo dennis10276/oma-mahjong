@@ -154,10 +154,11 @@ module.exports = [
     }
     t.ok(await p.evaluate(() => !!$('#modalBox .pf .pf-in') && $('#modalBox').scrollHeight <= $('#modalBox').clientHeight + 1), 'the offer shows the PERFECT badge and fits');
     await click(p, '#calmNo'); await sleep(200);
-    t.eq([(await modal(p)).buttons, await p.evaluate(() => !!S.calm)], [['sRetry', 'sShow', 'sMenu'], false], 'no: the ordinary message, nothing changes');
+    // (2.02, features/loss/loss.js: from the 3rd loss on a steep level the two quiet ways out sit below its own buttons)
+    t.eq([(await modal(p)).buttons, await p.evaluate(() => !!S.calm)], [['sRetry', 'sShow', 'lxSun', 'lxDaily', 'sMenu'], false], 'no: the ordinary message with the ways out, nothing changes');
     await click(p, '#sRetry'); await sleep(800);
     await ring(p);
-    t.eq((await modal(p)).buttons, ['sRetry', 'sShow', 'sMenu'], 'ring 4: not offered again on this level');
+    t.eq((await modal(p)).buttons, ['sRetry', 'sShow', 'lxSun', 'lxDaily', 'sMenu'], 'ring 4: not offered again on this level');
     await click(p, '#sRetry'); await sleep(800);
     // another level: three rings again, now yes
     await startLevel(p, 84);

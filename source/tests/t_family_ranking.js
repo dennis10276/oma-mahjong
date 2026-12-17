@@ -80,18 +80,18 @@ module.exports = [
         Rosa: ['online'], Noor: ['zojuist'], Iris: ['18m geleden'], Lina: ['2u geleden'], Emma: ['gisteren'],
         Sara: ['3d geleden'], Milo: [], Puck: [], Bram: ['zojuist'], Sven: ['2d geleden'], Tess: [], Oma: [],
       };
-      for (const tab of ['#rkWeek', '#rkAll']) {
-        await p.locator(tab).click();
-        await settled(p);
-        for (const [name, want] of Object.entries(expected)) t.eq(await statuses(row(name)), want, tab + ' status for ' + name);
-      }
+      // 2.02 H: the week page's line is about today; last seen lives on the card, and on the all-time page's one line
+      for (const [name] of Object.entries(expected)) t.eq(await statuses(row(name)), [], '#rkWeek: no status for ' + name);
+      await p.locator('#rkAll').click();
+      await settled(p);
+      for (const [name, want] of Object.entries(expected)) t.eq(await statuses(row(name)), want, '#rkAll status for ' + name);
       t.eq(await row('Rosa').locator('.presence-dot').count(), 1, 'active avatar gets a dot');
       t.eq(await row('Noor').locator('.presence-dot').count(), 0, '90-second heartbeat is no longer online');
       t.eq(await p.locator('#rkAll').innerText(), '🏆 All-time', 'Dutch keeps the existing label');
       t.ok(!/12[.,]340|punten/.test(await row('Lina').innerText()), 'all-time card omits total points');
       t.ok(/level\s*40/i.test(await row('Lina').innerText()), 'all-time card still shows level');
       t.ok(await row('Lina').locator('.heart-btn').count() === 1, 'the heart button stays on the row');
-      t.ok(/gezien/.test(await row('Lina').innerText()), 'a seen heart is still told on the row');
+      t.ok(!/gezien/.test(await row('Lina').innerText()), 'a seen heart is told on the card now, not on the row (2.02 H)');
       t.eq(await p.evaluate(() => JSON.parse(localStorage.getItem('omamj.lb')).find(e => e.id === 'pSara').t), NOW - 3 * DAY, 'score timestamp survives the cache');
       await p.evaluate(() => { S.lang = 'en'; applyLang(); renderRanking(); });
       for (const [name, want] of [['Noor', 'just now'], ['Iris', '18m ago'], ['Lina', '2h ago'], ['Emma', 'yesterday'], ['Sara', '3d ago']]) {
@@ -150,6 +150,7 @@ module.exports = [
       async function drag(x, y, dx, dy) {
         await touch('touchStart', x, y);
         for (let step = 1; step <= 5; step++) await touch('touchMove', x + dx * step / 5, y + dy * step / 5);
+        await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // the finger is drawn once per frame
       }
       async function swipe(x, y, dx, dy) {
         await drag(x, y, dx, dy);
@@ -223,10 +224,61 @@ module.exports = [
     },
   },
   {
-    name: 'family ranking: the block shows 6 whole rows, scrolls by whole rows and long names fit',
+    name: 'family ranking: the swipe is smooth (other page ready ahead, kept on arrival, a flick is enough, height glides)',
+    async run(t, { FakeDB, sleep }) {
+      const scores = Object.fromEntries(Array.from({ length: 10 }, (_, i) => ['pFam' + i, score('Speler ' + i, i + 20, 1000 + i, NOW)]));
+      const db = new FakeDB({ scores });
+      const p = await t.phone({ db, size: [392, 800], state: me });
+      await p.locator('#btnRanking').click();
+      await p.waitForFunction(() => $('#rankNext').dataset.mode === 'all', null, { timeout: 3000 }).catch(() => {});
+      const ahead = await p.evaluate(() => { const n = $('#rankNext'); return [n.dataset.mode, !!n.querySelector('.rrow'), n.hidden, n.inert, getComputedStyle(n).visibility]; });
+      t.eq(ahead, ['all', true, true, true, 'hidden'], 'All-time is drawn ahead while idle: laid out, hidden, inert');
+      await p.evaluate(() => { $('#rankNext').querySelector('.rrow').dataset.mark = 'kept'; });
+      // a finger at real speed (the protocol's own touches are too slow here for a flick): moves 8 ms apart unless given
+      const flick = (xs, gaps = []) => p.evaluate(async ([xs, gaps]) => {
+        const row = $('#rankList .rrow'), at = x => new Touch({ identifier: 7, target: row, clientX: x, clientY: 500 });
+        row.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [at(xs[0])], changedTouches: [at(xs[0])] }));
+        for (let i = 1; i < xs.length; i++) {
+          await new Promise(r => setTimeout(r, gaps[i] ?? 8));
+          row.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [at(xs[i])], changedTouches: [at(xs[i])] }));
+        }
+        await new Promise(r => setTimeout(r, 8));
+        row.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [at(xs[xs.length - 1])] }));
+      }, [xs, gaps]);
+      // a flick: 22 px in three quick moves (under the 24 px a slow drag needs)
+      const heights = [];
+      await p.evaluate(() => { window.__h = []; const v = $('#rankViewport'); const f = () => { window.__h.push(v.getBoundingClientRect().height); if (window.__h.length < 40) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await flick([300, 293, 286, 278]);
+      await p.waitForFunction(() => !$('#rankViewport').classList.contains('rank-moving'), null, { timeout: 2000 });
+      t.eq(await p.evaluate(() => [$('#ranking .rk-tabs .on').id, rankMode]), ['rkAll', 'all'], 'a quick short flick switches');
+      t.eq(await p.evaluate(() => $('#rankList .rrow')?.dataset.mark || ''), 'kept', 'the page that slid in stays as it is (not drawn again at the end)');
+      t.eq(await p.evaluate(() => [$('#rankNext').dataset.mode, !!$('#rankNext .race-goal, #rankNext .rrow')]), ['week', true], 'the page left behind is the ready other page');
+      await sleep(400);
+      heights.push(...await p.evaluate(() => window.__h));
+      const steps = heights.slice(1).map((h, i) => Math.abs(h - heights[i])), total = Math.abs(heights[heights.length - 1] - heights[0]);
+      // a taller page coming in gets its room at once when the finger starts (neither page may be cut off while both show);
+      // after that first step the height only glides, and it ends exactly at the height it has at rest
+      const moves = steps.filter(x => x > 0.5), grew = (heights.find(h => Math.abs(h - heights[0]) > 0.5) ?? heights[0]) > heights[0], rest = grew ? moves.slice(1) : moves;
+      t.ok(total < 2 || !rest.length || Math.max(...rest) < total * .6, 'the height glides from one page to the other (no jump on arrival)', { total, grew, steps: moves.map(Math.round) });
+      await p.locator('#rankList .rrow[data-pid]').first().click();
+      t.ok(await p.evaluate(() => !!document.querySelector('#modalBox .rank-card')), 'a row on the page that slid in still opens its card');
+      await p.evaluate(() => closeModal()); await sleep(200);
+      // a slow drag back that changes its mind: a quick flick back keeps the page
+      await flick([100, 112, 124, 136, 148, 160, 172, 160, 148, 140], [0, 30, 30, 30, 30, 30, 30, 8, 8, 8]);
+      await p.waitForFunction(() => !$('#rankViewport').classList.contains('rank-moving'), null, { timeout: 2000 });
+      t.eq(await p.evaluate(() => rankMode), 'all', 'flicked back before letting go: stays on All-time');
+      // new scores arriving mid-glide are drawn once the glide ends
+      await p.locator('#rkWeek').tap();
+      await p.evaluate(() => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb[0].name = 'Nieuwe naam'; localStorage.setItem('omamj.lb', JSON.stringify(lb)); renderRanking(); });
+      await p.waitForFunction(() => !$('#rankViewport').classList.contains('rank-moving'), null, { timeout: 2000 });
+      t.ok(await p.evaluate(() => /Nieuwe naam/.test($('#rankList').textContent)), 'a redraw asked during the glide happens right after it');
+    },
+  },
+  {
+    name: 'family ranking: the block shows whole rows (5 or 6, what fits the screen), scrolls by whole rows and long names fit',
     async run(t, { FakeDB }) {
       const scores = Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['pFam' + i, score('Speler ' + i, 30 + i, 1000 + i, NOW)]));
-      scores.pLong = { ...score('Elisabeth-Marie', 31, 195, NOW - 26 * HOUR), avatar: '🧑‍🦳', title: 'ttl_cookie', perfect: true };
+      scores.pLong = { ...score('Elisabeth-Marie', 31, 195, NOW - 26 * HOUR), avatar: '🧑‍🦳', title: 'ttl_cookie', perfect: true, dPts: '2026-10-07:20' };
       const p = await t.phone({ db: new FakeDB({ scores }), size: [392, 785], state: me });
       await p.locator('#btnRanking').click();
       await p.evaluate(() => document.fonts.ready);
@@ -235,8 +287,17 @@ module.exports = [
         return { block: document.querySelector('#rankList .rank-block').clientHeight + 6, inner: b.height,
           inside: [...document.querySelectorAll('#rankList .rrow')].filter(r => { const q = r.getBoundingClientRect(); return q.top >= b.top - 0.5 && q.bottom <= b.bottom + 0.5; }).length };
       });
+      // the week tile of 2.02 (goal, Speel, track) is taller: on 392x785 five whole rows fit above the bottom edge, on a taller phone six
       const r = await rows();
-      t.eq([r.block, r.inner, r.inside], [412, 390, 6], 'top 6 rows are fully inside the block at 392x785', r);
+      t.eq([r.block, r.inner, r.inside], [346, 324, 5], 'the top 5 rows are fully inside the block at 392x785', r);
+      t.ok(await p.evaluate(() => document.querySelector('#rankList .rank-block').getBoundingClientRect().bottom <= innerHeight), 'and the block ends above the bottom edge of the screen');
+      const tall = await t.phone({ db: new FakeDB({ scores }), size: [392, 860], state: me });
+      await tall.locator('#btnRanking').click();
+      await tall.evaluate(() => document.fonts.ready);
+      const r6 = await tall.evaluate(() => { const b = document.querySelector('#rankList .rl-scroll').getBoundingClientRect();
+        return [document.querySelector('#rankList .rank-block').clientHeight + 6, b.height, [...document.querySelectorAll('#rankList .rrow')].filter(r => { const q = r.getBoundingClientRect(); return q.top >= b.top - 0.5 && q.bottom <= b.bottom + 0.5; }).length, document.querySelector('#rankList .rank-block').getBoundingClientRect().bottom <= innerHeight]; });
+      t.eq(r6, [412, 390, 6, true], 'on a taller phone (392x860) the top 6 rows are fully inside the block, above the bottom edge', r6);
+      await tall.ctx.close();
       await p.locator('#rankList .rl-scroll').evaluate(el => { el.scrollTo({ top: 140, behavior: 'instant' }); });
       await p.waitForFunction(() => { const el = document.querySelector('#rankList .rl-scroll'); return el.scrollTop % 66 === 0 && el.scrollTop > 0; }, null, { timeout: 3000 }).catch(() => {});
       const top = await p.locator('#rankList .rl-scroll').evaluate(el => el.scrollTop);
@@ -246,8 +307,8 @@ module.exports = [
         const nm = el.querySelector('.nmt'), small = el.querySelector('.rn small'), pf = el.querySelector('.pf');
         return { w: [width(nm), nm.clientWidth, width(small), small.clientWidth, el.querySelector('.rn').clientWidth], name: width(nm) <= nm.clientWidth + 0.5, small: width(small) <= small.clientWidth + 0.5, sticker: !!pf, text: small.textContent };
       });
-      t.ok(fit.name && fit.small && fit.sticker, 'long name with PERFECT and Koekjesmonster · gisteren fits', fit);
-      t.ok(/Koekjesmonster · gisteren/.test(fit.text), 'the line under the name is the nickname and presence', fit);
+      t.ok(fit.name && fit.small && fit.sticker, 'long name with PERFECT and its line fits', fit);
+      t.eq(fit.text, '+20 vandaag', 'the one line under the name is about today (2.02 H: nickname and last seen are on the card)');
     },
   },
   {
@@ -257,35 +318,47 @@ module.exports = [
       const scores = { pA: { ...score('Anna', 40, 100, NOW - HOUR), title: 'ttl_cheese', perfect: true, frame: 'frm_tulip' }, pB: score('Bas', 20, 50, NOW - HOUR) };
       const p = await t.phone({ db: new FakeDB({ scores }), size: [392, 785], state: { ...me, level: 12, stars, title: 'ttl_coffee', owned: { frame: ['none', 'frm_sky'] }, frame: 'frm_sky' } });
       await p.locator('#btnRanking').click();
-      t.ok(/Weekbeker/.test(await p.locator('#rankList .week-tile').innerText()), 'the week tab starts with the cup tile');
+      t.ok(/🏁 \d+ punten/.test(await p.locator('#rankList .week-tile').innerText()) && await p.locator('#rankList #rkGo').count() === 1, 'the week tab starts with the race tile');
       await p.locator('#rkAll').click(); await settled(p);
       const tile = await p.locator('#rankList .week-tile').innerText();
       t.ok(/Nog 1 level/.test(tile) && /10 van 11 levels/.test(tile), 'one level without 3 stars', tile);
+      t.eq(await p.evaluate(() => [!!$('#rankList .all-tile .at-me .ra'), !!$('#rankList .all-tile .at-pf.ghost .pf'), !!$('#rkMyPerfect'), $('#rankList .all-tile .at-bar i').style.width]),
+        [true, true, false, '91%'], 'the tile shows my own picture with a grey PERFECT on it (not mine yet) and a bar of 10/11');
       const mine = p.locator('#rankList .rrow.me');
       t.ok(!(await mine.locator('.pf').count()) && /Koffiepauze/.test(await mine.innerText()), 'not Perfect yet, shows my nickname');
       t.eq(await mine.locator('.ra').evaluate(el => el.className.includes('fr-frm_sky') && getComputedStyle(el).boxShadow !== 'none'), true, 'my bought frame is drawn');
       t.eq(await p.locator('#rankList .rrow').filter({ hasText: 'Anna' }).locator('.pf').count(), 1, 'a Perfect family member gets the sticker');
       await p.evaluate(() => { S.stars.L5 = 3; renderRanking(); });
       const early = await p.locator('#rankList .week-tile').innerText();
-      t.ok(/Haal level 85/.test(early) && /nog 74 levels tot jouw/.test(early) && !(await mine.locator('.pf').count()), 'all 3 stars at level 12: no sign yet, the tile says how far level 85 is', early);
+      t.ok(/Haal level 85/.test(early) && /nog 74 levels/.test(early) && !/PERFECT/.test(await p.locator('#rankList .all-tile .gt').innerText()) && !(await mine.locator('.pf').count()), 'all 3 stars at level 12: no sign yet, the tile says how far level 85 is', early);
       t.eq(await p.evaluate(() => isPerfect()), false, 'and the upload says not PERFECT');
       await p.evaluate(() => { for (let l = 1; l <= 85; l++) S.stars['L' + l] = 3; S.level = 85; renderRanking(); });
       t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'on level 85, not beaten yet: no sign');
       await p.evaluate(() => { S.level = 86; renderRanking(); });
-      t.ok(/Jij bent/.test(await p.locator('#rankList .week-tile').innerText()) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'level 85 beaten, all levels 3 stars: PERFECT tile and sticker');
+      t.ok(/Overal 3 ⭐ gehaald/.test(await p.locator('#rankList .week-tile').innerText()) && !/Jij bent|PERFECT\n|PERFECT$/.test(await p.locator('#rankList .all-tile .gt').innerText()) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'level 85 beaten, all levels 3 stars: PERFECT tile and sticker');
+      t.eq(await p.evaluate(() => [!!$('#rankList .all-tile .at-me.on #rkMyPerfect .pf'), !!$('#rankList .all-tile .at-pf.ghost')]), [true, false], 'the tile: PERFECT on my own picture, in colour, with a glow');
+      await p.locator('#rkMyPerfect').click();
+      t.ok(/PERFECT/.test(await p.locator('#modalBox .perfect-plaque').innerText()), 'a tap on it opens my plaque');
+      await p.evaluate(() => closeModal());
+      await p.evaluate(() => { S.figOn = true; S.fig = { base: 'm30' }; renderRanking(); });
+      t.eq(await p.evaluate(() => [!!$('#rankList .all-tile.with-fig .at-stage.on .at-fig svg'), $('#rankList .all-tile .at-rank').textContent, !!$('#rankList .all-tile .at-stage #rkMyPerfect')]),
+        [true, '#1', true], 'with a figure: my whole figure on a glowing stage, my place on it, PERFECT at its feet (owner: "show the new avatars here in a cool way")');
+      await p.evaluate(() => { S.figOn = false; renderRanking(); });
       await p.evaluate(() => { S.stars.L80 = 2; renderRanking(); });
       t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'one level with a helper: the sign is gone');
       // the oma tag: always PERFECT. A name that starts with "Oma" is not enough (this player is called Oma): her own "70 or older" is
       await p.evaluate(() => { S.level = 3; S.stars = { L1: 2 }; renderRanking(); });
       t.eq(await p.evaluate(() => [isPerfect(), part('levels')]), [false, true], 'called Oma, not asked yet: no sign (her name still gives her the sunny route as before)');
       await p.evaluate(() => { S.oma70 = true; renderRanking(); });
+      t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'the tag without the oma/opa mark (a yes from before 2.02): no gift yet');
+      await p.evaluate(() => { S.gp = 'oma'; renderRanking(); });
       const gift = await p.locator('#rankList .week-tile').innerText();
-      t.ok(/Jij bent/.test(gift) && /voor ons altijd/.test(gift) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'a grandma-mode player always shows PERFECT', gift);
+      t.ok(/Voor ons altijd/.test(gift) && !/PERFECT/.test(await p.locator('#rankList .all-tile .gt').innerText()) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'a grandma-mode player always shows PERFECT', gift);
       await p.locator('#rankList .rrow.me .pf-button').click(); await settled(p);
       t.ok(/Voor ons altijd PERFECT/.test(await p.locator('#modalBox').innerText()), 'and her plaque says so, without a count of levels');
       await p.evaluate(() => { closeModal(); S.cfg = { ...(S.cfg || {}), perfect: false }; renderRanking(); });
       t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'switched off for her on the family dashboard: she earns it like everyone');
-      await p.evaluate(() => { delete S.cfg.perfect; S.oma70 = false; });
+      await p.evaluate(() => { delete S.cfg.perfect; S.oma70 = false; delete S.gp; });
       await p.evaluate(() => { S.level = 86; for (let l = 1; l <= 85; l++) S.stars['L' + l] = 3; renderRanking(); });
       await p.locator('#rkPlay').click();
       t.eq(await p.evaluate(() => curScreen), 'levels', 'Speel opens the levels');

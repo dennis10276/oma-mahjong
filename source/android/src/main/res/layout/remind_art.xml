@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A reminder that the game drew itself (Reminders.java, "art"): one picture, as wide as the reminder. Whatever a
+     later game update draws shows here, so a new look needs no new app. -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rm_art"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:adjustViewBounds="true"
+    android:scaleType="fitCenter" />

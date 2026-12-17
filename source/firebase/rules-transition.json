@@ -53,6 +53,12 @@
         "prevWkPts": {
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
         },
+        "dPts": {
+          ".validate": "newData.isString() && newData.val().length <= 16"
+        },
+        "gp": {
+          ".validate": "newData.isString() && (newData.val() === 'oma' || newData.val() === 'opa')"
+        },
         "$other": {
           ".validate": false
         }
@@ -290,6 +296,12 @@
           },
           "prevWkPts": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+          },
+          "dPts": {
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          },
+          "gp": {
+            ".validate": "newData.isString() && (newData.val() === 'oma' || newData.val() === 'opa')"
           },
           "$other": {
             ".validate": false
@@ -629,6 +641,12 @@
               },
               "prevWkPts": {
                 ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+              },
+              "dPts": {
+                ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 16"
+              },
+              "gp": {
+                ".validate": "newData.isString() && (newData.val() === 'oma' || newData.val() === 'opa')"
               },
               "$other": {
                 ".validate": false
