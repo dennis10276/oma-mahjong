@@ -174,8 +174,8 @@ if (typeof TEXT !== 'undefined') Object.assign(TEXT, {
   raceHead: [n => `🏁 ${n} punten`, n => `🏁 ${n} points`],   // (the tab above says "Deze week")
   raceLastDay: ['⏳ Laatste dag', '⏳ Last day'],
   racePlay: ['▶ Speel', '▶ Play'],
-  raceRecord: ['voor een nieuw record', 'for a new record'],
-  raceGhostLast: ['tot jezelf van vorige week', 'to yourself last week'],
+  raceRecord: ['tot je record', 'to your record'],   // (the number beats it: a tie is no record)
+  raceGhostLast: ['tot vorige week', 'to last week'],
   raceGhostBest: ['tot je beste week', 'to your best week'],
   raceOne: [n => `✔ Eén winst is genoeg (+${n} punten)`, n => `✔ One win is enough (+${n} points)`],
   raceDaily: [n => `✔ De dagpuzzel is genoeg (+${n})`, n => `✔ The daily puzzle is enough (+${n})`],

@@ -70,11 +70,11 @@ module.exports = [
     async run(t, { FakeDB, sleep }) {
       const p = await open(t, FakeDB, sleep, { scores: {}, state: { prevWk: { id: LAST, pts: 200, v: 2 } } });
       const tile = await tileText(p);
-      t.ok(/Nog 75 pt tot jezelf van vorige week/.test(tile), 'the shadow of last week', tile);
+      t.ok(/Nog 75 pt tot vorige week/.test(tile), 'the shadow of last week', tile);
       t.eq(await p.evaluate(() => document.querySelectorAll('.race-tile .rfig.ghost').length), 1, 'the shadow stands on the track, greyed');
       t.eq(await p.evaluate(() => [document.querySelectorAll('#rankList .ghost .heart-btn').length, document.querySelector('#rankList .rrow.ghost .rk').textContent]), [0, ''], 'its row: no heart, no place');
       await p.evaluate(() => { S.bestWeekPts = 130; renderRanking(); });
-      t.ok(/Nog 6 pt voor een nieuw record/.test(await tileText(p)), 'a record 5 above: 6 for a new one (a tie is no record)');
+      t.ok(/Nog 6 pt tot je record/.test(await tileText(p)), 'a record 5 above: 6 for a new one (a tie is no record)');
       t.eq(await p.evaluate(() => !!document.querySelector('.race-tile .prmark')), true, 'the record flag on the same track');
       await p.evaluate(() => __mj.show('home')); await sleep(200);
       t.eq(await p.evaluate(() => document.querySelector('#rankBadge').hidden), true, 'home: no "#1" alone');
