@@ -9,6 +9,8 @@
      d.recent     { <pid>: { <key>: event } } of the last 24 hours (only players seen today)
      d.invites    invites/<code> = { cid, by, t }
      d.look       { <pid>: newest event that carries what they have on (th, bg, mu ...) }
+     d.ends       { <pid>: [{ lv, z, at, r, ck, t }] } how their last level tries ended, oldest first (players seen in
+                  the last 7 days, and the newest players who went quiet 1-6 weeks ago)
      d.founders   { count, seats }
      d.circles, d.reports, d.blocks, d.deletions, d.passOrders, d.passPending, d.passCheckout, d.ops
      d.passApi    { up: true|false|null, ms }                       (null: not asked)
@@ -49,6 +51,20 @@ const LiveStats = (() => {
       founders: { count, of: FOUNDERS, left: Math.max(0, FOUNDERS - count) },
       recent: [...seen].sort((a, b) => b.at - a.at).slice(0, 12),
     };
+  }
+
+  /* Who is stuck (owner, 2026-12-16: a family player quit after 27 tries on level 82, 21 of them lost to the clock, and
+     nobody saw it): the last level try was not a win and it was try 8 or later. gone: not seen for a week or more. */
+  const STUCK_TRIES = 8;
+  function stuck(d, now) {
+    const rows = [];
+    for (const [pid, list] of Object.entries(d.ends || {})) {
+      const s = d.scores && d.scores[pid], e = list && list[list.length - 1];
+      if (!s || !s.name || hidden(pid, s.name) || !e || e.r === 'win' || !((Number(e.at) || 0) >= STUCK_TRIES)) continue;
+      const lost = list.filter(x => x.lv === e.lv && !x.z === !e.z && x.r === 'stuck'), quiet = Math.floor((now - lastSeen(s)) / DAY);
+      rows.push({ pid, name: String(s.name), level: Number(e.lv) || 0, sun: !!e.z, tries: Number(e.at), clock: lost.filter(x => x.ck).length, of: lost.length, quiet, gone: quiet >= 7 });
+    }
+    return rows.sort((a, b) => (b.gone - a.gone) || (b.tries - a.tries));
   }
 
   // which version the players run, and whether the phones follow the website's version
@@ -254,7 +270,7 @@ const LiveStats = (() => {
   }
 
   function summarize(d, now = Date.now()) {
-    const out = { now, players: players(d, now), app: app(d, now), looks: looks(d, now), network: network(d, now), circles: circles(d, now), payments: payments(d, now), care: care(d, now), archive: archive(d, now) };
+    const out = { now, players: players(d, now), app: app(d, now), stuck: stuck(d, now), looks: looks(d, now), network: network(d, now), circles: circles(d, now), payments: payments(d, now), care: care(d, now), archive: archive(d, now) };
     // what needs a look, most urgent first: [level, text]  level: 'bad' | 'warn'
     const todo = [], P = out.payments, C = out.care, A = out.archive, X = out.app;
     if (P.api.up === false) todo.push(['bad', 'De betaalserver (passApi) antwoordt niet.']);
@@ -265,12 +281,14 @@ const LiveStats = (() => {
     if (C.reports.length) todo.push(['warn', `${C.reports.length} open melding(en) van spelers.`]);
     if (C.deletions.length && C.oldestDeletion > 3 * DAY) todo.push(['warn', `${C.deletions.length} verzoek(en) om gegevens te wissen, de oudste ${Math.floor(C.oldestDeletion / DAY)} dagen oud.`]);
     if (A.known && (!A.ok || A.late)) todo.push(['bad', A.ok ? 'Het replay-archief heeft al meer dan een dag niet gedraaid.' : 'De laatste run van het replay-archief is mislukt.']);
+    const gone = out.stuck.filter(r => r.gone);
+    if (gone.length) todo.push(['warn', `${gone.length} speler(s) gestopt na veel pogingen op één level: ${gone.slice(0, 3).map(r => `${r.name} (level ${r.level}, ${r.tries} pogingen${r.clock ? ', wekker' : ''})`).join(', ')}.`]);
     if (X.day.errors) todo.push(['warn', `${X.day.errors} foutmelding(en) uit de app in de laatste 24 uur.`]);
     if (X.share !== null && X.share < 0.8 && X.n >= 3) todo.push(['warn', `Pas ${Math.round(X.share * 100)}% van de spelers van deze week draait ${X.live}.`]);
     out.todo = todo.sort((a, b) => (a[0] === 'bad' ? 0 : 1) - (b[0] === 'bad' ? 0 : 1));
     return out;
   }
 
-  return { summarize, verCmp, stateOf, startOfDay, PRICE, FOUNDERS };
+  return { summarize, verCmp, stateOf, startOfDay, PRICE, FOUNDERS, STUCK_TRIES };
 })();
 if (typeof module !== 'undefined') module.exports = LiveStats;

@@ -62,7 +62,7 @@ module.exports = [
       const p = await t.phone({ state: { name: 'Daan', pid: 'test-daan', level: 90, stars: STARS, seenSp: SEEN } });
       await startLevel(p, 82);
       const st = await p.evaluate(() => ({ made: !!__mj.G.o.spec.made, clock: __mj.G.clock, badge: (document.querySelector('#clockBadge') || {}).textContent }));
-      t.ok(st.made && st.clock && st.badge === '⏰' + st.clock.n, 'designed level with a clock badge showing the moves', st);
+      t.ok(st.made && st.clock && st.badge === '⏰' + st.clock.n + 'zetten', 'designed level with a clock badge showing the moves', st);
       // the timer stays whole wherever the clock lies: put the clock on every tile in turn (top row, right edge, ...)
       const cut = await p.evaluate(() => {
         const G = __mj.G, keep = G.clock.i, w = document.querySelector('#boardWrap').getBoundingClientRect(), bad = [];
@@ -80,7 +80,7 @@ module.exports = [
       const pair = await p.evaluate(() => { const G = __mj.G, Lx = __mj.Layouts; const fr = G.tiles.map((t, i) => i).filter(i => i !== G.clock.i && G.alive[i] && !G.down[i] && canTake(i)); for (const a of fr) for (const b of fr) if (a < b && G.tiles[a].face === G.tiles[b].face) return [a, b]; return null; });
       if (t.ok(pair, 'a free pair')) {
         await p.evaluate(([a, b]) => { __mj.onTap(a); __mj.onTap(b); }, pair); await sleep(900);
-        t.eq(await p.evaluate(() => [__mj.G.mv, document.querySelector('#clockBadge').textContent]), [2, '⏰' + (st.clock.n - 2)], 'two moves used');
+        t.eq(await p.evaluate(() => [__mj.G.mv, document.querySelector('#clockBadge').textContent]), [2, '⏰' + (st.clock.n - 2) + 'zetten'], 'two moves used');
       }
       // run the clock out: one move left, take another tile
       await p.evaluate(() => { __mj.G.clock.n = __mj.G.mv + 1; });

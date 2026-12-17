@@ -5,8 +5,9 @@
    sent anywhere (a fake database).
    Run from the worktree root:  CHROME=... node source/tools/intro_film_gate.js <output folder> [preview] [kind]
    preview: only the first run (phone, sunflower, Dutch), no compare (a quick look before the full gate)
-   kind: ice (default), lock, trayPair or clock: the film over the level where it is first met, with a still at rest,
-   one per caption and one at the end of a play */
+   kind: ice (default), lock or trayPair: the film over the level where it is first met, with a still at rest,
+   one per caption and one at the end of a play (the clock has no film any more: it is a played lesson from 2.01,
+   www/js/features/lessons.js) */
 'use strict';
 const fs = require('fs'), path = require('path');
 const lib = require('../tests/lib');

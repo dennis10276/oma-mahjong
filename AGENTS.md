@@ -140,6 +140,55 @@ The owner uses more than one AI agent on this project. Read this before changing
   starts at 1. The daily puzzle is one for everyone. Ads, the founders seat, the sunflower frame and level trophies use the
   higher route. Design: project files `grandma-mode/design.md`. Tests: `t_routes.js`, `t_grandma.js`.
 
+## The alarm clock, taught in the game (owner, 2026-12-16; from 2.01)
+
+- Why: a family player quit at the clock (27 tries on level 80, 27 on 82, never won 82; 40 of her 54 tries ended with the
+  clock ringing). The film did not teach it and the level gave no sign of where to begin. The owner: "full revamp of that
+  and how we prevent this in the future", "This goes in 2.01". Findings and numbers: `source/analysis/clock-lessons-2026-12-16.md`.
+- Played lessons (`www/js/features/lessons.js`): the first clock level opens three tiny levels she plays herself, in her own
+  tiles and background, on the whole screen. A hand points at the next tile, one sentence at a time, only the tile under
+  the hand answers; the third lesson she plays alone (the hand comes after 4 s). A lost lesson starts again; "skip" shows
+  after two lost tries. Nothing of a lesson is saved, logged or counted (`G.film.lesson`). The clock film is gone; ice,
+  lock and the tray pair are still films (`features/intro.js`); the same engine can carry them (`LESSONS.<kind>`). Tests: `t_lessons.js`.
+- On the level (`www/js/features/clock/clock.js`, `board.js clockBadge`): the tiles lying on the clock tile have an orange
+  rim (`.on-clock`, `onClock()`), the counter says "8 zetten". On a player's first 5 clock levels (`RULES.clockHelp.cards`)
+  a sheet at the edge of the screen says where the clock lies and what lies on it; the same sheet opens on a tap on a
+  clock tile that cannot be taken. A sheet (`openSheet`) never covers the tile it talks about.
+- The ring message says what still lay on the clock. "Laat zien waar ik begin" starts the level again with the hand on the
+  level's own stored solution up to the clock tile and on until the tray is nearly empty (`clockGuide`). Only when she
+  asks: the 1.68 rule (no automatic tips between tries) stands. Every clock level needs a stored solution that reaches the
+  clock in time (`t_clock_help.js` plays them all).
+- The calm clock (`S.calm`; owner: "calm clock fine but not with a blue thingy", so the counter is the Play button's green):
+  5 moves more on every clock (`RULES.clockHelp.calmExtra`), offered after the 3rd ring on one level, switched in Settings or
+  in the sheet on the clock tile. It costs the third star like a helper (`win.js starsFor`), so PERFECT needs the ordinary
+  clock. After 3 levels won at the first try the game asks whether the ordinary clock may come back (then after 6, 12).
+  It is not a third route and has no mark in the ranking (that would need a new field in the database rules).
+  Events: `calm { on, why }`, `guide`, help messages `clockCard`, `clockRing`, `calm`. Tests: `t_clock_help.js`.
+- The clock rule (owner, 2026-12-16: "we shouldn't have a deep unseeable clock like this so early. Maybe even at all. In 350+
+  I even made the decision I always want to see a corner and big digging is not wanted"; "81 was doable and 80 and 82 made
+  [her] give up"). `source/tools/sim/clock_rule.js` measures a level (`facts`, `check`): a corner of the clock tile always
+  shows, and at most `cap(level)` tiles lie on it (0 on 81-83, 1 on 84-89, 2 on 90-109, 3 from 110); through 109 those
+  tiles are also face-up, not locked or frozen, each with a twin she can take at the start, and so is the clock's own twin.
+  Level 80 has no clock: the first clock is 81.
+- Clocks of 80-109 moved in 2.01 (`source/tools/sim/clock_ladder.js`, report `source/analysis/clock-ladder-2026-12-16.json`):
+  the SAME boards (tiles, pictures, face-down, ice, locks, keys untouched), only the clock sits on another tile, with a new
+  count (the lesson's way: take what lies on it with its twin, then the clock; plus 7 moves on 81-83, 5 on 84-89, 4 on 90-99,
+  3 on 100-109), new stored chances (fields 8, 9) and a new stored solution (field 10). 20 clocks lie free, 8 have one tile
+  on them, 1 has two; 97, 98, 103 and 104 could not meet "twin in reach" with any tile of their board (listed in the test).
+  Never harder for the test players than the buried clock was. Saved games on 80-109 start again (`boardVersions` 14);
+  progress and stars stay: say so in the release notes. The older release gates (`t_gate2_versions`, `t_refit_versions`,
+  `t_reorder_honest`) judge the rows as released, through `clock_ladder.released()`. Test player's first-try win over 80-109:
+  sensible 24% -> 42%, strong 41% -> 61%. Boards 80, 82, 84 and 86 stay hard with any clock (the tray, not the clock):
+  easing them means swapping pictures, which is not done.
+- NOT done from 110: 59 levels there still hide the clock's corner or have more than 3 tiles on it (9 of them hand-designed
+  boards in 250-349, whose trap is built on the clock). They are the `KNOWN` list in `tests/t_clock_rule.js`, which may only
+  get shorter; `node source/tools/sim/clock_ladder.js --from 110 --to 249` reports them without writing.
+- For whoever makes levels (350+, a re-made board) or a new mechanic: every clock level must pass
+  `clock_rule.check(level, d)` (the test fails otherwise: a level that is not on the KNOWN list has no excuse), and every
+  clock level keeps a stored solution that reaches the clock in time. A new mechanic that can lie on a clock tile counts as
+  "closed" in `facts()`; teach it with a played lesson (`LESSONS.<kind>`), not a film.
+- Mockups and screenshots for the owner are always in the sunflower look, never the classic tiles (owner, 2026-12-16).
+
 ## Predictions on the dashboard
 
 - Off since 2026-10-22 (owner: not good enough). The Voorspelling card is gone and predict*.json is not
@@ -300,6 +349,11 @@ The owner uses more than one AI agent on this project. Read this before changing
   `source/site/dash/live/` (`stats.js` the numbers, `live.js` fetch and draw), notes in `source/analysis/live-dashboard.md`.
   It only reads. Never make it read all of `plays/`. A new private node it reads needs an admin `.read` on that node
   and a line in `tests/dash_rules_emulator.js`. Tests: `t_dash_live.js`.
+- Stuck players (owner, 2026-12-16, after a family player quit on the clock unseen): the Spelers panel lists "Vastgelopen":
+  whoever's last level try was not a win on try 8 or later (`LiveStats.stuck`, `STUCK_TRIES`), with how many of their last
+  lost tries on that level were the clock, and "gestopt" after a week of silence (then also on the to-do list). For that the
+  page reads the last 10 events of the newest 40 players who went quiet 1-6 weeks ago, once per visit; still never a whole
+  history.
 - Who brought whom (Dennis, 2026-12-16): `LiveStats.network()` follows `members[pid].via` (invite code) to
   `invites/<code>.by`, falling back to the circle owner when the invite was deleted.
 - What players have on (Dennis, 2026-12-15: "We need to record the background of players"): every `open` and `start`

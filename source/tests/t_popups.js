@@ -48,7 +48,7 @@ const POPUPS = {
   climb: () => showClimb(3000, 30000, () => {}, 'week'),
   'film ice': () => playIntroFilm('ice'),
   'film lock': () => playIntroFilm('lock'),
-  'film clock': () => playIntroFilm('clock'),
+  'lesson clock': () => playLesson('clock'),
   'film pair': () => playIntroFilm('trayPair'),
   'helper used up': () => helperOut('peek', true),
   'helper question': () => askHelper('undo'),
@@ -72,8 +72,13 @@ const POPUPS = {
   'google login': () => askGoogle(null, false),
   'google login needed': () => askGoogle(null, true),
   'player number': () => { S.seatNews = 242; showSeatNews(); },
+  // the clock on the level (features/clock/clock.js): a level with a clock, the ring message with the Grit flower
+  'clock start card': () => { __mj.startLevel(92); clockCard(true); },
+  'clock rang': () => { __mj.startLevel(92); ringSheet({ petals: 3 }); },
+  'calm clock offer': () => { __mj.startLevel(92); calmOffer(null); },
+  'calm clock back': () => { __mj.startLevel(92); S.calm = true; S.calmWins = 12; G.clock.calm = 1; calmNudge(); S.calm = false; S.calmWins = 0; },
 };
-const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full'];   // these belong to the game screen
+const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full', 'clock start card', 'clock rang', 'calm clock offer', 'calm clock back'];   // these belong to the game screen
 const WAIT = { climb: 4500, 'tray full': 600 };
 
 // what does not fit: everything that scrolls in the pop-up, and what sticks out of the screen
