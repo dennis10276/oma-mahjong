@@ -6,7 +6,10 @@ const load = name => vm.runInNewContext(fs.readFileSync(path.join(__dirname, nam
 const hash = r => crypto.createHash('sha256').update(JSON.stringify(r)).digest('hex');
 module.exports = [
   { name: 'reorder honest: unchanged through 91, each existing 92+ board exactly once, clock-safe, large boards every tenth', cpu: true, async run(t) {
-    const before = load('../analysis/levels-before-reorder-92.js'), now = load('../www/levels-hard.js');
+    // (levels 80-109 as they were before the clocks moved in 2.01: tools/sim/clock_ladder.js released(); the moved clocks are pinned by t_clock_rule.js)
+    const before = load('../analysis/levels-before-reorder-92.js'), now = require('../tools/sim/clock_ladder').released(load('../www/levels-hard.js'));
+    const liveTable = global.HARD_LEVELS; global.HARD_LEVELS = now;   // (Hard.designVersion reads the table: the released one here)
+    try {
     const report = require('../analysis/reorder-92.json');
     t.eq(report.fingerprint, require('../tools/sim/reorder_honest').fingerprint, 'engine, profiles, baseline and independent sample configuration match the measurements');
     t.eq([now.from, now.aspect, now.cycleFrom], [before.from, before.aspect, before.cycleFrom], 'range and repetition retained');
@@ -48,18 +51,20 @@ module.exports = [
       const base = now.cycleFrom + (lv - now.cycleFrom) % (last - now.cycleFrom + 1);
       t.eq(H.ratingModel(lv), now.ratingModels[base - now.from], 'repeated board retains calibration label ' + lv);
     }
+    } finally { global.HARD_LEVELS = liveTable; }
   } },
-  { name: 'reorder honest: generation-7 level 91 resumes, generation-7 level 92 restarts; progress and recordings retained', async run(t, { startLevel, sleep }) {
+  { name: 'reorder honest: a generation-7 save of 91 or 92 restarts on the board with the moved clock (revision 14); progress and recordings retained', async run(t, { startLevel, sleep }) {
     const p = await t.phone({ state: { name: 'Daan', pid: 'test-reorder-save', level: 106,
       stars: { 91: 3, 92: 2 }, seenSp: { clock: 1, clockMoves: 1, ice: 1, lock: 1, gold: 1, joker: 1 } } });
     await startLevel(p, 91);
     await p.evaluate(() => { G.mv = 2; saveCur(); const c = JSON.parse(localStorage.getItem(CUR)); c.hv = 7; localStorage.setItem(CUR, JSON.stringify(c)); __mj.startLevel(91); });
-    t.eq(await p.evaluate(() => [G.mv, JSON.parse(localStorage.getItem(CUR)).hv]), [2, 7], 'same 91 resumes with its existing generation');
+    // (2.01: the clocks of 80-109 moved, tools/sim/clock_ladder.js; a game saved on the old clock starts again)
+    t.eq(await p.evaluate(() => [G.mv, JSON.parse(localStorage.getItem(CUR)).hv]), [0, 14], 'a 91 saved on the old clock starts again on the new one');
     await p.evaluate(() => { localStorage.removeItem(CUR); __mj.startLevel(92); });
     const fresh = await p.evaluate(async () => { await flushReplay(); return { moves: G.mv, id: G.rp.id }; });
     await sleep(400);
     const recording = require('../tools/replays').readReplay(p.db.get('replays/test-reorder-save/' + fresh.id));
-    t.eq([fresh.moves, recording.initial && recording.initial.gen], [0, 8], 'new 92 and stored replay identify reordered generation');
+    t.eq([fresh.moves, recording.initial && recording.initial.gen], [0, 14], 'new 92 and stored replay identify the board with the moved clock');
     await p.evaluate(() => { G.mv = 2; saveCur(); const c = JSON.parse(localStorage.getItem(CUR)); c.hv = 7; localStorage.setItem(CUR, JSON.stringify(c)); __mj.startLevel(92); });
     t.eq(await p.evaluate(() => G.mv), 0, 'old numbered board cannot resume as new 92');
     await p.evaluate(() => { G.mv = 2; saveCur(); __mj.startLevel(92); });

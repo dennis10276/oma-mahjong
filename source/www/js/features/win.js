@@ -6,7 +6,8 @@
 /* 3 stars, one less for each help used: hint, shuffle, putting the tray back.
    (Planned: hints, shuffles and jokers bought in a shop; each bought joker used on a pair will cost a
    star too, a joker that finishes the level will not. Count them here, e.g. G.boughtJokersUsed.) */
-const starsFor = G => Math.max(1, 3 - [G.usedHint, G.usedShuffle, G.rescued].filter(Boolean).length - (G.boughtJokersUsed || 0));
+// (the calm clock costs a star like a helper: PERFECT needs the ordinary clock, features/clock/clock.js)
+const starsFor = G => Math.max(1, 3 - [G.usedHint, G.usedShuffle, G.rescued, G.clock && G.clock.calm].filter(Boolean).length - (G.boughtJokersUsed || 0));
 let winFamilyRefresh = null;
 addEventListener('resize', () => { if (winFamilyRefresh) winFamilyRefresh(); });
 
@@ -28,6 +29,7 @@ function win() {
   if (stars === 3) taskProgress('stars3');
   if (!G.usedHint && !G.usedShuffle && !G.rescued && (toolsOpen() || toolsGone())) taskProgress('nohelp');
   delete S.fails[G.key];   // won: the next level starts without easier retries
+  clockWon();
   const streakResult = PrepBoard.stepWinStreak(S, { mode: G.mode, fresh, won: true });
   if (streakResult.changed) {
     S.bestWinStreak = Math.max(S.bestWinStreak || 0, S.winStreak);
@@ -95,7 +97,7 @@ function win() {
   Sound.win(); FX.confetti(); buzz([30, 60, 30, 60, 60]);
   const titles = tx('winTitles');
   const title = G.mode === 'daily' ? tx('dailyWon') : titles[Math.floor(Math.random() * titles.length)];
-  const extra = G.mode === 'daily' ? `<p>🔥 ${tx('daysInRow', streak())}!</p>` : stars < 3 ? `<p class="note">${tx(G.rescued && !G.usedHint && !G.usedShuffle ? 'noRescueStars' : 'noHelpStars')}</p>` : '';
+  const extra = G.mode === 'daily' ? `<p>🔥 ${tx('daysInRow', streak())}!</p>` : stars < 3 ? `<p class="note">${tx(G.clock && G.clock.calm && !G.rescued && !G.usedHint && !G.usedShuffle ? 'calmStars' : G.rescued && !G.usedHint && !G.usedShuffle ? 'noRescueStars' : 'noHelpStars')}</p>` : '';
   const nextLevel = daily ? S.level : G.level + 1, nextSun = sun;
   const nextLbl = tx(nextSun ? 'nextSunLevel' : 'nextLevel', nextLevel);
   const cups = weekReward.unlockedCups.map(cup =>

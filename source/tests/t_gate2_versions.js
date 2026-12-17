@@ -3,7 +3,8 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),crypto=require('cry
 const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 function strictWin(d){const tiles=d.tiles.map(([x,y,z])=>({x,y,z})),nb=L.neighbors(tiles),o=d.obst;return H.validSolution({tiles,nb,faces:d.faces,clock:d.clock,rules:o?{iceNb:L.iceNeighbors(tiles),ice:o.ice,locks:new Set(o.locks),keys:o.keys}:null},d.solution);}
 module.exports=[{name:'gate 2: all 49 authored rows round-trip; released rows stay fixed; new repeat span has a fresh save revision',cpu:true,async run(t){
- const T=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../www/levels-hard.js'),'utf8')+';HARD_LEVELS'),previous=global.HARD_LEVELS;global.HARD_LEVELS=T;
+ // (levels 80-109 as they were before the clocks moved in 2.01: tools/sim/clock_ladder.js released(); the moved clocks are pinned by t_clock_rule.js)
+ const T=require('../tools/sim/clock_ladder').released(vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../www/levels-hard.js'),'utf8')+';HARD_LEVELS')),previous=global.HARD_LEVELS;global.HARD_LEVELS=T;
  try{
   t.eq([manifest.scope,T.from+T.levels.length-1,T.repeatVersion],[[301,349],349,13],'scope and repeat generation (1.72: repeats 13)');
   t.eq(manifest.rows.map(r=>r.level),Array.from({length:49},(_,i)=>301+i),'every authored destination exactly once');

@@ -258,8 +258,8 @@ module.exports = [
   {
     name: 'replay: clock peeks, covered taps, automatic peek matches and timeout are distinguishable',
     async run(t, { startLevel, sleep }) {
-      const pid = 'test-replay-clock', p = await t.phone({ state: { level: 80, name: 'Daan', pid, sunSeen: true } });
-      await startLevel(p, 80);
+      const pid = 'test-replay-clock', p = await t.phone({ state: { level: 81, name: 'Daan', pid, sunSeen: true } });
+      await startLevel(p, 81);   // (the first level with a clock)
       const out = await p.evaluate(() => {
         const [a, b] = G.tiles.map((t, i) => i).filter(i => i !== G.clock.i && canTake(i));
         const blocked = G.tiles.findIndex((t, i) => G.alive[i] && !free(i));

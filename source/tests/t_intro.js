@@ -394,7 +394,7 @@ module.exports = [
     t.eq(plays.slice(start + 1).map(e => e.k), ['help_msg'], 'the play log gains only the help message of the film');
     for (const lang of ['en', 'nl']) {
       await p.setViewportSize({ width: 360, height: 640 });
-      for (const kind of [...Object.keys(NEXT_FILMS), 'clock']) {
+      for (const kind of Object.keys(NEXT_FILMS)) {
         await p.evaluate(([kind, lang]) => { S.lang = lang; playIntroFilm(kind, { why: 'manual' }); }, [kind, lang]);
         await sleep(400);
         t.eq(await p.evaluate(captionsFit, kind), [], `${kind}: every ${lang} caption fits a 360 px phone on one line, below the board`);
@@ -409,7 +409,7 @@ module.exports = [
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     // [film, a real level with the same kind of tap, how to find that tile there]
     const said = () => { const s = $('#gameMsg').firstChild; return s && !s.classList.contains('out') ? s.textContent : ''; };
-    for (const [kind, level, find, tap] of [['ice', 37, 'frozen(i) && !free(i)', 0], ['lock', 45, 'lockedT(i) && free(i)', 0], ['clock', 80, 'G.clock && G.clock.i === i && !free(i)', 3]]) {
+    for (const [kind, level, find, tap] of [['ice', 37, 'frozen(i) && !free(i)', 0], ['lock', 45, 'lockedT(i) && free(i)', 0]]) {   // (the clock has no film: t_lessons.js)
       await startLevel(p, level);
       const i = await p.evaluate(f => G.tiles.findIndex((_, i) => G.alive[i] && eval(f)), find);
       t.ok(i >= 0, `${kind}: level ${level} has such a tile`);
@@ -418,7 +418,7 @@ module.exports = [
       await sleep(1600);
       await p.evaluate(k => playIntroFilm(k, { why: 'manual' }), kind);
       await p.waitForFunction(n => introRun.log.length > n, tap, { polling: 10, timeout: 15000 }); await sleep(300);
-      const film = await p.evaluate(([k, h, s, n]) => { const f = INTRO_FILMS[k], q = f.parts ? f.parts[1] : f, m = f.parts ? n - 3 : n; return { ...eval(h)(q.tiles.findIndex(x => x[0] === q.taps[m][1])), said: eval(s)() }; }, [kind, hintOf.toString(), `(${said})`, tap]);
+      const film = await p.evaluate(([k, h, s, n]) => { const q = INTRO_FILMS[k], m = n; return { ...eval(h)(q.tiles.findIndex(x => x[0] === q.taps[m][1])), said: eval(s)() }; }, [kind, hintOf.toString(), `(${said})`, tap]);
       t.ok(real.shake && real.glow && real.seeThrough && real.blockers, `${kind}: the real level shows the game's hint for it`, real);
       t.eq({ ...film, arrows: film.arrows > 0 }, { ...real, arrows: real.arrows > 0 }, `${kind}: the film's tap that cannot be taken shows the same hint and top-bar text as in level ${level}`, [real, film]);
       if (real.said) t.ok(await p.evaluate(() => { const m = $('#gameMsg'), r = m.getBoundingClientRect(), c = $('#modalBox').getBoundingClientRect(), w = $('#modalBox #tray').getBoundingClientRect();
@@ -428,8 +428,8 @@ module.exports = [
     t.eq(p.errors, [], 'no browser errors');
   }},
   // ---- round 2: the films are the game's first meeting and its How to play list ----
-  { name: 'intro: the first meeting of lock, tray pair and clock is a required film; a player who has seen the old lesson gets no pop-up', async run(t, { click }) {
-    for (const [kind, level, others] of [['lock', 45, { ice: 1, trayPair: 1 }], ['trayPair', 50, { ice: 1, lock: 1 }], ['clock', 80, { ice: 1, lock: 1, trayPair: 1 }]]) {
+  { name: 'intro: the first meeting of lock and tray pair is a required film; a player who has seen the old lesson gets no pop-up', async run(t, { click }) {
+    for (const [kind, level, others] of [['lock', 45, { ice: 1, trayPair: 1 }], ['trayPair', 50, { ice: 1, lock: 1 }]]) {   // (the clock: three played lessons, t_lessons.js)
       const pid = 'test-meet-' + kind;
       const p = await t.phone({ size: [360, 640], state: { name: 'Daan', pid, level, sunSeen: true, seenSp: { ...others } } });
       await p.evaluate(l => startLevel(l), level);
@@ -450,34 +450,19 @@ module.exports = [
       t.eq(await q.evaluate(() => [modalFree(), !!$('#introPanel'), !!document.querySelector('.lesson-demo')]), [true, false, false], kind + ': the old lesson counts as seen');
     }
   }},
-  { name: 'intro: How to play lists the met films only, opens each closable at once and comes back to the list; the clock button sets the old moves note', async run(t, { click }) {
+  { name: 'intro: How to play lists the met mechanics only, opens each closable at once and comes back to the list; the clock opens its played lessons', async run(t, { click }) {
     const p = await t.phone({ size: [360, 640], state: { name: 'Daan', level: 80, sunSeen: true, seenSp: { ice: 1, clock: 1, gold: 1, joker2: 1 } } });
     await p.evaluate(() => startLevel(80));
     await p.evaluate(() => showLessonMenu());
-    t.eq(await p.evaluate(() => [...document.querySelectorAll('.lesson-pick')].map(b => b.dataset.kind)), ['ice', 'clock'], 'only the met, filmed mechanics');
-    await click(p, '.lesson-pick[data-kind="clock"]');
-    t.eq(await p.evaluate(() => [$('#introPanel').dataset.kind, $('#ntGo').disabled]), ['clock', false], 'the clock film opens, closable at once');
+    t.eq(await p.evaluate(() => [...document.querySelectorAll('.lesson-pick')].map(b => b.dataset.kind)), ['ice', 'clock'], 'only the met mechanics');
+    await click(p, '.lesson-pick[data-kind="ice"]');
+    t.eq(await p.evaluate(() => [$('#introPanel').dataset.kind, $('#ntGo').disabled]), ['ice', false], 'the ice film opens, closable at once');
     await click(p, '#ntGo');
     await p.waitForFunction(() => !G.film && document.querySelectorAll('.lesson-pick').length === 2);
-    t.eq(await p.evaluate(() => [!!S.seenSp.clockMoves, document.querySelectorAll('.lesson-pick').length]), [true, 2], 'back at the list; the clock button set the moves note');
-    t.eq(p.errors, [], 'no browser errors');
-  }},
-  { name: 'intro: the clock film has two parts: the clock is lost first (every tile 1 move), then what is free, and the level is left as it was', async run(t, { startLevel }) {
-    const p = await t.phone({ size: [360, 640], state: { name: 'Daan', pid: 'test-intro-clock', level: 80, sunSeen: true, seenSp: seen } });
-    await startLevel(p, 80);
-    const before = await p.evaluate(([levelOf, phoneData]) => [eval(levelOf)(), eval(phoneData)()], [levelOf.toString(), phoneData.toString()]);
-    // the number under each caption, as it shows (before → after the tap), and whether the clock tile was still there at 0
-    await p.evaluate(() => { window.__counts = []; window.__alarm = false; playIntroFilm('clock', { why: 'manual' });
-      new MutationObserver(() => { const c = $('#modalBox .intro-count'); if (c && c.textContent) window.__counts.push(c.textContent); }).observe($('#modalBox .intro-count'), { childList: true, characterData: true, subtree: true });
-      const tick = setInterval(() => { if (!introRun) return clearInterval(tick); if (G.clock && G.clock.n <= G.mv && G.alive[G.clock.i]) window.__alarm = true; }, 20); });
-    await p.waitForFunction(() => $('#modalBox .intro-stage').classList.contains('intro-end'), null, { timeout: 30000 });
-    t.eq(await p.evaluate(() => window.__counts), ['⏰ 3 → 2', '⏰ 2 → 1', '⏰ 1 → 0', '⏰ 3 → 3', '⏰ 3 → 3', '⏰ 3 → 2', '⏰ 2 → 1', '⏰ 1 → 0'], 'part 1: every tile costs 1; part 2: a blocked tap and a peek cost nothing, the last move is in time');
-    t.ok(await p.evaluate(() => window.__alarm), 'part 1 ends with the clock at 0 and its tile still there: the alarm');
-    t.eq(await p.evaluate(() => [introRun.plays, G.clock && G.alive[G.clock.i]]), [1, 0], 'it plays once, and the clock tile is gone at the end');
-    await p.evaluate(() => stopIntroFilm());
-    await p.waitForFunction(() => !G.film, null, { timeout: 3000 });
-    const after = await p.evaluate(([levelOf, phoneData]) => [eval(levelOf)(), eval(phoneData)()], [levelOf.toString(), phoneData.toString()]);
-    t.eq(after, before, 'the level and the phone are exactly as they were');
+    await click(p, '.lesson-pick[data-kind="clock"]');
+    t.eq(await p.evaluate(() => [$('#introPanel').dataset.kind, $('#introPanel').classList.contains('lesson'), !!G.film.lesson]), ['clock', true, true], 'the clock opens its played lessons');
+    await click(p, '#lessonClose');
+    await p.waitForFunction(() => !G.film && document.querySelectorAll('.lesson-pick').length === 2);
     t.eq(p.errors, [], 'no browser errors');
   }},
 ];
