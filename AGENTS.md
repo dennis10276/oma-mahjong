@@ -353,7 +353,7 @@ The owner uses more than one AI agent on this project. Read this before changing
 - Today's players stay in one ranking: the legacy circle `cfamily` (no cap). The owner: "This first circle I want to be able to
   put players in and out still" -> only the dashboard (admin) adds or removes its players; it never gets an invite link.
   New players count toward the 500 and follow the normal rules. The dashboard's "Familiekring maken" makes it once, with
-  seats 1..N by first game. Test players get a founder seat (one circle free forever, also below level 10; Dennis
+  seats 1..N by first game. Test players get a founder seat (one circle free forever, also below level 10; the owner
   2026-12-15): "Familiekring maken" seats everyone, and a player added to the family circle later gets the next seat.
 - Off until `RULES.circles.on`: it needs the database lock's sign-in (`owners/<pid>/uid`, `pidOf/<uid>`, `admins/<uid>`)
   and the circle rules published. The rules are generated: edit `firebase/rules_circles.js`, run
@@ -371,14 +371,14 @@ The owner uses more than one AI agent on this project. Read this before changing
   lost tries on that level were the clock, and "gestopt" after a week of silence (then also on the to-do list). For that the
   page reads the last 10 events of the newest 40 players who went quiet 1-6 weeks ago, once per visit; still never a whole
   history.
-- Who brought whom (Dennis, 2026-12-16): `LiveStats.network()` follows `members[pid].via` (invite code) to
+- Who brought whom (the owner, 2026-12-16): `LiveStats.network()` follows `members[pid].via` (invite code) to
   `invites/<code>.by`, falling back to the circle owner when the invite was deleted.
-- What players have on (Dennis, 2026-12-15: "We need to record the background of players"): every `open` and `start`
+- What players have on (the owner, 2026-12-15: "We need to record the background of players"): every `open` and `start`
   event carries `lookInfo()` (`core/telemetry.js`): `th` tiles, `bg` background, `fin`, `tray`, `fx`, `mu` music track
   (`off` when music is off, `mx: 1` shuffle), `sx` tile sounds (`off`). Before, only the tile set was recorded (in the
   recording's view, to draw the board). A new look category goes into `lookInfo()` too. Test: `t_log.js`.
 
-## The move to omajong.nl (built 2026-12-14, switched on in January; Dennis decides)
+## The move to omajong.nl (built 2026-12-14, switched on in January; the owner decides)
 
 - One switch: `RULES.move.on` in `www/js/rules.js` (`features/move/move.js`), together with `"gameOnSite": true` in
   `source/website/config.json`. Then Android takes its updates from `omajong.nl/play/`, the old web address shows

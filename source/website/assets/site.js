@@ -94,11 +94,11 @@
   function dateText(t, lang) { return new Date(t).toLocaleDateString(lang === 'en' ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }); }
   function getJSON(url) { return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); }); }
 
-  /* Until player 500 every pass is for life (Dennis, 16 Dec 2026): [data-life] parts show, [data-year] parts hide,
+  /* Until player 500 every pass is for life (the owner, 16 Dec 2026): [data-life] parts show, [data-year] parts hide,
      and the other way round once the public counter says 500. The pass goes on sale with ONE switch, sale/pass in the
      database (admin only), the same one the game reads; data-on-sale="true" (config passOnSale) only lets this page follow it. */
   var DB = 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app/';
-  /* Countdown (Dennis, 17 Dec 2026): [data-life-count] shows how many of the 500 lifetime places are left, from the
+  /* Countdown (the owner, 17 Dec 2026): [data-life-count] shows how many of the 500 lifetime places are left, from the
      same real counter. It stays hidden when the count can't be read, so the page never shows a made-up number. */
   if (document.querySelector('[data-life], [data-year], [data-life-count]') && window.fetch) {
     fetch(DB + 'founders/count.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) {

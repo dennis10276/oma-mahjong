@@ -125,7 +125,7 @@ async function takePlayPurchase(token, cid, by) {
     logger.warn('Play purchase without a circle', { order: p.order, cid: target });
     return { state: 'no-circle' };                                // not acknowledged: Google refunds it after 3 days
   }
-  // until player 500 every pass is for life (Dennis, 16 Dec 2026); in the app it is always the big family (room for 20).
+  // until player 500 every pass is for life (the owner, 16 Dec 2026); in the app it is always the big family (room for 20).
   // Play itself shows a prepaid year that is not renewed; our ledger gives more than that, never less.
   const life = !known && ledger.lifeOnSale(await foundersCount()) ? 'big' : '';
   const g = await ledger.grant(db, { src: 'play', order: p.order, cid: target, life, by: by || 'play' });

@@ -111,7 +111,7 @@ test('a solo pass for a player who is gone is not given', async () => {
   assert.strictEqual(await db.get('adFree/gone'), null);
 });
 
-// ---------- lifetime passes (sold while fewer than 500 players have their seat; Dennis, 16 Dec 2026) ----------
+// ---------- lifetime passes (sold while fewer than 500 players have their seat; the owner, 16 Dec 2026) ----------
 test('lifetime is on sale only before player 500', () => {
   assert.strictEqual(L.lifeOnSale(0), true);
   assert.strictEqual(L.lifeOnSale(499), true);

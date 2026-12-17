@@ -13,7 +13,7 @@ const LIFE = {
   en: { big: 'For life. Room for 20, and nobody in the family sees ads.', more: 'For life. Nobody in the family sees ads, and you can start 2 more families in the game that get the same (Family, New family).' },
   nl: { big: 'Voor altijd. Plek voor 20, en niemand in de familie krijgt reclame.', more: 'Voor altijd. Niemand in de familie krijgt reclame, en je kunt in het spel 2 families erbij maken die hetzelfde krijgen (Familie, Nieuwe familie).' },
 };
-// Omajong uses the small business scheme (KOR, Dennis 16 Dec 2026): no VAT is charged, so the mail must not say
+// Omajong uses the small business scheme (KOR, the owner 16 Dec 2026): no VAT is charged, so the mail must not say
 // "incl. VAT". Same switch as the website's config kor; set KOR false the day Omajong leaves the scheme.
 const KOR = true;
 const VAT = KOR ? { en: 'no VAT charged, small business scheme', nl: 'geen btw berekend, kleineondernemersregeling' }

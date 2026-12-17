@@ -125,7 +125,7 @@ const LiveStats = (() => {
       counts: { bg: sorted(counts.bg), th: sorted(counts.th), mu: sorted(counts.mu) } };
   }
 
-  /* Who brought whom (Dennis, 2026-12-16: "how many new players are using their own circles and if that player will
+  /* Who brought whom (the owner, 2026-12-16: "how many new players are using their own circles and if that player will
      invite someone and who is in whos circle and how that all is connected"). From circles/ and invites/:
      a member who joined with an invite code (members/<pid>.via) was invited by invites/<code>.by (or, when the code
      is gone, by the circle's owner). The family circle (kind legacy) is left out: nobody joins it by invite.
