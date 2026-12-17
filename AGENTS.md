@@ -406,6 +406,12 @@ The owner uses more than one AI agent on this project. Read this before changing
   end, days without a win, routes, daily streaks, helpers per week and the 2.02 counters. The page only draws
   `ops/back`; the private hub's nightly job runs `tools/return_stats.js` (only new `plays/` events each night, a digest kept
   in the hub's `archive` branch under `stats/`). Details: `source/analysis/live-dashboard.md`. Tests: `t_a_return.js`.
+- Website (the owner, 2026-12-17: "who did what on my site"; chose counts plus anonymous visit trails, no cookie): the
+  site sends page views, important clicks and pass steps to the Cloud Function `siteHit` (`functions/lib/site.js`), which
+  writes `ops/site/day` (counts) and `ops/site/trail` (30 days). The game sends `newplayer` for a visit in the same tab
+  (`main.js siteNewPlayer`): never the player id. Never read all of `ops/site/` from the dashboard. A new button that
+  matters gets a click key in `site.js clickKey` and a name in `live.js clickName`. Details: `source/analysis/live-dashboard.md`.
+  Tests: `functions/test/site.test.js`, `t_site_visits.js`.
 - Who brought whom (the owner, 2026-12-16): `LiveStats.network()` follows `members[pid].via` (invite code) to
   `invites/<code>.by`, falling back to the circle owner when the invite was deleted.
 - What players have on (the owner, 2026-12-15: "We need to record the background of players"): every `open` and `start`

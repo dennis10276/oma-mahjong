@@ -119,7 +119,7 @@ function layout(lang, key, addr, meta, body) {
   const altUrl = CFG.site + '/' + PAGES[key][other];
   const title = key === 'home' ? meta.title : `${meta.title} · Omajong`;
   return `<!doctype html>
-<html lang="${lang}">
+<html lang="${lang}"${CFG.hitApi ? ` data-hit="${esc(CFG.hitApi)}"` : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

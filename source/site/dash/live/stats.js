@@ -15,6 +15,9 @@
      d.circles, d.reports, d.blocks, d.deletions, d.passOrders, d.passPending, d.passCheckout, d.ops
      d.ops.back   { t, ok, run, err, data: "<JSON text>" } the return numbers from the hub's nightly job (tools/return_stats.js)
      d.passApi    { up: true|false|null, ms }                       (null: not asked)
+     d.site       { day: { <date>: counts }, trail: { <date>: { <visit>: { t, d, l, src, s } } } } the website's visit
+                  counter (Cloud Function siteHit, functions/lib/site.js): ops/site/day of the last 31 days and the trails
+                  of the days asked for
    and gives back one object with a part per panel and a list of things to look at ("todo"). */
 'use strict';
 
@@ -283,8 +286,55 @@ const LiveStats = (() => {
     return { ...data, known: true, t, ok, failed: !ok, err, run: String(b.run || ''), late: now - t > BACK_LATE };
   }
 
+  /* The website (the owner, 17 Dec 2026: "who did what on my site"): counts per Amsterdam day and anonymous visit trails
+     from ops/site (functions/lib/site.js has the format). uv/uc/ue/ug = per visit once, so they make the funnels. */
+  const AMS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const amsDay = t => AMS.format(new Date(t));
+  function site(d, now) {
+    const days = (d.site && d.site.day) || {}, trails = (d.site && d.site.trail) || {};
+    const today = amsDay(now);
+    const back = n => amsDay(now - n * DAY);
+    const num = x => Number(x) || 0;
+    const add = (into, o) => { for (const [k, v] of Object.entries(o || {})) into[k] = (into[k] || 0) + num(v); };
+    const span = n => {   // the last n days, today included
+      const from = back(n - 1), out = { visits: 0, views: 0, v: {}, c: {}, e: {}, src: {}, dev: {}, lang: {}, land: {}, uv: {}, uc: {}, ue: {}, ug: {} };
+      for (const [k, c] of Object.entries(days)) {
+        if (k < from || k > today || !c || typeof c !== 'object') continue;
+        out.visits += num(c.visits); out.views += num(c.views);
+        for (const g of ['v', 'c', 'e', 'src', 'dev', 'lang', 'land', 'uv', 'uc', 'ue', 'ug']) add(out[g], c[g]);
+      }
+      out.game = num(out.ug.game); out.install = num(out.ug.install); out.newp = num(out.ue.newplayer);
+      out.pass = { page: num(out.uv.pass), code: num(out.ue['pass-code']), checkout: num(out.ue['pass-checkout']), mollie: num(out.ue['pass-mollie']), paid: num(out.ue.paid) };
+      return out;
+    };
+    const sorted = o => Object.entries(o).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    const d30 = span(30);
+    const perDay = [];
+    for (let i = 13; i >= 0; i--) {
+      const k = back(i), c = days[k] || {};
+      perDay.push({ day: k, visits: num(c.visits), views: num(c.views), game: num(c.ug && c.ug.game), install: num(c.ug && c.ug.install), newp: num(c.ue && c.ue.newplayer) });
+    }
+    const visits = [];
+    for (const [day, list] of Object.entries(trails)) for (const [v, tr] of Object.entries(list || {})) {
+      if (!tr || typeof tr !== 'object') continue;
+      const steps = String(tr.s || '').split('\n').filter(Boolean).map(line => {
+        const p = line.split(' ');
+        return { min: num(p[0]), k: p[1], w: p[2] || '', x: p.slice(3).join(' ') };
+      });
+      visits.push({ v, day, t: num(tr.t), dev: tr.d || '', lang: tr.l || '', src: String(tr.src || 'direct'), steps,
+        newp: steps.some(s => s.k === 'e' && s.w === 'newplayer'), paid: steps.some(s => s.k === 'e' && s.w === 'paid'),
+        game: steps.some(s => s.k === 'c' && /^(play|family-|route-|pass-to-game$|android-app$)/.test(s.w)) });
+    }
+    visits.sort((a, b) => b.t - a.t);
+    return {
+      known: Object.keys(days).length > 0, today: span(1), d7: span(7), d30, perDay,
+      pages: sorted(d30.v), land: sorted(d30.land), src: sorted(d30.src), dev: sorted(d30.dev), lang: sorted(d30.lang), clicks: sorted(d30.c),
+      visits, trailDays: Object.keys(trails).sort(),
+    };
+  }
+
   function summarize(d, now = Date.now()) {
-    const out = { now, back: back(d, now), players: players(d, now), app: app(d, now), stuck: stuck(d, now), looks: looks(d, now), network: network(d, now), circles: circles(d, now), payments: payments(d, now), care: care(d, now), archive: archive(d, now) };
+    const out = { now, back: back(d, now), players: players(d, now), app: app(d, now), stuck: stuck(d, now), looks: looks(d, now), network: network(d, now), circles: circles(d, now), payments: payments(d, now), care: care(d, now), archive: archive(d, now), site: site(d, now) };
     // what needs a look, most urgent first: [level, text]  level: 'bad' | 'warn'
     const todo = [], P = out.payments, C = out.care, A = out.archive, X = out.app;
     if (P.api.up === false) todo.push(['bad', 'De betaalserver (passApi) antwoordt niet.']);
@@ -306,6 +356,6 @@ const LiveStats = (() => {
     return out;
   }
 
-  return { summarize, verCmp, stateOf, startOfDay, PRICE, FOUNDERS, STUCK_TRIES };
+  return { summarize, verCmp, stateOf, startOfDay, amsDay, PRICE, FOUNDERS, STUCK_TRIES };
 })();
 if (typeof module !== 'undefined') module.exports = LiveStats;

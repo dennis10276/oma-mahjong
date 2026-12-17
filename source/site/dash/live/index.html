@@ -78,6 +78,18 @@ tr.quiet td { color: var(--ink-3); }
 .by { color: var(--ink-3); font-size: 12.5px; }
 table.help th { font-size: 12.5px; } table.help .sep { border-left: 1px solid var(--line); padding-left: 10px; }
 .fine { font-size: 12px; color: var(--ink-3); margin: 8px 0 0; }
+/* Website (visit counter) */
+table.funnel td.pct { width: 3em; }
+table.trails td { padding: 6px; }
+table.trails td.when { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink-2); width: 1%; }
+table.trails td:nth-child(2) { white-space: nowrap; width: 1%; }
+td.steps { line-height: 2; }
+td.nowrap { white-space: nowrap; }
+.step { display: inline-block; font-size: 13px; padding: 0 8px; border-radius: 999px; background: var(--surface-2); white-space: nowrap; }
+.step.c { background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); }
+.step.win { background: color-mix(in srgb, var(--good) 22%, var(--surface-2)); font-weight: 600; }
+.step small { color: var(--ink-3); }
+.arrow { color: var(--ink-3); margin: 0 4px; }
 #gate { text-align: center; padding: 40px 16px; }
 body:not(.admin) .data { display: none; }
 </style>
@@ -99,6 +111,7 @@ body:not(.admin) .data { display: none; }
   <div class="data">
     <section><h2>Nu doen</h2><div id="todo"><p class="muted">Laden…</p></div></section>
     <div class="grid">
+      <section class="wide"><h2>Website</h2><div id="site"></div></section>
       <section class="wide"><h2>Terugkomen</h2><div id="back"></div></section>
       <section class="wide"><h2>De app</h2><div id="app"></div></section>
       <section><h2>Spelers</h2><div id="players"></div></section>
