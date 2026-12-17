@@ -32,7 +32,7 @@ import org.json.JSONObject;
 final class Extras {
     static final String TAG = "OmajongExtras";
     static final String[] CAPS = { "vibrate", "installer", "pass", "ads", "google", "remind", "remindLook", "remindArt", "remindFold", "remindOwnPic", "review",
-        "shellCode", "share", "shareImage", "push", "pushRemind", "webLinks", "playUpdate", "autostart" };
+        "shellCode", "share", "shareImage", "push", "pushRemind", "webLinks", "playUpdate", "autostart", "battery", "appSettings" };
     private Extras() { }
 
     /* "Autostart" (owner, 2026-12-17, on his own Xiaomi: "If I press seintje and then forcefully close the app it wont
@@ -78,6 +78,33 @@ final class Extras {
                 android.net.Uri.parse("package:" + a.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return "app";
         } catch (Throwable e) { return ""; }
+    }
+
+    /* Battery saving (owner, 2026-12-17: "Can we softforce to turn on permissions as much as possible?"). Google Play
+       lets only chat, safety, automation and companion apps ask the player directly to be left out of battery saving
+       (the REQUEST_IGNORE_BATTERY_OPTIMIZATIONS question); a game may only show the phone's own list, where the
+       player does it herself. So: is this app left out (1, 0, -1 = unknown), and the screen with that list (when the
+       phone has none, the app's own page in the phone's settings). Asleep until the game uses them. */
+    static int batteryState(Context c) {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
+            return pm == null ? -1 : pm.isIgnoringBatteryOptimizations(c.getPackageName()) ? 1 : 0;
+        } catch (Throwable t) { return -1; }
+    }
+    static String batteryOpen(Activity a) {
+        try {
+            a.startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return "list";
+        } catch (Throwable e) { }
+        return appSettingsOpen(a) ? "app" : "";
+    }
+    // the app's own page in the phone's settings (permissions, notifications, battery: every switch a player can set)
+    static boolean appSettingsOpen(Activity a) {
+        try {
+            a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + a.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return true;
+        } catch (Throwable e) { return false; }
     }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("omajong", Context.MODE_PRIVATE); }
