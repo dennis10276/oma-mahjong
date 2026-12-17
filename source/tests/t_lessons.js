@@ -70,7 +70,7 @@ module.exports = [
     // lesson 3: alone; the hand comes only after a wait
     s = await state(p);
     t.eq([s.title, s.rim, s.left, s.hand], ['Wekkerles 3 van 3', 2, 7, 0], 'lesson 3: two tiles on the clock, no hand');
-    t.ok(await p.evaluate(() => { const c = G.tiles[G.clock.i], n = G.tiles.filter((u, j) => G.alive[j] && u.z > c.z && Math.abs(u.x - c.x) < 2 && Math.abs(u.y - c.y) < 2); return n.length === 2 && n.every(u => u.x !== c.x); }), 'part of the clock tile stays in view under them');
+    t.ok(await p.evaluate(() => { const c = G.tiles[G.clock.i], n = G.tiles.filter((u, j) => G.alive[j] && u.z > c.z && Math.abs(u.x - c.x) < 2 && Math.abs(u.y - c.y) < 2); const open = [[0, 0], [1, 0], [0, 1], [1, 1]].filter(([dx, dy]) => !n.some(u => c.x + dx >= u.x && c.x + dx < u.x + 2 && c.y + dy >= u.y && c.y + dy < u.y + 2)); return n.length === 2 && open.length >= 1; }), 'a corner of the clock tile stays in view under them');
     await p.waitForFunction(() => document.querySelectorAll('.lesson-hand').length === 1, null, { timeout: 8000 });
     t.eq(await p.evaluate(() => LESSONS.clock[2].tiles[introRun.lesson.at][0]), 't1', 'after a wait the hand shows the first tile on the clock');
     for (const id of ['t1', 'p1', 't2', 'p2', 'ck', 'k2']) { await tap(p, id); await sleep(750); }

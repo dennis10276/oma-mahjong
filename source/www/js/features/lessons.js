@@ -92,11 +92,12 @@ const LESSONS = {
     ],
     done: 'ls_ck_done2',
   }, {
-    // 3: two tiles on the clock, and she plays alone. A block of five (the fifth lies under the middle of the other four) with
-    // two tiles across its joins (each lies on a quarter of the clock tile: its left half stays in view, and each rests
-    // wholly on the tiles under it), their twins and the clock's twin in a column beside it.
-    tiles: [['u', 8, 0, 0, 0], ['u2', 8, 2, 0, 0], ['ck', 12, 0, 2, 0], ['v', 27, 2, 2, 0], ['w', 27, 1, 4, 0],
-      ['p1', 20, 6, 0, 0], ['p2', 31, 6, 2, 0], ['k2', 12, 6, 4, 0], ['t1', 20, 1, 1, 1], ['t2', 31, 1, 3, 1]],
+    // 3: two tiles on the clock, and she plays alone. A block of five in straight rows with two tiles on it: one on the
+    // middle of the upper four (a quarter of the clock tile), one half on the clock tile and half on the tile below it.
+    // Each rests wholly on the tiles under it and a corner of the clock stays in view; their twins and the clock's twin
+    // in a column beside it.
+    tiles: [['u', 8, 0, 0, 0], ['u2', 8, 2, 0, 0], ['ck', 12, 0, 2, 0], ['v', 27, 2, 2, 0], ['w', 27, 0, 4, 0],
+      ['p1', 20, 6, 0, 0], ['p2', 31, 6, 2, 0], ['k2', 12, 6, 4, 0], ['t1', 20, 1, 1, 1], ['t2', 31, 0, 3, 1]],
     clock: ['ck', 7],
     free: true, route: ['t1', 'p1', 't2', 'p2', 'ck', 'k2'],
     say: 'ls_ck_alone', sub: 'ls_left',
