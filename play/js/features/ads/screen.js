@@ -30,7 +30,7 @@ const adsOn = () => !!(RULES.ads && RULES.ads.on) || adTestApp();
 let adNative = { consent: '', privacy: false, loaded: false }, adGifts = {}, adWaiters = [];
 
 // (the pass itself, not Circles.state: that calls a founder or legacy circle 'free' before it looks at a pass)
-const adPassCircle = (now = Date.now()) => Object.values((circleData && circleData.list) || {}).some(c => Number(c && c.pass && c.pass.until) > now);
+const adPassCircle = (now = Date.now()) => Object.values((circleData && circleData.list) || {}).some(c => Circles.passUntil(c) > now);   // (a founder circle's free year counts)
 function adWhy(now = Date.now()) {
   S.ads = AdPlan.fresh(S.ads);
   return AdPlan.why({
