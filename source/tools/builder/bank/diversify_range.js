@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const Hard = require('../../../www/hard');
+const F = require('../footprint');
+const { layouts } = require('./hand');
 const { slotIssue } = require('./pack_stacked_range');
 const { canonicalBody } = require('./launch_audit');
 const { solvePosition } = require('./lab_solver');
@@ -18,7 +20,17 @@ const {
 const first = 350;
 const last = 500;
 const referenceStart = 250;
-const pinned = new Set([385, 386, 387, 430, 463, 490, 499]);
+const pinned = new Set([364, 385, 386, 387, 415, 421, 430, 463, 490, 494, 499]);
+
+function catalogTemplates() {
+  return Object.entries(layouts()).flatMap(([id, layout]) => {
+    const { tiles } = layout;
+    if (+id < 1000 || tiles?.length < 72 || tiles?.length > 96 || !tiles?.length || tiles.some(tile => tile[2] > 2)) return [];
+    if (F.layoutFailure(layout, { targets: { requireSupportedLayout: true } }) ||
+      !F.measure(tiles, { rendered: true, minimum: tiles.length === 96 ? 53.5 : 58 }).ok) return [];
+    return [{ name: layout.shape ?? layout.name, tiles }];
+  });
+}
 
 function summarize(rows) {
   const windows = rows.slice(30).map((_, index) => new Set(rows.slice(index, index + 31).map(row => row.floor)).size);
@@ -71,15 +83,17 @@ function build(table, evidence, jokers) {
   const jokerByLevel = new Map(jokers.map(entry => [entry.level, entry]));
   assert.deepEqual([...jokerByLevel.keys()], [350, 375, 400, 425, 450, 475, 500]);
   const byLevel = new Map(evidence.slots.map(row => [row.level, row]));
+  const templates = catalogTemplates();
   const levels = table.levels.slice();
   const rows = levels.map((packed, i) => {
     const level = i + table.from;
     const board = Hard.unpack(level, packed);
     const floor = outline(board);
     const joker = jokerByLevel.get(level);
-    const witnesses = byLevel.get(level)?.proved;
+    const observed = byLevel.get(level);
+    const witnesses = observed?.otherPhase ? [...observed.proved, observed.otherPhase] : observed?.proved;
     const options = level >= first && !joker && !pinned.has(level)
-      ? variants(board, witnesses, { seed: level * 1217 }) : [{ floor, resemblance: 1 }];
+      ? variants(board, witnesses, { seed: level * 1217, templates }) : [{ floor, resemblance: 1 }];
     return { level, board, tiles: board.tiles, floor, joker, witnesses, options };
   });
   const active = rows.slice(referenceStart - table.from);
@@ -114,6 +128,7 @@ function build(table, evidence, jokers) {
       const otherPhase = otherPhaseWitness(packed, checked.proved);
       proof.push({ level, reshaped: Boolean(shape.tiles), alternatives: row.options.length - 1,
         resemblance: Math.round(shape.resemblance * 1000) / 1000, clock: packed.clock.n, ...checked,
+        ...(shape.method ? { method: shape.method } : {}),
         ...(shape.tiles ? { originalProvedClock: provedClocks.get(level), earlierClockCannotWin: true } : {}),
         ...(otherPhase ? { otherPhase } : {}) });
     }
@@ -133,6 +148,9 @@ function build(table, evidence, jokers) {
         reshaped: proof.filter(row => row.reshaped).length,
         withAlternatives: proof.filter(row => row.alternatives).length,
         candidates: proof.reduce((sum, row) => sum + (row.alternatives ?? 0), 0),
+        recomposedShelves: proof.filter(row => row.method === 'recomposed shelves').length,
+        catalogTemplates: templates.length,
+        catalogFitted: proof.filter(row => row.method && row.method !== 'recomposed shelves').length,
         ordinary: proof.filter(row => row.proved).length,
         beforeAndAfter: proof.filter(row => row.proved?.some(part => part.afterClock) && row.proved.some(part => !part.afterClock)).length,
         additionalPhase: proof.filter(row => row.otherPhase).length,

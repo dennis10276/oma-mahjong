@@ -74,3 +74,38 @@ test('a clock shortcut is rejected even when the stored route keeps its clock mo
   assert.equal(canWinBefore(board, board.tiles, 2), 'lose');
   assert.equal(canWinBefore(board, newTiles, 2), 'win');
 });
+
+test('whole-shelf layouts can move a wide end to the middle while leaving its tile stack intact', () => {
+  const { shelfLayouts } = require('../tools/builder/bank/shelf_layouts');
+  const { floorResemblance } = require(modulePath);
+  const floor = [[0, 0, 0], [2, 0, 0], [4, 0, 0], [6, 0, 0], [0, 2, 0], [2, 2, 0], [4, 2, 0], [6, 2, 0],
+    [2, 4, 0], [4, 4, 0], [2, 6, 0], [4, 6, 0], [2, 8, 0], [4, 8, 0], [2, 10, 0], [4, 10, 0], [1, 0, 1]];
+  const found = [...shelfLayouts(floor)].find(tiles => tiles[0][1] > 0 && tiles[0][1] < Math.max(...tiles.map(t => t[1]))
+    && floorResemblance(floor, tiles) < 0.8);
+  assert.ok(found);
+  assert.deepEqual(found[16].map((v, i) => v - found[0][i]), [1, 0, 1]);
+});
+
+test('the catalog hourglass can carry the two existing decisions and clock challenge on 405', () => {
+  const { fitOutline } = require('../tools/builder/bank/shelf_layouts');
+  const { layouts } = require('../tools/builder/bank/hand');
+  const { rng, outline } = require('../tools/builder/bank/remix');
+  const { prepareBoard, verifyShape, provedClock, canWinBefore } = require(modulePath);
+  const file = path.join(path.dirname(input), 'levels-hard.varied.draft.js');
+  const varied = vm.runInNewContext(fs.readFileSync(file, 'utf8') + ';HARD_LEVELS');
+  const board = Hard.unpack(405, varied.levels[405 - varied.from]);
+  const witnesses = [
+    { at: 11, wrong: [33], runway: 3, afterClock: false },
+    { at: 10, wrong: [36], runway: 4, afterClock: false },
+  ];
+  const base = prepareBoard(board, witnesses);
+  const template = layouts()[1006];
+  const mirrored = template.tiles.map(([x, y, z]) => [-x, y, z]);
+  const left = Math.min(...mirrored.map(([x]) => x));
+  const candidates = [template, { tiles: mirrored.map(([x, y, z]) => [x - left, y, z]) }];
+  const fit = candidates.flatMap(shape => [...fitOutline(base, shape, rng(board.level))])
+    .find(tiles => verifyShape(base, tiles) && outline({ tiles }) !== outline(board));
+  assert.ok(fit);
+  assert.equal(outline({ tiles: fit }), outline(template));
+  assert.equal(canWinBefore(board, fit, provedClock(board)), 'lose');
+});

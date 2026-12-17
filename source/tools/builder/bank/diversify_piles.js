@@ -6,6 +6,7 @@ const P = require('./parts');
 const { closeTwins } = require('./separate');
 const { outline, rng } = require('./remix');
 const { RULES } = require('./ledger');
+const { shelfLayouts, fitOutline } = require('./shelf_layouts');
 
 const brief = { targets: { ordinaryTileFloor: true, bigTileFloor: true, requireSupportedLayout: true } };
 const gameOf = board => E.game(board, { reserveCuts: false });
@@ -279,7 +280,7 @@ function taper(tiles, order, protectedTiles, random, count, corner) {
   return normalize(next);
 }
 
-function variants(board, witnesses, { seed = 1217 } = {}) {
+function variants(board, witnesses, { seed = 1217, templates = [] } = {}) {
   const base = prepareBoard(board, witnesses);
   const original = outline(board);
   const sizePenalty = tiles => Math.max(0, floorMinimum(tiles) - rendered(tiles));
@@ -290,7 +291,7 @@ function variants(board, witnesses, { seed = 1217 } = {}) {
   const components = floorComponents(board.tiles);
   const smallComponents = components.filter(size => size < 4).length;
 
-  function offer(tiles) {
+  function offer(tiles, method) {
     const key = JSON.stringify(tiles);
     if (seen.has(key)) return;
     seen.add(key);
@@ -300,7 +301,7 @@ function variants(board, witnesses, { seed = 1217 } = {}) {
     const floor = outline({ tiles });
     if (floor === original) return;
     const resemblance = compareRasters(floorRasters(tiles)[0], rasters);
-    if (resemblance <= 0.94) proposals.push({ tiles, floor, resemblance, sizePenalty: sizePenalty(tiles) });
+    if (resemblance <= 0.94) proposals.push({ tiles, floor, resemblance, sizePenalty: sizePenalty(tiles), method });
   }
 
   for (const tiles of [board.tiles, normalize(board.tiles.map(([x, y, z]) => [y, x, z]))]) {
@@ -330,21 +331,35 @@ function variants(board, witnesses, { seed = 1217 } = {}) {
   for (const candidate of turnedSections(board.tiles)) offer(candidate);
   prove(38);
 
+  for (const foundation of [board, ...options.slice(1, 4)]) {
+    for (const candidate of shelfLayouts(foundation.tiles)) offer(candidate, 'recomposed shelves');
+  }
+  prove(54);
+
   const order = [];
   board.solution.forEach((id, i) => { order[id] = i; });
   const random = rng(seed);
+  for (const template of templates) {
+    if (template.tiles.length !== board.tiles.length) continue;
+    const reflected = normalize(template.tiles.map(([x, y, z]) => [-x, y, z]));
+    for (const tiles of [template.tiles, reflected]) {
+      for (const candidate of fitOutline(base, { tiles }, rng(board.level ?? seed))) offer(candidate, template.name);
+    }
+  }
+  prove(64);
+
   const foundations = [board, ...options.slice(1, 5), ...options.slice(13, 16)];
   for (const foundation of foundations) for (let i = 0; i < 240; i++) {
     const tiles = moveShelf(foundation.tiles, order, random, 1 + (i % 3));
     if (tiles) offer(tiles);
   }
-  prove(48);
+  prove(74);
 
   for (const foundation of foundations.slice(0, 4)) for (let i = 0; i < 160; i++) {
     const tiles = taper(foundation.tiles, order, base.protectedTiles, random, 2 + i % 5, i % 4);
     if (tiles) offer(tiles);
   }
-  prove(64);
+  prove(90);
   return options;
 }
 
@@ -382,7 +397,7 @@ function areaMatch(a, b) {
   return false;
 }
 
-function pickShapes(rows, { rounds = 180000, seed = 1217 } = {}) {
+function pickShapes(rows, { rounds = 220000, seed = 1217 } = {}) {
   const cells = new Map();
   for (const row of rows) for (const { floor } of row.options) {
     if (cells.has(floor)) continue;
@@ -425,7 +440,7 @@ function pickShapes(rows, { rounds = 180000, seed = 1217 } = {}) {
       if (distance <= RULES.layoutWindow) {
         const match = nearby(floor, other);
         if (match.byTile) score += distance <= 2 ? 10 : 4;
-        if (match.byArea) score += distance === 1 ? 160 : distance === 2 ? 36 : 8;
+        if (match.byArea) score += distance === 1 ? 220 : distance === 2 ? 42 : 10;
       }
     }
     return score;
@@ -460,8 +475,8 @@ function pickShapes(rows, { rounds = 180000, seed = 1217 } = {}) {
     const previous = selected[index];
     if (candidate === previous) continue;
     const area = areaUpdate(index, candidate);
-    const delta = cost(index, candidate) - cost(index, previous) + 115 * area.penalty;
-    const temperature = 50 * (1 - step / rounds);
+    const delta = cost(index, candidate) - cost(index, previous) + 230 * area.penalty;
+    const temperature = 75 * (1 - step / rounds);
     if (delta > 0 && random() >= Math.exp(-delta / temperature)) continue;
     selected[index] = candidate;
     areaCounts[index] = area.earlier;
