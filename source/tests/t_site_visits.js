@@ -139,15 +139,21 @@ module.exports = [
         await d.goto(dash.url + 'dash/live/'); await sleep(600);
         store.log.length = 0;
         await d.evaluate(() => { DashAuth.admin = () => true; Live.start(); });
-        await d.waitForFunction(() => document.querySelector('#site .tile'));
+        await d.waitForFunction(() => document.querySelector('#site .kpi'));
         await sleep(200);
+        t.ok(await d.evaluate(() => { const s = [...document.querySelectorAll('main section h2')].map(h => h.textContent); return s.indexOf('De app') < s.indexOf('Website'); }), 'the app card comes before the website card');
+        t.ok(await d.evaluate(() => !document.querySelector('#siteMore').open), 'the website tables are folded away');
+        if (process.env.SITE_SHOT) {   // the app card and the website card under it, tables folded
+          const a = await d.locator('#app').locator('..').boundingBox(), b = await d.locator('#site').locator('..').boundingBox();
+          await d.screenshot({ path: process.env.SITE_SHOT, fullPage: true, clip: { x: a.x, y: a.y, width: a.width, height: b.y + b.height - a.y } });
+        }
+        await d.click('#siteMore > summary');
         const text = await d.locator('#site').innerText();
-        for (const want of ['🏠 Jij', 'Oma Riet', '84.104.12.77', 'via IP', 'Bekende spelers', 'Bezoeken vandaag', 'Nieuwe spelers via de site', 'Facebook', 'nieuwsbrief', 'Speel met je familie', 'Nieuwe speler', 'Betaald', 'Familiecode gevonden', 'Android-app downloaden', 'Wie deed wat', '4 bezoeken'])
+        for (const want of ['🏠 Jij', 'Oma Riet', '84.104.12.77', 'via IP', 'Bekende spelers', 'bezoeken vandaag', 'nieuwe spelers', 'Meer cijfers', 'Facebook', 'nieuwsbrief', 'Speel met je familie', 'Nieuwe speler', 'Betaald', 'Familiecode gevonden', 'Android-app downloaden', 'Wie deed wat', '4 bezoeken'])
           t.ok(text.toLowerCase().includes(want.toLowerCase()), 'the Website panel shows ' + want, text.slice(0, 600));
         const reads = store.log.filter(e => e.m === 'GET').map(e => e.p);
         t.ok(!reads.includes('/ops') && !reads.includes('/ops/site') && !reads.includes('/ops/site/trail'), 'ops/ is read per part, never whole (the trails grow every day)', reads);
         t.eq(reads.filter(p => p.startsWith('/ops/site/trail/')).length, 2, 'trails of today and yesterday only', reads);
-        if (process.env.SITE_SHOT) await d.locator('#site').locator('..').screenshot({ path: process.env.SITE_SHOT });
         await d.click('#moreTrails');
         await d.waitForFunction(() => !document.querySelector('#moreTrails'));
         t.eq(store.log.filter(e => e.m === 'GET' && e.p.startsWith('/ops/site/trail/')).length, 2 + 7, '"Meer dagen" reads a week of trails', store.log.map(e => e.p));
