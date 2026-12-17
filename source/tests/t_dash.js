@@ -218,7 +218,7 @@ module.exports = [
     },
   },
   {
-    name: 'dashboard: her own levels are the one switch per player; old settings of deleted parts do not break it',
+    name: 'dashboard: her own levels and always-PERFECT are the switches per player; old settings of deleted parts do not break it',
     async run(t, { serve, FakeDB, browser, sleep, WWW }) {
       const site = await serve(path.join(__dirname, '..', 'site'), { '/play/': WWW });
       const f = fixture();
@@ -233,14 +233,17 @@ module.exports = [
         const sw = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#cfgBox .sw')].map(b => [b.dataset.k, b.textContent])));
         t.eq(await p.evaluate(() => document.querySelector('#cfgBox details').open), true, 'grandma: settings open');
         const oma = await sw();
-        t.eq(oma, { levels: 'Aan' }, 'grandma: one switch, her own levels, on');
+        t.eq(oma, { levels: 'Aan', perfect: 'Aan' }, 'grandma: two switches, her own levels and always PERFECT, on');
         t.ok(await p.evaluate(() => document.querySelector('#cfgBox').innerText.includes('Zonnige route als hoofdknop')), 'with its label');
         t.ok(!(await p.evaluate(() => [...document.querySelectorAll('#who option')].some(o => o.value.startsWith('cfg-')))), 'settings are not a player in the list');
         await p.evaluate(() => document.querySelector('#cfgBox .sw[data-k="levels"]').click()); await sleep(400);
         const post = db.log.find(l => l.m === 'POST' && /plays\/cfg-pOma/.test(l.p));
         t.ok(post && post.body.k === 'cfg' && post.body.levels === false && Object.keys(post.body).length === 3, 'switched off for her: only that is saved', post);
+        await p.evaluate(() => document.querySelector('#cfgBox .sw[data-k="perfect"]').click()); await sleep(400);
+        const post2 = db.log.filter(l => l.m === 'POST' && /plays\/cfg-pOma/.test(l.p)).pop();
+        t.ok(post2 && post2.body.perfect === false && Object.keys(post2.body).length === 3, 'always PERFECT switched off for a grandma who wants to earn it: only that is saved', post2);
         await p.evaluate(() => { document.querySelector('#who').value = 'pDen'; document.querySelector('#who').dispatchEvent(new Event('change')); }); await sleep(400);
-        t.eq(await sw(), { levels: 'Uit' }, 'Daan: old part settings are ignored, one switch, off');
+        t.eq(await sw(), { levels: 'Uit', perfect: 'Uit' }, 'Daan: old part settings are ignored, both switches off');
         // someone with nothing switched on: collapsed, with a one-line summary; opening it is remembered
         await p.evaluate(() => { document.querySelector('#who').value = 'pRash'; document.querySelector('#who').dispatchEvent(new Event('change')); }); await sleep(400);
         t.eq(await p.evaluate(() => [document.querySelector('#cfgBox details').open, document.querySelector('#cfgBox summary').innerText.includes('alles uit')]), [false, true], 'nothing switched on: collapsed');

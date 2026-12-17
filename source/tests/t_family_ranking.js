@@ -256,6 +256,7 @@ module.exports = [
       const stars = Object.fromEntries(Array.from({ length: 11 }, (_, i) => ['L' + (i + 1), i === 4 ? 2 : 3]));   // the game's own key format
       const scores = { pA: { ...score('Anna', 40, 100, NOW - HOUR), title: 'ttl_cheese', perfect: true, frame: 'frm_tulip' }, pB: score('Bas', 20, 50, NOW - HOUR) };
       const p = await t.phone({ db: new FakeDB({ scores }), size: [392, 785], state: { ...me, level: 12, stars, title: 'ttl_coffee', owned: { frame: ['none', 'frm_sky'] }, frame: 'frm_sky' } });
+      await p.evaluate(() => { S.cfg = { ...(S.cfg || {}), perfect: false }; });   // (her name starts with "Oma": grandma mode would always show PERFECT; here she earns it)
       await p.locator('#btnRanking').click();
       t.ok(/Weekbeker/.test(await p.locator('#rankList .week-tile').innerText()), 'the week tab starts with the cup tile');
       await p.locator('#rkAll').click(); await settled(p);
@@ -266,7 +267,22 @@ module.exports = [
       t.eq(await mine.locator('.ra').evaluate(el => el.className.includes('fr-frm_sky') && getComputedStyle(el).boxShadow !== 'none'), true, 'my bought frame is drawn');
       t.eq(await p.locator('#rankList .rrow').filter({ hasText: 'Anna' }).locator('.pf').count(), 1, 'a Perfect family member gets the sticker');
       await p.evaluate(() => { S.stars.L5 = 3; renderRanking(); });
-      t.ok(/Jij bent/.test(await p.locator('#rankList .week-tile').innerText()) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'all levels 3 stars: PERFECT tile and sticker');
+      const early = await p.locator('#rankList .week-tile').innerText();
+      t.ok(/Haal level 85/.test(early) && /nog 74 levels tot jouw/.test(early) && !(await mine.locator('.pf').count()), 'all 3 stars at level 12: no sign yet, the tile says how far level 85 is', early);
+      t.eq(await p.evaluate(() => isPerfect()), false, 'and the upload says not PERFECT');
+      await p.evaluate(() => { for (let l = 1; l <= 85; l++) S.stars['L' + l] = 3; S.level = 85; renderRanking(); });
+      t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'on level 85, not beaten yet: no sign');
+      await p.evaluate(() => { S.level = 86; renderRanking(); });
+      t.ok(/Jij bent/.test(await p.locator('#rankList .week-tile').innerText()) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'level 85 beaten, all levels 3 stars: PERFECT tile and sticker');
+      await p.evaluate(() => { S.stars.L80 = 2; renderRanking(); });
+      t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'one level with a helper: the sign is gone');
+      // grandma mode: always PERFECT (the part "Altijd PERFECT" follows Super-omamodus; the dashboard can switch it off)
+      await p.evaluate(() => { S.level = 3; S.stars = { L1: 2 }; delete S.cfg.perfect; renderRanking(); });
+      const gift = await p.locator('#rankList .week-tile').innerText();
+      t.ok(/Jij bent/.test(gift) && /voor ons altijd/.test(gift) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'a grandma-mode player always shows PERFECT', gift);
+      await p.locator('#rankList .rrow.me .pf-button').click(); await settled(p);
+      t.ok(/Voor ons altijd PERFECT/.test(await p.locator('#modalBox').innerText()), 'and her plaque says so, without a count of levels');
+      await p.evaluate(() => { closeModal(); S.level = 86; for (let l = 1; l <= 85; l++) S.stars['L' + l] = 3; renderRanking(); });
       await p.locator('#rkPlay').click();
       t.eq(await p.evaluate(() => curScreen), 'levels', 'Speel opens the levels');
     },

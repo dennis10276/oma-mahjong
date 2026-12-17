@@ -140,6 +140,17 @@ The owner uses more than one AI agent on this project. Read this before changing
   starts at 1. The daily puzzle is one for everyone. Ads, the founders seat, the sunflower frame and level trophies use the
   higher route. Design: project files `grandma-mode/design.md`. Tests: `t_routes.js`, `t_grandma.js`.
 
+- Who shows PERFECT (owner, 2026-12-17: "You only get it if every level on steep route is no helpers and maybe if you beaten
+  level 85 on steep"; "omas should get it always cause they're always perfect. (Family owners can turn this off for some
+  grandma's that are hardcore)"; from 2.01, WAITING for the owner's choice on the decision card before release). Before, one steep
+  level won without a helper was enough, so grandma showed the sign after her first steep win. Now `isPerfect()`
+  (`family/ranking.js`): steep level 85 beaten (`RULES.perfect.from`) and 3 stars on every steep level; or the part
+  `perfect` ("Altijd PERFECT" in `PARTS`), which follows Super-omamodus and is switched per player on the family dashboard
+  (the family owner's own switch comes with the owner switch on the member card, not built). Her plaque then says "Voor ons
+  altijd PERFECT 🌻" instead of a count of levels. Note: a name starting with "Oma" is grandma mode (`GRANDMA.name`), so such a
+  player shows the sign too. Other phones show what is in `scores/<pid>/perfect`: a phone on an older version keeps its old
+  sign until it updates. No rule change. Tests: `t_family_ranking.js`, `t_week_win.js`.
+
 ## The alarm clock, taught in the game (owner, 2026-12-16; from 2.01)
 
 - Why: a family player quit at the clock (27 tries on level 80, 27 on 82, never won 82; 40 of her 54 tries ended with the

@@ -29,6 +29,10 @@ const RULES = {
   // gives `calmExtra` moves more, is offered after the `calmAfter`-th ring on one level, and after `calmBack` levels won at the
   // first try the game asks whether the ordinary clock may come back
   clockHelp: { cards: 5, calmExtra: 5, calmAfter: 3, calmBack: 3 },
+  /* PERFECT (owner, 2026-12-17: "You only get it if every level on steep route is no helpers and maybe if you beaten level 85 on
+     steep"; "omas should get it always cause they're always perfect", with a switch to turn that off): the sign needs steep
+     level `from` beaten and 3 stars on every steep level; a grandma-mode player (part 'perfect') always shows it. */
+  perfect: { from: 85 },
   sunflower: { level: 20 },                    // the Zonnebloem avatar frame after this level (the look itself is every new player's start)
   score: {
     pair: 10, maxCombo: 5,                     // a pair is worth 10 × combo (up to ×5)
@@ -88,6 +92,7 @@ const HELP = {
    (gentle, adapt, retry, rescue, nudge, shuffleLater, lucky, keepTools, pro, news) are simply ignored. */
 const PARTS = [
   { id: 'levels', group: 'easy', label: 'Zonnige route als hoofdknop', note: 'Spelen start de zonnige route (langzamer moeilijker, geen wekker); de steile route staat eronder' },
+  { id: 'perfect', group: 'easy', label: 'Altijd PERFECT', note: 'Het PERFECT-teken staat altijd bij de naam, ook zonder de steile route. Zet uit voor een oma die het zelf wil verdienen' },
 ];
 const PART_GROUPS = { easy: 'Makkelijker spelen' };
 
