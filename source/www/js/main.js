@@ -139,6 +139,8 @@ document.body.classList.add('nonum');   // the classic tiles never show corner n
 show('home');
 Move.boot();   // the move to omajong.nl: the old address points on, the new one takes the progress in (features/move)
 remindBoot();   // reminders the player asked for (Android app only, features/remind)
+// an Android app from before 2.01: ask to install the new app over it (core/update.js appNudge), once the home screen is free
+if (appNudgeDue()) { let tries = 0; const tryNudge = () => { if (!appNudge() && ++tries < 40) setTimeout(tryNudge, 1500); }; setTimeout(tryNudge, 2500); }
 window.__mjReady = true;   // the boot script and the load-error banner look at this
 // dashboard: app opened, and how long it stays on screen
 let fgStart = Date.now();

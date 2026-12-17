@@ -44,6 +44,16 @@ function circleScore() {
   };
 }
 
+/* One family, for syncCircles: its data; null when it is really gone or I am really out of it (the rules refuse
+   the read of a signed-in owner of this player); undefined when that cannot be told (no sign-in yet, no network). */
+async function circleRead(cid) {
+  try {
+    await dbAuthReady();
+    const r = await fetch(dbUrl(`circles/${cid}`), { cache: 'no-store' });
+    if (r.ok) return await r.json();
+    return (r.status === 401 || r.status === 403) && DB_AUTH && typeof Auth === 'object' && Auth.owns(S.pid) ? null : undefined;
+  } catch (e) { return undefined; }
+}
 /* Read my circles and my place among the first 500; take a seat or start a free week when it is due. */
 let circleSync = null, founderCountFresh = false;
 function syncCircles() {
@@ -54,8 +64,11 @@ function syncCircles() {
       if (mine === null && !navigator.onLine) return false;
       const list = {};
       await Promise.all(Object.keys(mine || {}).map(async cid => {
-        const c = await dbGet(`circles/${cid}`);
-        if (c && c.members && c.members[S.pid]) list[cid] = c;
+        // a read that fails (no sign-in yet, the network) keeps the family as it was: only a family that is really
+        // gone, or that I am really no longer in, leaves my list (2.01: a failed read must never cost a family)
+        const c = await circleRead(cid);
+        if (c === undefined) { if (circleData.list[cid]) list[cid] = circleData.list[cid]; }
+        else if (c && c.members && c.members[S.pid]) list[cid] = c;
         else dbSend(`myCircles/${S.pid}/${cid}`, null, 'DELETE').catch(() => { });   // removed by the owner, or closed
       }));
       const [count, of, free, sale, credits] = await Promise.all([dbGet('founders/count', { strict: true }).catch(() => undefined), dbGet(`founders/of/${S.pid}`), dbGet(`founders/free/${S.pid}`),
