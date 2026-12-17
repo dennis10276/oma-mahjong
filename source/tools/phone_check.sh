@@ -9,7 +9,7 @@ set -u
 APK=$1; API=$2; PKG=nl.oma.mahjong.test; OUT=phone-check/api$API
 mkdir -p "$OUT"
 shot() {
-  adb exec-out screencap -p > "$OUT/$1.png"
+  timeout 60 adb exec-out screencap -p > "$OUT/$1.png" || echo "SHOT TIMEOUT api$API $1"
   echo "B64 api$API-$1"; base64 -w 76 "$OUT/$1.png"; echo "END api$API-$1"
 }
 top() { echo "TOP api$API $1: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tr -s ' ')"; }
