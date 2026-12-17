@@ -111,11 +111,22 @@
   // a player already? The game at /play/ keeps its save in this same site's storage (omamj.v1): its player id links
   // the visit to the player (the owner, 17 Dec 2026; the privacy page says so). Read again on every step, so a visit
   // that becomes a player in the game is linked from then on.
+  // the owner's own browser (omajong.nl/?ik=beheer once; ?ik=bezoeker undoes it): its visits are marked and not counted
+  var own = false;
+  try {
+    var ik = new URLSearchParams(location.search).get('ik');
+    if (ik === 'beheer') localStorage.setItem('oj.own', '1');
+    if (ik === 'bezoeker') localStorage.removeItem('oj.own');
+    own = localStorage.getItem('oj.own') === '1';
+  } catch (e) { }
   function player(m) {
+    if (own) m.own = 1;
     try {
       var save = JSON.parse(localStorage.getItem('omamj.v1') || 'null');
-      if (!save) return;
-      if (/^[a-zA-Z0-9_-]{4,40}$/.test(save.pid || '')) m.pid = save.pid; else m.known = 1;
+      if (save) { if (/^[a-zA-Z0-9_-]{4,40}$/.test(save.pid || '')) m.pid = save.pid; else m.known = 1; }
+      // linked to Google in the game (only that it is, never the address)
+      var auth = JSON.parse(localStorage.getItem('omamj.auth') || 'null');
+      if (auth && auth.google) m.g = 1;
     } catch (e) { }
   }
   function send(k, w, x) {

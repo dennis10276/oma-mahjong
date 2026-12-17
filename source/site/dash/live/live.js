@@ -217,18 +217,22 @@ const Live = (() => {
 
   // local admin-only IP labels (stored only in this browser's localStorage, never written to Firebase)
   const IP_KEY = 'oj.dash.ipLabels';
+  let siteMoreOpen = false;
   let visitFilter = 'all', visitQuery = '', hideOwnIp = false, ipBoxOpen = false, editingIp = '';
   const getIpLabels = () => { try { const o = JSON.parse(localStorage.getItem(IP_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
   const saveIpLabels = o => { try { localStorage.setItem(IP_KEY, JSON.stringify(o)); } catch (e) { } };
 
   function isKnownVisit(v, labels) {
-    return !!(v.matchBy || (v.ip && labels[v.ip]));
+    return !v.own && !!(v.matchBy || (v.ip && labels[v.ip]));
   }
   function visitorCell(v, labels) {
     const lbl = v.ip ? labels[v.ip] : null;
+    const gMark = v.g ? ' <span class="pill g" title="Speler heeft Google gekoppeld">G</span>' : '';
     let badge = '';
-    if (v.matchBy === 'site') {
-      badge = `<a class="pill good" href="../#${encodeURIComponent(v.pid)}" title="Bekende speler op deze browser">👤 ${esc(v.playerName)}${v.playerLevel ? ` <small>lv ${v.playerLevel}</small>` : ''}</a>`;
+    if (v.own) {
+      badge = `<span class="pill own" title="Jouw eigen bezoek: telt niet mee in de totalen">🏠 Jij${v.matchBy === 'site' ? ` · ${esc(v.playerName)}` : ''}</span>${gMark}`;
+    } else if (v.matchBy === 'site') {
+      badge = `<a class="pill good" href="../#${encodeURIComponent(v.pid)}" title="Bekende speler op deze browser">👤 ${esc(v.playerName)}${v.playerLevel ? ` <small>lv ${v.playerLevel}</small>` : ''}</a>${gMark}`;
     } else if (v.matchBy === 'ip') {
       const list = (v.players && v.players.length) ? v.players : [{ pid: v.pid, name: v.playerName, level: v.playerLevel }];
       badge = list.map(p => `<a class="pill good" href="../#${encodeURIComponent(p.pid)}" title="Gekoppeld via IP-adres">👤 ${esc(p.name)}</a>`).join(' ') + ' <small class="muted">via IP</small>';
@@ -253,7 +257,8 @@ const Live = (() => {
       const lbl = v.ip ? labels[v.ip] : null;
       if (hideOwnIp && lbl && lbl.own) return false;
       if (visitFilter === 'known' && !isKnownVisit(v, labels)) return false;
-      if (visitFilter === 'unknown' && isKnownVisit(v, labels)) return false;
+      if (visitFilter === 'unknown' && (isKnownVisit(v, labels) || v.own)) return false;
+      if (visitFilter === 'own' && !v.own) return false;
       if (visitFilter === 'newp' && !v.newp) return false;
       if (visitFilter === 'game' && !v.game) return false;
       if (q) {
@@ -294,7 +299,8 @@ const Live = (() => {
     const T = W.today, A = W.d7, M = W.d30, labels = getIpLabels();
     const maxDay = Math.max(1, ...W.perDay.map(x => x.visits));
     const knownAll = W.visits.filter(v => isKnownVisit(v, labels)).length;
-    const unknownAll = W.visits.length - knownAll;
+    const ownAll = W.visits.filter(v => v.own).length;
+    const unknownAll = W.visits.length - knownAll - ownAll;
     const newpAll = W.visits.filter(v => v.newp).length;
     const gameAll = W.visits.filter(v => v.game).length;
     const ownCount = Object.values(labels).filter(l => l && l.own).length;
@@ -304,16 +310,36 @@ const Live = (() => {
       : (W.guessVisits ? `${W.guessVisits} vermoedelijk (tijd+apparaat)` : 'wacht op site-koppeling');
     const chip = (id, text) => `<button type="button" class="chip-btn${visitFilter === id ? ' on' : ''}" data-vf="${id}">${text}</button>`;
     const footnote = W.hasIp
-      ? 'Bezoeken tonen het IP-adres en bekende spelers (via site-koppeling, IP of jouw lokale IP-labels). Bezoeken blijven 30 dagen, de dagtotalen blijven.'
+      ? 'Bezoeken tonen het IP-adres en bekende spelers (via site-koppeling, IP of jouw lokale IP-labels). 🏠 Jij = jouw eigen bezoeken (deze browser eenmalig via omajong.nl/?ik=beheer, of je eigen spelers-ID): die tellen niet mee in de totalen. G = speler heeft Google gekoppeld. Bezoeken blijven 30 dagen, de dagtotalen blijven.'
       : 'IP-adressen en directe spelerskoppeling verschijnen hier vanzelf zodra de site-teller (<code>siteHit</code>) en omajong.nl zijn bijgewerkt. Tot die tijd toont <code>~ Naam?</code> vermoedelijke matches op basis van apparaat en tijdstip. Bezoeken blijven 30 dagen, de dagtotalen blijven.';
-    return `<div class="tiles">
-        ${tile('Bezoeken vandaag', T.visits, `${A.visits} in 7 dagen · ${M.visits} in 30 dagen`)}
-        ${tile('Naar het spel (7 dagen)', share(A.game, A.visits), 'bezoeken die op een speelknop tikten')}
-        ${tile('Nieuwe spelers via de site', A.newp, `in 7 dagen · ${M.newp} in 30 dagen`)}
-        ${tile('Android-app gedownload', A.install, `in 7 dagen · ${M.install} in 30 dagen`)}
-        ${tile('Familiepas betaald via de site', A.pass.paid, `in 7 dagen · ${M.pass.paid} in 30 dagen`)}
-        ${tile('Bekende spelers (bezoeken)', knownAll, knownSub)}
+    // the owner, 17 Dec 2026: "website card can go down and be smaller. Wie deed wat is the interesting part": one line
+    // of numbers, then who did what; the tables fold away under "Meer cijfers"
+    const kpi = (label, n, sub) => `<span class="kpi"><b>${n}</b> ${label}${sub ? ` <small class="muted">${sub}</small>` : ''}</span>`;
+    return `<div class="kpis">
+        ${kpi('bezoeken vandaag', T.visits, `${A.visits} in 7 d · ${M.visits} in 30 d`)}
+        ${kpi('naar het spel', share(A.game, A.visits), '7 d')}
+        ${kpi('nieuwe spelers', A.newp, '7 d')}
+        ${kpi('app gedownload', A.install, '7 d')}
+        ${kpi('Familiepas betaald', A.pass.paid, '7 d')}
+        ${kpi('bekende spelers', knownAll, knownSub)}
       </div>
+      <h3 class="first">Wie deed wat <span class="muted">(${W.visits.length} bezoeken, ${trailDays === 2 ? 'vandaag en gisteren' : `laatste ${trailDays} dagen`})</span></h3>
+      ${W.visits.length ? `<div class="visit-bar">
+        ${chip('all', `Alle (${W.visits.length})`)}
+        ${chip('known', `Bekend (${knownAll})`)}
+        ${chip('unknown', `Onbekend (${unknownAll})`)}
+        ${ownAll ? chip('own', `🏠 Jij (${ownAll})`) : ''}
+        ${chip('newp', `Nieuwe speler (${newpAll})`)}
+        ${chip('game', `Naar spel (${gameAll})`)}
+        <input type="search" class="visit-search" id="visitSearch" placeholder="Zoek op IP, speler, bron…" value="${esc(visitQuery)}">
+        ${ownCount ? `<button type="button" class="chip-btn${hideOwnIp ? ' on' : ''}" id="toggleOwnIp">Eigen IP's verbergen</button>` : ''}
+        <button type="button" class="chip-btn${ipBoxOpen ? ' on' : ''}" id="toggleIpBox">🏷️ IP-labels${labelCount ? ` (${labelCount})` : ''}</button>
+      </div>
+      <div id="siteIpBox">${ipBoxHTML(labels)}</div>
+      <div id="siteTrails">${trailsHTML(W, now, labels)}</div>` : '<p class="muted">Nog geen bezoeken in deze dagen.</p>'}
+      <p class="fine">${footnote}
+      ${trailDays < 7 ? ' <button class="btn" id="moreTrails">Meer dagen (7)</button>' : ''}</p>
+      <details class="site-more" id="siteMore"${siteMoreOpen ? ' open' : ''}><summary>Meer cijfers: per dag, bronnen, knoppen, Familiepas</summary>
       <div class="cols"><div>
         <h3>Per dag</h3>
         <table><tr><th>Dag</th><th class="num">Bezoeken</th><th></th><th class="num">Naar spel</th><th class="num">Nieuwe spelers</th></tr>
@@ -330,27 +356,14 @@ const Live = (() => {
         <h3>Toestel en taal (30 dagen)</h3><table>${W.dev.map(([k, n]) => `<tr><td>${siteDev[k] || esc(k)}</td><td class="num">${n}</td><td class="w">${bar(n, M.visits)}</td></tr>`).join('')}
           ${W.lang.map(([k, n]) => `<tr><td>${k === 'en' ? '🇬🇧 Engels' : '🇳🇱 Nederlands'}</td><td class="num">${n}</td><td class="w">${bar(n, M.visits)}</td></tr>`).join('')}</table>
       </div></div>
-      <h3>Wie deed wat <span class="muted">(${W.visits.length} bezoeken, ${trailDays === 2 ? 'vandaag en gisteren' : `laatste ${trailDays} dagen`})</span></h3>
-      ${W.visits.length ? `<div class="visit-bar">
-        ${chip('all', `Alle (${W.visits.length})`)}
-        ${chip('known', `Bekend (${knownAll})`)}
-        ${chip('unknown', `Onbekend (${unknownAll})`)}
-        ${chip('newp', `Nieuwe speler (${newpAll})`)}
-        ${chip('game', `Naar spel (${gameAll})`)}
-        <input type="search" class="visit-search" id="visitSearch" placeholder="Zoek op IP, speler, bron…" value="${esc(visitQuery)}">
-        ${ownCount ? `<button type="button" class="chip-btn${hideOwnIp ? ' on' : ''}" id="toggleOwnIp">Eigen IP's verbergen</button>` : ''}
-        <button type="button" class="chip-btn${ipBoxOpen ? ' on' : ''}" id="toggleIpBox">🏷️ IP-labels${labelCount ? ` (${labelCount})` : ''}</button>
-      </div>
-      <div id="siteIpBox">${ipBoxHTML(labels)}</div>
-      <div id="siteTrails">${trailsHTML(W, now, labels)}</div>` : '<p class="muted">Nog geen bezoeken in deze dagen.</p>'}
-      <p class="fine">${footnote}
-      ${trailDays < 7 ? ' <button class="btn" id="moreTrails">Meer dagen (7)</button>' : ''}</p>`;
+      </details>`;
   }
   function bindSiteUI(W, now) {
     const root = $('site');
     if (!root || !W.known) return;
     const rerender = () => { $('site').innerHTML = siteHTML(W, now); bindSiteUI(W, now); };
     const more = $('moreTrails'); if (more) more.onclick = () => { trailDays = 7; refresh(); };
+    const det = $('siteMore'); if (det) det.ontoggle = () => { siteMoreOpen = det.open; };
     root.querySelectorAll('[data-vf]').forEach(b => { b.onclick = () => { visitFilter = b.dataset.vf; rerender(); }; });
     const search = $('visitSearch');
     if (search) search.oninput = () => {
