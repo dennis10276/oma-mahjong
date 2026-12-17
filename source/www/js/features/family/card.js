@@ -2,7 +2,7 @@
 /* Omajong — family/card: the card behind a tap on a ranking row or a figure on the track (2.02 H, the owner OK'd it
    2026-12-17: "Also clickable cards to see it all"). One card for everyone, top to bottom:
    1. the whole figure large (or the picture large, "Nog geen poppetje"), name, pills (👵 Oma / 👴 Opa, Stijger, #1 this
-      week), PERFECT with its reason, what the figure wears (figWornHTML, when the avatars work is in); a tall sheet (2b)
+      week), PERFECT top left on the picture (a tap: the plaque), what the figure wears (figWornHTML, when the avatars work is in); a tall sheet (2b)
    2. between you and them: above you "X staat 15 pt voor je" + the tile's honest line + Speel; below you the lead (no Speel)
    3. three figures: this week, today, last week
    4. one line: route and level, stars, today's daily puzzle; a small line with last seen and heart seen when there is any
@@ -14,8 +14,6 @@
 
 Object.assign(TEXT, {
   cardTop: ['🥇 #1 deze week', '🥇 #1 this week'],
-  cardPfGift: ['Voor ons altijd PERFECT 🌻', 'Always PERFECT to us 🌻'],
-  cardPfSteep: ['Steile route t/m 85 zonder hulp', 'Steep route to 85 without help'],
   cardAhead: [(n, p) => `${n} staat ${p} pt voor je`, (n, p) => `${n} is ${p} pts ahead of you`],
   cardEven: [n => `Je staat gelijk met ${n}`, n => `You and ${n} are level`],
   cardGot: [n => `Vandaag al +${n} gehaald`, n => `Already +${n} today`],
@@ -55,8 +53,9 @@ function cardHeadHTML(e, rank, week) {
   // the whole dressed figure, large, on a patch of the sunflower field (2b); no figure yet: the picture large and one grey line
   const f = typeof figOf === 'function' && figOf(e);
   const worn = f && typeof figWornHTML === 'function' ? figWornHTML(e, !!e.me) : '';
-  // PERFECT sits on the picture on top, as on the rows (owner, 2026-12-17: "move to avatar on top"); its reason stays under the name
-  const onPic = e.perfect ? `<span class="rc-pfon">${perfectSticker()}</span>` : '';
+  // PERFECT sits in the top left corner of the picture (owner, 2026-12-17: "move to avatar on top", "lop left preferably");
+  // a tap on it opens the plaque, which says why (the reason line under the name is gone)
+  const onPic = e.perfect ? `<button class="pf-button rc-pfon" id="rcPerfect" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
   const pic = f ? `<div class="rc-hero${worn ? ' with-worn' : ''}${onPic ? ' with-pf' : ''}"><span class="rc-fig">${Figure.figureSVG({ ...f, face: 'smile' })}</span>${onPic}</div>`
     : `<div class="rc-hero none${onPic ? ' with-pf' : ''}">${avatarHTML(e, 'ra rc-av')}${onPic}</div><small class="rc-nofig">${tx('cardNoFig')}</small>`;
   const g = gpOf(e), pills = [
@@ -66,11 +65,9 @@ function cardHeadHTML(e, rank, week) {
     titleOf(e) ? `<span class="rc-pill">${titleOf(e)}</span>` : '',
     cardPrize(e) ? `<span class="rc-pill gold">${cardPrize(e)}</span>` : '',
   ].filter(Boolean).join('');
-  const why = (e.me ? perfectGift() : g) ? 'cardPfGift' : 'cardPfSteep';   // the oma/opa mark comes with "always PERFECT"
-  const pf = e.perfect ? `<div class="rc-pf"><small>${tx(why)}</small></div>` : '';
   // what the figure wears, each piece with why (figure/wardrobe.js figWornHTML, the avatars work; this card works without it;
   // its taps are its own document listener on [data-figpiece], the piece pop-up opens over this card)
-  return `${pic}<div class="rc-who"><h2>${esc(e.name)}</h2>${pills ? `<span class="rc-pills">${pills}</span>` : ''}</div>${pf}${worn}`;
+  return `${pic}<div class="rc-who"><h2>${esc(e.name)}</h2>${pills ? `<span class="rc-pills">${pills}</span>` : ''}</div>${worn}`;
 }
 function cardGridHTML(e) {
   const today = cardToday(e);
@@ -126,6 +123,7 @@ function openRankCard(pid) {
   rkSeenCardDone();
   $('#rcClose').onclick = closeModal;
   if ($('#rcGo')) $('#rcGo').onclick = () => { logEvt('race_go', { g: 'card' }); closeModal(); startRoute(playSun()); };
+  if ($('#rcPerfect')) $('#rcPerfect').onclick = () => showPerfectPlaque(e);   // the plaque says why (closing it ends there)
   if ($('#rcHeart')) $('#rcHeart').onclick = () => { closeModal(); sendHeart(pid, e.name, null); };
   if ($('#rcDress')) $('#rcDress').onclick = () => { closeModal(); shopTab = 'avatars'; show('shop'); };
   if ($('#rcBlock')) $('#rcBlock').onclick = () => confirmBlock(pid, e.name);

@@ -1526,8 +1526,6 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rc-pill { display: inline-block; font-size: 14px; font-weight: 900; border-radius: 999px; padding: 3px 10px; background: #ffe9f1; color: #ad4870; white-space: nowrap; }
 .rc-pill.gold { background: #fff0b8; color: #7a5200; }
 .rc-pill.green { background: #d9f5e5; color: #18794e; }
-.rank-card .rc-pf { margin: 0 0 6px; }
-.rank-card .rc-pf small { display: block; font-size: 15px; font-weight: 800; color: #9b8758; margin-top: 2px; }
 .rank-card .rc-gap { background: linear-gradient(#ffe07a, #ffc531); border-radius: 18px; padding: 10px 12px; margin: 8px 0; box-shadow: 0 4px 0 #d99a00; color: #5a3a00; }
 .rank-card .rc-gap b { display: block; font-size: 21px; line-height: 1.2; }
 .rank-card .rc-gap small { display: block; font-size: 15px; font-weight: 800; color: #7a5200; margin-top: 2px; }
@@ -1565,17 +1563,12 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 #ranking .rrow.tight .rav { position: relative; display: grid; place-items: center; min-width: 0; }
 #ranking .rrow.tight .rav .pf-av { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); z-index: 2; }
 #ranking .rrow.tight .rav .pf-av .pf { font-size: 6.6px; margin: 0; }
-.rank-card .rc-pf .pf { font-size: 12px; }
 .week-tile .medrew.plain .pf { font-size: 13px; }
 .rank-card .rc-hero.with-worn { height: max(130px, 24vh); }
 .rank-card .rc-facts { font-size: 17px; font-weight: 900; color: #5a3a00; margin: 6px 0 0; }
 .rank-card .rc-more { font-size: 14px; font-weight: 800; color: #9b8758; margin: 2px 0 0; }
 .rank-card .rc-goal .ra.rg { width: 42px; height: 42px; font-size: 28px; background: #fff; flex: none; box-shadow: 0 3px 0 rgba(90,58,0,.3); }
 .rank-card .rc-goal .next { display: grid; place-items: center; }
-/* PERFECT on the big picture of the card, on the grass under the feet (owner, 2026-12-17: "move to avatar on top") */
-.rank-card .rc-hero .rc-pfon { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); z-index: 2; }
-.rank-card .rc-hero .rc-pfon .pf { font-size: 15px; }
-.rank-card .rc-hero.with-pf .rc-fig { height: 84%; align-self: start; margin-top: 3%; }
-.rank-card .rc-hero.none.with-pf .rc-av { margin-bottom: 22px; }
-.rank-card .rc-pf { margin: -2px 0 4px; }
-.rank-card .rc-pf small { margin-top: 0; }
+/* PERFECT in the top left corner of the card's picture (owner, 2026-12-17: "lop left preferably"); a tap opens the plaque */
+.rank-card .rc-hero .rc-pfon { position: absolute; left: 12px; top: 14px; z-index: 2; }
+.rank-card .rc-hero .rc-pfon .pf { font-size: 14px; }
