@@ -122,7 +122,8 @@ function figPieceSVG(f, it) {
   return Figure.figureSVG({ ...FIG_DEFAULT, base: f.base, skin: f.skin, hair: f.hair, outfit: f.outfit, [it.slot]: it.piece }, FIG_CROP[it.slot] || '');
 }
 const figWornBy = {};   // pid -> the score line whose row is on screen (for the tap)
-// the row "Wat <name> draagt": small cards, the special pieces first; '' without a figure
+// the row "Wat <name> draagt": ONE line of square chips with the piece alone (its name is in the pop-up), so the card
+// stays short; the special pieces first; '' without a figure
 function figWornHTML(e, mine) {
   const f = figOf(e);
   if (!f) return '';
@@ -130,8 +131,8 @@ function figWornHTML(e, mine) {
   if (!worn.length) return '';
   figWornBy[e.id] = e;
   const kind = it => it.weeks ? ' weeks' : it.steep ? ' steep' : it.sun ? ' sun' : '';
-  return `<div class="fig-worn"><h4>${mine ? tx('figWornMine') : tx('figWornOf', esc(e.name))}</h4><div class="fig-worn-row">${worn.map(it =>
-    `<button class="fig-wp${kind(it)}" data-figpiece="${it.id}" data-figpid="${esc(e.id)}"><span class="fig-pv">${figPieceSVG(f, it)}</span><span class="nm">${esc(figName(it))}</span></button>`).join('')}</div></div>`;
+  return `<div class="fig-worn"><h4>${mine ? tx('figWornMine') : tx('figWornOf', esc(e.name))} <span>· ${tx('figWornTap')}</span></h4><div class="fig-worn-row">${worn.map(it =>
+    `<button class="fig-wp${kind(it)}" data-figpiece="${it.id}" data-figpid="${esc(e.id)}" aria-label="${esc(figName(it))}"><span class="fig-pv">${figPieceSVG(f, it)}</span></button>`).join('')}</div></div>`;
 }
 // why they have it, and on someone else's card my own distance to it as a goal (never a shop offer)
 function figWhy(it) {

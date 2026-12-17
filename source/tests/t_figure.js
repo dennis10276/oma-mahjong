@@ -173,11 +173,11 @@ module.exports = [
       await p.evaluate(() => __mj.show('ranking')); await sleep(800);
       t.eq(await p.evaluate(() => [figWornHTML({ id: 'x', name: 'Els' }, false), figWornHTML({ id: 'x', name: 'Els', fig: 'junk' }, false)]), ['', ''], 'no figure, no row');
       await p.evaluate(() => document.querySelector('#rankList .rrow[data-pid="pRiet"] .rn').click()); await sleep(300);
-      const row = await p.evaluate(() => [document.querySelector('#modalBox .fig-worn h4').textContent, [...document.querySelectorAll('#modalBox .fig-wp')].map(b => b.dataset.figpiece),
+      const row = await p.evaluate(() => [document.querySelector('#modalBox .fig-worn h4').textContent, new Set([...document.querySelectorAll('#modalBox .fig-wp')].map(b => Math.round(b.getBoundingClientRect().top))).size, [...document.querySelectorAll('#modalBox .fig-wp')].map(b => b.dataset.figpiece),
         [...document.querySelectorAll('#modalBox .fig-wp')].every(b => b.getBoundingClientRect().right <= document.querySelector('#modalBox').getBoundingClientRect().right)]);
-      t.eq(row, ['Wat Oma Riet draagt', ['hat_crown', 'back_goldwings', 'glasses_sun', 'hand_can', 'pet_cat', 'outfit_sun'], true], 'week wins, steep, sunny, bought; plain shoes are left out; fits a small phone');
+      t.eq(row, ['Wat Oma Riet draagt · tik voor uitleg', 1, ['hat_crown', 'back_goldwings', 'glasses_sun', 'hand_can', 'pet_cat', 'outfit_sun'], true], 'week wins, steep, sunny, bought; plain shoes are left out; one line that fits a small phone');
       const pop = async id => { await p.evaluate(id => document.querySelector(`#modalBox [data-figpiece="${id}"]`).click(), id); await sleep(150);
-        const r = await p.evaluate(() => [document.querySelector('#figPiece h3')?.textContent, document.querySelector('#figPiece .why')?.textContent, (document.querySelector('#figPiece .goal')?.textContent || '').replace(/\s+/g, " ").trim(), !!document.querySelector('#modalBox .fig-card')]);
+        const r = await p.evaluate(() => [document.querySelector('#figPiece h3')?.textContent, document.querySelector('#figPiece .why')?.textContent, (document.querySelector('#figPiece .goal')?.textContent || '').replace(/\s+/g, " ").trim(), !!document.querySelector('#modalBox .rc-fig, #modalBox .fig-card')]);
         await p.evaluate(() => document.querySelector('#figPieceClose').click()); return r; };
       t.eq(await pop('back_goldwings'), ['Gouden vleugels', '⛰️ Verdiend op de steile route: level 300', 'Jij: nog 12 levels Je bent bij ⛰️ level 289 van 300', true], 'why, and my distance as a goal; the card stays under it');
       t.eq(await pop('hat_crown'), ['Kroon', '🏆 Verdiend met 3 weken winnen', 'Jij: nog 2 weken winnen Je hebt 1 van de 3 weken', true], 'week wins');

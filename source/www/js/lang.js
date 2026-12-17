@@ -85,6 +85,7 @@ const TEXT = {
   figHair_black: ['Zwart', 'Black'], figHair_chestnut: ['Kastanje', 'Chestnut'], figHair_pink: ['Roze', 'Pink'], figHair_blue: ['Blauw', 'Blue'],
   figSteep: [n => `⛰️ level ${n}`, n => `⛰️ level ${n}`], figSun: [n => `🌻 level ${n}`, n => `🌻 level ${n}`],
   figWeeks: [n => n === 1 ? '🏆 1 week winnen' : `🏆 ${n} weken winnen`, n => n === 1 ? '🏆 win 1 week' : `🏆 win ${n} weeks`],
+  figWornTap: ['tik voor uitleg', 'tap for more'],
   figWornMine: ['Wat jij draagt', 'What you wear'], figWornOf: [n => `Wat ${n} draagt`, n => `What ${n} wears`],
   figWhyWeeks: [n => n === 1 ? '🏆 Verdiend met 1 week winnen' : `🏆 Verdiend met ${n} weken winnen`, n => n === 1 ? '🏆 Earned by winning 1 week' : `🏆 Earned by winning ${n} weeks`],
   figWhySteep: [n => `⛰️ Verdiend op de steile route: level ${n}`, n => `⛰️ Earned on the steep route: level ${n}`],
