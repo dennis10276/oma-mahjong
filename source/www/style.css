@@ -494,7 +494,7 @@ body.nonum .cn { display: none; }
 .modal-box.snug .link-btn { margin-top: 6px; padding: 5px 16px; font-size: 18px; }
 .modal-box.snug .reset-btn { margin-top: 6px; padding: 7px 14px; font-size: 16px; }
 .modal-box.snug .version { margin-top: 5px; }
-.modal-box.snug .set-row { padding: 7px 4px; font-size: 20px; }
+.modal-box.snug .set-row { padding: 6px 4px; font-size: 20px; }
 .modal-box.snug .how-tray { grid-template-columns: repeat(4, 44px); padding: 6px; margin: 4px auto 6px; }
 .modal-box.snug .how-tray .hm { height: 56px; }
 .modal-box.snug .how-tray .hm .emo { font-size: 33px; }
