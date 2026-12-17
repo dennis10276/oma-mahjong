@@ -19,9 +19,14 @@ function tipEl(ico, k, extra) {
 }
 // the home screen's tip under the greeting: one that fits the player, never the same twice in a row (S.lastTip); none if none fits
 const homeTips = () => HOME_TIPS.filter(t => t[2]());
+// 2.02: after level TIPS_NEW_FROM only a tip this player has not seen before (S.tipsSeen), so home gets calmer
+const TIPS_NEW_FROM = 20;
 function homeTip() {
-  const fit = homeTips(), fresh = fit.filter(t => t[1] !== S.lastTip), pool = fresh.length ? fresh : fit, el = $('#homeTip');
+  const seen = Array.isArray(S.tipsSeen) ? S.tipsSeen : [];
+  const fit = homeTips().filter(t => S.level <= TIPS_NEW_FROM || !seen.includes(t[1]));
+  const fresh = fit.filter(t => t[1] !== S.lastTip), pool = fresh.length ? fresh : fit, el = $('#homeTip');
   if (!pool.length) { el.hidden = true; return; }
   const t = pool[Math.floor(Math.random() * pool.length)], n = tipEl(t[0], t[1], 'home-tip');
   S.lastTip = t[1]; el.replaceWith(n); n.id = 'homeTip';
+  if (!seen.includes(t[1])) S.tipsSeen = [...seen, t[1]];
 }

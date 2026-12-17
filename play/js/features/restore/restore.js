@@ -105,7 +105,7 @@ function askRestore(back = null) {
       // take over the player id first: once the database is locked only its owner may read its play log
       if (hit.code && !(await Auth.claimWithCode(hit.pid, code)) && Auth.on()) { btn.disabled = false; msg.style.color = '#a33'; msg.textContent = tx('rcFail'); return; }
       const events = Object.values(await dbGet(`plays/${hit.pid}`) || {});
-      const keep = { sfx: S.sfx, music: S.music, musicShuffle: !!S.musicShuffle, vibrate: S.vibrate, highlight: S.highlight, nums: S.nums, lang: S.lang, seenSp: S.seenSp, seenTray: S.seenTray, seenDown: S.seenDown };
+      const keep = { sfx: S.sfx, music: S.music, musicShuffle: !!S.musicShuffle, vibrate: S.vibrate, nums: S.nums, lang: S.lang, seenSp: S.seenSp, seenTray: S.seenTray, seenDown: S.seenDown };
       const next = buildRestoredSave(hit.pid, hit.score, events, playerCfg(hit.ev), keep);
       confirmRestore(next, code, back);
     } catch (e) { btn.disabled = false; msg.style.color = '#a33'; msg.textContent = tx('rcFail'); }

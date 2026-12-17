@@ -226,10 +226,11 @@ const NEW_TILES = {
 };
 // How to play: every special the player has met, in the order they come, each with its film (js/intro.js)
 // (gold and the joker have no explanation: a "Wist je dat?" decision of 2026-11-23)
-const MET_ORDER = ['ice', 'lock', 'trayPair', 'clock'];
+// (the first lesson, features/lessons.js LESSONS.start, is always there: 2.02)
+const MET_ORDER = ['start', 'ice', 'lock', 'trayPair', 'clock'];
 function showLessonMenu() {
-  const met = MET_ORDER.filter(k => S.seenSp[k] || (k === 'clock' && S.seenSp.clockMoves));
-  openModal(`<h2>${tx('lessonMenu')}</h2>${met.map(k => `<button class="big-btn gold lesson-pick" data-kind="${k}"><span class="bb-text"><b>${NEW_TILES[k] ? NEW_TILES[k].ico : '⏰'} ${tx('nt_' + k)}</b></span></button>`).join('')}
+  const met = MET_ORDER.filter(k => k === 'start' || S.seenSp[k] || (k === 'clock' && S.seenSp.clockMoves));
+  openModal(`<h2>${tx('lessonMenu')}</h2>${met.map(k => `<button class="big-btn gold lesson-pick" data-kind="${k}"><span class="bb-text"><b>${NEW_TILES[k] ? NEW_TILES[k].ico : k === 'start' ? '🌻' : '⏰'} ${tx('nt_' + k)}</b></span></button>`).join('')}
     <button class="link-btn" id="mClose">${tx('gotIt')}</button>`, true, null, 'tile-help');
   $('#modalBox').querySelectorAll('.lesson-pick').forEach(b => { const k = b.dataset.kind;
     b.onclick = () => (LESSONS[k] ? playLesson : playIntroFilm)(k, { after: showLessonMenu, why: 'manual' }); });   // (a played lesson where there is one: features/lessons.js)

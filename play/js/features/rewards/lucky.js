@@ -10,13 +10,15 @@ function maybeLucky() {
   // the tested picker rolls the chance first, runs the quiet solver only when Lucky would fire (30 ms limit), and skips flights, traps and a full tray
   const i = PrepBoard.pickSafeLuckyTile(G, { perLevel: L.perLevel, fromLevel: L.fromLevel, chance: L.chance, playerLevel: S.level, takeableFn: canTake });
   if (i == null) return;
-  const lucky = G.lucky = { i, until: Date.now() + LUCKY_MS }; G.luckyN = (G.luckyN || 0) + 1;
-  replayMark('lucky', [i, LUCKY_MS]);
+  // on the sunny route and in grandma mode no time limit and no "snel" (2.02, features/loss/loss.js luckyCalm)
+  const calm = luckyCalm();
+  const lucky = G.lucky = { i, until: calm ? Infinity : Date.now() + LUCKY_MS }; G.luckyN = (G.luckyN || 0) + 1;
+  replayMark('lucky', [i, calm ? 0 : LUCKY_MS]);
   glow(i, 'lucky', true);
-  toast(tx('lucky'), 4000);
+  toast(tx(calm ? 'luckyCalm' : 'lucky'), 4000);
   Sound.hint();
   saveCur();
-  setTimeout(() => { if (G?.lucky === lucky) clearLucky(); }, LUCKY_MS);
+  if (!calm) setTimeout(() => { if (G?.lucky === lucky) clearLucky(); }, LUCKY_MS);
 }
 function clearLucky() {
   if (!G?.lucky) return;

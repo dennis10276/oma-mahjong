@@ -27,9 +27,10 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `shop/catalog.js` coin prices, legacy unlock IDs and economy rules
 - `shop/shop.js` wallet, one-time save migration, shop actions, and helper guardrails (both scripts load before `core/save.js`)
 - `intro.js` the intro films that explain a mechanic (ice, lock, the pair in the tray)
-- `lessons.js` played lessons: tiny levels the player plays herself with a pointing hand (`LESSONS`, `playLesson`); the alarm clock's three lessons
+- `lessons.js` played lessons: tiny levels the player plays herself with a pointing hand (`LESSONS`, `playLesson`); the first lesson of a new player (`start`, 2.02) and the alarm clock's three lessons
 - `clock/clock.js` help with the alarm clock on the level: the start card, the sheet after a tap on the clock tile, the ring message with "show me where to begin" (`clockGuide`), the calm clock (`S.calm`)
 - `win.js` the win screen and the rewards after it
+- `loss/loss.js` a lost try gives something back (2.02): best try on a level (`S.best`, the mark on the bar), the kind loss pop-up, a way out to a sunny level or the daily puzzle after 3 losses (`S.exit`), the helper at the 5th loss (`S.lossGift`), wins in a row chip, praise with the name, the win sound step, the best time; rules in `LOSS_RULES`
 - `tips/tips.js` the "Wist je dat?" tips on the home screen
 - `looks/looks.js` backgrounds, themes, applying them
 - `shop/screen.js` the Winkel screen: header, four swipeable tabs, `shopPage(tab)` builds one tab page
@@ -40,18 +41,23 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `rewards/tasks.js` the three daily tasks and their chip
 - `rewards/chest.js` the chest that the three tasks open
 - `rewards/lucky.js` the lucky moment in a level
-- `rewards/gift.js` the daily gift
+- `rewards/gift.js` the daily gift (`claimDailyGift`; the amount follows the streak)
 - `rewards/grit.js` Grit, Lucky lookahead, Momentum and board-helper logic
-- `rewards/streak.js` days in a row (`streak()`) and levels won in a row (`winStreakStep()`)
+- `rewards/streak.js` days in a row of the daily puzzle (`StreakCalc`: 2-day catch-up, milestones, the gift by streak day; `streak()`); also loads in Node
 - `grandma/grandma.js` Super-omamodus: `careMode`, `part`, `help`, settings from the dashboard; the two routes (⛰️ steep `S.level`, 🌻 sunny `S.sun`): `sunState`, `topLevel`, `sunFirst`, moving grandma's levels to her sunny route, the nudge to the steep route
 - `redo/redo.js` "redo from level n", set on the dashboard
 - `restore/restore.js` take over an existing player on a new phone with a code from the dashboard
 - `account/account.js` Google login on top of the invisible sign-in (Android: Credential Manager via GoogleLogin.java; browsers: a redirect to Google and back); `ACCOUNT` in rules.js says how much it is needed
+- `welcome/welcome.js` the welcome card on the first home visit of the day (gift, hearts, passed you, last week, streak), at most one other start-up pop-up per app open (`otherPopup`), the streak on the daily button, the "Morgen" line; holds part C's texts
+- `start/grow.js` the home screen that grows (2.02): which home buttons a new player has reached, the "Nieuw" badge until tapped (`homeGrow`, `GROW_RULES`, `S.seen`)
+- `remind/remind.js` reminders the player asks for (2.02, Android app only): `Remind.plan` (pure, Node tests) plans at most one a day at the usual hour, never 21:00-9:00, 3 daily + 3 weekly then silence, the family week on Sunday 18:00; the question after a daily win, the Seintjes section in Settings, a tap on a reminder, the Play review box after a PERFECT level. Android side: `MainActivity` bridge `remind*`, `Reminders.java`, `RemindWorker.java`
 - `move/move.js` the move to omajong.nl (`RULES.move`): "Omajong verhuist" with a handover code on the old web address, taking the progress in on the new one, website links after the move
 
 ## features/family/
 - `week.js` the week, my points, result of last week
 - `ranking.js` ranking list and screen, rows, the family at a glance, the climb animation
+- `race.js` (2.02) the week page as a race: the nearest goal with Speel and "Eén winst is genoeg", the zoomed track with the family, "+20 vandaag" (`dPts`), "▲ 1 plek", the Stijger (and its Monday prize), the family news line; `RaceCalc` is plain logic (also loads in Node)
+- `card.js` (2.02 H) the card behind a tap on a ranking row or a track figure: pills, PERFECT with its reason, between you and them (Speel), this week / today / last week, "Alles van", heart, block/report/remove; my own card with goal, streak, dress-up
 - `presence.js` who is online, uploading my score, my id
 - `passed.js` "someone passed you"
 - `profile.js` avatar frames, avatars (owned, earned `AVATAR_EARN`, Familiepas), asking for the name

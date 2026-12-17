@@ -40,6 +40,8 @@ function circleScore() {
     daily: S.daily[today] ? today : '', prevWk: S.prevWk?.id || '', prevWkPts: Math.min(100000, S.prevWk?.pts || 0),
     sun: sunOnTop() || null,   // 🌻: the level is a sunny-route one (null removes it)
     fig: (typeof figCode === 'function' && figCode()) || null,   // my dressed figure (null removes it)
+    dPts: raceDayCode(),   // today and my week points of today (family/race.js, 2.02)
+    gp: gpOf(S) || null,   // 👵/👴 when she said so herself (grandma/grandma.js, 2.02 H; null removes it)
   };
 }
 
@@ -103,6 +105,7 @@ async function fetchCircleRanking() {
   const c = curCircle();
   const list = c && circleState(c).id !== 'sleeping' ? Circles.entries(c).filter(e => !e.id.startsWith('test-') || S.pid.startsWith('test-')) : [];
   localStorage.setItem(LB_CACHE, JSON.stringify(list));
+  raceRemember(list);   // the week history for the Stijger (family/race.js)
   S.lbOnlineAt = Date.now(); save();
   return true;
 }
@@ -111,7 +114,13 @@ function pushCircleCards(fields = null) {
   if (!circlesOn() || !S.name) return Promise.resolve();
   const cids = myCircleIds().filter(cid => circleData.list[cid].members?.[S.pid]);
   if (!cids.length) return Promise.resolve();
-  return patchRoot(Circles.cardWrite(cids, S.pid, fields || circleScore()));
+  const score = fields || circleScore();
+  // circle rules from before 2.02 refuse the whole write when it has "dPts" or "gp": then again without them
+  return patchRoot(Circles.cardWrite(cids, S.pid, score)).then(ok => {
+    if (ok || !('dPts' in score || 'gp' in score)) return ok;
+    const { dPts, gp, ...rest } = score;
+    return patchRoot(Circles.cardWrite(cids, S.pid, rest));
+  });
 }
 
 // ---------- the circle buttons above the ranking ----------

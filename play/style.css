@@ -371,6 +371,9 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 .tip-tile { flex: none; width: 34px; height: 44px; margin-right: 4px; border-radius: 8px; background: linear-gradient(#fffef8, #f4ead2); box-shadow: 3px 3px 0 #d9caa0, 4px 5px 0 #1f7a5c, 4px 7px 8px rgba(0,0,0,.3); display: grid; place-items: center; font-style: normal; font-size: 22px; }
 #home .home-tip { max-width: 96%; margin-top: 8px; }
 #home .home-tip[hidden] { display: none; }
+/* the reminders line (features/remind remindHomeLine): the tip's card as a button */
+#home button.home-remind { border: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#home button.home-remind .tip-txt b { font-weight: 800; }
 #gameMsg .big { font-size: 23px; font-weight: 900; color: #fff; line-height: 1; white-space: nowrap; -webkit-text-stroke: 1px rgba(120,60,0,.35); text-shadow: 0 3px 0 #e08a00, 0 6px 14px rgba(0,0,0,.35); }
 @keyframes msgIn { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
 .float { position: fixed; z-index: 60; pointer-events: none; color: #fff; font-weight: 900; font-size: 26px; text-shadow: 0 2px 0 #c77700, 0 4px 8px rgba(0,0,0,.4); animation: floatUp .9s ease-out forwards; }
@@ -522,6 +525,7 @@ body.nonum .cn { display: none; }
 .modal-box.snug .reset-btn { margin-top: 6px; padding: 7px 14px; font-size: 16px; }
 .modal-box.snug .version { margin-top: 5px; }
 .modal-box.snug .set-row { padding: 6px 4px; font-size: 20px; }
+.modal-box.snug .lang-pick .lp { padding: 7px 7px; font-size: 15px; }   /* room for "Language" on one line on a 360 px phone, so the row is as high in English as in Dutch */
 .modal-box.snug .how-tray { grid-template-columns: repeat(4, 44px); padding: 6px; margin: 4px auto 6px; }
 .modal-box.snug .how-tray .hm { height: 56px; }
 .modal-box.snug .how-tray .hm .emo { font-size: 33px; }
@@ -1041,11 +1045,12 @@ span.fx { font-size: inherit; }
 #ranking .rk-tabs button, #ranking .rk-tabs button.on { border-radius: 13px; background: none; box-shadow: none; color: #fff; padding: 11px 4px; font-size: 15px; min-width: 0; max-width: none; }
 #ranking .rk-tabs[data-spot="week"] #rkWeek, #ranking .rk-tabs[data-spot="all"] #rkAll { color: #963d62; }
 .rank-viewport { position: relative; overflow: hidden; }
-.rank-viewport.rank-moving .rank-list { pointer-events: none; }
-.rank-viewport #rankList { transform: translateX(var(--rank-x, 0px)); }
-.rank-next { position: absolute; inset: 0 0 auto; transform: translateX(calc(var(--rank-x, 0px) + var(--rank-side, 0px))); }
-.rank-next[hidden] { display: none; }
-.rank-settling .rank-list, .rk-tabs.rank-settling::before { transition: transform 260ms cubic-bezier(.2,.7,.2,1); }
+.rank-viewport.rank-moving .rank-list { pointer-events: none; will-change: transform; }
+.rank-next { position: absolute; inset: 0 0 auto; transform: translate3d(calc(100% + 8px), 0, 0); }
+/* the other page is drawn ahead (laid out, never shown) so a swipe starts at once; family/ranking.js RankNav */
+.rank-next[hidden] { display: block; visibility: hidden; }
+.rank-viewport.rank-settling { transition: height var(--rank-ms, 260ms) cubic-bezier(.22,.8,.3,1); }
+.rank-settling .rank-list, .rk-tabs.rank-settling::before { transition: transform var(--rank-ms, 260ms) cubic-bezier(.22,.8,.3,1); }
 /* the page = tile + pink block; the block (not the page) is the pink box, so the tile slides with its page (redo rule 8) */
 #ranking > .scroll { padding: 4px 12px 28px; }
 #ranking > .scroll::-webkit-scrollbar { display: none; }
@@ -1378,3 +1383,331 @@ a.big-btn { text-decoration: none; }
 .modal-box .small-note { font-size: 15px; color: #8a7a5c; margin: 12px 0 0; }
 .modal-box #omaNo { margin-top: 10px; font-size: 22px; padding: 12px; }
 .calm-offer p b { color: #c2410c; }
+
+/* ===== 2.02 C ===== */
+/* the welcome card (features/welcome/welcome.js): one calm card, a few rows, two buttons */
+.modal-box.welcome-card .wb-hi { margin: 2px 0 10px; white-space: normal; overflow-wrap: anywhere; hyphens: manual; }
+.wb-list { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; text-align: left; }
+.wb-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; border-radius: 16px; background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; font: inherit; color: inherit; text-align: left; }
+.wb-ico { flex: none; width: 34px; font-size: 28px; line-height: 1; text-align: center; }
+.wb-txt { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.wb-txt b { font-size: 18px; line-height: 1.2; }
+.wb-txt small { font-size: 15px; line-height: 1.25; color: #7a6540; overflow-wrap: anywhere; }   /* never cut off: older players read every word */
+button.wb-gift { cursor: pointer; background: linear-gradient(#fff1b8, #ffe07a); box-shadow: 0 3px 0 #d9a520; }
+button.wb-gift:not(.open) .wb-ico { animation: chipPulse 1.1s ease-in-out infinite; }
+button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
+.wb-btn { flex: none; padding: 7px 10px; border: 0; border-radius: 999px; background: var(--pink); color: #fff; font: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 2px 0 var(--pink-d); }
+.wb-btn.sent, .wb-btn:disabled { background: #f3d6e1; color: #a25b77; box-shadow: none; }
+.wb-more { margin: 0 4px; font-size: 15px; color: #7a6540; }
+.wb-go { margin-top: 4px; }
+.wb-go .big-btn small { display: block; font-size: 14px; opacity: .9; }
+/* the streak on the home daily button, the milestone on the daily win screen, the gift's day */
+.daily-streak { font-weight: 800; }
+.streak-mile { margin: 6px 0; padding: 8px 12px; border-radius: 14px; background: linear-gradient(#fff1b8, #ffd75e); color: #5a3a00; font-weight: 800; font-size: 19px; }
+.streak-mile small { display: block; font-size: 15px; font-weight: 700; }
+.gift-day { margin: -4px 0 2px; font-weight: 800; color: #b45309; }
+/* the calendar: a day that can still be caught up, the button under Speel */
+.cd.catch { box-shadow: inset 0 0 0 2px #f59e0b; border-radius: 50%; }
+.cal-catch { display: block; margin-top: 4px; font-size: 14px; color: #b45309; }
+.catch-up { display: block; margin: 10px auto 0; padding: 10px 18px; border-radius: 999px; background: #fff8e0; box-shadow: 0 3px 0 #e0b84a; color: #9a4a00; font-size: 19px; font-weight: 800; text-decoration: none; }
+.catch-up[hidden] { display: none; }
+/* the task chip says what it is */
+.task-chip { letter-spacing: 0; white-space: nowrap; }
+/* someone to beat when alone: the player's own shadow row, and the record flag on the week track */
+#ranking .rrow.tight.ghost { background: #f4eef1; box-shadow: 0 2px 0 #ddd0d6; opacity: .8; }
+#ranking .rrow.tight.ghost .ra { filter: grayscale(1); opacity: .7; }
+#ranking .rrow.tight.ghost .nmt { font-style: italic; color: #8a6d7b; }
+.week-tile .track .prmark { position: absolute; bottom: 9px; transform: translateX(-50%); font-size: 17px; line-height: 1; z-index: 1; }
+.week-tile .track .prmark.beaten { opacity: .45; }
+/* the closed levels: what is open meanwhile */
+.level-hold-open { margin: 0 12px 8px; }
+.level-hold-open[hidden] { display: none; }
+.level-hold-open .hold-open { display: block; font-weight: 700; }
+.level-hold-open .hold-go { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 2px 0 #ddd; font: inherit; font-size: 17px; font-weight: 800; text-align: left; }
+.home-tomorrow .tip-tile { background: #e8e4ff; }
+/* ===== 2.02 B ===== */
+/* features/loss/loss.js: the best-try mark on the progress bar */
+.best-mark { position: absolute; width: 0; height: 14px; z-index: 2; pointer-events: none; }
+.best-mark i { position: absolute; left: -2px; top: 0; width: 4px; height: 14px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(120,60,0,.55), 0 1px 3px rgba(0,0,0,.35); }
+.best-mark span { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 900; line-height: 1; color: #5b3a06; background: #fff7d6; padding: 2px 6px; border-radius: 8px; white-space: nowrap; opacity: 0; transition: opacity .4s; }
+.best-mark.fresh span { opacity: 1; }
+.best-mark.passed i { background: #ffd23f; }
+.best-mark.pop { animation: bestPop .6s ease; }
+@keyframes bestPop { 40% { transform: scale(1.6); } }
+/* the loss pop-up */
+.loss-pop .loss-why { font-size: 15px; color: #8a7a5c; margin: -4px 0 6px; }
+.modal-box .loss-pct { font-size: 21px; line-height: 1.3; margin: 4px 0 10px; }
+.modal-box .loss-help { font-size: 18px; line-height: 1.3; margin: 6px 0 4px; }
+.modal-box .loss-gift { font-size: 20px; font-weight: 800; background: #fff4c7; border-radius: 14px; padding: 8px 10px; margin: 6px 0 4px; }
+.modal-box .loss-stars { margin: 2px 0 10px; }
+.modal-box .lg-use { margin-top: 8px; }
+.loss-exits { display: grid; gap: 8px; margin: 10px 0 4px; }
+.loss-exits .btn2 { margin: 0; }
+.loss-exits .btn2 b { display: block; }
+.loss-exits .btn2 small { display: block; font-size: 14px; font-weight: 600; opacity: .8; margin-top: 2px; }
+/* the two ways out look like their buttons on the home screen (the owner, 2026-12-17): the sunny one gold as the
+   route button, the daily puzzle orange as the Dagpuzzel button */
+.loss-exits .btn2 { transition: transform .08s; font-size: 21px; padding-inline: 8px; }
+.loss-exits .btn2:active { transform: translateY(4px); }
+.loss-exits .lx-sun { background: linear-gradient(#ffe07a, var(--gold)); color: #5a3a00; box-shadow: 0 5px 0 var(--gold-d), 0 8px 14px rgba(0,0,0,.18); }
+.loss-exits .lx-sun:active { box-shadow: 0 1px 0 var(--gold-d); }
+.loss-exits .lx-sun small { opacity: 1; font-weight: 700; }
+.loss-exits .lx-daily { background: linear-gradient(#ffa865, var(--orange)); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.18); box-shadow: 0 5px 0 var(--orange-d), 0 8px 14px rgba(0,0,0,.18); }
+.loss-exits .lx-daily:active { box-shadow: 0 1px 0 var(--orange-d); }
+/* the helper button pulses twice after the present or "Ja, met Terug" */
+.tool.gift-pulse { animation: giftPulse 1.1s ease-in-out 2; }
+@keyframes giftPulse { 50% { transform: scale(1.12); box-shadow: 0 0 0 4px #ffd23f, 0 0 18px #ffd23f; } }
+/* "✨ 2 op rij" in the top bar of the level */
+#gameTitle .rows-chip { display: inline-block; vertical-align: 2px; margin-left: 6px; font-size: 12.5px; font-weight: 900; line-height: 1; color: #5b3a06; background: #fff1a8; padding: 3px 7px; border-radius: 9px; text-shadow: none; }
+/* the win screen: best time, the heart line, the family box as the way to the ranking */
+.win-stats .win-time { font-size: 15px; }
+.win-heart { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; font-weight: 700; margin: 2px 0 6px; }
+.win-family .fam-title.go { cursor: pointer; }
+.win-family .fam-title.go::after { content: ' ›'; }
+/* ===== 2.02 D ===== */
+/* the first lesson (features/lessons.js LESSONS.start): "skip" and the language switch side by side under the button */
+#introPanel.lesson .lesson-links { flex: none; display: flex; justify-content: center; flex-wrap: wrap; column-gap: 14px; }
+#introPanel.lesson .lesson-links .link-btn { width: auto; font-size: 17px; padding: 8px 8px; }
+#introPanel.lesson #lessonLang { flex: none; margin: 6px 0 0; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+/* the home screen that grows (features/start/grow.js): a button not reached yet is not there; a lone one spans its row */
+#home .grow-off { display: none !important; }
+#home .play-row.grow-one, #home .daily-shortcuts.grow-one { grid-template-columns: minmax(0, 1fr); }
+#home .row2 > .grow-wide { grid-column: 1 / -1; }
+#home .home-top.grow-few { justify-content: flex-end; }
+@media (min-height: 741px) { #home.grow-nogoal .home-buttons { margin-bottom: auto; } }   /* (the goal bar's auto margin keeps the buttons in the middle; without it these do) */
+#home .grow-new { position: absolute; top: -9px; left: -4px; z-index: 2; padding: 2px 9px; border-radius: 12px; background: #e8590c; color: #fff;
+  font-size: 14px; font-weight: 900; font-style: normal; line-height: 1.35; letter-spacing: .02em; box-shadow: 0 2px 0 rgba(0,0,0,.22); pointer-events: none;
+  animation: growNew 2.4s ease-in-out infinite; }
+#home #btnDaily, #home #btnCalendar, #home #btnTasks, #home #btnRoute, #home .row2 .mid-btn { position: relative; }
+@keyframes growNew { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { #home .grow-new { animation: none; } }
+/* ===== 2.02 E ===== reminders (features/remind/remind.js): the question after a daily win, Seintjes in Settings */
+.rem-bell { font-size: 84px; line-height: 1; animation: sunPop 1.2s cubic-bezier(.3,1.6,.5,1); }
+.modal-box .rem-note { font-size: 18px; color: #6b5d40; margin: 14px 0 0; line-height: 1.3; }
+.modal-box #remNo { margin-top: 10px; font-size: 22px; padding: 12px; }
+.rem-set { margin: 0 0 4px; }
+
+.rem-hour { font-size: 20px; flex-wrap: wrap; row-gap: 8px; }
+.rem-hbtn { display: flex; gap: 6px; flex: none; }
+.rem-test { flex-wrap: wrap; row-gap: 6px; }   /* (test app only: three looks to try) */
+.rem-test .rem-hbtn { flex: 1 0 100%; justify-content: flex-end; flex-wrap: wrap; }
+.rem-auto { color: var(--ink); }   /* (not an error: a tip for phones that stop closed apps) */
+.rem-hbtn .btn2.small, .rem-blocked .btn2.small { width: auto; margin: 0; padding: 8px 12px; font-size: 18px; border-radius: 16px; }
+.rem-blocked { display: flex; align-items: center; gap: 10px; padding: 10px 4px; font-size: 18px; color: #a33; text-align: left; }
+.rem-blocked span { flex: 1; }
+.modal-box .link-btn.rem-link { margin-top: 8px; padding: 6px 16px; color: var(--ink); font-weight: 800; }
+.rem-hour > span:first-child { white-space: nowrap; }
+/* ===== 2.02 F ===== */
+/* the week tile as a race (family/race.js): the goal with Speel, one honest line, the track with the family */
+.week-tile.race-tile { height: auto; padding-bottom: 4px; }
+.race-tile .wt-top { gap: 6px; }
+.race-tile .wt-top .now { opacity: 1; font-size: 15px; font-weight: 900; }
+.race-tile .wt-top .wt-end { flex: none; white-space: nowrap; }
+.race-tile .race-goal { margin-top: 6px; gap: 10px; }
+.race-tile .race-goal .next { font-size: 44px; flex: none; }
+.race-tile .race-goal .gt b, .race-tile .race-goal .gt small { overflow: hidden; text-overflow: ellipsis; }
+.race-tile .race-goal .ra.rg { width: 46px; height: 46px; font-size: 30px; background: #fff; filter: none; box-shadow: 0 3px 0 rgba(90,58,0,.3); }
+.race-tile .race-goal .ra.rg.fr-none { box-shadow: 0 3px 0 rgba(90,58,0,.3); }
+.ra.ghost { filter: grayscale(1); opacity: .75; }
+.race-tile .race-go { flex: none; border: 0; padding: 10px 15px; border-radius: 16px; background: linear-gradient(#45d28a, var(--green)); color: #fff; font: inherit; font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 var(--green-d); text-shadow: 0 1px 0 rgba(0,0,0,.18); white-space: nowrap; }
+.race-tile .race-line { margin: 6px 0 0; min-height: 20px; font-size: 16px; font-weight: 900; color: #1d6b3f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.race-tile .race-line.lead { color: #5a3a00; }
+.race-tile .race-track { position: relative; margin: 2px 12px 0; }
+.race-tile .race-figs { position: relative; height: 74px; }
+.race-tile .rfig { position: absolute; bottom: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; margin: 0; padding: 0; border: 0; background: none; line-height: 1; z-index: 1; pointer-events: none; }
+.race-tile button.rfig .ra { pointer-events: auto; }   /* only the picture is tapped: a long stalk never takes a neighbour's tap */
+.race-tile .rfig .ra { width: 30px; height: 30px; font-size: 19px; background: #fff; }
+.race-tile .rfig .ra.fr-none { box-shadow: 0 2px 0 rgba(90,58,0,.35); }
+.race-tile .rfig.me { z-index: 2; }
+.race-tile .rfig.me .ra { width: 38px; height: 38px; font-size: 24px; outline: 3px solid #e85d9a; outline-offset: 1px; }
+.race-tile .rfig i { display: block; width: 2px; height: 5px; background: rgba(90,58,0,.45); }
+.race-tile .rfig.lane1 i { height: 44px; }
+.race-tile .track { margin: 0 0 26px; }
+.race-tile .track .cupmark { bottom: auto; top: 17px; font-size: 18px; }
+.race-tile .track .prmark { bottom: auto; top: 18px; font-size: 15px; }
+@media (max-height: 700px) {
+  .race-tile .race-goal .next { font-size: 38px; }
+  .race-tile .race-goal .ra.rg { width: 40px; height: 40px; font-size: 26px; }
+  .race-tile .race-go { padding: 8px 12px; font-size: 18px; }
+  .race-tile .race-figs { height: 66px; }
+  .race-tile .rfig.lane1 i { height: 38px; }
+  .race-tile .rfig.me .ra { width: 32px; height: 32px; font-size: 21px; }
+  .race-tile .rfig .ra { width: 26px; height: 26px; font-size: 17px; }
+}
+/* the rows: what each did today, my climb since the last look, the Stijger */
+#ranking .rrow.tight .rn small .rday, #ranking .rrow.tight .rn small .rup { color: #1d6b3f; font-weight: 900; }
+#ranking .rrow.tight .rn small .rnot { color: #9c6680; }
+.riser { flex: none; padding: 1px 5px; border-radius: 8px; background: #1d6b3f; color: #fff; font-size: 11px; font-weight: 900; white-space: nowrap; }
+.riser-line { margin: 8px 0 4px; font-weight: 900; color: #1d6b3f; }
+/* one line of family news on top of the list, and the sheet with the rest */
+.rk-news { scroll-snap-align: start; display: flex; align-items: center; gap: 6px; min-height: 42px; box-sizing: border-box; padding: 4px 4px 4px 12px; border-radius: 14px; background: rgba(255,255,255,.85); color: #5a2a45; font-size: 15px; font-weight: 900; }
+.rk-news .nw-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-news .heart-btn { position: static; display: inline-grid; place-items: center; flex: none; margin: 0; padding: 0; min-width: 34px; height: 34px; background: #ffe3a0; box-shadow: 0 2px 0 #dfb85c; font-size: 19px; }
+.rk-news .heart-btn.sent { background: #e9f7df; box-shadow: none; }
+.rk-news .nw-more { flex: none; border: 0; background: none; padding: 6px 6px; color: #ad4870; font: inherit; font-size: 14px; font-weight: 900; white-space: nowrap; }
+.news-sheet .news-list { display: grid; gap: 8px; margin: 6px 0 10px; text-align: left; }
+.news-sheet .nw-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: #fff5f8; font-size: 17px; font-weight: 800; }
+.news-sheet .nw-row .nw-txt { flex: 1; min-width: 0; }
+.news-sheet .nw-heart { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #ffe3a0; box-shadow: 0 2px 0 #dfb85c; font-size: 22px; }
+.news-sheet .nw-heart.sent { background: #e9f7df; box-shadow: none; }
+/* 2.02 H: the row is one glance (name + PERFECT, one line, points), the rest is on the card behind a tap */
+#ranking .rrow.tight .nm1 .nmt { flex: 0 1 auto; min-width: 0; }
+#ranking .rrow.tight .nm1 .nmt.lg { min-width: min(7.6ch, 100%); }   /* a long name keeps its first 8 letters; the mark and PERFECT get smaller below 380 px instead */
+#ranking .rrow.tight .rn small .rris { color: #1d6b3f; font-weight: 900; }
+#ranking .rrow.tight .rp .rsun { font-size: 13px; margin-right: 2px; vertical-align: 2px; }
+.rk-hint { margin: 10px 0 4px; text-align: center; color: #ad4870; font-size: 15px; font-weight: 900; }
+/* 2.02 H: the card behind a tap (family/card.js) */
+.rank-card { text-align: center; }
+/* 2b: a tall sheet, nearly the whole screen; the heart and the links sit at the bottom (fitBox makes it smaller, it does not scroll) */
+.modal-box.rank-card-box { min-height: min(calc(100vh - 48px), 820px); display: flex; flex-direction: column; }
+.rank-card { flex: 1; display: flex; flex-direction: column; }
+.rank-card .rc-foot { margin-top: auto; }
+.rank-card .rc-hero { position: relative; display: grid; place-items: center; height: clamp(150px, 30vh, 270px); margin: -6px -4px 4px; border-radius: 50% 50% 22px 22px / 34% 34% 22px 22px;
+  background: radial-gradient(ellipse 70% 30% at 50% 92%, #7cc35a 0 60%, transparent 62%), radial-gradient(circle at 50% 40%, #fff4c4, #ffe7a0 55%, #ffd76a); }
+/* the figure is cut to the patch's round shape by its own layer, so the PERFECT sticker in the corner is not cut with it */
+.rank-card .rc-fig { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; overflow: hidden; }
+.rank-card .rc-fig svg { height: 94%; width: auto; max-width: 100%; display: block; }   /* the avatars work sizes the viewBox to what is worn: fixed height, width follows */
+.rank-card .rc-hero.none { height: clamp(120px, 22vh, 190px); }
+.rank-card .rc-av { width: 110px; height: 110px; font-size: 76px; margin-bottom: 10px; }
+.rank-card .rc-nofig { display: block; margin: -2px 0 2px; font-size: 15px; font-weight: 800; color: #9b8758; }
+.rank-card .rc-who { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 2px 0 6px; }
+.rank-card .rc-who h2 { margin: 0; font-size: 27px; line-height: 1.1; overflow-wrap: anywhere; }
+.rank-card .rc-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.rc-pill { display: inline-block; font-size: 14px; font-weight: 900; border-radius: 999px; padding: 3px 10px; background: #ffe9f1; color: #ad4870; white-space: nowrap; }
+.rc-pill.gold { background: #fff0b8; color: #7a5200; }
+.rc-pill.green { background: #d9f5e5; color: #18794e; }
+.rank-card .rc-gap { background: linear-gradient(#ffe07a, #ffc531); border-radius: 18px; padding: 10px 12px; margin: 8px 0; box-shadow: 0 4px 0 #d99a00; color: #5a3a00; }
+.rank-card .rc-gap b { display: block; font-size: 21px; line-height: 1.2; }
+.rank-card .rc-gap small { display: block; font-size: 15px; font-weight: 800; color: #7a5200; margin-top: 2px; }
+.rank-card .rc-gap small.ok { color: #18794e; }
+.rank-card .rc-goal { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; }
+.rank-card .rc-goal .next { font-size: 34px; flex: none; }
+.rank-card .rc-goal small { color: #5a3a00; }
+.rank-card .rc-gap .go { display: block; margin-top: 8px; width: 100%; border: 0; border-radius: 16px; padding: 9px; font: inherit; font-size: 22px; font-weight: 900; color: #fff; background: linear-gradient(#45d28a, #2fa36b); box-shadow: 0 4px 0 #1f7a4d; text-shadow: 0 2px 0 rgba(0,0,0,.18); }
+.rank-card .rc-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin: 8px 0; }
+.rank-card .rc-grid div { background: #fff; border-radius: 14px; padding: 7px 4px; box-shadow: 0 2px 0 #eadcb6; }
+.rank-card .rc-grid b { display: block; font-size: 20px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rank-card .rc-grid small { display: block; font-size: 12.5px; font-weight: 800; color: #9b8758; }
+.rank-card .rc-streak { font-size: 17px; font-weight: 900; color: #c2571a; margin: 4px 0; }
+.rank-card .rc-h { font-size: 14px; font-weight: 900; color: #9b8758; text-transform: uppercase; letter-spacing: .04em; margin: 10px 0 0; text-align: left; }
+.rank-card .rc-list { text-align: left; font-size: 16.5px; font-weight: 800; line-height: 1.45; margin: 4px 2px 6px; }
+.rank-card .big-btn { margin-top: 6px; }
+.rank-card .rc-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+.rank-card .rc-links .link-btn { margin: 0; padding: 6px 2px; }
+.rank-card #rcDress b { font-size: 20px; }
+/* 2.02 H: the oma/opa mark beside a name (grandma/grandma.js gpMark), in its own white ring so it reads as a sign, not a letter */
+.gp-mark { flex: none; display: inline-block; font-style: normal; width: 22px; height: 22px; margin: 0 2px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #ff9cc0; font-size: 15px; line-height: 22px; text-align: center; vertical-align: 2px; color: #000; }
+#ranking .rrow.tight .nm1 .gp-mark { font-size: 15px; color: #000; }
+.perfect-plaque h2 .gp-mark { width: 30px; height: 30px; font-size: 21px; line-height: 30px; margin-left: 6px; vertical-align: 4px; }
+/* the label above its three buttons, in every language, so Dutch and English rows are as high */
+.set-row.set-gp { flex-wrap: wrap; row-gap: 8px; }
+.set-row.set-gp > .fx { flex: 1 0 100%; }
+.set-gp .gp-pick { flex: 1; }
+.set-gp .gp-pick .lp { flex: 1; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+@media (max-width: 380px) {
+  #ranking .rrow.tight .pf { font-size: 7.5px; margin-left: 1px; }
+  #ranking .rrow.tight .nm1 { gap: 3px; }
+  #ranking .rrow.tight .nm1 .gp-mark { width: 18px; height: 18px; font-size: 12px; line-height: 18px; margin: 0 1px; }
+}
+/* PERFECT on the picture itself, small, over its lower edge (owner, 2026-12-17); smaller on the card and the all-time tile */
+#ranking .rrow.tight .rav { position: relative; display: grid; place-items: center; min-width: 0; }
+#ranking .rrow.tight .rav .pf-av { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); z-index: 2; }
+#ranking .rrow.tight .rav .pf-av .pf { font-size: 6.6px; margin: 0; }
+.week-tile .medrew.plain .pf { font-size: 13px; }
+.rank-card .rc-hero.with-worn { height: max(130px, 24vh); }
+.rank-card .rc-facts { font-size: 17px; font-weight: 900; color: #5a3a00; margin: 6px 0 0; }
+.rank-card .rc-more { font-size: 14px; font-weight: 800; color: #9b8758; margin: 2px 0 0; }
+.rank-card .rc-goal .ra.rg { width: 42px; height: 42px; font-size: 28px; background: #fff; flex: none; box-shadow: 0 3px 0 rgba(90,58,0,.3); }
+.rank-card .rc-goal .next { display: grid; place-items: center; }
+/* PERFECT in the top left corner of the card's picture (owner, 2026-12-17: "lop left preferably"); a tap opens the plaque */
+.rank-card .rc-hero .rc-pfon { position: absolute; left: 2px; top: 4px; z-index: 2; }   /* on the corner, like a sticker on a photo: whole, never cut by the round corner */
+.rank-card .rc-hero .rc-pfon .pf { font-size: 21px; }   /* owner 17 Dec: "much bigger" */
+/* a PERFECT player's picture shines (owner 17 Dec): a warm glow breathes behind the figure and a glint of light sweeps over it */
+.rank-card .rc-hero.with-pf::before { content: ''; position: absolute; left: 18%; right: 18%; top: 6%; bottom: 10%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255,246,190,.95), rgba(255,214,80,.55) 55%, rgba(255,200,40,0)); animation: rcGlow 2.6s ease-in-out infinite; }
+.rank-card .rc-hero.with-pf .rc-fig, .rank-card .rc-hero.with-pf .rc-av { position: relative; z-index: 1; }
+.rank-card .rc-hero.with-pf .rc-fig { position: absolute; }
+.rank-card .rc-hero.with-pf .rc-fig svg, .rank-card .rc-hero.with-pf .rc-av { animation: rcGold 2.6s ease-in-out infinite; }   /* a gold rim that follows the figure's own outline */
+.rank-card .rc-hero.with-pf .rc-fig::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: -50%; width: 28%; pointer-events: none; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.7) 40%, #fff 50%, rgba(255,255,255,.7) 60%, transparent); mix-blend-mode: overlay;
+  animation: rcGlint 3.6s ease-in-out 1s infinite; }
+@keyframes rcGlow { 0%, 100% { opacity: .6; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes rcGold { 0%, 100% { filter: drop-shadow(0 0 2px rgba(255,190,30,.5)); } 50% { filter: drop-shadow(0 0 7px rgba(255,196,30,.95)) brightness(1.06); } }
+@keyframes rcGlint { 0%, 55% { left: -50%; } 85%, 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .rank-card .rc-hero.with-pf::before, .rank-card .rc-hero.with-pf .rc-fig::after, .rank-card .rc-hero.with-pf .rc-fig svg, .rank-card .rc-hero.with-pf .rc-av { animation: none; } .rank-card .rc-hero.with-pf .rc-fig::after { display: none; } }
+/* 2.02 F: on a narrow phone the Stijger mark in a row is only 📈 (the card still says Stijger), so the day line is not cut */
+@media (max-width: 380px) { #ranking .rrow.tight .rn small .rris .rw { display: none; } }
+/* 2.02: the All-time tile (owner 17 Dec: "your avatar with a perfect over it ... updating with letter spacing and all").
+   Your picture on the left with PERFECT across its lower edge (the same place as on a row); a calm label, one headline,
+   one line; a thin bar instead of ten pills; the count and Speel at the bottom. */
+.all-tile { display: flex; flex-direction: column; padding: 12px 16px 12px; }
+.all-tile .wt-top { font-size: 14px; letter-spacing: .01em; }
+.all-tile .at-title { color: #7a5200; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.all-tile .wt-end { flex: none; font-size: 13px; padding: 3px 10px; letter-spacing: .01em; }
+.all-tile .at-main { display: flex; align-items: center; gap: 14px; margin-top: 8px; min-height: 0; }
+.all-tile .at-me { position: relative; flex: none; display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #fffbe6, #fff0b8 70%); box-shadow: 0 3px 0 rgba(122,82,0,.28), inset 0 0 0 3px rgba(255,255,255,.75); }
+.all-tile .at-me.on { box-shadow: 0 3px 0 rgba(122,82,0,.28), inset 0 0 0 3px #fff, 0 0 0 3px #ffb21f, 0 0 10px 2px rgba(255,190,40,.6); animation: atGlow 2.6s ease-in-out infinite; }   /* yours: a gold ring that glows, like the card */
+@keyframes atGlow { 50% { box-shadow: 0 3px 0 rgba(122,82,0,.28), inset 0 0 0 3px #fff, 0 0 0 3px #ffc53d, 0 0 20px 5px rgba(255,200,40,.95); } }
+.all-tile .at-me .ra.at-av { width: 58px; height: 58px; font-size: 40px; background: none; box-shadow: none; filter: none; }
+.all-tile .at-pf { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); z-index: 1; }
+.all-tile .at-pf .pf { font-size: 10.5px; }
+.all-tile .at-pf.ghost { filter: grayscale(1); opacity: .5; }
+.all-tile .at-pf.ghost .pf-in::after, .all-tile .at-pf.ghost .pf::before, .all-tile .at-pf.ghost .pf::after { animation: none; display: none; }
+.all-tile .gt { flex: 1; min-width: 0; }
+.all-tile .gt b { display: block; font-size: 23px; font-weight: 900; line-height: 1.1; letter-spacing: -.005em; color: #4a2f00; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.all-tile .gt small { display: block; margin-top: 3px; font-size: 15px; font-weight: 800; line-height: 1.2; letter-spacing: .005em; color: #7a5200; }
+.all-tile .at-bar { height: 10px; margin: auto 2px 9px; border-radius: 6px; background: rgba(90,58,0,.16); overflow: hidden; }
+.all-tile .at-bar > i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(#fff, #fff6d6); box-shadow: inset 0 -2px 0 rgba(255,190,40,.45); }
+.all-tile .foot .now { font-size: 14px; font-weight: 800; letter-spacing: .005em; color: #6a4600; opacity: 1; }
+.all-tile .foot .go { padding: 6px 16px; font-size: 17px; letter-spacing: .01em; }
+@media (prefers-reduced-motion: reduce) { .all-tile .at-me.on { animation: none; } }
+.all-tile i.st { font-style: normal; filter: drop-shadow(0 0 .6px #a86e00) drop-shadow(0 1px 0 rgba(140,90,0,.55)); }
+/* the All-time tile with a figure: stage left (the figure, its place, PERFECT at its feet), the words right */
+.all-tile.with-fig { flex-direction: row; gap: 12px; padding: 10px 14px 10px 10px; }
+.all-tile .at-stage { position: relative; flex: none; width: 112px; border-radius: 18px; overflow: visible;
+  background: radial-gradient(ellipse 80% 16% at 50% 90%, #7cc35a 0 60%, transparent 63%), radial-gradient(circle at 50% 40%, #fffbe6, #fff0b8 62%, rgba(255,240,184,0) 100%); }
+.all-tile .at-stage::before { content: ''; position: absolute; inset: 4% 6% 12%; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, rgba(255,246,190,.95), rgba(255,214,80,.6) 55%, rgba(255,200,40,0)); }
+.all-tile .at-stage.on::before { opacity: 1; animation: rcGlow 2.6s ease-in-out infinite; }
+.all-tile .at-fig { position: absolute; inset: 0 0 6px; display: grid; place-items: end center; overflow: hidden; border-radius: 18px; }
+.all-tile .at-fig svg { position: relative; height: 100%; width: auto; max-width: 100%; display: block; animation: atBob 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
+.all-tile .at-stage.on .at-fig svg { filter: drop-shadow(0 0 4px rgba(255,196,30,.85)); }
+.all-tile .at-stage.on .at-fig::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 34%; pointer-events: none; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.7) 40%, #fff 50%, rgba(255,255,255,.7) 60%, transparent); mix-blend-mode: overlay; animation: rcGlint 3.6s ease-in-out 1s infinite; }
+@keyframes atBob { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.015); } }
+.all-tile .at-rank { position: absolute; left: -4px; top: -4px; z-index: 2; min-width: 30px; height: 30px; box-sizing: border-box; padding: 0 6px; display: grid; place-items: center;
+  border-radius: 999px; background: linear-gradient(#fff6c8, #ffc93a); color: #7a4a00; font-size: 14px; font-weight: 900; letter-spacing: .01em;
+  border: 2px solid #fff; box-shadow: 0 2px 0 #c98a12, 0 3px 6px rgba(124,68,0,.25); }
+.all-tile.with-fig .at-pf { bottom: -6px; }
+.all-tile.with-fig .at-pf .pf { font-size: 12px; }
+.all-tile .at-body { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 2px 0 0; }
+.all-tile .at-body .at-title { font-size: 13.5px; font-weight: 900; letter-spacing: .01em; }
+.all-tile.with-fig .gt { flex: none; margin-top: 6px; }
+.all-tile.with-fig .gt b { font-size: 22px; line-height: 1.08; white-space: normal; overflow: visible; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.all-tile.with-fig .gt small { font-size: 14px; }
+.all-tile .at-row { display: flex; align-items: center; gap: 8px; margin: auto 0 9px; }
+.all-tile .at-row .at-bar { flex: 1; margin: 0; }
+.all-tile .at-n { flex: none; font-size: 13px; font-weight: 900; color: #6a4600; letter-spacing: .01em; }
+.all-tile.with-fig .go { align-self: stretch; padding: 7px 10px; border-radius: 14px; background: linear-gradient(#45d28a, var(--green)); color: #fff; font-size: 18px; font-weight: 900;
+  letter-spacing: .01em; box-shadow: 0 4px 0 var(--green-d); text-shadow: 0 1px 0 rgba(0,0,0,.18); }
+@media (prefers-reduced-motion: reduce) { .all-tile .at-fig svg, .all-tile .at-stage.on::before, .all-tile .at-stage.on .at-fig::after { animation: none; } }
+
+/* The must-update screen of an old Android app (core/update.js): the whole screen, above everything, no way round it.
+   Big words and three numbered steps; it fits a small phone without scrolling. */
+.must-update { position: fixed; inset: 0; z-index: 100000; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 12px; overflow: hidden;
+  background: radial-gradient(circle at 78% 8%, #fff6c9 0 14%, transparent 15%), linear-gradient(180deg, #8fd0f5 0%, #cdeaf8 38%, #ffe07a 39%, #ffc93c 100%); }
+.must-update .mu-box { box-sizing: border-box; width: 100%; max-width: 440px; min-width: 0; max-height: 100%; padding: clamp(10px, 2.4vh, 22px) clamp(12px, 4vw, 20px); border-radius: 28px; background: #fffaf0; border: 3px solid #ffb300;
+  box-shadow: 0 6px 0 #d98c00, 0 18px 40px rgba(90,58,0,.28); text-align: center; color: #4a3200; }
+.must-update .mu-icon { width: clamp(52px, 10vh, 92px); height: clamp(52px, 10vh, 92px); border-radius: 22%; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+.must-update h1 { margin: clamp(4px, 1.2vh, 12px) 0 clamp(3px, .8vh, 8px); font-size: clamp(20px, 3.5vh, 28px); line-height: 1.15; font-weight: 900; }
+.must-update .mu-lead { margin: 0 0 clamp(5px, 1.2vh, 10px); font-size: clamp(15px, 2.4vh, 19px); line-height: 1.25; }
+.must-update .mu-safe { margin: 0 0 clamp(6px, 1.6vh, 14px); padding: clamp(5px, 1vh, 9px) 8px; border-radius: 14px; background: #e3f6df; color: #1d6b2c; font-size: clamp(14px, 2.2vh, 17px); line-height: 1.2; }
+.must-update .mu-steps { margin: 0 0 clamp(5px, 1.2vh, 10px); padding: 0; list-style: none; counter-reset: mu; text-align: left; display: grid; gap: clamp(5px, 1.2vh, 10px); }
+.must-update .mu-steps li { counter-increment: mu; display: grid; grid-template-columns: clamp(30px, 5vh, 38px) 1fr; gap: 10px; align-items: center; font-size: clamp(16px, 2.6vh, 20px); line-height: 1.2; }
+.must-update .mu-steps li::before { content: counter(mu); display: grid; place-items: center; width: clamp(30px, 5vh, 38px); height: clamp(30px, 5vh, 38px); border-radius: 50%; background: #ffb300; color: #fff; font-size: clamp(17px, 2.8vh, 21px); font-weight: 900; box-shadow: 0 3px 0 #d98c00; }
+.must-update .mu-steps b, .must-update .mu-allow b { color: #1d6b2c; }
+.must-update .mu-allow { margin: 0 0 clamp(8px, 1.8vh, 16px); font-size: clamp(14px, 2.1vh, 16px); line-height: 1.2; color: #7a5a1a; }
+.must-update .big-btn { justify-content: center; text-align: center; min-height: 54px; padding: clamp(11px, 2.2vh, 18px) 6px; white-space: nowrap; }
+.must-update .big-btn .bb-text, .must-update .big-btn b { font-size: clamp(16px, 5.4vw, 22px); }
+.must-update .mu-help { margin: clamp(8px, 1.6vh, 14px) 0 0; font-size: clamp(12px, 1.8vh, 14px); line-height: 1.25; color: #7a5a1a; }

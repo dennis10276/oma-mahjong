@@ -18,7 +18,7 @@ function show(id, { missingStars = false } = {}) {
   if (id === 'daily') renderDaily();
   if (id === 'shop') { renderShop(); shopVisitStart(from); if (navigator.onLine && ShopEconomy.hasPendingGiftSpend(S)) resumeShopGift(); }   // a gift left unsent is finished now, not only on boot
   if (id === 'trophies') renderTrophies();
-  if (id === 'ranking') renderRanking();
+  if (id === 'ranking') renderRanking(from !== 'ranking');   // (a new look: family/race.js compares with the last one)
   fitTexts(document.getElementById(id));
 }
 
@@ -26,7 +26,8 @@ function renderHome() {
   if (applyUpdate()) return;
   setTimeout(maybeDailyGift, 900);
   $('#greet').innerHTML = fx('greet', new Date().getHours(), typeof careMode === 'function' && careMode());
-  homeTip();
+  // (features/remind: reminders that cannot come yet go first; features/welcome: "Morgen: ..." after the day's last thing)
+  if (!remindHomeLine() && !homeTomorrow()) homeTip();
   renderHomeCoins();
   const cur = loadCur();
   renderRoutes(cur);
@@ -48,10 +49,13 @@ function renderHome() {
   $('#shopFree').hidden = !freeHelperWaiting();
   renderHomeFamily();   // the family button at the top (circles/screen.js)
   renderTaskChip();
+  renderDayLoop();   // the welcome card, the streak on the daily button, the rank badge (features/welcome)
+  // (the nudge and the question are "other" pop-ups: at most one per app open, after the welcome card)
   if (S.lastWeek) checkLastWeek();
-  else if (sunNudgeDue()) setTimeout(maybeSunNudge, 700);
-  else if (omaAskDue()) setTimeout(askOma, 700);     // (once: "70 or older?", features/grandma/grandma.js)
-  else if (S.pendingHearts.length) setTimeout(() => { if (curScreen === 'home' && modalFree() && S.pendingHearts.length) { const h = S.pendingHearts; S.pendingHearts = []; save(); showHearts(h, () => renderHome()); } }, 400);
+  else if (sunNudgeDue()) setTimeout(() => otherPopup('sun'), 700);
+  else if (omaAskDue()) setTimeout(() => otherPopup('oma'), 700);     // (once: "70 or older?", features/grandma/grandma.js)
+  else if (S.pendingHearts.length) setTimeout(() => { if (curScreen === 'home' && modalFree() && !welcomeHolds() && S.pendingHearts.length) { const h = S.pendingHearts; S.pendingHearts = []; save(); showHearts(h, () => renderHome()); } }, 400);
+  homeGrow();   // the buttons a new player has reached (features/start/grow.js, 2.02)
   fitTexts($('#home'));
 }
 /* The two routes on the home screen (grandma/grandma.js): Spelen starts the steep route, the tile beside it the
@@ -78,7 +82,7 @@ function maybeSunNudge() {
   const m = sunNudgeDue();
   if (!m || curScreen !== 'home' || !modalFree()) return false;
   S.sunNudge = m; save();
-  openModal(`<h2>${tx('sunNudgeTitle', esc(S.name || ''))}</h2><p>${tx('sunNudgeText', sunLevel() - 1)}</p>
+  openModal(`<h2>${tx('sunNudgeTitle', esc(S.name || ''))}</h2><p>${tx('sunNudgeText', sunLevel() - 1)}</p><p class="note">${tx('sunNudgeWeek')}</p>
     <button class="big-btn play" id="snYes"><span class="bb-text"><b>${tx('sunNudgeYes')}</b></span></button>
     <button class="link-btn" id="snNo">${tx('sunNudgeNo')}</button>`, false);
   $('#snYes').onclick = () => { closeModal(); logEvt('sunNudge', { r: 'yes', zl: sunLevel() }); startLevel(S.level); };
@@ -100,6 +104,7 @@ function renderLevels() {
   const hold = $('#levelHold');
   hold.hidden = !levelBlocked(N);
   hold.textContent = hold.hidden ? '' : blockedMessage();
+  holdPointers(hold, sun);
   if (sun) return renderSunLevels(N);
   const blockers = new Set(perfectBlockers());
   const filter = $('#levelsFilter'), jump = $('#lvReplay');
@@ -144,6 +149,24 @@ function renderLevels() {
   if (cur) setTimeout(() => { if (cur.isConnected && curScreen === 'levels') cur.scrollIntoView({ block: 'center' }); }, 30);
 }
 
+/* 2.02: at the closed levels (RULES.levels.blockedFrom), not only "closed": what is open meanwhile (levels with fewer than
+   three stars, the sunny route, the daily puzzle), each a button */
+function holdPointers(hold, sun) {
+  let box = $('#levelHoldOpen');
+  if (!box) { box = document.createElement('div'); box.id = 'levelHoldOpen'; box.className = 'card level-hold-open'; hold.after(box); }
+  box.innerHTML = ''; box.hidden = true;
+  if (hold.hidden) return;
+  const missing = perfectBlockers().filter(l => !levelBlocked(l)), zl = sunLevel(), daily = !S.daily[todayKey()];
+  const items = [
+    !sun && missing.length ? ['hpStars', tx('holdStars', missing.length), () => { onlyMissingStars = true; renderLevels(); }] : null,
+    !levelBlocked(zl) ? ['hpSun', tx('holdSun', zl), () => startSun(zl)] : null,
+    daily ? ['hpDaily', tx('holdDaily'), () => startDaily(todayKey())] : null,
+  ].filter(Boolean);
+  if (!items.length) return;
+  box.hidden = false;
+  box.innerHTML = `<span class="hold-open">${tx('holdOpen')}</span>${items.map(([id, t]) => `<button class="hold-go" id="${id}">${t}</button>`).join('')}`;
+  items.forEach(([id, , go]) => { $('#' + id).onclick = go; });
+}
 // the sunny route's levels: the same grid, without the PERFECT filter (that is for the steep route only)
 function renderSunLevels(N) {
   $('#lvReplay').innerHTML = '';
@@ -168,7 +191,7 @@ function renderDaily() {
   const now = new Date();
   if (calY === undefined) { calY = now.getFullYear(); calM = now.getMonth(); }
   if (!selDate) selDate = todayKey();
-  const s = streak();
+  const st = streakState(), s = st.n, open = new Set(st.open);   // (rewards/streak.js: open = still to catch up)
   if (s > S.bestStreak) { S.bestStreak = s; save(); }
   $('#dStreak').textContent = '🔥 ' + s;
   $('#streakText').textContent = tx('daysInRow', s);
@@ -188,13 +211,22 @@ function renderDaily() {
     el.className = 'cd';
     el.textContent = d;
     if (S.daily[k]) { el.classList.add('done'); doneCount++; }
+    else if (open.has(k)) { el.classList.add('catch'); el.setAttribute('aria-label', `${d} · ${tx('catchUpDay')}`); }
     if (k === tk) el.classList.add('today');
     if (k > tk) el.classList.add('future');
     else el.onclick = () => { selDate = k; renderDaily(); };
     if (k === selDate) el.classList.add('sel');
     grid.appendChild(el);
   }
-  $('#calCount').textContent = tx('calCount', doneCount, days);
+  $('#calCount').innerHTML = esc(tx('calCount', doneCount, days)) + (st.open.length ? `<span class="cal-catch">◌ ${tx('catchUpDay')}</span>` : '');
+  // a day of the streak that can still be caught up: one button under the play button (the newest such day)
+  const cu = $('#btnCatchUp'), day = st.open[0];
+  cu.hidden = !day || selDate === day;
+  if (day) {
+    const d = parseKey(day), yesterday = StreakCalc.addDays(tk, -1) === day;
+    cu.textContent = '🔥 ' + (yesterday ? tx('catchUpYesterday') : tx('catchUpDate', d.getDate(), monthName(d.getMonth())));
+    cu.onclick = () => { selDate = day; startDaily(day); };
+  }
   const sd = parseKey(selDate);
   // a Daily of this week not yet solved still adds week points (WeekEconomy.dailyCounts)
   const weekPts = !S.daily[selDate] && WeekEconomy.dailyCounts(WeekEconomy.ensureWeek(S), selDate) ? ` · +${SHOP_RULES.week.dailyPt} pt` : '';
@@ -269,6 +301,7 @@ function keepModal() {
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && modalClosable) closeModal(); });
 
 function showIntro(after) {
+  if (firstLessonDue()) return playLesson('start', { required: true, after });   // a new player plays it instead (features/lessons.js, 2.02)
   const f = Tiles.faceHTML(S.theme, 31), g = Tiles.faceHTML(S.theme, 4);
   openModal(`<h2>${fx('introTitle')}</h2>
     <p>${fx('intro1')}</p>

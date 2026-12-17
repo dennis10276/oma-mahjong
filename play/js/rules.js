@@ -60,6 +60,13 @@ const RULES = {
     showDays: 7,                               // "hartje onderweg / gezien" next to a name
     popupMs: 6500, popupWithMsgMs: 11000,      // a heart during a level (ready-made messages: quickMsgs in lang.js)
   },
+  /* The Android app itself (core/update.js, the must-update screen). must: an app whose own number (Android.shellCode(),
+     the versionCode of its APK) is below minShell gets a full screen that stays until the new app is installed (owner,
+     2026-12-17: "make the players forcefully download the new APK"). minShell 123 is the APK of 2.02 ("Versie 1.0"),
+     the first with shellCode and with the things that sleep in it for later (android/.../Extras.java). Raise minShell
+     only when a new APK is a must again; must: false switches the screen off for everyone with the next game update.
+     (window.__app: tests only) */
+  app: Object.assign({ must: true, minShell: 123 }, typeof window !== 'undefined' && window.__app || {}),
   /* The move to omajong.nl (features/move/move.js, source/website/README.md "Moving the game"). One switch:
      on = true in the release that moves. Then the Android app takes its updates from home, invite links point
      at the website, and the old web address shows "Omajong verhuist" with a one-time handover code

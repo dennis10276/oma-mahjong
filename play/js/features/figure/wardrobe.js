@@ -168,17 +168,6 @@ document.addEventListener('click', ev => {
   if (b && figWornBy[b.dataset.figpid]) { ev.stopPropagation(); openPiece(b.dataset.figpiece, figWornBy[b.dataset.figpid]); }
 });
 
-// the family ranking without circles: a tap on someone opens their card
-function openFigCard(pid) {
-  const e = onlineEntries('all').find(x => x.id === pid);
-  if (!e) return;
-  openModal(`${figPlayerHTML(e)}${figWornHTML(e, false)}
-    ${isBlocked(pid) ? '' : `<button class="big-btn play" id="fcHeart"><span class="bb-text"><b>${tx('sendHeartLbl')} 💛</b></span></button>`}
-    <button class="link-btn" id="fcClose">${tx('close')}</button>`, true);
-  $('#fcClose').onclick = closeModal;
-  if ($('#fcHeart')) $('#fcHeart').onclick = () => { closeModal(); sendHeart(pid, e.name, null); };
-}
-
 // ---------- the week podium: the top three figures on blocks, the winner smug ----------
 function figPodiumHTML(roster) {
   const top = roster.slice(0, 3);

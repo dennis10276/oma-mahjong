@@ -4,14 +4,18 @@
 
 // ---------- daily tasks: 3 a day, each +coins (no stars: those come only from levels, owner 2026-11-30); all 3 open the chest ----------
 // (texts in lang.js: task_<id>)
-const taskType = id => PrepBoard.TASK_TYPES_V2.find(t => t.id === id);
+/* 2.02: on a day the player is in a family with someone else, one of the three tasks may be "Stuur een hartje";
+   never for a player alone. It lives here, not in PrepBoard.TASK_TYPES_V2, so the legacy clean-up never hands it out. */
+const HEART_TASK = Object.freeze({ id: 'heart', ico: '💛', make: () => 1, chance: 0.5 });
+const taskType = id => id === HEART_TASK.id ? HEART_TASK : PrepBoard.TASK_TYPES_V2.find(t => t.id === id);
+const hasFamily = () => onlineEntries('all').some(e => !e.bot && !isBlocked(e.id));
 const taskArg = (id, goal) => id === 'points' ? fmtN(goal) : goal;
 function ensureTasks() {
   const tk = todayKey();
   const r = Layouts.rng(dnum(tk) * 3 + (S.level % 7));
   if (S.tasks?.date === tk && Array.isArray(S.tasks.list)) {
     // Completed legacy tasks have already been paid and still count for today's chest.
-    const completedLegacy = t => t?.done && !taskType(t.id);
+    const completedLegacy = t => (t?.done && !taskType(t.id)) || t?.id === HEART_TASK.id;   // (the heart task is kept as it is)
     const active = S.tasks.list.filter(t => !completedLegacy(t));
     if (PrepBoard.sanitizeTasksForToday({ level: S.level, tasks: { ...S.tasks, list: active } }, tk, r)) {
       let i = 0;
@@ -22,6 +26,7 @@ function ensureTasks() {
   }
   const pool = PrepBoard.TASK_TYPES_V2.filter(t => !t.minLevel || S.level >= t.minLevel);
   const list = Layouts.shuffleArr(r, pool.slice()).slice(0, 3).map(t => ({ id: t.id, goal: t.make(r), prog: 0, done: false }));
+  if (hasFamily() && r() < HEART_TASK.chance) list[2] = { id: HEART_TASK.id, goal: 1, prog: 0, done: false };
   S.tasks = { date: tk, list, chest: false };
   save();
   return S.tasks;
@@ -46,7 +51,8 @@ function taskProgress(id, amount = 1, max = false) {
 }
 function renderTaskChip() {
   const T = ensureTasks(), ready = chestReady();
-  $('#taskDots').textContent = T.chest ? '✅' : ready ? '🎁' : T.list.map(t => t.done ? '●' : '○').join('');
+  // 2.02: a label instead of bare dots ("Taken 2/3", "🎁 Kist" when the chest is ready)
+  $('#taskDots').textContent = T.chest ? tx('taskChipDone') : ready ? tx('taskChipChest') : tx('taskChip', T.list.filter(t => t.done).length, T.list.length);
   $('#btnTasks').classList.toggle('ready', ready);
 }
 function openTasks() {

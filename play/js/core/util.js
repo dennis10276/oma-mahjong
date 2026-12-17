@@ -111,8 +111,10 @@ function floatScore(text) {
   document.body.appendChild(f); setTimeout(() => f.remove(), 950);
 }
 const flash = () => replay($('#flash'), 'on');
-function bee() {
-  const b = document.createElement('div'); b.className = 'bee'; b.textContent = '🐝';
+// something flies across the screen after a big combo: the bee for sunflower tiles, each tile theme its own (THEME_FX, looks/looks.js)
+function flyBy(emoji = '🐝') {
+  const b = document.createElement('div'); b.className = 'bee'; b.textContent = emoji;
   b.style.top = (18 + Math.random() * 45) + '%';
   document.body.appendChild(b); setTimeout(() => b.remove(), 2700);
 }
+const bee = () => flyBy('🐝');
