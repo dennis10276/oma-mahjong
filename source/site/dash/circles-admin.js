@@ -40,7 +40,7 @@ const CirclesAdmin = (() => {
       const members = Object.keys(c.members || {}).map(pid => `<span class="ca-m">${esc(c.members[pid].avatar || '')} ${esc(c.members[pid].name || nm(pid))}${cid === fam ? ` <button class="ca-x" data-out="${esc(pid)}" title="Uit de familiekring">✕</button>` : ''}</span>`).join(' ');
       const places = c.kind === 'legacy' ? `${Circles.count(c)} spelers` : `${Circles.count(c)}/${Circles.capOf(c)}`;
       const state = { free: st.pass ? 'Familiepas' : c.kind === 'legacy' ? 'familie' : 'gratis', open: 'gratis week nog niet begonnen', trial: 'gratis week', sleeping: 'slaapt' }[st.id] || '';
-      return `<tr><td><b>${esc(c.name)}</b><br><small>${esc(c.kind)} · ${state}</small></td><td>${esc(nm(c.owner))}</td><td>${places}</td><td>${members}</td></tr>`;
+      return `<tr><td><b>${esc(c.name)}</b> <button class="ca-x ca-ren" data-rename-c="${esc(cid)}" title="Naam van deze familie veranderen">✏️</button><br><small>${esc(c.kind)} · ${state}</small></td><td>${esc(nm(c.owner))}</td><td>${places}</td><td>${members}</td></tr>`;
     }).join('');
     const others = fam ? Object.keys(SCORES).filter(pid => !data.circles[fam].members?.[pid] && !pid.startsWith('test-') && SCORES[pid]?.name && !hiddenFromRanking(pid, SCORES[pid].name)) : [];
     const famTools = fam ? `<div class="ca-row"><label>Speler in de familiekring zetten <select id="caAdd"><option value="">kies…</option>${others.map(pid => `<option value="${esc(pid)}">${esc(nm(pid))}</option>`).join('')}</select></label><button class="btn" id="caAddGo">Toevoegen</button></div>`
@@ -121,6 +121,13 @@ const CirclesAdmin = (() => {
     box.querySelector('#caRefresh').onclick = render;
     box.querySelector('#caMake')?.addEventListener('click', makeFamily);
     box.querySelector('#caAddGo')?.addEventListener('click', () => addToFamily(box.querySelector('#caAdd').value));
+    // the admin renames a family (the rules let the admin write circles/<cid>/name, 1-24 characters)
+    box.querySelectorAll('[data-rename-c]').forEach(b => b.onclick = async () => {
+      const cid = b.dataset.renameC, c = data.circles[cid]; if (!c) return;
+      const name = Circles.cleanName(prompt('Nieuwe naam voor deze familie (hoogstens ' + Circles.CIRCLES.nameMax + ' tekens):', c.name || ''));
+      if (!name || name === c.name) return;
+      if (await patch({ [`circles/${cid}/name`]: name })) { c.name = name; render(); }
+    });
     box.querySelectorAll('[data-out]').forEach(b => b.onclick = async () => { if (confirm(`${nm(b.dataset.out)} uit de familiekring halen?`) && await removeFrom(legacyId(), b.dataset.out)) render(); });
     box.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => { if (await patch({ [`reports/${b.dataset.done}/done`]: true })) render(); });
     box.querySelectorAll('[data-rename]').forEach(b => b.onclick = () => rename(b.dataset.rename));

@@ -128,7 +128,7 @@ const Live = (() => {
   const bar = (part, whole, tone = '') => `<div class="bar ${tone}"><span style="width:${whole ? Math.min(100, part / whole * 100).toFixed(1) : 0}%"></span></div>`;
   const devName = { android: 'Android-app', ios: 'iPhone', web: 'Browser', '?': 'onbekend' };
   const stateName = { free: 'gratis', pass: 'Familiepas', trial: 'gratis week', open: 'week nog niet begonnen', sleeping: 'slaapt (pas nodig)' };
-  const kindName = { legacy: 'familiekring', founder: 'gratis (eerste 500)', extra: 'extra kring' };
+  const kindName = { legacy: 'familiekring', founder: 'gratis jaar (eerste 250)', extra: 'extra kring' };
 
   /* Terugkomen (2.02 part A): drawn from ops/back, which the private hub's nightly job writes (tools/return_stats.js).
      A percentage always has its counts beside it: with a dozen players a percentage alone misleads. */
