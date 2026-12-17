@@ -75,13 +75,15 @@ module.exports = [
         },
         hearts: { 'test-wb': { pMama: { name: 'Mama', t: Date.parse('2026-10-07T09:00:00') } } },
       });
-      const p = await t.phone({ db, state: due({ famBelow: ['pMama', 'pOpa'], wk: { id: oldWeek, v: 2, pts: 350 } }) });
+      const p = await t.phone({ db, size: [360, 640], state: due({ name: 'Elisabeth-Marie', famBelow: ['pMama', 'pOpa'], wk: { id: oldWeek, v: 2, pts: 350 } }) });
       t.ok(await cardOpen(p), 'the card opens');
       await sleep(400);
       const text = await p.evaluate(() => document.querySelector('#modalBox').innerText);
       t.ok(/Mama stuurde je een hartje/.test(text), 'the heart', text);
       t.ok(/Mama haalde je in \(level 30\)/.test(text) && /2e in de familie/.test(text), 'who passed you', text);
-      t.ok(/won vorige week/.test(text) && /Jij, vorige week: 350 punten/.test(text), 'last week, and its points as the target', text);
+      t.ok(/won vorige week/.test(text) && /Jij, vorige week: 350 punten\. Haal je dat weer\?/.test(text), 'last week, and its points as the target, in full', text);
+      t.eq(await p.evaluate(() => [...document.querySelectorAll('#modalBox .wb-txt b, #modalBox .wb-txt small, #modalBox .wb-hi')]
+        .filter(e => { const cs = getComputedStyle(e); return cs.textOverflow === 'ellipsis' || cs.webkitLineClamp !== 'none' || e.scrollWidth > e.clientWidth + 1 || (cs.overflow !== 'visible' && e.scrollHeight > e.clientHeight + 1); }).map(e => e.textContent)), [], 'nothing cut off at 360 px with a long name');
       t.eq(await p.evaluate(() => [S.passedNews, S.lastWeek, S.pendingHearts.length]), [null, null, 0], 'taken by the card');
       await p.click('#modalBox [data-back="pMama"]'); await sleep(600);
       t.ok(!!db.get('hearts/pMama/test-wb'), 'a heart back is sent');

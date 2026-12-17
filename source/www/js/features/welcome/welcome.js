@@ -11,7 +11,8 @@
 const WELCOME = Object.freeze({
   fromLevel: 2,       // not before level 2 (a new player has the intro and the first levels first)
   waitMs: 2500,       // how long the card waits for the online news (hearts, the family, last week) at most
-  hearts: 3,          // heart rows at most; the rest is one line "and N more"
+  hearts: 3,          // heart rows at most (2 on a short screen); the others keep the hearts pop-up right after the card
+  shortScreen: 700,   // px of height below which the card holds fewer heart rows
   tomorrowMs: 5 * 60000,   // how long the "Tomorrow: ..." line stays after the day's last thing
 });
 // the other start-up pop-ups, most important first: at most one per app open
@@ -25,7 +26,7 @@ Object.assign(TEXT, {
   wbGiftGot: [n => `+${n} ${pl(n, 'munt', 'munten')}`, n => `+${n} ${pl(n, 'coin', 'coins')}`],
   giftDayN: [n => `Dag ${n}`, n => `Day ${n}`],
   wbHeartFrom: [n => `${n} stuurde je een hartje`, n => `${n} sent you a heart`],
-  wbHeartsMore: [n => `En nog ${n} ${pl(n, 'hartje', 'hartjes')}`, n => `And ${n} more ${pl(n, 'heart', 'hearts')}`],
+  wbHeartsMore: [n => `En nog ${n} ${pl(n, 'hartje', 'hartjes')}: die zie je zo`, n => `And ${n} more ${pl(n, 'heart', 'hearts')}: you will see them next`],
   wbHeartBack: ['💛 Terug', '💛 Back'],
   wbHeartSent: ['💛✓', '💛✓'],
   wbPassedOne: [(n, lv) => `${n} haalde je in (level ${lv})`, (n, lv) => `${n} passed you (level ${lv})`],
@@ -126,9 +127,13 @@ function openWelcome() {
   const today = todayKey();
   S.wbDay = today;
   Welcome.open = true;
-  // hearts (a postcard keeps its own pop-up, with the card's picture)
-  const hearts = S.pendingHearts.filter(h => !h.pc);
-  S.pendingHearts = S.pendingHearts.filter(h => h.pc);
+  // hearts (a postcard keeps its own pop-up, with the card's picture); senders past the card's rows keep the hearts
+  // pop-up right after the card, so every message is read in full
+  const max = innerHeight < WELCOME.shortScreen ? WELCOME.hearts - 1 : WELCOME.hearts;
+  const plain = S.pendingHearts.filter(h => !h.pc), firstSenders = [...new Set(plain.map(h => h.from || h.name))].slice(0, max);
+  const hearts = plain.filter(h => firstSenders.includes(h.from || h.name));
+  S.pendingHearts = S.pendingHearts.filter(h => !hearts.includes(h));
+  const laterSenders = new Set(S.pendingHearts.filter(h => !h.pc).map(h => h.from || h.name)).size;
   const passed = S.passedNews; S.passedNews = null;
   const lw = takeLastWeek();
   Welcome.award = lw ? lw.award : [];
@@ -143,12 +148,12 @@ function openWelcome() {
   const senders = [...new Map(hearts.map(h => [h.from || h.name, h])).values()];
   if (senders.length) {
     markHeartsSeen(hearts); logHeartIn(hearts, 'welcome');
-    senders.slice(0, WELCOME.hearts).forEach(h => {
+    senders.forEach(h => {
       const back = h.from && h.from !== S.pid && S.name && !isBlocked(h.from)
         ? `<button class="wb-btn${sentToday(h.from) ? ' sent' : ''}" data-back="${esc(h.from)}" data-name="${esc(h.name)}"${sentToday(h.from) ? ' disabled' : ''}>${tx(sentToday(h.from) ? 'wbHeartSent' : 'wbHeartBack')}</button>` : '';
       parts.push(row('💛', tx('wbHeartFrom', esc(h.name)), h.msg ? `“${esc(h.msg)}”` : '', back, 'wb-heart'));
     });
-    if (senders.length > WELCOME.hearts) parts.push(`<p class="wb-more">${tx('wbHeartsMore', senders.length - WELCOME.hearts)}</p>`);
+    if (laterSenders) parts.push(`<p class="wb-more">${tx('wbHeartsMore', laterSenders)}</p>`);
   }
   // who passed you
   if (passed && passed.by && passed.by.length) {
@@ -160,7 +165,7 @@ function openWelcome() {
   if (lw) {
     const r = lw.result, cup = lw.tier ? `${lw.tier.ico} ${tx('lastWeekCup', '', cupName(lw.tier)).trim()}` : '';
     const main = r.wonWeek ? tx('wbWeekWon') : lw.family ? tx('wbWeekRank', r.myRank) : tx('lastWeekPoints', fmtN(r.myPts));
-    parts.push(row('📅', main, [cup, tx('wbTarget', fmtN(r.myPts))].filter(Boolean).join(' · '), '', 'wb-week'));
+    parts.push(row('📅', main, [cup, tx('wbTarget', fmtN(r.myPts))].filter(Boolean).join('<br>'), '', 'wb-week'));
   }
   // the streak and today's daily puzzle
   const st = streakState(), done = !!S.daily[today];
