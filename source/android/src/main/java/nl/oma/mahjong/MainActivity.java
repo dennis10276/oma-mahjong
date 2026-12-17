@@ -33,7 +33,8 @@ public class MainActivity extends Activity {
     private AdsBridge ads;   // made only when the game first asks about ads
     private GoogleLogin google;
     private static final String GAME = "file:///android_asset/www/index.html";
-    private boolean firstLoadWaits;   // the very first start: wait for window focus, look for an invite on the clipboard
+    private boolean clipPending;   // the very first start: look for an invite on the clipboard once the window has focus
+    private boolean gameLoaded;    // (only used on that first start)
 
     @Override
     protected void onCreate(Bundle state) {
@@ -97,12 +98,13 @@ public class MainActivity extends Activity {
         else if (!prefs().getBoolean("clipChecked", false)) {
             // Installed from the website's invite page (the APK, no Play): the page put the invite link on the
             // clipboard. Android only lets an app read it once its window has focus, so the first start waits
-            // for that (or 1.5 s at most) and opens the game with the code.
-            firstLoadWaits = true;
+            // for that and opens the game with the code. A slow phone may take longer than 2 s: then the game
+            // starts anyway, and the check still runs as soon as the focus comes (reopening with the code).
+            clipPending = true;
             new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                 @Override
-                public void run() { firstLoad(); }
-            }, 1500);
+                public void run() { if (!gameLoaded) { gameLoaded = true; web.loadUrl(GAME); } }
+            }, 2000);
         }
         else web.loadUrl(GAME);
     }
@@ -116,12 +118,15 @@ public class MainActivity extends Activity {
     }
 
     private void firstLoad() {
-        if (!firstLoadWaits) return;
-        firstLoadWaits = false;
+        if (!clipPending) return;
+        clipPending = false;
         prefs().edit().putBoolean("clipChecked", true).apply();
         String code = clipboardInvite();
-        Log.i("OmajongInvite", "first start, clipboard invite: " + (code == null ? "none" : code));   // (Phone check reads this)
-        web.loadUrl(GAME + (code != null ? "?kring=" + code : ""));
+        Log.i("OmajongInvite", "first start, clipboard invite: " + (code == null ? "none" : code)
+            + (gameLoaded ? " (after the game started)" : ""));   // (Phone check reads this)
+        if (gameLoaded && code == null) return;
+        gameLoaded = true;
+        web.loadUrl(GAME + (code != null ? "?kring=" + code : ""));   // a few seconds in: nothing is lost by reopening
     }
 
     // Our own invite link on the clipboard (omajong.nl/uitnodiging/?c=CODE or /en/invite/?c=CODE): its code,
