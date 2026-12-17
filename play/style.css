@@ -1190,25 +1190,65 @@ span.fx { font-size: inherit; }
 .ra.has-fig { overflow: hidden; background: #fff3c4; }
 .ra svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
 .fig-stage { display: flex; align-items: center; gap: 12px; background: var(--cream); border-radius: 20px; padding: 8px 12px; margin-bottom: 12px; box-shadow: 0 6px 0 var(--cream2), 0 8px 12px rgba(0,0,0,.2); }
-.fig-stage > svg { width: 96px; height: 140px; flex: none; }
+.fig-stage > svg { height: 150px; width: auto; min-width: 96px; max-width: 46%; flex: none; }   /* the box grows with wings and tall hats */
 .fig-use { flex: 1; padding: 10px 8px; border-radius: 16px; background: #fff1c2; color: #8a5a00; font-size: 16px; font-weight: 900; box-shadow: inset 0 0 0 2px #e0a800; line-height: 1.15; }
 .fig-use.on { background: var(--green); color: #fff; box-shadow: 0 3px 0 var(--green-d); }
+.fig-me { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.fig-me b { font-size: 17px; font-weight: 900; color: #1c6b3f; line-height: 1.15; background: #e3f6e9; border-radius: 999px; padding: 6px 14px; box-shadow: inset 0 0 0 2px #7cc79a; }
+.fig-change { padding: 11px 22px; border-radius: 16px; background: linear-gradient(#ffe07a, var(--gold)); color: #5a3a00; font-size: 18px; font-weight: 900; box-shadow: 0 5px 0 var(--gold-d), 0 7px 10px rgba(0,0,0,.18); }
+.fig-change:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--gold-d); }
 .fig-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
 .fig-tabs button { background: var(--cream); color: var(--ink); border-radius: 12px; padding: 4px 2px; font-size: 11.5px; font-weight: 900; line-height: 1.1; box-shadow: 0 3px 0 var(--cream2); display: flex; flex-direction: column; align-items: center; overflow-wrap: anywhere; }
 .fig-tabs button span { font-size: 20px; line-height: 1.2; }
 .fig-tabs button.on { background: #ffe58a; box-shadow: 0 0 0 3px var(--gold); }
 .fig-cell .fig-pv { display: block; height: 76px; margin-bottom: 4px; }
 .fig-cell .fig-pv svg { height: 100%; width: 100%; }
-.fig-cell.locked .fig-pv { filter: grayscale(1); opacity: .55; }
+.fig-cell { overflow: hidden; }
+/* not earned yet: the whole card is grey, with a lock (owner, 2026-12-17) */
+.fig-cell.locked { background: #e4e1da; box-shadow: 0 6px 0 #c9c5bb, 0 8px 12px rgba(0,0,0,.2); color: #8d897f; }
+.fig-cell.locked .fig-pv { filter: grayscale(1); opacity: .5; }
+.fig-cell.locked .earn-only { background: #f3f1ec; color: #6f6b62; box-shadow: inset 0 0 0 2px #bdb9ae; }
+.fig-cell .earn-only.got { background: #e3f6e9; color: #1c6b3f; box-shadow: inset 0 0 0 2px #7cc79a; }
+.fig-lock { position: absolute; top: 6px; right: 7px; font-size: 15px; line-height: 1; filter: grayscale(1); opacity: .8; }
+.av-list .fig-cell .nm.long { font-size: 13px; }
+.av-list .fig-cell .nm.xl { font-size: 11.5px; }
+.fig-grp { display: flex; align-items: baseline; gap: 8px; margin: 2px 2px 8px; color: #fff; font-size: 17px; font-weight: 900; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.fig-grp span { font-size: 13px; font-weight: 800; opacity: .85; }
+.fig-grp i { margin-left: auto; font-style: normal; font-size: 13px; background: rgba(0,0,0,.22); border-radius: 999px; padding: 2px 9px; text-shadow: none; }
+.fig-list.steep .fig-cell .fig-pv { height: 104px; }   /* the steep pieces are bigger, so they get more room */
+.fig-list.steep .fig-cell:not(.locked) { background: linear-gradient(#fff6d6, #ffe9a6); box-shadow: 0 6px 0 var(--gold-d), 0 8px 12px rgba(0,0,0,.2); }
+.fig-list.steep .fig-cell.on { box-shadow: 0 6px 0 var(--green-d), 0 0 0 5px var(--green), 0 8px 14px rgba(0,0,0,.25); }
 .pvbig .fig-pv svg { height: 150px; width: auto; }
-.fig-card svg { height: 190px; width: auto; display: block; margin: 0 auto -4px; }
+.fig-card svg { height: 190px; width: auto; max-width: 100%; display: block; margin: 0 auto -4px; }
+.fig-worn { margin: 0 0 10px; text-align: left; }
+.fig-worn h4 { font-size: 13.5px; font-weight: 900; margin: 0 2px 5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fig-worn h4 span { font-weight: 800; opacity: .65; }
+.fig-worn-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }   /* one line: at most 7 pieces are worn */
+.fig-wp { aspect-ratio: 1; background: #fff8e6; border-radius: 10px; padding: 3px; box-shadow: inset 0 0 0 2px #eadfc2; min-width: 0; display: block; }
+.fig-wp.steep, .fig-wp.weeks { background: linear-gradient(#fff6d6, #ffe9a6); box-shadow: inset 0 0 0 2px var(--gold); }
+.fig-wp .fig-pv { display: block; height: 100%; width: 100%; }
+.fig-wp .fig-pv svg, .fig-piece .fig-pv svg { height: 100%; width: 100%; }
+.fig-piece { position: fixed; inset: 0; z-index: 300; background: rgba(40,25,5,.45); display: grid; place-items: center; padding: 24px; }
+.fig-piece-box { background: var(--cream); border-radius: 22px; padding: 16px 16px 8px; width: min(280px, 100%); text-align: center; box-shadow: 0 8px 0 var(--cream2), 0 14px 30px rgba(0,0,0,.35); color: var(--ink); }
+.fig-piece-box.steep { background: linear-gradient(#fff6d6, #ffe9a6); box-shadow: 0 8px 0 var(--gold-d), 0 14px 30px rgba(0,0,0,.35); }
+.fig-piece .fig-pv { display: block; height: 150px; }
+.fig-piece h3 { font-size: 22px; font-weight: 900; margin: 6px 0 4px; }
+.fig-piece .why { font-size: 16px; font-weight: 800; margin: 0 0 6px; }
+.fig-piece .goal { margin: 2px 0 4px; padding: 8px 12px 7px; border-radius: 14px; background: #fff1c2; color: #8a5a00; box-shadow: inset 0 0 0 2px #e0a800; display: flex; flex-direction: column; gap: 5px; }
+.fig-piece .goal b { font-size: 20px; font-weight: 900; line-height: 1.1; }
+.fig-piece .goal small { font-size: 12.5px; font-weight: 800; }
+.fig-piece .goal.have { font-size: 16px; font-weight: 900; display: block; }
+.goal-bar { display: block; height: 10px; border-radius: 999px; background: #f3dc9a; overflow: hidden; }
+.goal-bar i { display: block; height: 100%; border-radius: 999px; background: var(--green); }
 .fig-vit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 14px; }
 .fig-vit div { background: #fff1c2; border-radius: 14px; padding: 6px 4px; font-size: 14px; font-weight: 900; color: #8a5a00; line-height: 1.15; overflow-wrap: anywhere; box-shadow: inset 0 0 0 2px #e0a800; }
 .fig-vit span { display: block; font-size: 20px; }
+.fig-vit .fig-best .fig-pv { height: 30px; margin: -3px 0 1px; }   /* the best earned piece: its own picture, no icon (owner, 2026-12-17) */
+.fig-vit .fig-best .fig-pv svg { height: 100%; width: 100%; }
 .fig-podium { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 6px; margin: 4px 0 6px; }
 .fp { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .fp b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fp-fig svg { height: 92px; width: auto; display: block; }
+.fp-fig svg { height: 92px; width: auto; max-width: 100%; display: block; }
 .fp.p1 .fp-fig svg { height: 116px; }
 .fp-emo { font-size: 46px; line-height: 1.6; }
 .fp-blk { width: 100%; border-radius: 10px 10px 4px 4px; background: linear-gradient(#ffe07a, var(--gold)); color: #5a3a00; font-weight: 900; font-size: 20px; box-shadow: 0 3px 0 var(--gold-d); height: 30px; display: grid; place-items: center; }

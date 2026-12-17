@@ -173,9 +173,9 @@ module.exports = [
       await p.evaluate(() => __mj.show('ranking')); await sleep(800);
       t.eq(await p.evaluate(() => [figWornHTML({ id: 'x', name: 'Els' }, false), figWornHTML({ id: 'x', name: 'Els', fig: 'junk' }, false)]), ['', ''], 'no figure, no row');
       await p.evaluate(() => document.querySelector('#rankList .rrow[data-pid="pRiet"] .rn').click()); await sleep(300);
-      const row = await p.evaluate(() => [document.querySelector('#modalBox .fig-worn h4').textContent, new Set([...document.querySelectorAll('#modalBox .fig-wp')].map(b => Math.round(b.getBoundingClientRect().top))).size, [...document.querySelectorAll('#modalBox .fig-wp')].map(b => b.dataset.figpiece),
+      const row = await p.evaluate(() => [document.querySelector('#modalBox .fig-worn h4').textContent, document.querySelector('#modalBox .fig-worn h4').scrollWidth <= document.querySelector('#modalBox .fig-worn h4').clientWidth, new Set([...document.querySelectorAll('#modalBox .fig-wp')].map(b => Math.round(b.getBoundingClientRect().top))).size, [...document.querySelectorAll('#modalBox .fig-wp')].map(b => b.dataset.figpiece),
         [...document.querySelectorAll('#modalBox .fig-wp')].every(b => b.getBoundingClientRect().right <= document.querySelector('#modalBox').getBoundingClientRect().right)]);
-      t.eq(row, ['Wat Oma Riet draagt · tik voor uitleg', 1, ['hat_crown', 'back_goldwings', 'glasses_sun', 'hand_can', 'pet_cat', 'outfit_sun'], true], 'week wins, steep, sunny, bought; plain shoes are left out; one line that fits a small phone');
+      t.eq(row, ['Dit draagt het poppetje · tik voor uitleg', true, 1, ['hat_crown', 'back_goldwings', 'glasses_sun', 'hand_can', 'pet_cat', 'outfit_sun'], true], 'week wins, steep, sunny, bought; plain shoes are left out; one line that fits a small phone');
       const pop = async id => { await p.evaluate(id => document.querySelector(`#modalBox [data-figpiece="${id}"]`).click(), id); await sleep(150);
         const r = await p.evaluate(() => [document.querySelector('#figPiece h3')?.textContent, document.querySelector('#figPiece .why')?.textContent, (document.querySelector('#figPiece .goal')?.textContent || '').replace(/\s+/g, " ").trim(), !!document.querySelector('#modalBox .rc-fig, #modalBox .fig-card')]);
         await p.evaluate(() => document.querySelector('#figPieceClose').click()); return r; };
@@ -184,7 +184,7 @@ module.exports = [
       t.eq(await pop('glasses_sun'), ['Zonnebril', '⛰️ Verdiend op de steile route: level 100', 'Jij hebt hem ook!', true], 'one I have too');
       t.eq(await pop('pet_cat'), ['Kat', '🪙 Gekocht in de winkel', '', true], 'a bought piece: no goal and no shop offer');
       t.ok(await p.evaluate(() => !document.querySelector('#figPiece') && !document.querySelector('#modal').classList.contains('hidden')), 'Sluiten closes only the small pop-up');
-      t.eq(await p.evaluate(() => /Wat jij draagt/.test(figWornHTML({ id: 'pFigMe', name: 'Sanne', me: true, fig: Figure.encodeFig({ base: 'w30', hat: 'curlers' }) }, true))), true, 'my own row has its own heading');
+      t.eq(await p.evaluate(() => /Dit draagt jouw poppetje/.test(figWornHTML({ id: 'pFigMe', name: 'Sanne', me: true, fig: Figure.encodeFig({ base: 'w30', hat: 'curlers' }) }, true))), true, 'my own row has its own heading');
     },
   },
 ];

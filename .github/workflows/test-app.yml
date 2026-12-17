@@ -1,16 +1,18 @@
-# Test app: the self-updating "Oma's Mahjong test" (nl.oma.mahjong.test) for trying a branch on a phone.
-# On every push to a branch (not main) that touches the game or the Android shell, this builds the test app from
-# that branch, signs it with the app key (repository secrets OMA_KEYSTORE / OMA_KEYSTORE_PASSWORD, the same as the
-# APK workflow; the package differs, so it never touches the real app) and puts it on the GitHub pre-release
-# "test-app" with test.json, and the game files (bundle.json, version.json). A build with the same Android shell reaches
-# the installed test app in the background, like the real app's updates (www/js/core/update.js); only a new shell is
-# offered as a whole app to install (src/debug/java/nl/oma/mahjong/TestChannel.java). The last pushed branch wins.
-# Only branches that contain this file publish. Run it by hand (Actions > Test app > Run workflow) to send any branch.
-# Copied to .github/workflows/ by release.py.
+# Test app: the self-updating "Omajong test" (nl.oma.mahjong.test). It follows the branch `next` (AGENTS.md "Branches"):
+# every push to next that touches the game or the Android shell builds the test app from next, signs it with the app key
+# (repository secrets OMA_KEYSTORE / OMA_KEYSTORE_PASSWORD, the same as the APK workflow; the package differs, so it
+# never touches the real app) and puts it on the GitHub pre-release "test-next" with test.json and the game files
+# (bundle.json, version.json). A build with the same Android shell reaches the installed test app in the background,
+# like the real app's updates (www/js/core/update.js); only a new shell is offered as a whole app to install
+# (src/debug/java/nl/oma/mahjong/TestChannel.java).
+# Feature branches do NOT publish (until 17 Dec 2026 every branch did, on the release "test-app", and the last pushed
+# branch won, so the phone jumped between branches and fell behind; old branches may still write there: nothing reads it).
+# To put one feature branch on the phone for a while: Actions > Test app > Run workflow on that branch; the next push
+# to next takes the phone back. Copied to .github/workflows/ by release.py.
 name: Test app
 on:
   push:
-    branches-ignore: [main]
+    branches: [next]
     paths: ['source/www/**', 'source/android/**', 'source/tools/test-app.yml', 'source/tools/test_bundle.py', '.github/workflows/test-app.yml']
   workflow_dispatch:
 permissions:
@@ -21,7 +23,7 @@ concurrency:
 env:
   BUILD_TOOLS: /usr/local/lib/android/sdk/build-tools/36.0.0
   CERT: 91771ed348fb7795c6a2afa1eb43d8d7bdc3d583e39e85f060519efe58907476
-  TAG: test-app
+  TAG: test-next
 jobs:
   test-app:
     runs-on: ubuntu-latest
@@ -47,7 +49,7 @@ jobs:
       - name: Build the test app (build number = this workflow's run number + 100000, so it only goes up)
         working-directory: source/android
         env:
-          OMA_TEST_FEED: ${{ github.server_url }}/${{ github.repository }}/releases/download/test-app/
+          OMA_TEST_FEED: ${{ github.server_url }}/${{ github.repository }}/releases/download/test-next/
         run: |
           export OMA_TEST_CODE=$((100000 + ${{ github.run_number }}))
           # the Android shell (everything under source/android): a build with the same shell reaches the phone in the
@@ -75,8 +77,8 @@ jobs:
             '{code: $code, apk: $apk, branch: $branch, msg: $msg, sha: $sha, shell: $shell}' > "$RUNNER_TEMP/test.json"
           cat "$RUNNER_TEMP/test.json"
           if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Test app" \
-              --notes "The self-updating test app (Oma's Mahjong test). Built by the Test app workflow from the last pushed branch: see test.json. Not the real app."
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Test app (next)" \
+              --notes "The self-updating test app (Oma's Mahjong test). Built by the Test app workflow from the branch next (or a branch run by hand): see test.json. Not the real app."
           fi
           # first the new APK, then test.json (so the app never sees a build that is not there yet), then old APKs away
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" "$RUNNER_TEMP/$apk"
@@ -86,4 +88,10 @@ jobs:
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" "$RUNNER_TEMP/files/version.json" --clobber
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep '^OmaTest-.*\.apk$' | grep -vx "$apk" \
             | while read -r old; do gh release delete-asset "$TAG" "$old" -R "$GITHUB_REPOSITORY" -y || true; done
-          echo "### Test app build $OMA_TEST_CODE from $BRANCH is out: the test app offers it when it next comes to the front" >> "$GITHUB_STEP_SUMMARY"
+          # test apps from before 17 Dec 2026 still look at the release "test-app": give them this build as an app to
+          # install (its shell differs from theirs, so they ask), which moves them over to "test-next"
+          if gh release view test-app -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload test-app -R "$GITHUB_REPOSITORY" "$RUNNER_TEMP/$apk" --clobber
+            gh release upload test-app -R "$GITHUB_REPOSITORY" "$RUNNER_TEMP/test.json" --clobber
+          fi
+          echo "### Test app build $OMA_TEST_CODE from $BRANCH is out: game changes reach the test app by themselves, a new Android shell is offered to install" >> "$GITHUB_STEP_SUMMARY"
