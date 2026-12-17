@@ -309,9 +309,14 @@ final class Reminders {
     private static android.net.Uri chatPicture(Context ctx, boolean week, String go, Bitmap pic) {
         try {
             float d = ctx.getResources().getDisplayMetrics().density;
-            Bitmap top = strip(ctx, pic);
+            // Its size matters: Android shows a picture in a chat line at most 136dp high and as wide as the room
+            // beside the chat picture (the screen less about 128dp), and when it has to shrink the picture it drops
+            // every line above it, so the words would be gone. So the picture is made to fit as it is.
+            int wDp = Math.max(170, Math.min(280, ctx.getResources().getConfiguration().screenWidthDp - 144));
             boolean btn = go != null && !go.isEmpty();
-            int w = top.getWidth(), pad = Math.round(10 * d), bh = Math.round(46 * d);
+            int bhDp = 42, padDp = 8, topDp = Math.min(Math.round(wDp * 0.27f), 128 - (btn ? bhDp + 2 * padDp : 0));
+            Bitmap top = strip(ctx, pic, wDp, topDp);
+            int w = top.getWidth(), pad = Math.round(padDp * d), bh = Math.round(bhDp * d);
             int h = top.getHeight() + (btn ? bh + 2 * pad : 0);
             Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(out);
@@ -324,7 +329,7 @@ final class Reminders {
             if (btn) {
                 Drawable bd = ctx.getDrawable(week ? R.drawable.remind_btn_week : R.drawable.remind_btn_daily);
                 if (bd != null) { bd.setBounds(pad, top.getHeight() + pad, w - pad, top.getHeight() + pad + bh); bd.draw(c); }
-                Bitmap word = words(ctx, go, R.font.nunito_900, 18, 0xFFFFFFFF, true, 280);
+                Bitmap word = words(ctx, go, R.font.nunito_900, 17, 0xFFFFFFFF, true, wDp - 2 * padDp - 16);
                 c.drawBitmap(word, (w - word.getWidth()) / 2f, top.getHeight() + pad + (bh - 4 * d - word.getHeight()) / 2f, null);
             }
             java.io.ByteArrayOutputStream raw = new java.io.ByteArrayOutputStream();
@@ -416,9 +421,11 @@ final class Reminders {
 
     // the middle band of the picture, as wide and as high as the card shows it (a whole picture would be a waste of
     // memory in a notification, and Android shrinks what is too large)
-    private static Bitmap strip(Context ctx, Bitmap src) {
+    private static Bitmap strip(Context ctx, Bitmap src) { return strip(ctx, src, 320, 88); }
+
+    private static Bitmap strip(Context ctx, Bitmap src, int wDp, int hDp) {
         float d = ctx.getResources().getDisplayMetrics().density;
-        int w = Math.round(320 * d), h = Math.round(88 * d);
+        int w = Math.round(wDp * d), h = Math.round(hDp * d);
         float k = Math.max(w / (float) src.getWidth(), h / (float) src.getHeight());
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
