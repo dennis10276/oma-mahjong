@@ -62,7 +62,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   claude/project-thread-jf11vj | stills OK'd by the owner on 2026-12-17 | no rules, no new APK; functions deploy siteHit
 - 2026-12-17 | 2.02 "more reason to come back", all parts on one branch. B kinder losses: a calm loss screen, after
   the 3rd loss two ways out that look like the home buttons (🌻 sunny route, 📅 daily puzzle), a helper offered at
-  loss 5 (prices unchanged), win effects in every tile theme. C the day loop: daily streak, one welcome card on the
+  loss 5 on the sunny route and in grandma mode (prices unchanged), win effects in every tile theme. C the day loop: daily streak, one welcome card on the
   first visit of the day (gift, hearts, who passed you, last week), at most one other pop-up per app open, a rival for
   players without a family, the task chip. D the first five minutes: a first lesson on small piles like the real
   game, levels 1-3 with 24/36/48 tiles, a home screen that grows with the player. E reminders on Android, only after
@@ -96,3 +96,12 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   can be shown as a reminder later (PushService, asleep). The test app's Seintjes pop-up has Proefseintje buttons A-F
   (10 s) | claude/project-thread-pike1y | tried by the owner on his own phone in test builds on 2026-12-17, his
   choice: look B, "Perfect. We ship this" | no rules; in the NEW APK
+- 2026-12-17 | Reminders are asked for up to three times instead of once (after a daily win: from day two, at a
+  streak of 3, at a streak of 7; "Niet nu" only waits, the third says it is the last; her own switch-off stays
+  final), after a yes that the phone still refuses one step "Nog één stap" to the phone's settings, and one line on
+  the home screen while reminders she asked for cannot come (switched off on the phone, or Autostart off). The app
+  tells whether Android will still show its own question (remindCanAsk) and whether a reminder kind is on
+  (remindChannelOn). The helper at the 5th loss in a row is only on the sunny route and in grandma mode now; the
+  steep route and the daily puzzle set none ready and give none | claude/project-thread-pike1y | proposal OK'd by
+  the owner in words and the stills on 2026-12-17 ("OK, release 1.0"); "Make them only on sunny" + his card pick "Only the
+  helper at loss 5" | no rules; the app part is in the NEW APK
