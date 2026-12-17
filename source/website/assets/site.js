@@ -84,9 +84,10 @@
   }
 })();
 
-/* Visit counter (the owner, 17 Dec 2026: "who did what on my site"; he chose counts plus anonymous visit trails).
-   No cookie and nothing that recognises a visitor later: a random visit number lives in this tab only (sessionStorage,
-   gone when the tab closes; a new number after 30 quiet minutes). Each page view, a click on a button that matters and
+/* Visit counter (the owner, 17 Dec 2026: "who did what on my site"; later that day: also the IP address and whether the
+   visitor is a player). No cookie: a random visit number lives in this tab only (sessionStorage, gone when the tab
+   closes; a new number after 30 quiet minutes); the counter keeps the IP address and the player id of a game save in
+   this browser, 30 days (functions/lib/site.js). Each page view, a click on a button that matters and
    the steps of a payment go to the counter (Cloud Function siteHit, <html data-hit>) with sendBeacon, so a click never
    waits. The game at /play/ reads the same visit number and reports "newplayer" (www/js/main.js). Robots and test
    browsers are not counted. The admin sees it on dash/live, panel "Website". Server side: source/functions/lib/site.js. */
@@ -107,8 +108,19 @@
   }
   function keep() { visit.last = Date.now(); try { sessionStorage.setItem('oj.visit', JSON.stringify(visit)); } catch (e) { } }
   keep();
+  // a player already? The game at /play/ keeps its save in this same site's storage (omamj.v1): its player id links
+  // the visit to the player (the owner, 17 Dec 2026; the privacy page says so). Read again on every step, so a visit
+  // that becomes a player in the game is linked from then on.
+  function player(m) {
+    try {
+      var save = JSON.parse(localStorage.getItem('omamj.v1') || 'null');
+      if (!save) return;
+      if (/^[a-zA-Z0-9_-]{4,40}$/.test(save.pid || '')) m.pid = save.pid; else m.known = 1;
+    } catch (e) { }
+  }
   function send(k, w, x) {
     var m = { v: visit.v, a: Date.now() - visit.t0, k: k, w: w, l: lang, d: dev };
+    player(m);
     if (x) m.x = String(x).replace(/\s+/g, ' ').trim().slice(0, 40);
     if (first) {
       m.f = 1; first = false;

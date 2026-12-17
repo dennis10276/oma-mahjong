@@ -80,8 +80,8 @@ applyLang();
 applyTheme();
 applyBg();
 /* A visit from omajong.nl in this same tab (the site keeps an anonymous visit number in sessionStorage, no cookie):
-   when this start makes a brand-new player, the site's visit trail gets "new player". Only the visit number and the
-   word go out, never the player id. Not for a moved player (?overzetten=) or the test app. */
+   when this start makes a brand-new player, the site's visit trail gets "new player" with the new player id, so the
+   admin sees which player the visit became (the owner, 17 Dec 2026). Not for a moved player (?overzetten=) or the test app. */
 function siteNewPlayer() {
   try {
     if (IS_TEST_APP || /[?&]overzetten=/.test(location.search) || !navigator.sendBeacon) return;
@@ -89,7 +89,7 @@ function siteNewPlayer() {
     if (!v || !/^[a-z0-9]{8,16}$/.test(v.v || '') || !(Date.now() - (v.last || 0) < 30 * 60000)) return;
     v.last = Date.now(); sessionStorage.setItem('oj.visit', JSON.stringify(v));
     const ua = navigator.userAgent || '', d = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop';
-    navigator.sendBeacon(SITE_HIT, JSON.stringify({ v: v.v, a: Date.now() - (v.t0 || Date.now()), k: 'e', w: 'newplayer', l: S.lang === 'en' ? 'en' : 'nl', d }));
+    navigator.sendBeacon(SITE_HIT, JSON.stringify({ v: v.v, a: Date.now() - (v.t0 || Date.now()), k: 'e', w: 'newplayer', l: S.lang === 'en' ? 'en' : 'nl', d, pid: S.pid }));
   } catch (e) { }
 }
 if (!S.pid) { ensureId(); siteNewPlayer(); }
