@@ -556,7 +556,7 @@ The owner uses more than one AI agent on this project. Read this before changing
   stays the fallback). With `tiles: true` the game also draws the WHOLE picture of the daily message (owner: "use
   the dagpuzzle button and picture", then "should show dagpuzzle with calendar. No points or coins on there"): the
   tiles and under them the home screen's row, the Dagpuzzel button with the Kalender button beside it, without what
-  it earns (`remindChatPic`, handed over as the look's `chat` picture, sized for a message: at most 280 by 126; the words are
+  it earns (`remindChatPic`, handed over as the look's `chat` picture, ONE drawing of 248 by 126 for every phone, the proportions the owner picked from four widths: "This looks the best in proportion"; the words are
   written on the canvas because a markup picture cannot use Nunito). The app only makes it fit; the bare and plain
   looks show it as their big picture. `style: 'bare'` = the plain look without the logo on the right: on a Xiaomi the chat style
   shows the app icon twice (the phone draws its own small one on the corner of ours; owner: "remove the small logo

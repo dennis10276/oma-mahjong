@@ -205,7 +205,7 @@ module.exports = [
       t.ok(tile[0] > 235 && tile[1] > 225 && tile[2] > 170, 'a tile lies on it', tile);
       // the whole picture of the message: my tiles and under them the home screen's Dagpuzzel button, sized for a message
       const whole = await size(l[0].chat);
-      t.ok(whole && whole[1] === 378 && whole[0] >= 510 && whole[0] <= 840, 'the message picture fits a message (at most 280 by 126, three times as fine)', whole);
+      t.ok(whole && whole[1] === 378 && whole[0] === 744, 'the message picture is one drawing for every phone (248 by 126, three times as fine)', whole);
       // (bottom left: the Dagpuzzel button; bottom right: the cream Kalender button beside it, as on the home screen)
       const orange = await px(l[0].chat, 30, 322), cream = await px(l[0].chat, whole[0] - 60, 322), back = await px(l[0].chat, 8, 8);
       t.ok(orange[0] > 240 && orange[1] > 120 && orange[1] < 190 && orange[2] < 130, 'the Dagpuzzel button\'s orange is in it', orange);

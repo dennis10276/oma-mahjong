@@ -310,9 +310,11 @@ async function remindTilesPic() {
 // coins on there"): my tiles on my background, and under them the home screen's own row: the orange Dagpuzzel button
 // ("Dagpuzzel", "Nieuwe puzzel wacht!", without what it earns) with the Kalender button beside it. Handed over as
 // the look's `chat` picture; the app only makes it fit. Android shows a picture in a message at most about 136dp
-// high and as wide as the screen less about 144dp, so it is drawn for that room (remindMsgWidth) and 126 high. The
+// high and as wide as the screen less about 144dp, so it is drawn 248 by 126 (remindMsgWidth) and the app makes it fit. The
 // words are written on the canvas: a picture made of markup cannot use the game's font, the canvas can.
-const remindMsgWidth = () => Math.max(170, Math.min(280, Math.round(Math.min(innerWidth, screen.width || innerWidth)) - 144));
+// One drawing for every phone (owner, on the sheet with four widths, about this one: "This looks the best in
+// proportion"): always 248 wide, the app scales the whole picture to the room a phone has, so the proportions stay.
+const remindMsgWidth = () => 248;
 async function remindChatPic() {
   try {
     const W = remindMsgWidth(), H = 126, K = 3, pad = 6, f = Math.min(1, W / 248);   // (f: smaller words on a narrow picture)
