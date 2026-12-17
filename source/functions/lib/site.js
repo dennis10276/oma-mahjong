@@ -5,20 +5,34 @@
        k: 'v' page view | 'c' click | 'e' event, w: what (page key, click key or event name),
        l: 'nl'|'en', d: 'ios'|'android'|'desktop', r: referrer host (first message only),
        s: utm_source (first message only), x: the clicked button's text }
-   The visit number is random, lives only in the tab (sessionStorage) and is gone when the tab closes: no cookie,
-   no IP address, nothing that recognises a visitor on another day. The privacy page says so.
+   The visit number is random, lives only in the tab (sessionStorage) and is gone when the tab closes: no cookie.
+   Optional: pid (the player id from the game save in this browser), known (1 = a save without an id).
 
    What is kept (ops/: admin read, server write):
      ops/site/day/<date>        counts per Amsterdam day, kept: visits, views, v/<page>, c/<click>, e/<event>,
                                 src/<where from>, dev/<device>, lang/<lang>, land/<first page>, and per visit
                                 once: uv/<page>, uc/<click>, ue/<event> (the funnel counts), and ug/game, ug/install:
                                 visits that clicked any way into the game, or any app download (group())
-     ops/site/trail/<date>/<v>  one visit's steps, kept 30 days: { t, d, l, src, s: "min k what label\n..." }
+     ops/site/trail/<date>/<v>  one visit's steps, kept 30 days: { t, d, l, src, s: "min k what label\n...",
+                                ip?, pid?, known? }
+     ops/site/playerIp/<pid>    the last network a known player visited from: { ip, ips: [up to 5], t }, gone after
+                                30 days without a visit and when the player is removed (site/dash/remove-player.js)
+
+   Visitor linking (the owner, 17 Dec 2026: "see visitor IPs and whether a visitor is already a player"):
+     pid    the player id from the game save in the same browser (omajong.nl and /play/ share it), sent by the site and
+            by the game's "newplayer"; known = 1 when a save is there without a usable id
+     ip     the visitor's address as Google's front end saw it, kept as IP_MODE says: 'short' (the last part blanked:
+            84.104.12.0, or the first 3 groups of an IPv6 address), 'full', or 'off' (none)
+     LINK_PLAYERS false keeps pid/known/playerIp out entirely. The privacy page states what is kept.
    record() does one message against a small database interface (index.js siteDb; a fake in the tests); everything
    else here is pure. Tests: test/site.test.js, and the whole road from a click to the dashboard in tests/t_site_visits.js. */
 'use strict';
 
 const KEEP_DAYS = 30;
+const IP_MODE = 'full';         // 'short' | 'full' | 'off' (the owner chose full, 17 Dec 2026; privacy page to match)
+const LINK_PLAYERS = true;      // store the player id of a visit (and the player's last networks)
+const MAX_IPS = 5;
+const PID = /^[a-zA-Z0-9_-]{4,40}$/;
 const MAX_STEPS = 80;
 const DEVS = ['ios', 'android', 'desktop'];
 const WHAT = /^[a-z][a-zA-Z0-9-]{0,23}$/;
@@ -54,10 +68,32 @@ function source(ref, utm) {
   return h.replace(/\./g, '_').slice(0, 40);   // database keys may not hold dots
 }
 
+/* The visitor's address: the first hop of x-forwarded-for (Google's front end puts the client first), else req.ip.
+   A visitor could put a made-up address in front; that only muddles their own line, it opens nothing.
+   Only a well-formed IPv4 or IPv6 address passes; then shortened or dropped as IP_MODE says. '' = none. */
+function cleanIp(raw, mode = IP_MODE) {
+  if (mode === 'off') return '';
+  let ip = String(raw || '').split(',')[0].trim().toLowerCase().slice(0, 64);
+  ip = ip.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/, '');   // IPv4 written as IPv6
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+  if (v4) {
+    if (v4.slice(1).some(n => Number(n) > 255)) return '';
+    const parts = v4.slice(1).map(Number);
+    return mode === 'short' ? `${parts[0]}.${parts[1]}.${parts[2]}.0` : parts.join('.');
+  }
+  if (!/^[0-9a-f:]{2,39}$/.test(ip) || !ip.includes(':') || (ip.match(/::/g) || []).length > 1) return '';
+  if (mode !== 'short') return ip;
+  // the first 3 groups (a /48: the home or office network, not the device)
+  const [head, tail] = ip.split('::'), h = head ? head.split(':') : [], t = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t];
+  if (groups.length !== 8 || groups.some(g => !/^[0-9a-f]{1,4}$/.test(g))) return '';
+  return groups.slice(0, 3).map(g => g.replace(/^0+(?=.)/, '')).join(':') + '::';
+}
+
 const label = x => String(x || '').replace(/[\u0000-\u001f|\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
 
 /* The message, checked and cut to size; null = ignore it. */
-function read(body, now) {
+function read(body, now, ip) {
   if (!body || typeof body !== 'object') return null;
   const v = String(body.v || ''), k = body.k, w = String(body.w || '');
   if (!VISIT.test(v) || !['v', 'c', 'e'].includes(k) || !WHAT.test(w)) return null;
@@ -70,6 +106,9 @@ function read(body, now) {
     src: source(body.r, body.s),
     x: k === 'c' ? label(body.x) : '',
     start: now - age,
+    ip: cleanIp(ip),
+    pid: LINK_PLAYERS && PID.test(String(body.pid || '')) ? String(body.pid) : '',
+    known: LINK_PLAYERS && (body.known === 1 || body.known === true),
   };
 }
 
@@ -102,6 +141,12 @@ function stepInto(cur, hit, now) {
     if (!hit.first) return { next: undefined, isNew: false, isNewGroup: false };
     cur = { t: hit.start, d: hit.dev, l: hit.lang, src: hit.src, s: '' };
   }
+  // who: the first address and the first player id this visit shows are kept (a visit that becomes a player
+  // in the game gets its id on the "newplayer" step)
+  const who = {};
+  if (hit.ip && !cur.ip) who.ip = hit.ip;
+  if (hit.pid && !cur.pid) who.pid = hit.pid;
+  if ((hit.known || hit.pid) && !cur.known) who.known = 1;
   const steps = cur.s ? String(cur.s).split('\n') : [];
   if (steps.length >= MAX_STEPS) return { next: undefined, isNew: false, isNewGroup: false };
   const done = steps.map(line => line.split(' '));
@@ -109,7 +154,7 @@ function stepInto(cur, hit, now) {
   const g = group(hit.k, hit.w), isNewGroup = !!g && !done.some(p => group(p[1], p[2]) === g);
   const min = Math.max(0, Math.round((now - (cur.t || now)) / 60000));
   steps.push([min, hit.k, hit.w, hit.x].filter((p, i) => i < 3 || p).join(' '));
-  return { next: { ...cur, s: steps.join('\n') }, isNew, isNewGroup };
+  return { next: { ...cur, ...who, s: steps.join('\n') }, isNew, isNewGroup };
 }
 
 /* Trail days older than KEEP_DAYS: the last date to delete. */
@@ -118,9 +163,10 @@ const pruneUpTo = now => dayKey(now - (KEEP_DAYS + 1) * 86400000);
 const isBot = ua => /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|whatsapp\/|curl|wget|python|node-fetch/i.test(String(ua || ''));
 
 /* One message, start to end. db: { transaction(path, fn) (fn gets the value now, returns the new one or undefined for
-   "leave it"; it may be called more than once), increment(path, [names]), dropTrailsUpTo(date) }. */
-async function record(db, body, now) {
-  const hit = read(body, now);
+   "leave it"; it may be called more than once), increment(path, [names]), dropTrailsUpTo(date),
+   dropPlayerIpsBefore(ms) }. ip = the request's address (index.js: x-forwarded-for or req.ip). */
+async function record(db, body, now, ip) {
+  const hit = read(body, now, ip);
   if (!hit) return null;
   const day = dayKey(hit.start);
   let step = { next: undefined, isNew: false, isNewGroup: false };
@@ -129,12 +175,20 @@ async function record(db, body, now) {
   if (!wrote && !hit.first) return null;   // a visit without a trail (made up, or full) is not counted
   const names = counts(hit, wrote && step.isNew, wrote && step.isNewGroup);
   await db.increment(`ops/site/day/${day}`, names);
+  if (wrote && hit.pid && hit.ip) await db.transaction(`ops/site/playerIp/${hit.pid}`, cur => playerIpInto(cur, hit.ip, now));
   // once a day: forget trails older than KEEP_DAYS (the day counts stay)
   const today = dayKey(now);
   let prune = false;
   await db.transaction('ops/site/pruned', cur => { prune = cur !== today; return today; });
-  if (prune) await db.dropTrailsUpTo(pruneUpTo(now));
+  if (prune) { await db.dropTrailsUpTo(pruneUpTo(now)); await db.dropPlayerIpsBefore(now - KEEP_DAYS * 86400000); }
   return { day, names };
 }
 
-module.exports = { record, read, counts, group, stepInto, source, dayKey, pruneUpTo, isBot, KEEP_DAYS, MAX_STEPS };
+/* A player's last networks: the newest first, at most MAX_IPS, with the time of the last visit. */
+function playerIpInto(cur, ip, now) {
+  const old = cur && Array.isArray(cur.ips) ? cur.ips.filter(x => typeof x === 'string' && x !== ip) : [];
+  return { ip, ips: [ip, ...old].slice(0, MAX_IPS), t: now };
+}
+
+module.exports = { record, read, counts, group, stepInto, source, dayKey, pruneUpTo, isBot, cleanIp, playerIpInto,
+  KEEP_DAYS, MAX_STEPS, MAX_IPS, IP_MODE, LINK_PLAYERS };
