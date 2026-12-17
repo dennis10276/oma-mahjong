@@ -525,7 +525,13 @@ The owner uses more than one AI agent on this project. Read this before changing
 - Opt-in local notifications, no server and no push service: `www/js/features/remind/remind.js` plans them
   (`Remind.plan`, pure, `tests/t_remind_plan.js`) and hands the whole plan to the app (`window.Android.remindSet`);
   `Reminders.java` schedules one WorkManager job per item, `RemindWorker` shows exactly what was planned. Hard limits:
-  asked once after a daily win from the second day, "Nee" is final; at most one a day; never 21:00-9:00; at the usual
+  asked after a daily win from the second day, and again with a streak of 3 and of 7 (at most three times,
+  `REMIND_RULES.ask`; the owner, 2026-12-17: "Can we softforce to turn on permissions as much as possible?"; the
+  other button is "Niet nu", her own switch-off in the Seintjes pop-up is final: `S.remind.quit`); after a yes that
+  the phone still refuses, one step to the phone's settings (`remindStep`; Android shows its own question at most
+  twice, `Android.remindCanAsk()`), and one line on the home screen while reminders she asked for cannot come
+  (`remindHomeLine`: switched off on the phone, or Autostart off). Never the direct battery question or exact
+  alarms (Google Play allows those only to chat, safety, alarm and calendar apps); at most one a day; never 21:00-9:00; at the usual
   hour (the last ten opens, 9-20, or the hour set in Settings); 3 daily, then 3 weekly, then silence until the game is
   opened again (every open plans afresh). The family week one (Sunday 18:00, own switch, only in a family where someone
   else played this week, not when more than 60 points behind) says only what the app knew at the last visit. Never a

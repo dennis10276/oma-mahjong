@@ -16,6 +16,8 @@ function fakeAndroid(o) {
     installer() { return o.installer || ''; },
     remindSupported() { return true; },
     remindAllowed() { return this.allowed; },
+    // o.canAsk: Android would (true) or would no longer (false) show its own question; left out = an app without the check
+    ...(o.canAsk !== undefined ? { remindCanAsk() { return o.canAsk ? 1 : 0; } } : {}),
     remindAsk() { this.calls.push('ask'); setTimeout(() => window.remindEvent(JSON.stringify({ type: 'perm', granted: o.grant !== false })), 20); },
     remindSet(json) { this.calls.push('set'); this.plan = JSON.parse(json); },
     remindClear() { this.calls.push('clear'); this.plan = []; },
@@ -70,7 +72,7 @@ module.exports = [
     },
   },
   {
-    name: 'remind: never asked on the first day; on day two once; "Nee" is final',
+    name: 'remind: never asked on the first day; on day two; "Niet nu" only waits: again at a streak of 3 and of 7, then never',
     async run(t, { sleep }) {
       let p = await t.phone({ state: st({ since: '2026-10-07' }), init: fakeAndroid, initArg: {} });
       t.eq(await calls(p), ['clear'], 'at start the plan is emptied (nothing switched on)');
@@ -81,13 +83,102 @@ module.exports = [
       t.ok(await asked(p), 'day two: the question after the daily win');
       const text = await p.evaluate(() => document.querySelector('#modalBox').innerText);
       t.ok(/Zal ik je een seintje geven als de nieuwe dagpuzzel klaarstaat\?/.test(text) && /Hooguit één per dag/.test(text), 'the calm text', text);
+      t.ok(/Niet nu/.test(text) && !/Nee, dank je/.test(text), 'the other button says "Niet nu"', text);
       await p.evaluate(() => document.querySelector('#remNo').click()); await sleep(400);
-      t.ok(!(await calls(p)).includes('ask'), '"Nee": no Android permission question');
-      t.eq(await p.evaluate(() => [__mj.S.remind.asked, __mj.S.remind.on]), [true, false], 'asked, not on');
-      t.ok((await events(p)).some(e => e.a === 'ask') && (await events(p)).some(e => e.a === 'no' && e.rk === 'daily'), 'ask and no logged');
+      t.ok(!(await calls(p)).includes('ask'), '"Niet nu": no Android permission question');
+      t.eq(await p.evaluate(() => [__mj.S.remind.asked, __mj.S.remind.asks, __mj.S.remind.askDay, __mj.S.remind.on]), [true, 1, '2026-10-07', false], 'asked once today, not on');
+      t.ok((await events(p)).some(e => e.a === 'ask' && e.n === 1) && (await events(p)).some(e => e.a === 'no' && e.rk === 'daily'), 'ask and no logged');
       await winDaily(p, sleep, '2026-10-06');
-      t.ok(!(await asked(p)), 'never asked again');
+      t.ok(!(await asked(p)), 'not again without a streak, and not on the same day');
       t.ok(!(await calls(p)).includes('set'), 'nothing planned');
+      // a streak of 3, two days after the first question: the second one, about the streak
+      p = await t.phone({ state: st({ since: '2026-10-01', daily: { '2026-10-05': 3, '2026-10-06': 3 }, dailyAt: { '2026-10-05': '2026-10-05', '2026-10-06': '2026-10-06' }, remind: { asked: true, asks: 1, askDay: '2026-10-05' } }), init: fakeAndroid, initArg: {} });
+      await winDaily(p, sleep);
+      t.ok(await asked(p), 'streak of 3: asked again');
+      const t2 = await p.evaluate(() => document.querySelector('#modalBox').innerText);
+      t.ok(/3 dagen op rij/.test(t2) && /zodat je je reeks niet kwijtraakt/.test(t2) && /Hooguit één per dag/.test(t2), 'about the streak', t2);
+      await p.evaluate(() => document.querySelector('#remNo').click()); await sleep(300);
+      t.eq(await p.evaluate(() => [__mj.S.remind.asks, __mj.S.remind.askDay]), [2, '2026-10-07'], 'counted');
+      // a streak of 7: the third and last one says so
+      const week = Object.fromEntries([30, 1, 2, 3, 4, 5, 6].map(d => [d === 30 ? '2026-09-30' : '2026-10-0' + d, 3]));
+      p = await t.phone({ state: st({ since: '2026-09-01', daily: week, dailyAt: Object.fromEntries(Object.keys(week).map(k => [k, k])), remind: { asked: true, asks: 2, askDay: '2026-10-03' } }), init: fakeAndroid, initArg: {} });
+      await winDaily(p, sleep);
+      t.ok(await asked(p), 'streak of 7: the third question');
+      const t3 = await p.evaluate(() => document.querySelector('#modalBox').innerText);
+      t.ok(/dagen op rij/.test(t3) && /Ik vraag het hierna niet meer/.test(t3), 'it says it is the last time', t3);
+      await p.evaluate(() => document.querySelector('#remNo').click()); await sleep(300);
+      t.eq(await p.evaluate(() => __mj.S.remind.asks), 3, 'three asks');
+      await p.evaluate(() => { __mj.S.remind.askDay = '2026-09-01'; });
+      await winDaily(p, sleep, '2026-09-29');
+      t.ok(!(await asked(p)), 'never a fourth time');
+      // she switched the reminders off herself in the Seintjes pop-up: the question never comes back
+      p = await t.phone({ state: st({ since: '2026-10-01', daily: { '2026-10-05': 3, '2026-10-06': 3 }, dailyAt: { '2026-10-05': '2026-10-05', '2026-10-06': '2026-10-06' }, remind: { asked: true, asks: 1, askDay: '2026-10-01', on: true, daily: true } }), init: fakeAndroid, initArg: {} });
+      await p.evaluate(() => openRemindSettings()); await sleep(300);
+      await p.evaluate(() => document.querySelector('.rem-tog[data-rk="remDaily"]').click()); await sleep(300);
+      t.eq(await p.evaluate(() => [__mj.S.remind.on, __mj.S.remind.quit]), [false, 1], 'off by her own hand');
+      await p.evaluate(() => closeModal());
+      await winDaily(p, sleep);
+      t.ok(!(await asked(p)), 'not asked again after her own switch-off');
+    },
+  },
+  {
+    // the owner, 2026-12-17: "Can we softforce to turn on permissions as much as possible?"
+    name: 'remind: yes while the phone holds them back: one step to the phone\'s settings; Android\'s question only while it still shows',
+    async run(t, { sleep }) {
+      // Android still asks, she refuses there: the step follows
+      let p = await t.phone({ state: st({ since: '2026-10-01' }), init: fakeAndroid, initArg: { allowed: false, grant: false, canAsk: true } });
+      await winDaily(p, sleep);
+      await p.evaluate(() => document.querySelector('#remYes').click()); await sleep(600);
+      t.ok((await calls(p)).includes('ask'), 'Android\'s own question first');
+      let step = await p.evaluate(() => { const b = document.querySelector('#modal:not(.hidden) #remStepGo'); return b && document.querySelector('#modalBox').innerText; });
+      t.ok(step && /Nog één stap/.test(step) && /Seintjes staan nog uit op je telefoon/.test(step) && /Niet nu/.test(step), 'refused there: "Nog één stap"', step);
+      await p.evaluate(() => document.querySelector('#remStepGo').click()); await sleep(200);
+      t.eq((await calls(p)).pop(), 'settings', 'the button opens the phone\'s notification settings');
+      // back in the game with them switched on: it says so and the step is gone
+      await p.evaluate(() => { window.Android.allowed = true; Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+      await sleep(400);
+      t.ok(!(await p.evaluate(() => !!document.querySelector('#modal:not(.hidden) #remStepGo'))), 'the step closes by itself');
+      t.ok((await events(p)).some(e => e.a === 'step') && (await events(p)).some(e => e.a === 'step_ok'), 'step and step_ok logged');
+      t.ok((await calls(p)).includes('set'), 'and the reminders are planned');
+      // Android no longer asks (refused for good): no question, the step at once
+      p = await t.phone({ state: st({ since: '2026-10-01' }), init: fakeAndroid, initArg: { allowed: false, grant: false, canAsk: false } });
+      await winDaily(p, sleep);
+      await p.evaluate(() => document.querySelector('#remYes').click()); await sleep(400);
+      t.ok(!(await calls(p)).includes('ask'), 'no Android question when it would not show');
+      t.ok(await p.evaluate(() => !!document.querySelector('#modal:not(.hidden) #remStepGo')), 'the step at once');
+      await p.evaluate(() => document.querySelector('#remStepNo').click()); await sleep(300);
+      t.ok(await p.evaluate(() => document.querySelector('#modal').classList.contains('hidden')), '"Niet nu" closes it');
+      t.eq(await p.evaluate(() => __mj.S.remind.on), true, 'her yes stays: the home line reminds her');
+    },
+  },
+  {
+    name: 'remind: the home screen has one line while reminders cannot come (switched off on the phone, or Autostart off); none otherwise',
+    async run(t, { sleep }) {
+      const line = p => p.evaluate(() => { __mj.renderHome(); const e = document.querySelector('#homeTip'); return e && !e.hidden && e.classList.contains('home-remind') ? e.innerText.trim() : ''; });
+      const on = { asked: true, asks: 1, on: true, daily: true };
+      let p = await t.phone({ state: st({ since: '2026-10-01', remind: on }), init: fakeAndroid, initArg: { allowed: false } });
+      await sleep(600);
+      t.ok(/Je seintjes komen nog niet aan/.test(await line(p)), 'switched off on the phone: the line', await line(p));
+      await p.evaluate(() => document.querySelector('#homeTip').click()); await sleep(300);
+      t.ok(await p.evaluate(() => !!document.querySelector('#modal:not(.hidden) #remSys')), 'a tap opens the Seintjes pop-up with its button to the phone\'s settings');
+      t.ok((await events(p)).some(e => e.a === 'home'), 'the tap is logged');
+      await p.evaluate(() => { window.Android.allowed = true; document.querySelector('#remDone').click(); }); await sleep(300);
+      t.eq(await line(p), '', 'allowed again: the line is gone');
+      // a Xiaomi with Autostart off: the line stays until it is on
+      p = await t.phone({ state: st({ since: '2026-10-01', remind: on }), init: fakeAndroid, initArg: { auto: 0, maker: 'xiaomi' } });
+      await sleep(600);
+      t.ok(/Je seintjes komen nog niet aan/.test(await line(p)), 'Autostart off: the line', await line(p));
+      await p.evaluate(() => document.querySelector('#homeTip').click()); await sleep(300);
+      t.ok(await p.evaluate(() => !!document.querySelector('#modal:not(.hidden) #remAuto')), 'a tap opens the Seintjes pop-up with the Autostart button');
+      await p.evaluate(() => { window.Android.auto = 1; closeModal(); });
+      t.eq(await line(p), '', 'Autostart on: gone');
+      // nothing for a player who never said yes, nor on a phone where they just come
+      p = await t.phone({ state: st({ since: '2026-10-01' }), init: fakeAndroid, initArg: { allowed: false } });
+      await sleep(600);
+      t.eq(await line(p), '', 'never said yes: no line');
+      p = await t.phone({ state: st({ since: '2026-10-01', remind: on }), init: fakeAndroid, initArg: { auto: -1, maker: 'google' } });
+      await sleep(600);
+      t.eq(await line(p), '', 'reminders can come: no line');
     },
   },
   {

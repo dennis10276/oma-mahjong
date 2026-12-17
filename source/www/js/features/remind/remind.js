@@ -9,11 +9,14 @@
    fires; Android shows what was planned, and skips it while the game is on screen.
 
    The rules (hard limits from the review, 2.02 ground rules):
-   - opt-in, asked once after a daily win from the second day the player plays; "Nee" is final
+   - opt-in, asked after a daily win from the second day the player plays, at most three times (REMIND_RULES.ask);
+     "Niet nu" only waits, her own switch-off in the Seintjes pop-up is final
    - at most one a day, never between 21:00 and 9:00, at the player's usual hour
    - plain texts: no countdowns, no guilt, no loss; the family week one says only what the app knew at the last visit
-   Save: S.remind = { asked, on, daily, week, hour, opens: [hours of the last ten opens], first: <first day seen>,
-   rev: 1 once the Play review box was asked for }. Events: remind { a: ask|yes|no|sched|open|off, rk: daily|week, n }.
+   Save: S.remind = { asked, asks: <times asked>, askDay: <day of the last ask>, quit: 1 once she switched them off
+   herself, on, daily, week, hour, opens: [hours of the last ten opens], first: <first day seen>, auto: 1 once sent to
+   the phone's Autostart screen, rev: 1 once the Play review box was asked for }.
+   Events: remind { a: ask|yes|no|step|step_ok|home|auto|sched|open|off, rk: daily|week, n }.
 
    The top part (Remind) is plain logic, also loaded by Node tests (tests/t_remind_plan.js). */
 'use strict';
@@ -58,6 +61,11 @@ const Remind = (() => {
     // another look for the phones of one maker (Android.caps().maker, e.g. { xiaomi: { style: 'chat-bare', tiles: true } }:
     // the message without a chat picture of its own, the test app's button D). None now: one look everywhere.
     lookBy: Object.freeze(typeof window !== 'undefined' && window.__remindLookBy || {}),
+    // The question "Een seintje?" comes up to three times (owner, 2026-12-17: "Can we softforce to turn on permissions
+    // as much as possible?", and his OK on: day two, a streak of 3, a streak of 7, with "Niet nu"): the first after a
+    // daily win from the second day, the next ones after a daily win with a streak worth keeping, never within
+    // gapDays of the last one, never after she said yes or switched the reminders off herself. Then it stops.
+    ask: Object.freeze({ max: 3, streak: Object.freeze([0, 3, 7]), gapDays: 2 }),
   });
   const R = REMIND_RULES;
   // texts are fixed at planning time, in the player's language (nl, en)
@@ -106,10 +114,18 @@ const Remind = (() => {
     if (!r.first) r.first = dayKey(d);
     return r;
   }
-  // ask once, after a daily win, never on the first day the player plays
-  function askDue({ remind, done, since, today }) {
-    const r = remind || {};
-    if (r.asked || r.on) return false;
+  // how often the question came already (a save from before 2.02's three asks only knows "asked")
+  const askCount = r => !r ? 0 : Number.isInteger(r.asks) ? r.asks : r.asked ? 1 : 0;
+  const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
+  // ask after a daily win: the first time never on the first day the player plays; later only with a streak worth
+  // keeping (REMIND_RULES.ask); never once it is on, she switched it off herself (quit) or it was asked max times
+  function askDue({ remind, done, since, today, streak }) {
+    const r = remind || {}, n = askCount(r);
+    if (r.on || r.quit || n >= R.ask.max) return false;
+    if (n > 0) {
+      if ((streak | 0) < R.ask.streak[n]) return false;
+      return !(typeof r.askDay === 'string' && r.askDay.length === 10) || daysBetween(r.askDay, today) >= R.ask.gapDays;
+    }
     const before = k => typeof k === 'string' && k.length === 10 && k < today;
     return before(r.first) || before(since) || Object.keys(done || {}).some(k => before(k) && done[k]);
   }
@@ -155,7 +171,7 @@ const Remind = (() => {
     return items.slice(0, R.max).map((x, i) => ({ id: i + 1, ...x }));
   }
 
-  const api = { REMIND_RULES, plan, usualHour, noteOpen, askDue, weekId, dayKey };
+  const api = { REMIND_RULES, plan, usualHour, noteOpen, askDue, askCount, weekId, dayKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   return api;
 })();
@@ -168,7 +184,15 @@ if (typeof window !== 'undefined' && typeof TEXT !== 'undefined') {
     remAskText: ['Zal ik je een seintje geven als de nieuwe dagpuzzel klaarstaat?', 'Shall I let you know when the new daily puzzle is ready?'],
     remAskNote: ['Hooguit één per dag. Uitzetten kan altijd bij Instellingen.', 'At most one a day. You can always switch it off in Settings.'],
     remYes: ['Ja, graag', 'Yes, please'],
-    remNo: ['Nee, dank je', 'No, thank you'],
+    remNo: ['Niet nu', 'Not now'],
+    remAskTitleStreak: [n => `🔥 ${n} dagen op rij!`, n => `🔥 ${n} days in a row!`],
+    remAskTextStreak: ['Zal ik je een seintje geven, zodat je je reeks niet kwijtraakt?', 'Shall I send you a reminder, so you do not lose your streak?'],
+    remAskNoteLast: ['Ik vraag het hierna niet meer. Aanzetten kan altijd bij Instellingen.', 'I will not ask again after this. You can always switch it on in Settings.'],
+    remStepTitle: ['Nog één stap', 'One more step'],
+    remStepText: ['Seintjes staan nog uit op je telefoon. Zet ze aan, dan kan ik je een seintje geven.', 'Reminders are still off on your phone. Switch them on and I can let you know.'],
+    remStepGo: ['Aanzetten', 'Switch on'],
+    remStepOk: ['🔔 Seintjes staan aan!', '🔔 Reminders are on!'],
+    remHome: ['Je seintjes komen nog niet aan. Tik hier om ze aan te zetten.', 'Your reminders cannot reach you yet. Tap here to switch them on.'],
     remHead: ['🔔 Seintjes', '🔔 Reminders'],
     set_remDaily: ['🧩 Dagpuzzel', '🧩 Daily puzzle'],
     set_remWeek: ['🏆 Familieweek', '🏆 Family week'],
@@ -513,27 +537,74 @@ function remindBoot() {
 // after a win (win.js runRewards): the reminder question after a daily win, Google's review box after a PERFECT level
 function remindAfterWin({ daily, stars, sun, level }) {
   if (!remindBridge()) return null;
-  if (daily && Remind.askDue({ remind: S.remind, done: S.daily, since: S.since, today: todayKey() })) return { type: 'remind', run: askRemind };
+  if (daily && Remind.askDue({ remind: S.remind, done: S.daily, since: S.since, today: todayKey(), streak: streak() })) return { type: 'remind', run: askRemind };
   if (!daily && !sun && stars === 3 && level > 10 && reviewDue()) return { type: 'remind', run: askReview };
   return null;
 }
+// Will Android still show its own question? (An app from before this check: assume yes; the answer then comes back
+// refused at once and the step to the phone's settings follows.)
+const remindCanAsk = () => { try { return typeof window.Android.remindCanAsk === 'function' ? window.Android.remindCanAsk() === 1 : true; } catch (e) { return true; } };
 function askRemind(next) {
-  const r = remState();
-  r.asked = true; save();
-  logEvt('remind', { a: 'ask', rk: 'daily' });
-  openModal(`<div class="rem-bell">🔔</div><h2>${tx('remAskTitle')}</h2>
-    <p class="oma-q">${tx('remAskText')}</p>
+  const r = remState(), n = Remind.askCount(r), last = n + 1 >= Remind.REMIND_RULES.ask.max;
+  r.asked = true; r.asks = n + 1; r.askDay = todayKey(); save();
+  logEvt('remind', { a: 'ask', rk: 'daily', n: n + 1 });
+  // the first time about the new puzzle, later about the streak she has built up
+  openModal(`<div class="rem-bell">🔔</div><h2>${n ? tx('remAskTitleStreak', streak()) : tx('remAskTitle')}</h2>
+    <p class="oma-q">${tx(n ? 'remAskTextStreak' : 'remAskText')}</p>
     <button class="big-btn play" id="remYes"><span class="bb-text"><b>${tx('remYes')}</b></span></button>
     <button class="btn2" id="remNo">${tx('remNo')}</button>
-    <p class="rem-note">${tx('remAskNote')}</p>`, false);
-  $('#remNo').onclick = () => { closeModal(); logEvt('remind', { a: 'no', rk: 'daily' }); next(); };
+    <p class="rem-note">${tx(last ? 'remAskNoteLast' : 'remAskNote')}</p>`, false);
+  $('#remNo').onclick = () => { closeModal(); logEvt('remind', { a: 'no', rk: 'daily', n: n + 1 }); next(); };
   $('#remYes').onclick = () => {
     closeModal();
     Object.assign(remState(), { on: true, daily: true }); save();
-    logEvt('remind', { a: 'yes', rk: 'daily' });
-    // (on a phone that needs "Autostart" for it, the Seintjes pop-up follows: its line tells and has the button)
-    remindAskAndroid(ok => { remindSent = null; remindSync(); if (ok && remindAutoNeed()) openRemindSettings(() => { closeModal(); next(); }); else next(); });
+    logEvt('remind', { a: 'yes', rk: 'daily', n: n + 1 });
+    // allowed: on a phone that needs "Autostart" for it, the Seintjes pop-up follows (its line tells and has the
+    // button). Not allowed (she refused Android's question, now or earlier): one step to the phone's settings.
+    const after = ok => {
+      remindSent = null; remindSync();
+      if (!ok) remindStep(next);
+      else if (remindAutoNeed()) openRemindSettings(() => { closeModal(); next(); });
+      else next();
+    };
+    if (!remindAllowed() && !remindCanAsk()) after(false);
+    else remindAskAndroid(after);
   };
+}
+// "Nog één stap": she said yes, but the phone holds the reminders back and Android no longer asks. A button to the
+// phone's own screen; back in the game with them allowed, it says so and goes on.
+function remindStep(next) {
+  logEvt('remind', { a: 'step' });
+  let left = false;
+  const done = () => { document.removeEventListener('visibilitychange', back); closeModal(); next(); };
+  const back = () => {
+    if (document.hidden || !left || !$('#remStepGo')) return;
+    if (remindAllowed()) { logEvt('remind', { a: 'step_ok' }); remindSent = null; remindSync(); toast(tx('remStepOk'), 3000); done(); }
+  };
+  openModal(`<div class="rem-bell">🔔</div><h2>${tx('remStepTitle')}</h2>
+    <p class="oma-q">${tx('remStepText')}</p>
+    <button class="big-btn play" id="remStepGo"><span class="bb-text"><b>${tx('remStepGo')}</b></span></button>
+    <button class="btn2" id="remStepNo">${tx('remNo')}</button>`, false);
+  $('#remStepNo').onclick = done;
+  $('#remStepGo').onclick = () => { left = true; try { window.Android.remindSettings(); } catch (e) { } };
+  document.addEventListener('visibilitychange', back);
+}
+// The home screen's line under the greeting (core/screens.js renderHome), in place of the tip: she said yes, and the
+// phone still holds the reminders back (switched off in its settings, or "Autostart" is off on a phone that stops
+// closed apps). A tap opens the Seintjes pop-up, whose line has the button to the phone's screen. Gone by itself
+// once they can come.
+function remindHomeLine() {
+  const el = $('#homeTip');
+  if (!el || !remindBridge()) return false;
+  const r = remState();
+  if (!(r.on && (r.daily || r.week)) || (remindAllowed() && !remindAutoNeed())) return false;
+  const n = document.createElement('button');
+  n.type = 'button'; n.className = 'tip-box home-tip home-remind';
+  n.innerHTML = '<i class="tip-tile">🔔</i><span class="tip-txt"><b></b></span>';
+  n.querySelector('b').textContent = tx('remHome');
+  n.onclick = () => { logEvt('remind', { a: 'home' }); openRemindSettings(() => { closeModal(); renderHome(); }); };
+  el.replaceWith(n); n.id = 'homeTip';
+  return true;
 }
 // the Play review box: once ever, only in an app that came from Google Play (a sideloaded APK never shows it)
 function reviewDue() {
@@ -580,13 +651,13 @@ function openRemindSettings(back = closeModal) {
     r.asked = true;
     if (turnOn) {
       if (!r.on) { r.daily = false; r.week = false; }
-      r.on = true; r[key] = true; save();
+      r.on = true; r[key] = true; delete r.quit; save();
       logEvt('remind', { a: 'yes', rk });
       remindAskAndroid(() => { remindSent = null; remindSync(); reopen(); });
       return;
     }
     r[key] = false;
-    if (!r.daily && !r.week) r.on = false;
+    if (!r.daily && !r.week) { r.on = false; r.quit = 1; }   // (her own choice: the question never comes again)
     save(); logEvt('remind', { a: 'off', rk });
     remindSync(); reopen();
   });

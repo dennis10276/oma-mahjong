@@ -102,6 +102,9 @@ const POPUPS = {
   'oma tag': () => omaTagShow(),
   // reminders (features/remind/remind.js, 2.02): the question after a daily win, Settings with every reminder row (a fake Android bridge)
   'reminder question': () => { window.Android = { remindSupported: () => true }; askRemind(() => {}); delete window.Android; },
+  // (the third and last time, about the streak; and the step to the phone's settings after a yes)
+  'reminder question, last time': () => { window.Android = { remindSupported: () => true }; S.remind = { asked: true, asks: 2, askDay: '2026-01-01' }; askRemind(() => {}); delete window.Android; delete S.remind; },
+  'reminder step': () => { window.Android = { remindSupported: () => true }; remindStep(() => {}); delete window.Android; },
   'settings with reminders': () => { window.Android = { remindSupported: () => true }; openSettings(); delete window.Android; },
   'reminder settings': () => { window.Android = { remindSupported: () => true, remindAllowed: () => false, remindSet() {}, remindClear() {} }; S.remind = { asked: true, on: true, daily: true, week: true }; openRemindSettings(); delete window.Android; delete S.remind; },
   'calm clock back': () => { __mj.startLevel(92); S.calm = true; S.calmWins = 12; G.clock.calm = 1; calmNudge(); S.calm = false; S.calmWins = 0; },
