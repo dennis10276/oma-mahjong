@@ -7,7 +7,8 @@
    Downloads (the free plan allows 10 GB a month, AGENTS.md "Firebase"): never all of plays/. Per player only the
    newest event (players seen in the last 7 days), the last 24 hours (players seen today) and the last 10 events of the
    newest 40 players who went quiet 1-6 weeks ago (once per visit: did they stop on a wall?). Refreshes every 10
-   minutes while the tab is visible, or with the button. */
+   minutes while the tab is visible, or with the button. ops/ is read per part (back, archive, the website's day counts of
+   31 days, its visit trails of today and yesterday, 7 days on request), never whole: the trails grow every day. */
 'use strict';
 
 const Live = (() => {
@@ -66,13 +67,26 @@ const Live = (() => {
     } catch (e) { return null; }
   }
 
+  // the website's visit trails: one read per day (today and yesterday; 7 days after "Meer dagen")
+  let trailDays = 2;
+  async function siteTrails(now) {
+    const out = {};
+    await Promise.all(Array.from({ length: trailDays }, async (_, i) => {
+      const day = LiveStats.amsDay(now - i * DAY), t = await soft('ops/site/trail/' + day);
+      if (t) out[day] = t;
+    }));
+    return out;
+  }
+
   async function load() {
     refused = [];
     const now = Date.now();
-    const [liveV, scores, owners, count, circles, invites, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, runs] = await Promise.all([
+    const [liveV, scores, owners, count, circles, invites, reports, blocks, deletions, passOrders, passPending, passCheckout, opsBack, opsArchive, siteDay, siteTrail, passApi, runs] = await Promise.all([
       fetch('../../play/version.json?t=' + now, { cache: 'no-store' }).then(r => r.json()).then(j => j.v).catch(() => ''),
       soft('scores'), soft('owners'), soft('founders/count'), soft('circles'), soft('invites'), soft('reports'), soft('blocks'), soft('deletions'),
-      soft('passOrders'), soft('passPending'), soft('passCheckout'), soft('ops'),
+      soft('passOrders'), soft('passPending'), soft('passCheckout'), soft('ops/back'), soft('ops/archive'),
+      soft('ops/site/day', `orderBy=${encodeURIComponent('"$key"')}&startAt=${encodeURIComponent(JSON.stringify(LiveStats.amsDay(now - 31 * DAY)))}`),
+      siteTrails(now),
       RULES.circles && RULES.circles.pass ? pingPassApi() : Promise.resolve({ up: null }),
       workflowRuns(),
     ]);
@@ -102,8 +116,9 @@ const Live = (() => {
       ends[pid] = levelEnds(evs);
     }
     for (const [pid] of quiet) if (quietSeen.has(pid)) ends[pid] = levelEnds(quietSeen.get(pid).evs);
+    const ops = { back: opsBack, archive: opsArchive }, site = { day: siteDay || {}, trail: siteTrail };
     return {
-      data: { liveV, scores, owners, founders: { count }, circles, invites, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, last, look, recent, ends },
+      data: { liveV, scores, owners, founders: { count }, circles, invites, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, site, passApi, last, look, recent, ends },
       runs, now,
     };
   }
@@ -115,11 +130,135 @@ const Live = (() => {
   const stateName = { free: 'gratis', pass: 'Familiepas', trial: 'gratis week', open: 'week nog niet begonnen', sleeping: 'slaapt (pas nodig)' };
   const kindName = { legacy: 'familiekring', founder: 'gratis (eerste 500)', extra: 'extra kring' };
 
+  /* Terugkomen (2.02 part A): drawn from ops/back, which the private hub's nightly job writes (tools/return_stats.js).
+     A percentage always has its counts beside it: with a dozen players a percentage alone misleads. */
+  const share = (part, whole) => whole ? `${Math.round(part / whole * 100)}% <small>${part} van ${whole}</small>` : '–';
+  const dayName = key => new Date(key + 'T12:00:00').toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }).replace('.', '');
+  const routeName = { steep: '⛰️ Steile route', sun: '🌻 Zonnige route', daily: '📅 Dagpuzzel' };
+  const C202 = [
+    ['best', 'Nieuwe beste poging op een level'], ['loss_exit', 'Andere weg na verlies', { sun: 'zonnig', daily: 'dagpuzzel', back: 'terug' }],
+    ['loss_gift', 'Hulp na 5x verlies', { gift: 'cadeau', point: 'aangewezen' }], ['petal', 'Bloemblaadje na verlies'],
+    ['streak', 'Reeks-mijlpaal betaald', null, 'dag '], ['welcome', 'Welkomstkaart', { play: 'spelen', daily: 'dagpuzzel', close: 'gesloten' }],
+    ['heart_back', 'Hartje terug gestuurd'], ['intro', 'Eerste les', { done: 'af', skip: 'overgeslagen' }], ['home_new', 'Nieuwe knop op home bekeken'],
+    ['remind', 'Herinnering', { ask: 'gevraagd', yes: 'ja', no: 'nee', sched: 'gepland', open: 'geopend', off: 'uit' }],
+  ];
+  function backHTML(B, now) {
+    if (!B.known) return `${B.failed ? `<p class="note bad">De nachtelijke telling is mislukt${B.err ? `: ${esc(B.err)}` : ''}.</p>` : ''}
+      <p class="muted">Nog geen gegevens. De nachtelijke job in de privé-hub telt dit elke nacht uit de speelgegevens, zodra
+      <code>tools/return_stats.js</code> op main staat (met versie 2.02).</p>`;
+    const H = B.head, wk = B.cohorts || [];
+    const cellHTML = c => c.n ? `${share(c.back, c.n)}${c.open ? ` <span class="pill open">+${c.open} nog bezig</span>` : ''}`
+      : c.open ? '<span class="pill open">nog bezig</span>' : '<span class="muted">–</span>';
+    const endsRow = (label, e) => `<tr><td>${label}</td><td class="pct">${share(e.win, e.n)}</td><td class="pct">${share(e.loss, e.n)}</td><td class="pct">${share(e.restart, e.n)}</td><td class="num">${e.n}</td></tr>`;
+    const routeRows = ['steep', 'sun', 'daily'].map(k => { const a = B.routes.d7, b = B.routes.d30, n7 = a.steep + a.sun + a.daily, n30 = b.steep + b.sun + b.daily;
+      return `<tr><td>${routeName[k]}</td><td class="pct">${share(a[k], n7)}</td><td class="pct">${share(b[k], n30)}</td></tr>`; }).join('');
+    const HELP = ['use', 'buy', 'free', 'gift', 'point'];
+    const helpRows = (B.helpers || []).map(h => { const any = ['peek', 'undo'].some(k => HELP.some(f => h[k][f]));
+      return `<tr class="${any ? '' : 'quiet'}"><td>${dayName(h.wk)}</td>${['peek', 'undo'].map(k => HELP.map((f, i) => `<td class="num${i ? '' : ' sep'}">${h[k][f]}</td>`).join('')).join('')}</tr>`; }).join('');
+    const byHTML = (c, names, pre = '') => c.by && Object.keys(c.by).length ? `<span class="by">${Object.entries(c.by).map(([k, n]) => `${esc(pre + ((names && names[k]) || k))} ${n}`).join(' · ')}</span>` : '';
+    const c202Rows = C202.map(([k, label, names, pre]) => { const a = B.c202.d7[k] || { n: 0 }, b = B.c202.d30[k] || { n: 0 };
+      return `<tr class="${b.n ? '' : 'quiet'}"><td>${label}</td><td class="num">${a.n}</td><td class="num">${b.n}</td><td>${byHTML(b, names, pre)}</td></tr>`; }).join('');
+    return `${B.failed ? `<p class="note bad">De telling van afgelopen nacht is mislukt${B.err ? ` (${esc(B.err)})` : ''}. Dit zijn de cijfers van de nacht ervoor.</p>` : ''}
+      <div class="tiles">
+        ${tile('De volgende dag terug', share(H.d1.back, H.d1.n), 'spelers die op dag 1 weer kwamen')}
+        ${tile('Binnen een week terug', share(H.wk.back, H.wk.n), 'op dag 1 tot en met 7')}
+        ${tile('Bezoeken die eindigen met winst', share(H.win.win, H.win.n), 'laatste 30 dagen')}
+        ${tile('Spelers geteld', B.players, `telling van ${ago(B.t, now)}`, B.late ? 'warn' : '')}
+      </div>
+      <p class="fine">Ter vergelijking: dag 1 net boven 30% hoort bij het beste kwart van de mobiele spellen, dag 7 ligt meestal rond 6 à 7% (GameAnalytics 2026).</p>
+      <div class="cols"><div>
+        <h3>Per startweek</h3>
+        <table><tr><th>Startweek</th><th class="num">Spelers</th><th>Dag 1</th><th>Dag 2-7</th><th>Dag 8-30</th></tr>
+          ${wk.map(c => `<tr><td>${dayName(c.wk)}</td><td class="num">${c.n}</td><td class="pct">${cellHTML(c.d1)}</td><td class="pct">${cellHTML(c.d7)}</td><td class="pct">${cellHTML(c.d30)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Nog geen spelers</td></tr>'}</table>
+        <p class="fine">Terug = de app geopend of een level gespeeld op die dagen. Nog bezig = die dagen zijn nog niet allemaal voorbij; zo iemand telt pas daarna mee.</p>
+        <h3>Hoe een bezoek eindigt</h3>
+        <table><tr><th></th><th>Winst</th><th>Verlies</th><th>Opnieuw begonnen</th><th class="num">Bezoeken</th></tr>${endsRow('Laatste 7 dagen', B.ends.d7)}${endsRow('Laatste 30 dagen', B.ends.d30)}</table>
+        ${B.ends.per.length ? `<div class="scroll"><table><tr><th>Speler</th><th>Met winst (7 dagen)</th><th>Met winst (30 dagen)</th></tr>${B.ends.per.map(p => `<tr><td>${esc(p.name)}</td><td class="pct">${share(p.d7.win, p.d7.n)}</td><td class="pct">${share(p.d30.win, p.d30.n)}</td></tr>`).join('')}</table></div>` : ''}
+        <p class="fine">Een bezoek = pogingen van één speler met minder dan 30 minuten ertussen.</p>
+        <h3>Dagen zonder winst</h3>
+        <p>${B.dry.d7} in de laatste 7 dagen, ${B.dry.d30} in 30 dagen <span class="muted">(3 of meer pogingen op een dag en niets gewonnen)</span></p>
+        ${B.dry.list.length ? `<div class="scroll"><table><tr><th>Speler</th><th>Dag</th><th class="num">Pogingen</th></tr>${B.dry.list.map(r => `<tr><td>${esc(r.name)}</td><td>${dayName(r.day)}</td><td class="num">${r.tries}</td></tr>`).join('')}</table></div>` : ''}
+      </div><div>
+        <h3>Wat ze spelen</h3>
+        <table><tr><th>Pogingen op</th><th>7 dagen</th><th>30 dagen</th></tr>${routeRows}</table>
+        <h3>Dagpuzzel gewonnen per dag</h3>
+        ${B.daily.length ? `<table>${B.daily.slice(0, 14).map(x => `<tr><td>${dayName(x.day)}</td><td class="num">${x.wins}× </td><td class="muted">${x.players} speler(s)</td><td class="w">${bar(x.wins, Math.max(...B.daily.map(y => y.wins)), 'good')}</td></tr>`).join('')}</table>` : '<p class="muted">Niemand won de dagpuzzel in de laatste 30 dagen.</p>'}
+        <h3>Dagpuzzel-reeks nu</h3>
+        ${B.streaks.length ? `<p>${B.streaks.map(s => `${esc(s.name)} <span class="pill">🔥 ${s.n}</span>`).join(' &nbsp; ')}</p>` : '<p class="muted">Niemand heeft nu een reeks.</p>'}
+        <p class="fine">Een dag telt als de puzzel van die dag op de dag zelf of tot 2 dagen later gewonnen is (de 2.02-regel).</p>
+        <h3>Nieuw in 2.02</h3>
+        <table><tr><th>Teller</th><th class="num">7 dagen</th><th class="num">30 dagen</th><th></th></tr>${c202Rows}</table>
+        <p class="fine">Blijven 0 tot versie 2.02 bij de spelers is.</p>
+      </div></div>
+      <h3>Hulp per week</h3>
+      <table class="help"><tr><th rowspan="2">Week van</th><th colspan="5" class="sep">👁️ Spieken</th><th colspan="5" class="sep">↩️ Terug</th></tr>
+        <tr>${['peek', 'undo'].map(() => ['gebruikt', 'gekocht', 'gratis (week)', 'cadeau na verlies', 'aangewezen na verlies'].map((x, i) => `<th class="num${i ? '' : ' sep'}">${x}</th>`).join('')).join('')}</tr>${helpRows}</table>`;
+  }
+
+  /* Website (the owner, 17 Dec 2026: "who did what on my site"): counts and anonymous visit trails from ops/site.
+     Names for what the site sends (website assets/site.js; functions/lib/site.js). */
+  const pageName = { home: 'Home', invite: 'Uitnodiging', pass: 'Familiepas', passDone: 'Na betalen', adfree: 'Reclamevrij', adfreeDone: 'Reclamevrij klaar',
+    help: 'Hulp', privacy: 'Privacy', terms: 'Voorwaarden', delete: 'Gegevens wissen', contact: 'Contact', notfound: 'Niet gevonden (404)' };
+  const clickName = { play: 'Speel gratis', 'family-new': 'Speel met je familie', 'family-code': 'Code invullen', 'family-open': 'Mijn families',
+    'route-sunny': 'Zonnige route', 'route-steep': 'Steile route', 'pass-to-game': 'Naar het spel (na betalen)', 'android-app': 'Open in de Android-app',
+    apk: 'Android-app downloaden', store: 'Naar de store', mail: 'E-mail', phone: 'Telefoon', 'lang-en': 'Naar Engels', 'lang-nl': 'Naar Nederlands', gallery: 'Plaatjes bekeken' };
+  const eventName = { newplayer: 'Nieuwe speler', 'pass-code': 'Familiecode gevonden', 'pass-code-no': 'Code: geen pas mogelijk', 'pass-checkout': 'Betalen gestart',
+    'pass-mollie': 'Naar Mollie', paid: 'Betaald', 'pay-failed': 'Betaling mislukt', 'solo-checkout': 'Reclamevrij: betalen gestart' };
+  const srcName = { direct: 'Direct (link of getypt)', facebook: 'Facebook', instagram: 'Instagram', whatsapp: 'WhatsApp', gmail: 'Gmail', google: 'Google',
+    bing: 'Bing', duckduckgo: 'DuckDuckGo', x: 'X (Twitter)', tiktok: 'TikTok', pinterest: 'Pinterest', reddit: 'Reddit', linkedin: 'LinkedIn', github: 'Oude adres (GitHub)', play: 'Google Play' };
+  const siteDev = { ios: '📱 iPhone/iPad', android: '🤖 Android', desktop: '💻 Computer' };
+  const nameOf = (map, k) => esc(map[k] || String(k).replace(/_/g, '.'));
+  const stepIcon = s => s.k === 'v' ? '📄' : s.k === 'e' ? (s.w === 'newplayer' ? '🎉' : s.w === 'paid' ? '💶' : '🧾') : /^(play|route-|android-app|pass-to-game)/.test(s.w) ? '▶️' : /^family-/.test(s.w) ? '👪' : s.w === 'apk' || s.w === 'store' ? '⬇️' : '👆';
+  const stepText = s => s.k === 'v' ? nameOf(pageName, s.w) : s.k === 'e' ? nameOf(eventName, s.w) : (s.x ? `“${esc(s.x)}”` : nameOf(clickName, s.w));
+  const funnel = rows => { const top = rows[0][1] || 0;
+    return `<table class="funnel">${rows.map(([label, n], i) => `<tr><td>${label}</td><td class="num">${n}</td><td class="pct">${i && top ? `<small>${Math.round(n / top * 100)}%</small>` : ''}</td><td class="w">${bar(n, top, i === rows.length - 1 ? 'good' : '')}</td></tr>`).join('')}</table>`; };
+  const listRows = (pairs, map, total) => pairs.slice(0, 8).map(([k, n]) => `<tr><td>${nameOf(map, k)}</td><td class="num">${n}</td><td class="w">${bar(n, total)}</td></tr>`).join('') || '<tr><td class="muted">Nog niets</td></tr>';
+  function siteHTML(W, now) {
+    if (!W.known) return `<p class="muted">Nog geen bezoeken geteld. De site telt zodra de teller (Cloud Function <code>siteHit</code>) en de nieuwe
+      site live staan. Geen cookies: elk bezoek krijgt een willekeurig nummer dat alleen in dat tabblad bestaat.</p>`;
+    const T = W.today, A = W.d7, M = W.d30;
+    const maxDay = Math.max(1, ...W.perDay.map(x => x.visits));
+    const trail = v => `<tr><td class="when">${v.day === LiveStats.amsDay(now) ? '' : `${dayName(v.day)} `}${new Date(v.t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' })}</td>
+      <td>${siteDev[v.dev] || esc(v.dev)}<br><small class="muted">${v.lang.toUpperCase()} · ${nameOf(srcName, v.src)}</small></td>
+      <td class="steps">${v.steps.map(s => `<span class="step ${s.k}${s.w === 'newplayer' || s.w === 'paid' ? ' win' : ''}">${stepIcon(s)} ${stepText(s)}${s.min ? ` <small>${s.min} min</small>` : ''}</span>`).join('<span class="arrow">→</span>')}</td></tr>`;
+    return `<div class="tiles">
+        ${tile('Bezoeken vandaag', T.visits, `${A.visits} in 7 dagen · ${M.visits} in 30 dagen`)}
+        ${tile('Naar het spel (7 dagen)', share(A.game, A.visits), 'bezoeken die op een speelknop tikten')}
+        ${tile('Nieuwe spelers via de site', A.newp, `in 7 dagen · ${M.newp} in 30 dagen`)}
+        ${tile('Android-app gedownload', A.install, `in 7 dagen · ${M.install} in 30 dagen`)}
+        ${tile('Familiepas betaald via de site', A.pass.paid, `in 7 dagen · ${M.pass.paid} in 30 dagen`)}
+      </div>
+      <div class="cols"><div>
+        <h3>Per dag</h3>
+        <table><tr><th>Dag</th><th class="num">Bezoeken</th><th></th><th class="num">Naar spel</th><th class="num">Nieuwe spelers</th></tr>
+          ${W.perDay.slice().reverse().map(x => `<tr class="${x.visits ? '' : 'quiet'}"><td class="nowrap">${dayName(x.day)}</td><td class="num">${x.visits}</td><td class="w">${bar(x.visits, maxDay)}</td><td class="num">${x.game}</td><td class="num">${x.newp}</td></tr>`).join('')}</table>
+        <h3>Van bezoek tot speler (30 dagen)</h3>
+        ${funnel([['Bezoeken', M.visits], ['Tikten op een speelknop', M.game], ['Werden nieuwe speler', M.newp]])}
+        <p class="fine">Nieuwe speler telt alleen als het spel in hetzelfde tabblad begon (browser en iPhone). Wie de Android-app downloadt en daar begint, zie je bij Android-app gedownload.</p>
+        <h3>Familiepas (30 dagen)</h3>
+        ${funnel([['Op de Familiepas-pagina', M.pass.page], ['Familiecode gevonden', M.pass.code], ['Betalen gestart', M.pass.checkout], ['Naar Mollie', M.pass.mollie], ['Betaald', M.pass.paid]])}
+      </div><div>
+        <h3>Waar ze vandaan komen (30 dagen)</h3><table>${listRows(W.src, srcName, M.visits)}</table>
+        <h3>Op welke knop (30 dagen)</h3><table>${listRows(W.clicks, clickName, Math.max(1, ...W.clicks.map(x => x[1])))}</table>
+        <h3>Pagina's (30 dagen, bekeken)</h3><table>${listRows(W.pages, pageName, Math.max(1, ...W.pages.map(x => x[1])))}</table>
+        <h3>Toestel en taal (30 dagen)</h3><table>${W.dev.map(([k, n]) => `<tr><td>${siteDev[k] || esc(k)}</td><td class="num">${n}</td><td class="w">${bar(n, M.visits)}</td></tr>`).join('')}
+          ${W.lang.map(([k, n]) => `<tr><td>${k === 'en' ? '🇬🇧 Engels' : '🇳🇱 Nederlands'}</td><td class="num">${n}</td><td class="w">${bar(n, M.visits)}</td></tr>`).join('')}</table>
+      </div></div>
+      <h3>Wie deed wat <span class="muted">(${W.visits.length} bezoeken, ${trailDays === 2 ? 'vandaag en gisteren' : `laatste ${trailDays} dagen`})</span></h3>
+      ${W.visits.length ? `<div class="scroll"><table class="trails">${W.visits.slice(0, 150).map(trail).join('')}</table></div>` : '<p class="muted">Nog geen bezoeken in deze dagen.</p>'}
+      <p class="fine">Elk bezoek is een willekeurig nummer dat alleen in dat tabblad bestond: geen cookie, geen IP-adres, geen naam. Dezelfde persoon op een andere dag is een nieuw bezoek. Bezoeken blijven 30 dagen, de dagtotalen blijven.
+      ${trailDays < 7 ? ' <button class="btn" id="moreTrails">Meer dagen (7)</button>' : ''}</p>`;
+  }
+
   function draw({ data, runs, now }) {
     const S = LiveStats.summarize(data, now), P = S.players, A = S.app, C = S.circles, M = S.payments, K = S.care, R = S.archive;
     $('stamp').textContent = 'Bijgewerkt ' + new Date(now).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
     const warn = refused.length ? `<p class="note bad">Niet gelezen (geen toegang): ${refused.map(esc).join(', ')}. Ben je als beheerder ingelogd?</p>` : '';
     $('todo').innerHTML = warn + (S.todo.length ? `<ul class="todo">${S.todo.map(([lv, txt]) => `<li class="${lv}">${esc(txt)}</li>`).join('')}</ul>` : '<p class="ok">Niets dat nu aandacht nodig heeft.</p>');
+
+    $('back').innerHTML = backHTML(S.back, now);
+    $('site').innerHTML = siteHTML(S.site, now);
+    const more = $('moreTrails'); if (more) more.onclick = () => { trailDays = 7; refresh(); };
 
     // the live app
     const runRows = WORKFLOWS.map(n => { const w = runs && runs[n]; if (!w) return `<tr><td>${n}</td><td colspan="3" class="muted">–</td></tr>`;
