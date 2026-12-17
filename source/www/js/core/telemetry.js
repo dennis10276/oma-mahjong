@@ -95,7 +95,7 @@ function endLevel(r, extra = {}) {
   // longer resumable. In particular, hiding the app must not save them again.
   clearCur();
   const st = G.st || {};
-  logEvt('end', { ...lvInfo(), aid: G.rp && G.rp.id, r, at: G.attempt || 1, dur: Math.round(G.elapsed), sc: G.score, n: G.tiles.length, left: aliveCount(), h: !!G.usedHint, sh: !!G.usedShuffle, rb: G.rescued ? 1 : undefined, ez: G.ez || undefined, mc: st.mc || 0, tm: st.tm || 0, bt: st.bt || 0, fl: st.fl || 0, tp: st.tp || 0, ...extra });
+  logEvt('end', { ...lvInfo(), aid: G.rp && G.rp.id, r, at: G.attempt || 1, dur: Math.round(G.elapsed), sc: G.score, n: G.tiles.length, left: aliveCount(), h: !!G.usedHint, sh: !!G.usedShuffle, rb: G.rescued ? 1 : undefined, ez: G.ez || undefined, bp: G.bp || undefined, mc: st.mc || 0, tm: st.tm || 0, bt: st.bt || 0, fl: st.fl || 0, tp: st.tp || 0, ...extra });
 }
 
 /* Compact attempt replays. No screenshots, solver, DOM scan or network request on a tap.

@@ -60,6 +60,8 @@ const POPUPS = {
   'helper question': () => askHelper('undo'),
   'start over': () => document.querySelector('#btnRestart').onclick(),
   'tray full': () => gameOver(),
+  // 2.02 (features/loss/loss.js): the fullest loss pop-up: 5th loss, her best, the Terug she has, both ways out
+  'tray full, fifth loss': () => { S.fails[G.key] = 4; S.undoStock = 2; delete S.lossGift; S.best = { [G.key]: 0.5 }; S.daily = {}; gameOver(); },
   // circles (features/circles/screen.js): a full circle on screen, a long circle name
   'my circles': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie van Elisabeth-Marie', owner: S.pid, kind: 'extra', cap: 10, n: 9, t: 1, trial: { start: Date.now() }, members: { [S.pid]: { name: S.name } } } }, f: { count: 241, of: 0 } }; S.circleCur = 'c1'; openCircles(); },
   'new circle': () => { RULES.circles.on = true; RULES.circles.extraBeforePass = true; startCircle(); },
@@ -81,13 +83,14 @@ const POPUPS = {
   // the clock on the level (features/clock/clock.js): a level with a clock, the ring message with the Grit flower
   'clock start card': () => { __mj.startLevel(92); clockCard(true); },
   'clock rang': () => { __mj.startLevel(92); ringSheet({ petals: 3 }); },
+  'clock rang, fifth loss': () => { __mj.startLevel(92); S.fails.L92 = 5; S.undoStock = 0; delete S.lossGift; S.daily = {}; G.loss = { pct: 74, prev: 81, record: false, n: 5 }; ringSheet({ petals: 3 }); },
   'calm clock offer': () => { __mj.startLevel(92); calmOffer(null); },
   'oma question': () => { S.oma70 = undefined; askOma(); S.oma70 = false; },
   'oma tag': () => omaTagShow(),
   'calm clock back': () => { __mj.startLevel(92); S.calm = true; S.calmWins = 12; G.clock.calm = 1; calmNudge(); S.calm = false; S.calmWins = 0; },
 };
-const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full', 'clock start card', 'clock rang', 'calm clock offer', 'calm clock back'];   // these belong to the game screen
-const WAIT = { climb: 4500, 'tray full': 600 };
+const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full', 'tray full, fifth loss', 'clock start card', 'clock rang', 'clock rang, fifth loss', 'calm clock offer', 'calm clock back'];   // these belong to the game screen
+const WAIT = { climb: 4500, 'tray full': 600, 'tray full, fifth loss': 600 };
 
 // what does not fit: everything that scrolls in the pop-up, and what sticks out of the screen
 const look = p => p.evaluate(() => {

@@ -40,6 +40,7 @@ const SHOP_RULES = Object.freeze({
     minClear: 0.60,
     petals: 5,
     coins: 15,
+    perDay: 3,      // petals a day at most (2.02: every lost try at 60%+ gives one; before, one a day)
   }),
   // 2.02: the gift follows the daily-puzzle streak (rewards/streak.js): day 1-7 byDay, then `after`, every 7th day `weekly`;
   // no streak: `base`. Never less than `base`.

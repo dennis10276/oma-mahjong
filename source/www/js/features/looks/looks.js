@@ -19,6 +19,21 @@ const BGS = [
 BGS.forEach(b => Object.defineProperty(b, 'name', { get: () => tx('bg_' + b.id) }));
 const numBgs = BGS.filter(b => typeof b.need === 'number');
 
+// ---------- effects per tile theme (2.02; owner, 17 Dec: "if you use other tile theme than sunflower you have no animations anymore?") ----------
+// pair: the shower on every pair (board.js onMatch) · big: added on a big combo · fly: flies across the screen (flyBy) ·
+// star: the puff on each win star (win.js). Every theme the same counts and timing as sunflower; a theme without an entry
+// falls back to classic. Sunflower is exactly as before 2.02 (body.sunny and the sunny music stay sunflower only).
+const THEME_FX = Object.freeze({
+  sunflower: Object.freeze({ pair: ['🌻', '🌼', '✨'], big: '🐝', fly: '🐝', star: ['🌻', '✨'] }),
+  classic: Object.freeze({ pair: ['🎋', '🏮', '✨'], big: '🐉', fly: '🐉', star: ['🏮', '✨'] }),
+  animals: Object.freeze({ pair: ['🐾', '🍃', '✨'], big: '🦋', fly: '🦋', star: ['🐾', '✨'] }),
+  fruit: Object.freeze({ pair: ['🍓', '🍒', '✨'], big: '🐦', fly: '🐦', star: ['🍒', '✨'] }),
+  happy: Object.freeze({ pair: ['🌸', '💛', '✨'], big: '🎈', fly: '🎈', star: ['🌸', '✨'] }),
+  tiles_kitchen: Object.freeze({ pair: ['☕', '🥐', '✨'], big: '🧁', fly: '🧁', star: ['☕', '✨'] }),
+  tiles_dutch: Object.freeze({ pair: ['🌷', '🧀', '✨'], big: '🚲', fly: '🚲', star: ['🌷', '✨'] }),
+});
+const themeFx = (id = S.theme) => THEME_FX[id] || THEME_FX.classic;
+
 const bgLocked = b => !b.sun && totalStars() < b.need;
 // what a player has equipped comes from what she owns (ShopEconomy), not from stars
 function applyBg() {

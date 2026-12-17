@@ -172,6 +172,7 @@ function begin(o, restart = false) {
     renderBoard(!restart); fitToolbar();
     renderTray(); updateTools();
     updatePurse(); renderFlow(); updateProgress();
+    lossBegin();   // (the best-try mark, the wins-in-a-row chip: features/loss/loss.js)
   } catch (e) { logErr(e, 'begin'); }
   saveCur();
   if (resumed && aliveCount() === 0 && G.tray.length === 0) {
@@ -214,6 +215,7 @@ function noteFail(reason) {
   const grit = PrepBoard.recordGritAttempt(S, {
     cleared: clearedTiles(), total: G.tiles.length, reason, today: todayKey(),
   }, { log: logEvt });
+  lossNote(grit);   // (the best try on this level, what the loss pop-up says: features/loss/loss.js)
   save();
   G.boardCoins = 0;
   updatePurse();
@@ -405,7 +407,7 @@ function layoutBoard() {
 // (measured when the board is laid out, not on every tap: measuring makes the phone lay out the page)
 function sizeTray() { const slot = $('#tray .slot'); if (slot && slot.clientWidth) $('#tray').style.setProperty('--sfs', (slot.clientWidth * 0.62).toFixed(1) + 'px'); }
 function updateBlocked() { G.tiles.forEach((t, i) => { if (G.alive[i]) t.el.classList.toggle('blocked', !free(i)); }); }
-function updateProgress() { $('#progressBar').style.transform = `translateX(${(clearedTiles() / G.tiles.length * 100 - 100).toFixed(2)}%)`; }
+function updateProgress() { $('#progressBar').style.transform = `translateX(${(clearedTiles() / G.tiles.length * 100 - 100).toFixed(2)}%)`; lossProgress(); }
 function updatePurse(bump = false, incoming = 0) {
   const el = $('#score');
   const coins = (G.boardCoins || 0) - incoming;
@@ -695,7 +697,7 @@ function onMatch(c, face, gold, flow) {
   taskProgress('pairs');
   const charge = flow.charged ? 5 : flow.flow;
   G.st.mc = Math.max(G.st.mc, charge);
-  const sunny = S.theme === 'sunflower', big = charge >= 3;
+  const big = charge >= 3;
   if (flow.charged) {
     Sound.supercombo(); flash();
     FX.burst(c.x, c.y - 10, 46, true);
@@ -710,25 +712,25 @@ function onMatch(c, face, gold, flow) {
   if (flow.charged || gold || face === JOKER) { /* already celebrated */ }
   else if (left === 0 && G.tray.length === 0) { praise(tx('lastPair')); FX.burst(c.x, c.y, 40, true); }
   else if (left > 0 && mileOf() > G.mile) milestone(mileOf());
-  else if (big && charge % 2 === 1) { const P = tx('praiseList'); praise(P[Math.min(P.length - 1, Math.floor(Math.random() * 3) + (charge - 3))]); }
+  else if (big && charge % 2 === 1) { const P = tx('praiseList'); cheer(P[Math.min(P.length - 1, Math.floor(Math.random() * 3) + (charge - 3))]); }
   else if (left === 4) praise(tx('almostDone'));
 
   // Let the matched tiles and purse update paint before adding the ordinary match particles.
   const game = G, showBee = big && charge % 2 === 1;
   afterPaint(() => {
     if (G !== game || curScreen !== 'game') return;
-    FX.burst(c.x, c.y - 10, sunny ? 12 : big ? 30 : 20, big);
-    if (sunny) {
-      FX.emoji(c.x, c.y - 10, big ? ['🌻', '🌼', '🐝', '✨'] : ['🌻', '🌼', '✨'], big ? 8 : 5);
-      if (showBee) bee();
-    }
+    // every tile theme has its own shower and flyer (THEME_FX, features/looks/looks.js); the counts are sunflower's
+    const fx = themeFx();
+    FX.burst(c.x, c.y - 10, 12, big);
+    FX.emoji(c.x, c.y - 10, big ? [fx.pair[0], fx.pair[1], fx.big, fx.pair[2]] : fx.pair, big ? 8 : 5);
+    if (showBee) flyBy(fx.fly);
   });
 }
 /* a quarter, half and three quarters of the pile cleared: a little party on the progress bar */
 function mileOf() { const n = G.tiles.length, gone = n - aliveCount() - G.tray.length; return Math.min(3, Math.floor(gone / n * 4)); }
 function milestone(m) {
   G.mile = m;
-  praise(tx('miles')[m]);
+  cheer(tx('miles')[m]);
   Sound.star(m - 1); buzz(15);
   const bar = $('#progressBar'); replay(bar, 'shine');
   const r = bar.getBoundingClientRect(); FX.burst(r.right, r.top + r.height / 2, 18, true);
@@ -864,19 +866,14 @@ function retryFlower(grit) {
     <small>${grit.bloomed ? tx('gritEarned', grit.coins) : tx('gritNext', total - count)}</small></div>
   </div>`;
 }
+// the pop-up: how far she came, her best, a petal, and from the 3rd / 5th loss a way out or a helper (features/loss/loss.js)
 function gameOver() {
   const g = G;
-  const grit = failTry(), flower = retryFlower(grit);
+  const grit = failTry();
   setTimeout(() => {
     if (G !== g) return;
     Sound.stuck(); buzz([40, 80, 40]);
-    openModal(`<h2>${tx(flower ? 'retryTitle' : 'fullTitle')}</h2>
-      <p>${flower ? tx('retryAlmost', Math.round(grit.pct * 100)) : tx('fullText')}</p>
-      ${flower}
-      <button class="big-btn play" id="sRetry"><span class="bb-text"><b>${tx('tryAgain')}</b></span></button>
-      <button class="link-btn" id="sMenu">${tx('menu')}</button>`, false);
-    $('#sRetry').onclick = () => { closeModal(); restart(); };
-    $('#sMenu').onclick = () => { closeModal(); clearCur(); G.done = true; show('home'); };
+    lossPopup(grit);
   }, 450);
 }
 

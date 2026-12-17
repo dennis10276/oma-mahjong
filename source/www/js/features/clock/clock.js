@@ -1,4 +1,4 @@
-// uses: core/*, rules, lang, board (clockOn, clockLeft, onClock, clockBadge, free, canTake, restart, retryFlower), specials (frozen, lockedT), screens (openModal)
+// uses: core/*, rules, lang, board (clockOn, clockLeft, onClock, clockBadge, free, canTake, restart, retryFlower), specials (frozen, lockedT), screens (openModal), loss (lossLine, lossExtras, lossBindExtras)
 /* Omajong — clock/clock: help with the alarm clock on the level itself (from 2.01).
 
    A player who quit at the clock (the owner's test family, levels 80 and 82) never saw where to begin. So:
@@ -115,14 +115,18 @@ function clockRoute() {
 function ringSheet(grit) {
   // (not logged as a help message: since 1.62 the dashboard counts only real explanations; the lost try's end event has ck and on)
   const st = clockState(), route = clockRoute();
+  // (2.02: how far she came, and from the 3rd / 5th loss the ways out and the helper: features/loss/loss.js)
   openSheet(`<h2>⏰ ${tx('clockTitle')}</h2><p>${tx('clk_rang_' + st, onClock().length)}</p>
+    ${lossLine()}
     ${retryFlower(grit)}
     <button class="big-btn play" id="sRetry"><span class="bb-text"><b>${tx('tryAgain')}</b></span></button>
     ${route ? `<button class="btn2 ck-show" id="sShow">👆 ${tx('clk_show')}</button>` : ''}
+    ${lossExtras()}
     <button class="link-btn" id="sMenu">${tx('menu')}</button>`, false, null, 'clock-help');
   $('#sRetry').onclick = () => { closeModal(); restart(); };
   if (route) $('#sShow').onclick = () => { closeModal(); restart(); clockGuide(); };
   $('#sMenu').onclick = () => { closeModal(); clearCur(); G.done = true; show('home'); };
+  lossBindExtras();
 }
 
 // ---------- "Laat zien waar ik begin": the hand walks the stored solution up to the clock tile ----------

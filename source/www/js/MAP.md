@@ -30,6 +30,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `lessons.js` played lessons: tiny levels the player plays herself with a pointing hand (`LESSONS`, `playLesson`); the alarm clock's three lessons
 - `clock/clock.js` help with the alarm clock on the level: the start card, the sheet after a tap on the clock tile, the ring message with "show me where to begin" (`clockGuide`), the calm clock (`S.calm`)
 - `win.js` the win screen and the rewards after it
+- `loss/loss.js` a lost try gives something back (2.02): best try on a level (`S.best`, the mark on the bar), the kind loss pop-up, a way out to a sunny level or the daily puzzle after 3 losses (`S.exit`), the helper at the 5th loss (`S.lossGift`), wins in a row chip, praise with the name, the win sound step, the best time; rules in `LOSS_RULES`
 - `tips/tips.js` the "Wist je dat?" tips on the home screen
 - `looks/looks.js` backgrounds, themes, applying them
 - `shop/screen.js` the Winkel screen: header, four swipeable tabs, `shopPage(tab)` builds one tab page
