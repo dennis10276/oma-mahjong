@@ -15,9 +15,19 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   claude/project-thread-pyyjz0) | stills OK'd by the owner on 2026-12-17 | no rules; no new APK; needs the functions
   deployed (siteHit), the website published and the hub branch claude/project-thread-pyyjz0 merged into hub main
 
-## Since 2.01.1
+## Since 2.01.1 (released as 2.01.2 on 2026-12-17)
 - 2026-12-17 | 2.01 fixes: a family read that fails (no sign-in yet, no network) never drops a family from a player's
   list; family dashboard marks sunny-route levels with 🌻 (they looked like steep levels 1-4) and always shows the
   families panel; Android apps from before 2.01 get a pop-up (once, again after a week) to install the new app from
   omajong.nl (icon, name Omajong and invite links only change with a new APK) | claude/project-thread-ksavrh |
   stills of the pop-up OK'd by the owner on 2026-12-17 | no rules, no new APK needed
+
+## Since 2.01.2
+- 2026-12-17 | 2.01.3 hotfix: the new-app pop-up's icon is inside the code (old apps showed an empty box and the
+  load-error bar); the family dashboard can rename a family (✏️); the home family bar no longer runs under the coins
+  and the gear | claude/project-thread-ksavrh | rename still OK'd by the owner on 2026-12-17; rest nothing new to see |
+  no rules, no new APK
+- 2026-12-17 | Familiepas+ (one family of 24 or three of 8, for life) and the free year for the first 250 (was 500),
+  the shorter pass screen, testers get a seat and a lifetime Familiepas+ with a one-time gift pop-up |
+  claude/project-thread-dm1c4e | owner: "No stills needed", 2026-12-17 | NEW rules.json (PASS_CAP 24, FOUNDERS 250),
+  functions redeploy, then tester-life.js

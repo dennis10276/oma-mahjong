@@ -108,7 +108,7 @@ module.exports = [
       const P = s.players;
       t.eq([P.total, P.online, P.today, P.week, P.month], [5, 1, 2, 3, 4], 'players: total, online, today, 7 and 30 days (test accounts left out)');
       t.eq([P.signedWeek, P.unsignedWeek], [2, ['Cas']], 'phones signed in this week, and who is missing');
-      t.eq(P.founders, { count: 123, of: 500, left: 377 }, 'the first-500 counter');
+      t.eq(P.founders, { count: 123, of: 250, left: 127 }, 'the first-250 counter');
       t.eq(s.stuck.map(r => [r.name, r.level, r.tries, r.clock, r.of, r.gone, r.quiet]), [['Dirk', 82, 27, 2, 2, true, 20], ['Cas', 7, 9, 1, 2, false, 3]], 'stuck players: who stopped first, then the most tries; a win, a few tries and test accounts are left out');
       const A = s.app;
       t.eq([A.live, A.n, A.current], ['1.99', 3, 2], 'two of three players this week run the live version');

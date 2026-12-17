@@ -159,8 +159,8 @@ test('a pass code refunded before anyone used it stops working', async () => {
   assert.strictEqual((await s.db.get('circles/c3/pass')), null);
 });
 
-test('after player 500 the same checkout sells a year (no lifetime, no choice)', async () => {
-  const init = base(); init.founders.count = 500;
+test('after player 250 the same checkout sells a year (no lifetime, no choice)', async () => {
+  const init = base(); init.founders.count = 250;
   const s = load(init);
   assert.strictEqual((await s.call('GET', '/circle', { query: { code: 'ABCD2345' } })).life, false);
   await s.call('POST', '/checkout', { body: { code: 'ABCD2345', email: 'a@b.nl', consent: true, lang: 'nl', life: 'big' } });
