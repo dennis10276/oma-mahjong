@@ -210,6 +210,23 @@ The owner uses more than one AI agent on this project. Read this before changing
   invite or family link, or has a family, has the family button from the start. grow.js only hides: nothing is locked and
   no button changes what it does (grandma mode keeps its own Spelen). Numbers in `GROW_RULES`. Tests: `t_d_home_grow.js`.
 
+## The week ranking as a race (2.02 part F; the owner approved it on 2026-12-17: "Do the first")
+
+- `www/js/features/family/race.js` (numbers in `RACE_RULES`, plain logic in `RaceCalc`). The week page's tile names the nearest
+  goal (the person directly above, the next cup, a new record, or alone "jezelf van vorige week") with a ▶ Speel button that starts
+  what the home Spelen button starts, and one honest line only when true today ("Eén winst is genoeg (+15 punten)", the daily
+  puzzle, two or three wins; nothing past three). First place: "Je staat N pt voor op X". Sunday: "⏳ Laatste dag", no countdown.
+  One zoomed track (0 to the first cup above me and the one I chase) with at most 5 figures: me, then the one above, the one below,
+  the second ones; a figure with no free spot (low or high) is left off, so none covers another. The All-time page is unchanged.
+- Rows (one sub-line, ellipsis): "+20 vandaag" / "vandaag nog niet gespeeld" from the score line's `dPts` ("YYYY-MM-DD:n", the day
+  inside because a circle card's `t` is its join time; a line without it shows nothing), "▲ 1 plek" since my last look
+  (`S.rkSeen`), "📈 Stijger" Thursday to Sunday (largest gain over their own last week, last week played, 30+ points, ties share).
+  Monday: last week's Stijger is named in the welcome card / podium and gets 10 coins once (`src: 'riser'`, event `riser`).
+- One line of family news on top of the list (replaces the sunny wink there), worked out on the phone from `S.rkSnap`: daily puzzle
+  won, new level, cup, passing someone, Stijger. Never about the player, never bad news. "meer ›" opens a sheet of 5 with one-tap hearts.
+- `dPts` is a new field in `scores/` and circle cards: rules.json carries it; until the owner publishes the new rules the phone sends
+  without it (one extra request) and nobody shows the day line. Tests: `t_f_race.js` (Node), `t_f_ranking.js`.
+
 ## The alarm clock, taught in the game (owner, 2026-12-16; from 2.01)
 
 - Why: a family player quit at the clock (27 tries on level 80, 27 on 82, never won 82; 40 of her 54 tries ended with the

@@ -29,6 +29,12 @@ const POPUPS = {
     S.passedNews = { by: onlineEntries('all').slice(0, 6), rank: 9 };
     S.lastWeek = { id: '2026-09-28', pts: 15000, v: 2 }; lastWeekRead = { id: '2026-09-28', ready: true, rows: onlineEntries('all') };
     openWelcome(); },
+  // 2.02 F the family news sheet (family/race.js): five items with the longest names
+  'family news': () => { S.rkNews = [['daily'], ['level', { lv: 312 }], ['cup', { c: 'diamond' }], ['pass', { m: NAMES_[7] }], ['riser']].map(([k, more], i) => ({ d: todayKey(), k, id: 'pfam' + (i + 1), n: NAMES_[i + 1], t: 10 - i, ...(more || {}) })); openRaceNews(); },
+  // and last week's Stijger beside the top three (the welcome card with everything in it, plus that line)
+  'welcome card with Stijger': () => { S.giftDay = ''; S.pendingHearts = [1, 2, 3].map(i => ({ from: 'pfam' + i, name: NAMES_[i], t: i, msg: LONG_ }));
+    S.lastWeek = { id: '2026-09-28', pts: 15000, v: 2, base: 1 }; lastWeekRead = { id: '2026-09-28', ready: true, rows: onlineEntries('all') };
+    openWelcome(); },
   'tools unlocked': () => showToolsUnlock(() => {}),
   'one prize': () => showTrophies(TROPHIES.slice(0, 1), () => {}),
   'six prizes': () => showTrophies(TROPHIES.slice(0, 6), () => {}),

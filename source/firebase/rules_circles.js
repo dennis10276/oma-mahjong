@@ -69,6 +69,7 @@ const card = {
   daily: { '.validate': str(10) },
   prevWk: { '.validate': str(10) },
   prevWkPts: { '.validate': num(0, 100000) },
+  dPts: { '.validate': str(16) },   // today and the week points earned today, "2026-12-17:40" (family/race.js, 2.02)
   $other: { '.validate': false },
 };
 

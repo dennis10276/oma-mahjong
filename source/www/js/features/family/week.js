@@ -49,7 +49,7 @@ function checkLastWeek() {
   if (typeof welcomeHolds === 'function' && welcomeHolds()) return;   // 2.02: the welcome card shows the result (features/welcome)
   const lw = takeLastWeek();
   if (!lw) return;
-  const { result, tier, family, award } = lw;
+  const { result, tier, family, award } = lw;   // (lw.riser: last week's Stijger, family/race.js)
   const roster = family ? result.podium.map(e => ({ ...e, id: e.pid, points: e.pts })) : [];
   // when someone on the podium wears a figure (figure/wardrobe.js), the three stand on the blocks instead of in rows
   const figs = family && typeof figPodiumHTML === 'function' ? figPodiumHTML(roster) : '';
@@ -59,7 +59,7 @@ function checkLastWeek() {
     <h2>${tx(result.wonWeek ? 'lastWeekWinner' : 'lastWeekSummary')}</h2>
     <p>${family ? tx('lastWeekRank', result.myRank) : tx('lastWeekPoints', fmtN(result.myPts))}
     ${tier ? '<br>' + tx('lastWeekCup', tier.ico, cupName(tier)) : ''}</p>
-    <div class="week-podium">${rows}</div>
+    <div class="week-podium">${rows}</div>${lw.riser ? `<p class="riser-line">${riserLine(lw.riser)}</p>` : ''}
     <button class="big-btn play" id="lwOk"><span class="bb-text"><b>${tx('newWeek')} ▶</b></span></button>`, false);
   document.querySelectorAll('.week-podium .fr-sub').forEach(label => label.remove());
   $('#lwOk').onclick = () => {
@@ -73,12 +73,16 @@ function checkLastWeek() {
 const lastWeekReady = () => !!(S.lastWeek && lastWeekRead && lastWeekRead.ready && lastWeekRead.id === S.lastWeek.id);
 function takeLastWeek() {
   if (!lastWeekReady()) return null;
-  const result = WeekEconomy.evaluateLastWeekPodium(S, navigator.onLine ? lastWeekRead.rows : null);
+  const last = S.lastWeek, rows = navigator.onLine ? lastWeekRead.rows : null;
+  const result = WeekEconomy.evaluateLastWeekPodium(S, rows);
   lastWeekRead = null;
   save();
   if (!result) return null;
   const tier = [...SHOP_RULES.cups.tiers].reverse().find(c => result.myPts >= c.pt);
-  return { result, tier, family: result.activeCount > 1, award: result.wonWeek ? newTrophies() : [] };
+  const family = result.activeCount > 1;
+  // 2.02 part F: last week's Stijger beside the top three (the prize is paid here when it is me)
+  const riser = family && result.online && typeof raceLastRiser === 'function' ? raceLastRiser(last, rows) : null;
+  return { result, tier, family, award: result.wonWeek ? newTrophies() : [], riser };
 }
 
 /* Prep A calculates points and Cup rewards with the win's other save changes. */
@@ -102,13 +106,17 @@ const WeekEconomy = (() => {
       const completed = old?.id && old.v === weekRules.epoch && pts > 0
         ? { id: old.id, pts, v: old.v }
         : null;
+      // base: the week before that one (the Stijger on Monday, family/race.js)
+      const [y, m, d] = String(old?.id || '').split('-').map(Number), before = old?.id ? ShopEconomy.localDateKey(new Date(y, m - 1, d - 7)) : '';
+      const base = completed && state.prevWk && state.prevWk.id === before ? count(state.prevWk.pts) : 0;
       state.prevWk = completed;
-      state.lastWeek = completed && { ...completed };
+      state.lastWeek = completed && { ...completed, base };
       if (completed) state.bestWeekPts = Math.max(count(state.bestWeekPts), pts);
       state.wk = ShopEconomy.newWeekObj(now);
     } else if (old.day !== today) {
       old.day = today;
       old.dayWins = 0;
+      old.dayPts = 0;
     }
     return state.wk;
   }
@@ -148,6 +156,7 @@ const WeekEconomy = (() => {
     const unlockedCups = [];
     if (!ptAdded) return { ptAdded, weekPts: oldPts, cupCoins: 0, unlockedCups };
     wk.pts = oldPts + ptAdded;
+    wk.dayPts = count(wk.dayPts) + ptAdded;   // today's week points (the score line's dPts, family/race.js)
     if (!Array.isArray(wk.cups)) wk.cups = [];
     if (!state.stats) state.stats = {};
 

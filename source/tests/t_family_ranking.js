@@ -257,7 +257,7 @@ module.exports = [
       const scores = { pA: { ...score('Anna', 40, 100, NOW - HOUR), title: 'ttl_cheese', perfect: true, frame: 'frm_tulip' }, pB: score('Bas', 20, 50, NOW - HOUR) };
       const p = await t.phone({ db: new FakeDB({ scores }), size: [392, 785], state: { ...me, level: 12, stars, title: 'ttl_coffee', owned: { frame: ['none', 'frm_sky'] }, frame: 'frm_sky' } });
       await p.locator('#btnRanking').click();
-      t.ok(/Weekbeker/.test(await p.locator('#rankList .week-tile').innerText()), 'the week tab starts with the cup tile');
+      t.ok(/🏁 \d+ punten/.test(await p.locator('#rankList .week-tile').innerText()) && await p.locator('#rankList #rkGo').count() === 1, 'the week tab starts with the race tile');
       await p.locator('#rkAll').click(); await settled(p);
       const tile = await p.locator('#rankList .week-tile').innerText();
       t.ok(/Nog 1 level/.test(tile) && /10 van 11 levels/.test(tile), 'one level without 3 stars', tile);

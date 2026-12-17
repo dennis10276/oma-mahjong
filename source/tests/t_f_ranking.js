@@ -1,0 +1,237 @@
+/* 2.02 part F: the week ranking as a race you can see (family/race.js) in the game: the goal with Speel and the honest
+   line, the track, "+20 vandaag" from the score line's dPts, "▲ 1 plek", the Stijger (and its Monday prize), the family
+   news, a player alone, the page on three phone sizes, the upload with its fall-back. Names are invented. */
+'use strict';
+const fs = require('fs'), path = require('path');
+const SCORE_RULES = JSON.parse(fs.readFileSync(path.join(__dirname, '../firebase/rules.json'), 'utf8')).rules.scores.$id;
+const nd = v => ({ val: () => v, isString: () => typeof v === 'string', isNumber: () => typeof v === 'number', isBoolean: () => typeof v === 'boolean', hasChildren: ks => ks.every(k => k in v) });
+const refused = rec => Object.entries(rec).filter(([k, v]) => !SCORE_RULES[k] || !new Function('newData', 'return ' + SCORE_RULES[k]['.validate'])(nd(v))).map(([k]) => k);
+
+const T = '2026-10-07', WK = '2026-10-05', LAST = '2026-09-28', BEFORE = '2026-09-21';   // T: a Wednesday
+const THU = '2026-10-08', SUN = '2026-10-11';
+const line = (name, avatar, wkPts, more = {}) => ({ name, avatar, frame: 'none', points: 5000, level: 10, wk: WK, wkPts, wkV: 2, t: 1, prevWk: LAST, prevWkPts: 0, ...more });
+const FAMILY = {
+  pRiet: line('Oma Riet', '👵', 95, { prevWkPts: 40, daily: T, dPts: T + ':55', level: 9, sun: true }),
+  pMarjan: line('Marjan', '🌷', 140, { prevWkPts: 180, dPts: T + ':20', level: 14 }),
+  pTom: line('Tom', '🐱', 60, { prevWkPts: 90, dPts: '2026-10-06:15', level: 13 }),
+  pKees: line('Kees', '🦊', 30, { prevWk: '' }),    // an older app: no dPts in its line
+};
+const ME = { name: 'Daan', pid: 'test-race', level: 12, econV: 2, theme: 'sunflower', bg: 'sunfield', coins: 100,
+  wk: { id: WK, v: 2, pts: 125, day: T, dayWins: 1, dayPts: 40, dailyDone: '', cups: ['bronze'], postDiamond: 0, prPaid: false }, prevWk: { id: LAST, pts: 110, v: 2 } };
+
+async function open(t, FakeDB, sleep, { state = {}, scores = FAMILY, size = [392, 800], day } = {}) {
+  const p = await t.phone({ size, day, state: { ...ME, ...state }, db: new FakeDB({ scores: JSON.parse(JSON.stringify(scores)) }) });
+  await p.evaluate(() => fetchOnline());
+  await p.evaluate(() => __mj.show('ranking')); await sleep(400);
+  return p;
+}
+const tileText = p => p.evaluate(() => document.querySelector('#rankList .race-tile').innerText.replace(/\s+/g, ' '));
+const rowSub = (p, name) => p.evaluate(n => [...document.querySelectorAll('#rankList .rrow')].find(r => r.querySelector('.nmt')?.textContent === n)?.querySelector('.rn small').textContent, name);
+
+module.exports = [
+  {
+    name: 'race F: the tile names the person above, "one win is enough" for today\'s step, the track, Speel plays',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep);
+      const tile = await tileText(p);
+      t.ok(/🏁 125 punten/.test(tile) && /Eindigt zondag/.test(tile), 'the week\'s points and the chip', tile);
+      t.ok(/Nog 15 pt tot Marjan/.test(tile), 'the nearest goal: Marjan, 15 above', tile);
+      t.ok(/Eén winst is genoeg \(\+15 punten\)/.test(tile), 'the second win of today gives 15: enough', tile);
+      t.eq(await p.evaluate(() => !!document.querySelector('.race-goal .rg')), true, 'her picture in front');
+      const track = await p.evaluate(() => ({
+        figs: [...document.querySelectorAll('.race-tile .rfig')].map(f => f.getAttribute('aria-label').split(' · ')[0]),
+        me: !!document.querySelector('.race-tile .rfig.me'),
+        cups: [...document.querySelectorAll('.race-tile .cupmark')].map(c => c.textContent + (c.classList.contains('not') ? ' grey' : '')),
+      }));
+      t.ok(track.figs.length <= 5 && track.me && track.figs.includes('Marjan'), 'me and the family on the track', track);
+      t.eq(track.cups, ['🥉', '🥈 grey'], 'zoomed to Zilver: Brons passed in colour, Zilver grey');
+      await p.click('#rkGo');
+      t.ok(await p.waitForFunction(() => __mj.G && __mj.G.key === 'L12', null, { timeout: 8000 }).then(() => true, () => false), 'Speel starts the level the home button starts');
+    },
+  },
+  {
+    name: 'race F: first place shows the lead; the daily puzzle line; more than three wins says nothing; Sunday is the last day',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep, { state: { wk: { ...ME.wk, pts: 200 } } });
+      const tile = await tileText(p);
+      t.ok(/Je staat 60 pt voor op Marjan/.test(tile) && /Nog 50 pt tot \S* ?Zilver/.test(tile), 'first: the lead, the next cup as the goal', tile);
+      await p.evaluate(() => { S.wk.pts = 125; const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.find(e => e.id === 'pMarjan').wkPts = 143; localStorage.setItem('omamj.lb', JSON.stringify(lb)); renderRanking(); });
+      t.ok(/De dagpuzzel is genoeg \(\+20\)/.test(await tileText(p)), '18 to go, a win gives 15: the daily puzzle (20) is enough');
+      await p.evaluate(() => { S.daily[todayKey()] = 3; renderRanking(); });
+      t.ok(/Twee winsten/.test(await tileText(p)), 'daily done: two wins');
+      await p.evaluate(() => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.find(e => e.id === 'pMarjan').wkPts = 240; localStorage.setItem('omamj.lb', JSON.stringify(lb)); S.bestWeekPts = 0; renderRanking(); });
+      t.eq(await p.evaluate(() => document.querySelector('.race-line').textContent.trim()), '', '115 to go (Zilver 125): more than three wins, nothing said');
+      const sun = await open(t, FakeDB, sleep, { day: SUN });
+      t.ok(/Laatste dag/.test(await tileText(sun)) && !/Eindigt/.test(await tileText(sun)), 'Sunday: "Laatste dag", no countdown');
+    },
+  },
+  {
+    name: 'race F: alone, the goal is my own last week (no place, no heart); the record when it is nearer; no badge on home',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep, { scores: {}, state: { prevWk: { id: LAST, pts: 200, v: 2 } } });
+      const tile = await tileText(p);
+      t.ok(/Nog 75 pt tot vorige week/.test(tile), 'the shadow of last week', tile);
+      t.eq(await p.evaluate(() => document.querySelectorAll('.race-tile .rfig.ghost').length), 1, 'the shadow stands on the track, greyed');
+      t.eq(await p.evaluate(() => [document.querySelectorAll('#rankList .ghost .heart-btn').length, document.querySelector('#rankList .rrow.ghost .rk').textContent]), [0, ''], 'its row: no heart, no place');
+      await p.evaluate(() => { S.bestWeekPts = 130; renderRanking(); });
+      t.ok(/Nog 6 pt tot je record/.test(await tileText(p)), 'a record 5 above: 6 for a new one (a tie is no record)');
+      t.eq(await p.evaluate(() => !!document.querySelector('.race-tile .prmark')), true, 'the record flag on the same track');
+      await p.evaluate(() => __mj.show('home')); await sleep(200);
+      t.eq(await p.evaluate(() => document.querySelector('#rankBadge').hidden), true, 'home: no "#1" alone');
+    },
+  },
+  {
+    name: 'race F: rows say what each did today (dPts), an old line says nothing, "▲" only upward and only since the last look',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep, { state: { rkSeen: { wk: WK, r: 3 } } });
+      t.ok(/\+20 vandaag/.test(await rowSub(p, 'Marjan')), 'today\'s line: +20 vandaag');
+      t.ok(/vandaag nog niet gespeeld/.test(await rowSub(p, 'Tom')), 'a line from yesterday: not played yet today');
+      t.ok(!/vandaag/.test(await rowSub(p, 'Kees')), 'an older app without dPts: nothing');
+      const mine = await rowSub(p, 'Daan');
+      t.ok(/\+40 vandaag/.test(mine) && /▲ 1 plek/.test(mine), 'my row: my points today and one place up since my last look', mine);
+      await p.evaluate(() => renderRanking()); await sleep(100);
+      t.ok(/▲ 1 plek/.test(await rowSub(p, 'Daan')), 'a redraw keeps it during this look');
+      await p.evaluate(() => __mj.show('home')); await p.evaluate(() => __mj.show('ranking')); await sleep(200);
+      t.ok(!/▲/.test(await rowSub(p, 'Daan')), 'the next look: no change, no arrow');
+      const down = await open(t, FakeDB, sleep, { state: { rkSeen: { wk: WK, r: 1 } } });
+      t.ok(!/▲|▼/.test(await rowSub(down, 'Daan')), 'lower than last time: nothing');
+      const rows = await p.evaluate(() => [...document.querySelectorAll('#rankList .rrow')].map(r => [Math.round(r.getBoundingClientRect().height), r.querySelector('.rn small').getBoundingClientRect().height < 24]));
+      t.ok(rows.every(([h, one]) => h === rows[0][0] && one), 'every row the same height, one line under the name', rows);
+    },
+  },
+  {
+    name: 'race F: the Stijger (largest gain over last week) from Thursday only, beside the name',
+    async run(t, { FakeDB, sleep }) {
+      const wed = await open(t, FakeDB, sleep);
+      t.eq(await wed.evaluate(() => document.querySelectorAll('#rankList .riser').length), 0, 'Wednesday: not yet');
+      const thu = await open(t, FakeDB, sleep, { day: THU });
+      const who = await thu.evaluate(() => [...document.querySelectorAll('#rankList .rrow')].filter(r => r.querySelector('.riser')).map(r => r.querySelector('.nmt').textContent));
+      t.eq(who, ['Oma Riet'], 'Thursday: Oma Riet (+55 on her 40), not Marjan (fewer than last week) nor me (+15)');
+    },
+  },
+  {
+    name: 'race F: one line of family news with a heart, "meer" opens up to 5 with their hearts; the sunny wink is gone from the week page',
+    async run(t, { FakeDB, sleep }) {
+      const snap = { wk: WK, p: { pRiet: { l: 9, w: 75, dy: '' }, pMarjan: { l: 13, w: 90, dy: '' }, pTom: { l: 13, w: 95, dy: '' }, pKees: { l: 10, w: 30, dy: '' } }, rs: [] };
+      const p = await open(t, FakeDB, sleep, { state: { rkSnap: snap, heartsSent: { pRiet: T } } });
+      const news = await p.evaluate(() => ({ line: document.querySelector('#rankList .rk-news')?.innerText.replace(/\s+/g, ' '), first: document.querySelector('#rankList .rl-scroll').firstElementChild.className, salt: !!document.querySelector('#rankList .rk-salt') }));
+      t.ok(news.line && /📣/.test(news.line) && /meer/.test(news.line), 'the news line', news);
+      t.eq([news.first, news.salt], ['rk-news', false], 'first in the list, instead of the sunny wink');
+      await p.click('#rkNewsMore'); await sleep(300);
+      const sheet = await p.evaluate(() => [...document.querySelectorAll('#modalBox .nw-row')].map(r => [r.querySelector('.nw-txt').textContent, r.querySelector('.nw-heart')?.textContent]));
+      t.ok(sheet.length >= 4 && sheet.length <= 5, 'up to 5 items', sheet);
+      const all = sheet.map(s => s[0]).join(' | ');
+      t.ok(/Oma Riet won de dagpuzzel/.test(all) && /Marjan haalde level 14/.test(all) && /Marjan ging Tom voorbij/.test(all), 'what happened since my last look', all);
+      t.ok(!/Daan|terug|viel/.test(all), 'nothing about me, nothing bad');
+      t.ok(sheet.filter(s => /Oma Riet/.test(s[0])).every(s => s[1] === '❤️'), 'a heart already sent today shows ❤️');
+      const marjan = await p.evaluate(() => [...document.querySelectorAll('#modalBox .nw-heart')].findIndex(b => b.dataset.pid === 'pMarjan'));
+      await p.locator('#modalBox .nw-heart').nth(marjan).click(); await sleep(500);
+      t.ok(p.db.get('hearts/pMarjan/test-race'), 'one tap sends her a heart');
+      t.ok(await p.evaluate(() => [...document.querySelectorAll('#modalBox .nw-heart[data-pid="pMarjan"]')].every(b => b.textContent === '❤️')), 'and every item of hers shows it');
+      // the news stays for today; on the All-time page the wink is still there
+      await p.evaluate(() => { closeModal(); rankMode = 'all'; renderRanking(); }); await sleep(200);
+      t.eq(await p.evaluate(() => [!!document.querySelector('#rankList .rk-salt'), !!document.querySelector('#rankList .rk-news')]), [true, false], 'All-time unchanged');
+    },
+  },
+  {
+    name: 'race F: a tap on a figure on the track opens the same card as a tap on the row',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep);
+      await p.locator('.race-tile .rfig[data-pid="pMarjan"] .ra').click();   // (her picture: the stalk under it is not a button) await sleep(400);
+      const fromFig = await p.evaluate(() => document.querySelector('#modalBox').innerText);
+      await p.evaluate(() => closeModal()); await sleep(300);
+      await p.locator('#rankList .rrow[data-pid="pMarjan"] .nmt').click(); await sleep(400);
+      const fromRow = await p.evaluate(() => document.querySelector('#modalBox').innerText);
+      t.ok(/Marjan/.test(fromFig) && fromFig === fromRow, 'the same card', [fromFig.slice(0, 60), fromRow.slice(0, 60)]);
+    },
+  },
+  {
+    name: 'race F: the week page fits 360x640, 392x800 and 768x1004 with 2, 4 and 12 in the family',
+    async run(t, { FakeDB, sleep }) {
+      const extra = ['Elisabeth-Marie', 'Opa Kees', 'Mama', 'Papa', 'Tante Wilhelmina', 'Sanne', 'Bram', 'Noor'];
+      for (const size of [[360, 640], [392, 800], [768, 1004]]) for (const n of [2, 4, 12]) {
+        const scores = Object.fromEntries(Object.entries(FAMILY).slice(0, Math.min(3, n - 1)));
+        extra.slice(0, Math.max(0, n - 4)).forEach((name, i) => { scores['pX' + i] = line(name, '😺', 150 - i * 7, { dPts: T + ':' + i * 5 }); });
+        const p = await open(t, FakeDB, sleep, { size, scores, state: { rkSnap: { wk: WK, p: {}, rs: [] } } });
+        const m = await p.evaluate(() => {
+          const tile = document.querySelector('.race-tile').getBoundingClientRect(), block = document.querySelector('.rank-block').getBoundingClientRect();
+          const sc = document.querySelector('#ranking .scroll'), go = document.querySelector('#rkGo').getBoundingClientRect(), gt = document.querySelector('.race-goal .gt').getBoundingClientRect();
+          const cut = [...document.querySelectorAll('.race-tile .wt-top > span, .race-goal .gt b')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent);
+          const figs = [...document.querySelectorAll('.race-tile .rfig .ra')].map(e => e.getBoundingClientRect());
+          const covered = figs.some((a, i) => figs.some((b, j) => j > i && a.left < b.right - 2 && b.left < a.right - 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2));
+          return { wide: sc.scrollWidth > sc.clientWidth, tileOut: tile.bottom > innerHeight, rowsSeen: block.top + 60 < innerHeight, goBeside: gt.right <= go.left + 1, cut, covered, rows: document.querySelectorAll('#rankList .rrow').length };
+        });
+        const tag = `${size.join('x')} with ${n}`;
+        t.ok(!m.wide && !m.tileOut && m.rowsSeen && m.goBeside && !m.cut.length && !m.covered && m.rows === n, tag, m);
+        await p.ctx.close();
+      }
+    },
+  },
+  {
+    name: 'race F: the score line and the circle card carry dPts; older rules that refuse it still get the rest',
+    async run(t, { FakeDB, sleep }) {
+      const db = new FakeDB({ scores: {} });
+      const p = await t.phone({ db, state: { ...ME } });
+      await p.evaluate(() => pushScore()); await sleep(400);
+      const rec = db.get('scores/test-race');
+      t.eq(rec && rec.dPts, T + ':40', 'today and the week points of today');
+      t.eq(refused(rec), [], 'the new rules (rules.json) accept every field');
+      // a win adds to today's points; the next day starts at 0
+      const day = await p.evaluate(() => { WeekEconomy.awardWin(S, { mode: 'level', fresh: true, date: '' }); const a = S.wk.dayPts; WeekEconomy.ensureWeek(S, new Date(2026, 9, 8, 9)); return [a, S.wk.dayPts]; });
+      t.eq(day, [55, 0], '+15 today, a new day from 0');
+      // the published rules of today do not know dPts yet
+      const q = await t.phone({ db: new FakeDB({ scores: {} }), state: { ...ME, pid: 'test-race2' } });
+      await q.ctx.route(/\/scores\/test-race2\.json$/, route => {
+        const body = route.request().postData() || '';
+        if (route.request().method() === 'PUT' && body.includes('"dPts"')) return route.fulfill({ status: 401, body: '{"error":"Permission denied"}', headers: { 'Access-Control-Allow-Origin': '*' } });
+        return route.fallback();
+      });
+      await q.evaluate(() => pushScore()); await sleep(400);
+      const old = q.db.get('scores/test-race2');
+      t.ok(old && old.wkV === 2 && old.prevWk === LAST && !('dPts' in old), 'everything else stored', old);
+      // a circle card: the same field; a refused multi-path write goes again without it
+      const r = await q.evaluate(async () => {
+        RULES.circles.on = true;
+        circleData = { list: { c1: { name: 'Fam', members: { 'test-race2': { name: 'Daan', j: 1, t: 1 } } } }, f: {}, at: Date.now() };
+        return [circleScore().dPts, Circles.entries({ members: { a: { name: 'A', dPts: '2026-10-07:5', j: 1 } } })[0].dPts];
+      });
+      t.eq(r, [T + ':40', '2026-10-07:5'], 'circleScore sends it, a circle card is read with it');
+      await q.ctx.route(/firebasedatabase\.app\/\.json/, route => {
+        const body = route.request().postData() || '';
+        if (route.request().method() === 'PATCH' && body.includes('dPts')) return route.fulfill({ status: 401, body: '{"error":"Permission denied"}', headers: { 'Access-Control-Allow-Origin': '*' } });
+        return route.fallback();
+      });
+      t.eq(await q.evaluate(() => pushCircleCards()), true, 'the card is written without it');
+      t.eq([q.db.get('circles/c1/members/test-race2/wkPts'), q.db.get('circles/c1/members/test-race2/dPts')], [125, null], 'the rest of the card arrived');
+    },
+  },
+  {
+    name: 'race F: Monday names last week\'s Stijger beside the top three; mine pays 10 coins once',
+    async run(t, { FakeDB, sleep }) {
+      // the rollover keeps the week before last week as base
+      const p0 = await t.phone({ state: { ...ME } });
+      const base = await p0.evaluate(([LAST, BEFORE]) => { S.wk = { id: LAST, v: 2, pts: 150, day: '2026-10-04', dayWins: 0, cups: [] }; S.prevWk = { id: BEFORE, pts: 60, v: 2 }; WeekEconomy.ensureWeek(S); return S.lastWeek; }, [LAST, BEFORE]);
+      t.eq([base.id, base.pts, base.base], [LAST, 150, 60], 'last week 150, the week before 60');
+      // the welcome card on the first look of the week: I gained the most (+90)
+      const fam = { pMarjan: line('Marjan', '🌷', 30, { prevWk: LAST, prevWkPts: 180 }), pTom: line('Tom', '🐱', 10, { prevWk: LAST, prevWkPts: 90 }) };
+      const p = await t.phone({ db: new FakeDB({ scores: fam }), state: { ...ME, wbDay: '', giftDay: T, lastWeek: { id: LAST, pts: 150, v: 2, base: 60 }, wk: { ...ME.wk, pts: 0 },
+        rkHist: { pMarjan: { [LAST]: 180, [BEFORE]: 170 }, pTom: { [LAST]: 90, [BEFORE]: 30 } } } });
+      await p.waitForFunction(() => document.querySelector('#modalBox.welcome-card'), null, { timeout: 8000 }); await sleep(300);
+      const card = await p.evaluate(() => document.querySelector('#modalBox').innerText);
+      t.ok(/Jij was de Stijger van vorige week! \+10/.test(card), 'the card names me', card);
+      t.eq(await p.evaluate(() => [S.coins, S.riserPaid]), [110, LAST], 'paid once');
+      t.eq(await p.evaluate(([LAST, fam]) => { raceLastRiser({ id: LAST, pts: 150, base: 60 }, Object.entries(fam).map(([id, e]) => ({ id, ...e }))); return S.coins; }, [LAST, fam]), 110, 'not twice');
+      // someone else: named, no coins
+      const other = await p.evaluate(([LAST, fam]) => { const r = raceLastRiser({ id: LAST, pts: 150, base: 120 }, Object.entries(fam).map(([id, e]) => ({ id, ...e }))); return [riserLine(r), S.coins]; }, [LAST, fam]);
+      t.eq(other, ['📈 Stijger van vorige week: Tom', 110], 'Tom (+60 on his own week) is named, nothing paid to me');
+    },
+  },
+  {
+    name: 'race F: the win screen\'s family box is unchanged (no day line, no Stijger, no news)',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep, { day: THU });
+      const box = await p.evaluate(() => famHTML('week', ranking(undefined, 'week'), 'Familie', true, true));
+      t.ok(box && !/vandaag|Stijger|rk-news|rfig|▲/.test(box), 'the box as before', box.slice(0, 200));
+    },
+  },
+];

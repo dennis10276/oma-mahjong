@@ -166,6 +166,7 @@ function openWelcome() {
     const r = lw.result, cup = lw.tier ? `${lw.tier.ico} ${tx('lastWeekCup', '', cupName(lw.tier)).trim()}` : '';
     const main = r.wonWeek ? tx('wbWeekWon') : lw.family ? tx('wbWeekRank', r.myRank) : tx('lastWeekPoints', fmtN(r.myPts));
     parts.push(row('📅', main, [cup, tx('wbTarget', fmtN(r.myPts))].filter(Boolean).join('<br>'), '', 'wb-week'));
+    if (lw.riser) parts.push(row('📈', riserLine(lw.riser).replace(/^📈 /, ''), '', '', 'wb-riser'));   // last week's Stijger (family/race.js)
   }
   // the streak and today's daily puzzle
   const st = streakState(), done = !!S.daily[today];

@@ -47,8 +47,10 @@ async function fetchOnline() {
         stars: Number(v.stars) || 0, daily: v.daily || '', prevWk: v.prevWk || '', prevWkPts: v.prevWkPts || 0,
         ...(v.title ? { title: String(v.title).slice(0, 16) } : {}), ...(v.perfect === true ? { perfect: true } : {}), ...(v.sun === true ? { sun: true } : {}),
         ...(typeof v.fig === 'string' && v.fig ? { fig: v.fig.slice(0, 24) } : {}),
+        ...(typeof v.dPts === 'string' && v.dPts ? { dPts: v.dPts.slice(0, 16) } : {}),
       }));
     localStorage.setItem(LB_CACHE, JSON.stringify(list));
+    raceRemember(list);   // the week history for the Stijger (family/race.js)
     S.lbOnlineAt = Date.now(); save();
     return true;
   } catch (e) { return false; }
@@ -74,13 +76,14 @@ async function pushScore() {
     daily: S.daily[today] ? today : '', prevWk: S.prevWk?.id || '', prevWkPts: Math.min(100000, S.prevWk?.pts || 0),
     ...(sunOnTop() ? { sun: true } : {}),   // the level is a sunny-route one (rules from 2026-12-15 know this field)
     ...(figCodeNow() ? { fig: figCodeNow() } : {}),   // my dressed figure (rules from 2026-12-16 know this field)
+    dPts: raceDayCode(),   // today and my week points of today, "2026-12-17:40" (family/race.js; rules from 2.02 know this field)
   };
   return queueScoreWrite(async () => {
     let r = await dbSend(path, full);
-    // database rules from before the sunny route refuse "sun": send the rest
-    // database rules from before the figure refuse "fig", rules from before the sunny route also "sun": send the rest
-    if (!r.ok && full.fig) { const { fig, ...rest } = full; r = await dbSend(path, rest); }
-    if (!r.ok && full.sun) { const { sun, fig, ...rest } = full; r = await dbSend(path, rest); }
+    // database rules from before 2.02 refuse "dPts", from before the figure also "fig", from before the sunny route also "sun": send the rest
+    if (!r.ok) { const { dPts, ...rest } = full; r = await dbSend(path, rest); }
+    if (!r.ok && full.fig) { const { fig, dPts, ...rest } = full; r = await dbSend(path, rest); }
+    if (!r.ok && full.sun) { const { sun, fig, dPts, ...rest } = full; r = await dbSend(path, rest); }
     // older database rules only know fewer fields: fall back to the v1.77 set, then without online, then the basic ones
     if (!r.ok && !(await dbSend(path, current)).ok) {
       const old = await dbSend(path, v177);

@@ -23,6 +23,10 @@ if (progress.migrated) save();
    S.wbDay      the last day the welcome card showed (features/welcome)
    S.tipsSeen   [tip ids] the home tips this player has seen (tips/tips.js)
    S.prevWk     { id, pts, v } last finished week (already there; the solo "Jij, vorige week" row reads it) */
+/* 2.02 part F (family/race.js): S.rkSeen { wk, r } my week place at my last look at the ranking; S.rkSnap the family as
+   this phone saw it last (the news); S.rkNews [items] today's family news; S.rkHist { pid: { weekId: pts } } three weeks
+   per player; S.riserPaid the week whose Stijger prize was paid; S.wk.dayPts the week points of today;
+   S.lastWeek.base the points of the week before it (the Stijger on Monday) */
 // 2.02 part D: S.seen { <home button id>: 0 badge | 1 tapped, all, fam } (features/start/grow.js)
 
 const LEVEL_LOCK_CACHE = 'omamj.levelLock';

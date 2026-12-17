@@ -164,10 +164,10 @@ module.exports = [
       await p.evaluate(() => __mj.show('ranking')); await sleep(500);
       const r = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#rankList .rrow')].map(e => e.classList.contains('ghost') ? 'ghost:' + e.querySelector('.rp').textContent + ':' + e.querySelector('.rk').textContent : 'me'), flag: !!document.querySelector('#rankList .prmark'), heart: !!document.querySelector('#rankList .ghost .heart-btn') }));
       t.eq(r, { rows: ['ghost:300:', 'me'], flag: true, heart: false }, 'last week above me, no place, no heart; the record flag on the track');
-      t.ok(/Jij, vorige week/.test(await p.evaluate(() => document.querySelector('#rankList .ghost').innerText)), 'named as my own shadow');
+      t.ok(/Jij, vorige week/.test(await p.evaluate(() => document.querySelector('#rankList .rrow.ghost').innerText)), 'named as my own shadow');
       // near the record: the record is the goal
       await p.evaluate(() => { S.wk.pts = 380; renderRanking(); }); await sleep(300);
-      t.ok(/Nog 20 punten tot je record/.test(await p.evaluate(() => document.querySelector('#rankList .week-tile').innerText)), 'record nearer than the next cup');
+      t.ok(/Nog 21 pt\s+tot je record/.test(await p.evaluate(() => document.querySelector('#rankList .week-tile').innerText)), 'record nearer than the next cup (2.02 F: 21 beats a record of 400)');
       const q = await t.phone({ state: { name: 'Wiebe', pid: 'test-wb', level: 12, wk: { id: '2026-10-05', v: 2, pts: 120 }, prevWk: { id: '2026-09-28', v: 2, pts: 300 } },
         db: new FakeDB({ scores: { pMama: { name: 'Mama', avatar: '🌷', level: 30, points: 9000, t: 1, wk: '2026-10-05', wkV: 2, wkPts: 80 } } }) });
       await q.evaluate(() => fetchOnline()); await q.evaluate(() => renderHome()); await sleep(300);

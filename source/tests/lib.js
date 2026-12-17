@@ -156,19 +156,21 @@ async function phone(opts = {}) {
   const page = await ctx.newPage();
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
-  if (opts.clock !== false) await page.clock.setFixedTime(new Date(TODAY + 'T15:00:00'));
+  // opts.day: another day than TODAY (e.g. a Thursday or a Sunday), also the default gift and welcome-card day
+  const DAY = opts.day || TODAY;
+  if (opts.clock !== false) await page.clock.setFixedTime(new Date(DAY + 'T15:00:00'));
   const url = opts.url || server.url;
   if (opts.state !== null) {
     // write the saved progress from an empty page of the same site first: if the game itself
     // were open, it could save its own state over ours while reloading
     await page.goto(url.startsWith('file:') ? 'file://' + BLANK : new URL('__blank__', url).href);
     // (sunV: 1 = the one-time move of a grandma's levels to her sunny route is done; tests of that move leave it out)
-    const st = Object.assign({ name: 'Tester', sunV: 1, seenIntro: true, seenTray: true, seenDown: true, toolsSeen: true, ckCards: 99, oma70: false, sfx: false, music: false, vibrate: false, level: 5, since: TODAY, iosTip: true, giftDay: opts.clock === false ? realToday() : TODAY, wbDay: opts.clock === false ? realToday() : TODAY, seenSp: { gold: 1, gift: 1, joker: 1, joker2: 1, ice: 1, lock: 1, clock: 1, clockMoves: 1, trayPair: 1 } }, opts.state || {});
+    const st = Object.assign({ name: 'Tester', sunV: 1, seenIntro: true, seenTray: true, seenDown: true, toolsSeen: true, ckCards: 99, oma70: false, sfx: false, music: false, vibrate: false, level: 5, since: TODAY, iosTip: true, giftDay: opts.clock === false ? realToday() : DAY, wbDay: opts.clock === false ? realToday() : DAY, seenSp: { gold: 1, gift: 1, joker: 1, joker2: 1, ice: 1, lock: 1, clock: 1, clockMoves: 1, trayPair: 1 } }, opts.state || {});
     await page.evaluate(([st, lb, today]) => {
       localStorage.clear(); localStorage.setItem('omamj.reset', today);
       localStorage.setItem('omamj.v1', JSON.stringify(st));
       if (lb) localStorage.setItem('omamj.lb', JSON.stringify(lb));
-    }, [st, opts.lb || null, TODAY]);
+    }, [st, opts.lb || null, DAY]);
   }
   await page.goto(url);
   await page.waitForFunction(() => window.__mjReady === true, null, { timeout: 8000 });

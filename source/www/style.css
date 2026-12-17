@@ -1447,3 +1447,56 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rem-blocked span { flex: 1; }
 .modal-box .link-btn.rem-link { margin-top: 8px; padding: 6px 16px; color: var(--ink); font-weight: 800; }
 .rem-hour > span:first-child { white-space: nowrap; }
+/* ===== 2.02 F ===== */
+/* the week tile as a race (family/race.js): the goal with Speel, one honest line, the track with the family */
+.week-tile.race-tile { height: auto; padding-bottom: 4px; }
+.race-tile .wt-top { gap: 6px; }
+.race-tile .wt-top .now { opacity: 1; font-size: 15px; font-weight: 900; }
+.race-tile .wt-top .wt-end { flex: none; white-space: nowrap; }
+.race-tile .race-goal { margin-top: 6px; gap: 10px; }
+.race-tile .race-goal .next { font-size: 44px; flex: none; }
+.race-tile .race-goal .gt b, .race-tile .race-goal .gt small { overflow: hidden; text-overflow: ellipsis; }
+.race-tile .race-goal .ra.rg { width: 46px; height: 46px; font-size: 30px; background: #fff; filter: none; box-shadow: 0 3px 0 rgba(90,58,0,.3); }
+.race-tile .race-goal .ra.rg.fr-none { box-shadow: 0 3px 0 rgba(90,58,0,.3); }
+.ra.ghost { filter: grayscale(1); opacity: .75; }
+.race-tile .race-go { flex: none; border: 0; padding: 10px 15px; border-radius: 16px; background: linear-gradient(#45d28a, var(--green)); color: #fff; font: inherit; font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 var(--green-d); text-shadow: 0 1px 0 rgba(0,0,0,.18); white-space: nowrap; }
+.race-tile .race-line { margin: 6px 0 0; min-height: 20px; font-size: 16px; font-weight: 900; color: #1d6b3f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.race-tile .race-line.lead { color: #5a3a00; }
+.race-tile .race-track { position: relative; margin: 2px 12px 0; }
+.race-tile .race-figs { position: relative; height: 74px; }
+.race-tile .rfig { position: absolute; bottom: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; margin: 0; padding: 0; border: 0; background: none; line-height: 1; z-index: 1; pointer-events: none; }
+.race-tile button.rfig .ra { pointer-events: auto; }   /* only the picture is tapped: a long stalk never takes a neighbour's tap */
+.race-tile .rfig .ra { width: 30px; height: 30px; font-size: 19px; background: #fff; }
+.race-tile .rfig .ra.fr-none { box-shadow: 0 2px 0 rgba(90,58,0,.35); }
+.race-tile .rfig.me { z-index: 2; }
+.race-tile .rfig.me .ra { width: 38px; height: 38px; font-size: 24px; outline: 3px solid #e85d9a; outline-offset: 1px; }
+.race-tile .rfig i { display: block; width: 2px; height: 5px; background: rgba(90,58,0,.45); }
+.race-tile .rfig.lane1 i { height: 44px; }
+.race-tile .track { margin: 0 0 26px; }
+.race-tile .track .cupmark { bottom: auto; top: 17px; font-size: 18px; }
+.race-tile .track .prmark { bottom: auto; top: 18px; font-size: 15px; }
+@media (max-height: 700px) {
+  .race-tile .race-goal .next { font-size: 38px; }
+  .race-tile .race-goal .ra.rg { width: 40px; height: 40px; font-size: 26px; }
+  .race-tile .race-go { padding: 8px 12px; font-size: 18px; }
+  .race-tile .race-figs { height: 66px; }
+  .race-tile .rfig.lane1 i { height: 38px; }
+  .race-tile .rfig.me .ra { width: 32px; height: 32px; font-size: 21px; }
+  .race-tile .rfig .ra { width: 26px; height: 26px; font-size: 17px; }
+}
+/* the rows: what each did today, my climb since the last look, the Stijger */
+#ranking .rrow.tight .rn small .rday, #ranking .rrow.tight .rn small .rup { color: #1d6b3f; font-weight: 900; }
+#ranking .rrow.tight .rn small .rnot { color: #9c6680; }
+.riser { flex: none; padding: 1px 5px; border-radius: 8px; background: #1d6b3f; color: #fff; font-size: 11px; font-weight: 900; white-space: nowrap; }
+.riser-line { margin: 8px 0 4px; font-weight: 900; color: #1d6b3f; }
+/* one line of family news on top of the list, and the sheet with the rest */
+.rk-news { scroll-snap-align: start; display: flex; align-items: center; gap: 6px; min-height: 42px; box-sizing: border-box; padding: 4px 4px 4px 12px; border-radius: 14px; background: rgba(255,255,255,.85); color: #5a2a45; font-size: 15px; font-weight: 900; }
+.rk-news .nw-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-news .heart-btn { position: static; display: inline-grid; place-items: center; flex: none; margin: 0; padding: 0; min-width: 34px; height: 34px; background: #ffe3a0; box-shadow: 0 2px 0 #dfb85c; font-size: 19px; }
+.rk-news .heart-btn.sent { background: #e9f7df; box-shadow: none; }
+.rk-news .nw-more { flex: none; border: 0; background: none; padding: 6px 6px; color: #ad4870; font: inherit; font-size: 14px; font-weight: 900; white-space: nowrap; }
+.news-sheet .news-list { display: grid; gap: 8px; margin: 6px 0 10px; text-align: left; }
+.news-sheet .nw-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: #fff5f8; font-size: 17px; font-weight: 800; }
+.news-sheet .nw-row .nw-txt { flex: 1; min-width: 0; }
+.news-sheet .nw-heart { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #ffe3a0; box-shadow: 0 2px 0 #dfb85c; font-size: 22px; }
+.news-sheet .nw-heart.sent { background: #e9f7df; box-shadow: none; }
