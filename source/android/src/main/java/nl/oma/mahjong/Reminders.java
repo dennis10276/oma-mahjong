@@ -49,7 +49,7 @@ import java.util.concurrent.TimeUnit;
    turned brown on a white card).
    From Android 12 the reminder is an Omajong card (layout/remind_card.xml, closed: remind_row.xml): the picture of
    sunflower tiles on the sunflower field (remind_pic, drawn from the real game), the app logo in colour beside the
-   title, the game's font (Nunito) and the game's own button with the game's own word ("Nu spelen"), on the cream of
+   title, the game's font (Nunito, drawn as pictures: Android cannot use an app's font there) and the game's own button with the game's own word ("Nu spelen"), on the cream of
    the game's pop-ups. A tap anywhere opens the game. It is a reminder from the app and looks like one: never dress it
    up as a chat message from a person (that is how a chat app gets a round photo on the left).
    The plain look (Android 7 to 11, and style "plain" below): the logo on the right as the large icon, Android's own
@@ -247,6 +247,9 @@ final class Reminders {
             if (go != null && !go.isEmpty()) b.addAction(new Notification.Action.Builder((android.graphics.drawable.Icon) null, go, pi).build());
         }
         try {
+            // one reminder at a time: an older one that was never opened is out of date, and Android bundles several
+            // into a group that a tap only unfolds
+            for (int i = 1; i <= SLOTS; i++) if (i != id) nm.cancel(NOTE_BASE + i);
             nm.notify(NOTE_BASE + id, b.build());
             Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (card ? " card" : " plain"));
         } catch (SecurityException e) {
@@ -260,24 +263,50 @@ final class Reminders {
         RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.remind_row);
         RemoteViews big = new RemoteViews(ctx.getPackageName(), R.layout.remind_card);
         for (RemoteViews v : new RemoteViews[] { row, big }) {
-            v.setTextViewText(R.id.rm_title, title);
             v.setTextViewText(R.id.rm_text, text);
             if (logo != null) v.setImageViewBitmap(R.id.rm_logo, logo); else v.setViewVisibility(R.id.rm_logo, View.GONE);
         }
+        row.setTextViewText(R.id.rm_title, title);
+        // what is left for the title beside the logo: the screen less Android's own margins, the card's and the logo
+        int room = Math.max(120, ctx.getResources().getConfiguration().screenWidthDp - 84 - 24 - 48);
+        big.setImageViewBitmap(R.id.rm_title_pic, words(ctx, title, R.font.nunito_900, 19, 0xFF3B2A14, false, room));
+        big.setContentDescription(R.id.rm_title_pic, title);
         Bitmap strip = pic == null ? null : strip(ctx, pic);
         if (strip != null) big.setImageViewBitmap(R.id.rm_pic, strip); else big.setViewVisibility(R.id.rm_pic, View.GONE);
         if (go != null && !go.isEmpty()) {
-            big.setTextViewText(R.id.rm_go, go);
+            big.setImageViewBitmap(R.id.rm_go_pic, words(ctx, go, R.font.nunito_900, 18, 0xFFFFFFFF, true, room));
+            big.setContentDescription(R.id.rm_go_pic, go);
             big.setInt(R.id.rm_go, "setBackgroundResource", week ? R.drawable.remind_btn_week : R.drawable.remind_btn_daily);
         } else big.setViewVisibility(R.id.rm_go, View.GONE);
         b.setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(row).setCustomBigContentView(big);
+    }
+
+    // a few words as a picture in the game's own font (see layout/remind_card.xml for why), in the size the player set
+    // for letters; too long for the room: cut with "…"
+    private static Bitmap words(Context ctx, String s, int font, float sp, int color, boolean shadow, int roomDp) {
+        android.util.DisplayMetrics m = ctx.getResources().getDisplayMetrics();
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.SUBPIXEL_TEXT_FLAG);
+        try { if (Build.VERSION.SDK_INT >= 26) p.setTypeface(ctx.getResources().getFont(font)); }
+        catch (Throwable t) { p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); }
+        p.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, m));
+        p.setColor(color);
+        if (shadow) p.setShadowLayer(1.5f * m.density, 0, 1.5f * m.density, 0x40000000);
+        String t = s == null ? "" : s;
+        float room = roomDp * m.density;
+        while (t.length() > 3 && p.measureText(t) > room) t = t.substring(0, t.length() - 2).trim() + "…";
+        android.graphics.Paint.FontMetrics fm = p.getFontMetrics();
+        int pad = Math.round(3 * m.density);
+        Bitmap out = Bitmap.createBitmap(Math.max(1, (int) Math.ceil(p.measureText(t)) + 2 * pad),
+            Math.max(1, (int) Math.ceil(fm.descent - fm.ascent) + 2 * pad), Bitmap.Config.ARGB_8888);
+        new Canvas(out).drawText(t, pad, pad - fm.ascent, p);
+        return out;
     }
 
     // the middle band of the picture, as wide and as high as the card shows it (a whole picture would be a waste of
     // memory in a notification, and Android shrinks what is too large)
     private static Bitmap strip(Context ctx, Bitmap src) {
         float d = ctx.getResources().getDisplayMetrics().density;
-        int w = Math.round(320 * d), h = Math.round(80 * d);
+        int w = Math.round(320 * d), h = Math.round(88 * d);
         float k = Math.max(w / (float) src.getWidth(), h / (float) src.getHeight());
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);

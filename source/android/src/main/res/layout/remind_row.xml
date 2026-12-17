@@ -26,7 +26,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:fontFamily="@font/nunito_900"
             android:maxLines="1"
             android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" />
 
