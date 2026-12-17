@@ -19,4 +19,5 @@ test('a two-hit tile needs different groups of neighbours and does not count cha
   const board = { tiles: tiles.slice(0, 3), faces: [1, 2, 3], down: [], obst: { ice: { 0: 2 } } };
   assert.deepEqual(thawSets(E.game(board), 0), [[1, 2]]);
   assert.deepEqual(thawSets(E.game({ ...board, tiles, faces: [1, 2, 3, 4] }), 0), [[1, 2], [2, 3]]);
+  assert.deepEqual(thawSets(E.game({ ...board, tiles, faces: [1, 2, 3, 4] }), 0, { withinPile: true }), []);
 });

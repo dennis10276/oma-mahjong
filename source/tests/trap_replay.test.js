@@ -64,7 +64,7 @@ test('restoring the board ends a proven loss and a later winnable clock can clea
   assert.equal(result.attributedMs, 3000);
   assert.equal(result.unassignedMs, 6000);
   assert.deepEqual(result.losses, [{
-    at: 1, move: 4, tiles: [0], ms: 3000,
+    at: 1, move: 4, tiles: [0], ms: 3000, removals: 1,
     before: { alive: [1, 1, 0, 1, 0, 1, 0, 1], tray: [2, 4, 6], moves: 3, clockTaken: false },
   }]);
 });

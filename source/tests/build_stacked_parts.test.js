@@ -15,3 +15,20 @@ test('only independent delayed choices before the winning clock carry source min
     { first: 3, second: 2 });
   assert.equal(creditComposition(branches, donors, ['first', 'second'], 4), null);
 });
+
+test('four independent measured parts can support both players, without credit for post-clock or overlapping choices', () => {
+  const { denseEvidence } = require('../tools/builder/bank/build_stacked_parts');
+  const donors = ['first', 'first', 'second', 'second'].map((player, index) => ({
+    level: 272 + index, decision: 0, minutes: { [player]: 4 },
+    measuredMs: { [player]: 150000 }, removals: { [player]: 10 },
+  }));
+  const evidence = donors.map((_, part) => ({ part, at: part + 1, wrong: [part + 4], runway: 4 }));
+  const players = ['first', 'second'];
+  const proved = denseEvidence(evidence, donors, players, 5);
+  assert.equal(proved.parts.length, 4);
+  assert.deepEqual(proved.sourceMinutes, { first: 5, second: 5 });
+  assert.deepEqual(proved.sourceMinutesPerMove, { first: 0.25, second: 0.25 });
+  assert.equal(denseEvidence(evidence, donors, players, 4), null);
+  const overlapping = evidence.map(row => row.part === 3 ? { ...row, wrong: evidence[0].wrong } : row);
+  assert.equal(denseEvidence(overlapping, donors, players, 5), null);
+});

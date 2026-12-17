@@ -153,7 +153,7 @@ function dress(tiles, placed, r, fillerDown = 0, hostFaces = null, host = null) 
 
 const calm = d => { const pr = P.pairs(d, d.solution); return !!pr && pr.open <= MAX_OPEN && pr.easyPicks <= pr.picks * MAX_EASY; };
 
-function judge(d, placed, minClock, maxClock, spare, multipleDecisions, keepGuide = false) {
+function judge(d, placed, minClock, maxClock, spare, multipleDecisions, keepGuide = false, scoreEvidence = null) {
   if (!d || P.seen(d.tiles, d.clock.i) < 1) return null;   // the clock shows a corner
   const c = E.clockShortest(E.game(clone(d)), { nodes: 200000, ms: 5000 });
   if (!c || c.unsure) return null;
@@ -178,8 +178,9 @@ function judge(d, placed, minClock, maxClock, spare, multipleDecisions, keepGuid
   const fraction=pr.picks ? pr.easyPicks/pr.picks : 0;
   const pairCost=Math.max(0,pr.open-MAX_OPEN)*3+Math.max(0,fraction-MAX_EASY)*20;
   const clockCost=Math.max(0,minClock-c.k,c.k+spare-maxClock)*2;
-  const ready=inRange && separate && pr.open<=MAX_OPEN && fraction<=MAX_EASY;
-  const donorScore=res.reduce((sum,w,i)=>sum+(w.bites?placed[i].part.minutes*(w.long?1.5:1):0),0);
+  const jointScore = scoreEvidence?.(evidence, E.trace(g, board.solution).clockStart);
+  const ready=inRange && separate && pr.open<=MAX_OPEN && fraction<=MAX_EASY && (jointScore === undefined || jointScore >= 5);
+  const donorScore=jointScore ?? res.reduce((sum,w,i)=>sum+(w.bites?placed[i].part.minutes*(w.long?1.5:1):0),0);
   const score=(ready?100:0) + donorScore - pairCost - clockCost;
   return { board, k: c.k, res, score, inRange, pr };
 }
@@ -215,7 +216,8 @@ function mutate(d, placed, r, fillerDown = 0) {
 // fillerDown: chance a covered filler tile is face-down. Off: the parts keep their own face-down tiles (Dennis rated 379
 // right with only those; fewer face-down tiles, less guessing).
 function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown = 0, wallMs = 1200000,
-  maxClock = CAP, spare = 0, initial = null, placements = null, multipleDecisions = false, minClock = MIN_CLOCK }) {
+  maxClock = CAP, spare = 0, initial = null, placements = null, multipleDecisions = false, minClock = MIN_CLOCK,
+  scoreEvidence = null }) {
   if (!Number.isInteger(minClock)||minClock<1||!Number.isInteger(maxClock)||
       maxClock<minClock||maxClock>CAP||![0,1].includes(spare)) return {fail:'clockOptions'};
   const r = rng(seed), start = Date.now();
@@ -241,7 +243,7 @@ function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown
         !parts.every((part,i)=>part.level===initial.parts[i].level && part.source.length===initial.parts[i].slots?.length &&
           P.fits(layout.tiles,part,initial.parts[i].slots))) return {fail:'initialPartsMismatch'};
     placed = parts.map((part,i)=>({part,slots:initial.parts[i].slots}));
-    best = judge(initial.design,placed,minClock,maxClock,spare,multipleDecisions);
+    best = judge(initial.design,placed,minClock,maxClock,spare,multipleDecisions,false,scoreEvidence);
     if (!best) return {fail:'initialRoute'};
   }
   for (let t = 0; t < 20 && !best && Date.now() - start < wallMs; t++) {
@@ -250,12 +252,12 @@ function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown
     for (let u = 0; u < 10 && !best && Date.now() - start < wallMs; u++) {
       const warm = multipleDecisions && u % 2 === 0;
       const deal = dress(layout.tiles, placed, r, fillerDown, warm ? layout.faces : null, warm ? layout : null);
-      best = judge(deal, placed, minClock, maxClock, spare, multipleDecisions, warm && !!layout.solution);
+      best = judge(deal, placed, minClock, maxClock, spare, multipleDecisions, warm && !!layout.solution, scoreEvidence);
     }
   }
   if (!best) return { fail: placed ? 'noWinnableDeal' : 'noPlace' };
   for (let it = 0; it < iters && Date.now() - start < wallMs; it++) {
-    const j = judge(mutate(best.board, placed, r, fillerDown), placed, minClock, maxClock, spare, multipleDecisions);
+    const j = judge(mutate(best.board, placed, r, fillerDown), placed, minClock, maxClock, spare, multipleDecisions, false, scoreEvidence);
     if (j && j.score >= best.score) best = j;
   }
   const out = () => ({ design: best.board, layout: layout.level, clock: { min: best.k, n: best.board.clock.n },

@@ -53,7 +53,8 @@ function catalogue(rows) {
     for (const [decision, fatal] of (r.decisions || r.fatal || []).entries()) {
       if (!fatal.before || !players.some(p=>fatal.minutes[p]>0)) continue;
       const part=P.cut(r.design,fatal,{level:r.lv});
-      donors.push({level:r.lv,decision,tiles:fatal.tiles,minutes:fatal.minutes,part});
+      donors.push({level:r.lv,decision,tiles:fatal.tiles,minutes:fatal.minutes,part,
+        ...(fatal.removals ? {removals:fatal.removals, measuredMs:fatal.measuredMs, minutesPerMove:fatal.minutesPerMove} : {})});
     }
   }
   for(const [id, layout] of Object.entries(require('./hand').layouts())) {

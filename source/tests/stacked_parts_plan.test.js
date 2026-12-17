@@ -10,6 +10,16 @@ test('credits attributed minutes once and keeps two player totals', () => {
   assert.deepEqual(sourceTotals([a, a, b], ['first', 'second']), { first: 3.85, second: 3.81 });
 });
 
+test('ranks a mix using recorded removals for each player', () => {
+  const { compositionRate, measuredTotals } = require(subject);
+  const a = { level: 272, decision: 0, minutes: { first: 9, second: 2 }, removals: { first: 2, second: 4 },
+    measuredMs: { first: 180000, second: 120000 } };
+  const b = { level: 296, decision: 1, minutes: { first: 2, second: 3 }, removals: { first: 8, second: 1 },
+    measuredMs: { first: 120000, second: 180000 } };
+  assert.deepEqual(compositionRate([a, a, b], ['first', 'second']), { first: 0.5, second: 1 });
+  assert.deepEqual(measuredTotals([a, a, b], ['first', 'second']), { first: 5, second: 5 });
+});
+
 test('the geometry pass chooses disjoint placements and rejects an occupied fit', () => {
   const { disjointPlacements } = require(subject);
   assert.deepEqual(disjointPlacements([[[1, 2], [4, 5]], [[2, 3]], [[5, 6], [7, 8]]]),

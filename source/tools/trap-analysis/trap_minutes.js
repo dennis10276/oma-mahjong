@@ -40,15 +40,23 @@ function rank({ players }) {
       if (designs.size===1 && l.before && byName[n].design && byName[n].status==='cleared') {
         const {alive,tray,moves,clockTaken}=l.before;
         const id=JSON.stringify([key,alive,tray,moves,clockTaken]);
-        if (!decisions.has(id)) decisions.set(id,{tiles:entry.tiles,before:l.before,ms:{}});
-        const times=decisions.get(id).ms;
+        if (!decisions.has(id)) decisions.set(id,{tiles:entry.tiles,before:l.before,ms:{},removals:{},measuredMs:{}});
+        const measure = decisions.get(id);
+        const times=measure.ms;
         times[n]=(times[n] || 0)+l.ms;
+        if (Number.isInteger(l.removals) && l.removals > 0) {
+          measure.removals[n] = (measure.removals[n] ?? 0) + l.removals;
+          measure.measuredMs[n] = (measure.measuredMs[n] ?? 0) + l.ms;
+        }
       }
       const cue = cueOf(byName[n].design, l);
       if (cue) { cues[cue] ??= {}; cues[cue][n] = round((cues[cue][n] || 0) + l.ms / MINUTE); }
     }
     out.push({ lv, score: score === null ? null : round(score), flag, minutes, cues, fatal: designs.size>1 ? [] : [...fatal.values()],
-      decisions:[...decisions.values()].map(({tiles,before,ms})=>({tiles,before,
+      decisions:[...decisions.values()].map(({tiles,before,ms,removals,measuredMs})=>({tiles,before,removals,
+        measuredMs,
+        minutesPerMove: Object.fromEntries(Object.entries(removals).map(([name,value])=>[name,
+          +(measuredMs[name] / MINUTE / value).toFixed(4)])),
         minutes:Object.fromEntries(Object.entries(ms).map(([name,value])=>[name,round(value/MINUTE)]))})),
       design: rows.find(r => r.design)?.design || null });
   }

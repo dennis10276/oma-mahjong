@@ -57,3 +57,14 @@ test('the same tile in different tray states has separate measured decision time
   right.design={...right.design,faces:[5,5,6,6]};
   assert.deepEqual(rank({players:{A:[left],B:[right]}})[0].decisions,[]);
 });
+
+test('minutes per removal excludes time without a recorded removal count', () => {
+  const before = { alive: [1, 1, 1, 1], tray: [], moves: 0, clockTaken: false };
+  const ranked = rank({ players: { A: [row(300, 6, [
+    { tiles: [1], ms: 120000, removals: 8, before }, { tiles: [1], ms: 60000, before },
+  ])] } });
+  const [decision] = ranked[0].decisions;
+  assert.deepEqual(decision.minutes, { A: 3 });
+  assert.deepEqual(decision.measuredMs, { A: 120000 });
+  assert.deepEqual(decision.minutesPerMove, { A: 0.25 });
+});

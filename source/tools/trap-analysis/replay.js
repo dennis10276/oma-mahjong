@@ -175,11 +175,12 @@ function solveAttempt(attempt, game, budget) {
     }
     if (!loss && !restored && prior === 'win' && after === 'lose') {
       loss = {
-        at: attempt.at, move: before.moves + 1, tiles: removed, ms: 0, startMs: ms,
+        at: attempt.at, move: before.moves + 1, tiles: removed, ms: 0, removals: 0, startMs: ms,
         before: { alive: Array.from(before.alive), tray: before.tray, moves: before.moves, clockTaken: before.clockTaken },
       };
       losses.push(loss);
     }
+    if (loss && !restored) loss.removals += removed.length;
     if (!restored && !before.clockTaken && next.clockTaken) {
       if (after === 'unknown') unknownArrival = true;
       if (after === 'win') {

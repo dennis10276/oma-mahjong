@@ -81,17 +81,19 @@ function fits(tiles, part, map, g = geometry(tiles), w = want(part)) {
   return true;
 }
 
-function places(tiles, part, limit = 100, seed = 1, occupied = new Set(), maxVisits = 200000) {
+function places(tiles, part, limit = 100, seed = 1, occupied = new Set(), maxVisits = 200000, allowed = null) {
   const g = geometry(tiles), w = want(part), n = part.source.length, out = [];
   let s = seed >>> 0 || 1;
   const r = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
-  const order = [...Array(n).keys()].sort((a, b) => w[b].reduce((x, y) => x + (y ? 1 : 0), 0) - w[a].reduce((x, y) => x + (y ? 1 : 0), 0));
   const slots = [...Array(tiles.length).keys()].filter(i=>!occupied.has(i)), map = new Array(n).fill(-1), used = new Set();
+  const choices = part.source.map((_, i) => allowed ? slots.filter(slot => allowed(i, slot)) : slots);
+  const degree = w.map(row => row.reduce((sum, relation) => sum + Number(Boolean(relation)), 0));
+  const order = [...Array(n).keys()].sort((a, b) => choices[a].length - choices[b].length || degree[b] - degree[a]);
   let steps = 0;
   (function go(d) {
     if (out.length >= limit || ++steps > maxVisits) return;
     if (d === n) { out.push(map.slice()); return; }
-    const k = order[d], cand = slots.slice().sort(() => r() - 0.5);
+    const k = order[d], cand = choices[k].slice().sort(() => r() - 0.5);
     for (const x of cand) {
       if (used.has(x)) continue;
       let ok = true;
