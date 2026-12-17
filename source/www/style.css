@@ -1335,3 +1335,9 @@ a.big-btn { text-decoration: none; }
 .modal-box .small-note { font-size: 15px; color: #8a7a5c; margin: 12px 0 0; }
 .modal-box #omaNo { margin-top: 10px; font-size: 22px; padding: 12px; }
 .calm-offer p b { color: #c2410c; }
+
+/* ===== 2.02 D ===== */
+/* the first lesson (features/lessons.js LESSONS.start): "skip" and the language switch side by side under the button */
+#introPanel.lesson .lesson-links { flex: none; display: flex; justify-content: center; flex-wrap: wrap; column-gap: 14px; }
+#introPanel.lesson .lesson-links .link-btn { width: auto; font-size: 17px; padding: 8px 8px; }
+#introPanel.lesson #lessonLang { flex: none; margin: 6px 0 0; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }

@@ -269,6 +269,7 @@ function keepModal() {
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && modalClosable) closeModal(); });
 
 function showIntro(after) {
+  if (firstLessonDue()) return playLesson('start', { required: true, after });   // a new player plays it instead (features/lessons.js, 2.02)
   const f = Tiles.faceHTML(S.theme, 31), g = Tiles.faceHTML(S.theme, 4);
   openModal(`<h2>${fx('introTitle')}</h2>
     <p>${fx('intro1')}</p>
