@@ -9,9 +9,11 @@ function measure(input,opts={}) {
   if (ts.some(t => ![t.x,t.y,t.z].every(Number.isFinite))) return { ok: false, why: 'invalidGeometry' };
   const l = Math.min(...ts.map(t => t.x/2-t.z*.14)), r = Math.max(...ts.map(t => t.x/2-t.z*.14+1));
   const top = Math.min(...ts.map(t => t.y/2*1.24-t.z*.14)), bottom = Math.max(...ts.map(t => t.y/2*1.24-t.z*.14+1.24));
-  const twW = (PROFILE.width-4)/(r-l+.125), hDen = bottom-top+.159;
+  const twW = (PROFILE.width-(opts.rendered?8:4))/(r-l+.125), hDen = bottom-top+.159;
   const compact = (PROFILE.height-PROFILE.marginY)/hDen < twW;
-  const tilePx = Math.min(150, twW, ((compact?PROFILE.compactHeight:PROFILE.height)-PROFILE.marginY)/hDen);
+  // The rendered reference uses the actual 392 by 599 board wrapper and boardGeo's insets.
+  const availableHeight = opts.rendered ? PROFILE.height-8 : (compact?PROFILE.compactHeight:PROFILE.height)-PROFILE.marginY;
+  const tilePx = Math.min(150, twW, availableHeight/hDen);
   const rows = (Math.max(...ts.map(t=>t.y))-Math.min(...ts.map(t=>t.y)))/2+1;
   const minimum=opts.minimum??PROFILE.target;
   return { ok: tilePx >= minimum && rows <= PROFILE.maxRows, profile: minimum===PROFILE.target?PROFILE.name:'phone-near-60-v1', tilePx, rows, compact, target: PROFILE.target, minimum, limit: tilePx < twW ? 'height' : 'width' };
