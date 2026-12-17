@@ -512,7 +512,7 @@ function openRemindSettings(back = closeModal) {
     ${any && !remindAllowed() ? `<div class="rem-blocked"><span>${tx('remBlocked')}</span><button class="btn2 small" id="remSys">${tx('remOpenSettings')}</button></div>` : ''}</div>
     ${any && remindAllowed() && remindAutoNeed() ? `<div class="rem-blocked rem-auto"><span>${tx('remAuto')}</span><button class="btn2 small" id="remAuto">${tx('remOpenSettings')}</button></div>` : ''}
     <p class="rem-note">${tx('remSetNote')}</p>
-    ${remindTestOn() ? `<div class="set-row rem-test"><span>🧪 ${isEn() ? 'Test reminder (10 s)' : 'Proefseintje (10 s)'}</span><span class="rem-hbtn"><button class="btn2 small" id="remTest">${isEn() ? 'A card' : 'A kaart'}</button><button class="btn2 small" id="remTestB">${isEn() ? 'B message' : 'B bericht'}</button><button class="btn2 small" id="remTestC">${isEn() ? 'C plain' : 'C gewoon'}</button><button class="btn2 small" id="remTestD">D</button><button class="btn2 small" id="remTestE">E</button></span></div>` : ''}
+    ${remindTestOn() ? `<div class="set-row rem-test"><span>🧪 ${isEn() ? 'Test reminder (10 s)' : 'Proefseintje (10 s)'}</span><span class="rem-hbtn"><button class="btn2 small" id="remTest">${isEn() ? 'A card' : 'A kaart'}</button><button class="btn2 small" id="remTestB">${isEn() ? 'B message' : 'B bericht'}</button><button class="btn2 small" id="remTestC">${isEn() ? 'C plain' : 'C gewoon'}</button><button class="btn2 small" id="remTestD">D</button><button class="btn2 small" id="remTestE">E</button><button class="btn2 small" id="remTestF">F</button></span></div>` : ''}
     <button class="big-btn play" id="remDone"><span class="bb-text"><b>${tx('remDone')}</b></span></button>`);
   const reopen = () => openRemindSettings(back);
   $('#remDone').onclick = () => back();
@@ -540,6 +540,9 @@ function openRemindSettings(back = closeModal) {
   if ($('#remTestC')) $('#remTestC').onclick = () => remindTestGo({ style: 'bare', tiles: true });
   if ($('#remTestD')) $('#remTestD').onclick = () => remindTestGo({ style: 'chat-bare', tiles: true });
   if ($('#remTestE')) $('#remTestE').onclick = () => remindTestGo({ style: 'chat-bare', me: true, tiles: true });
+  // (F: the chat style without a picture in the message: a folded reminder then has nothing beside its words, and
+  // opened it has Android's own button under them; owner, on the folded row: "not be besides it")
+  if ($('#remTestF')) $('#remTestF').onclick = () => remindTestGo({ style: 'chat-text', me: true });
   // (back from the phone's screen the pop-up is drawn again: on a Xiaomi the line is then gone when the switch is on)
   if ($('#remAuto')) $('#remAuto').onclick = () => {
     remState().auto = 1; save(); logEvt('remind', { a: 'auto' });

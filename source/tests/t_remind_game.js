@@ -149,6 +149,11 @@ module.exports = [
       await p.evaluate(() => document.querySelector('#remTestE').click()); await sleep(700);
       const le = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
       t.ok(le.length === 1 && le[0].style === 'chat-bare' && le[0].large && le[0].chat, 'E hands over the message with my avatar as the sender first', le.map(x => Object.keys(x)));
+      // button F: the chat style with my avatar and no picture in the message (nothing beside the words when folded)
+      await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
+      await p.evaluate(() => document.querySelector('#remTestF').click()); await sleep(700);
+      const lf = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
+      t.ok(lf.length === 1 && lf[0].style === 'chat-text' && lf[0].large && !lf[0].chat && !lf[0].pic, 'F hands over the chat style without a picture first', lf.map(x => Object.keys(x)));
       await p.ctx.close();
     },
   },
