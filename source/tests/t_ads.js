@@ -30,7 +30,7 @@ const adCalls = async p => (await calls(p)).filter(c => c !== 'connect');
 const dbWith = (FakeDB, count, extra = {}) => new FakeDB({
   scores: {},
   founders: { count, of: { 'test-ann': 1, 'test-bob': 2 }, free: { 'test-ann': 'cfam' } },
-  circles: { cfam: { name: 'Familie', owner: 'test-ann', kind: 'founder', cap: 8, n: 2, t: NOW - 30 * DAY,
+  circles: { cfam: { name: 'Familie', owner: 'test-ann', kind: 'founder', cap: 8, n: 2, t: NOW - 400 * DAY,   // (its free Familiepas year is over)
     members: { 'test-ann': card('Ann', 90), 'test-bob': card('Bob', 90, { via: 'ABCD2345' }) } } },
   myCircles: { 'test-ann': { cfam: NOW - 30 * DAY }, 'test-bob': { cfam: NOW - 30 * DAY } },
   invites: { ABCD2345: { cid: 'cfam', by: 'test-ann', bn: 'Ann', t: NOW - 30 * DAY } },

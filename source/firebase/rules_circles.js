@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Database rules for circles, invites, the first-500 counter, blocks, reports, private heart messages and ad gifts.
+/* Database rules for circles, invites, the first-250 counter, blocks, reports, private heart messages and ad gifts.
    The rules are long expressions, so they are written here with small helpers and merged into rules.json:
 
      node source/firebase/rules_circles.js          rewrite these top-level nodes in rules.json
@@ -21,7 +21,7 @@ const or = (...a) => a.map(x => `(${x})`).join(' || ');
 const and = (...a) => a.map(x => `(${x})`).join(' && ');
 const str = (max, min = 0) => `newData.isString() && newData.val().length >= ${min} && newData.val().length <= ${max}`;
 const num = (lo, hi) => `newData.isNumber() && newData.val() >= ${lo} && newData.val() <= ${hi}`;
-const CIRCLE_NAME = 24, CAP = 8, BONUS = 2, MAX_CAP = 20, PASS_CAP = 20, FOUNDERS = 500, SEAT_LEVEL = 10, GIFT_LEVEL = 85;
+const CIRCLE_NAME = 24, CAP = 8, BONUS = 2, MAX_CAP = 20, PASS_CAP = 24, FOUNDERS = 250, SEATS = 1000000, SEAT_LEVEL = 10, GIFT_LEVEL = 85;
 
 // inside circles/$cid/<field>: the circle before and after this write
 const OLD = "data.parent()", NEW = "newData.parent()";
@@ -89,14 +89,15 @@ const circle = {
   },
   kind: {
     '.read': 'auth != null',
-    // creating; or the owner's own extra circle becomes their free one when they take a seat among the first 500
+    // creating; or the owner's own extra circle becomes their free one when they take a seat among the first 250
     // (a family started before level 10; circles.js freeOnSeat). The founder checks below apply to both.
     '.write': or(ADMIN, creating, and(isOwner, "data.val() === 'extra'", "newData.val() === 'founder'")),
     '.validate': or(ADMIN, "newData.val() === 'extra'",
-      // a family started during the free launch (2.01) stays free; only while fewer than 500 lifetime places are taken
-      and("newData.val() === 'launch'", "!(root.child('founders/count').val() >= 500)"),
-      // the founder circle: only with a seat among the first 500, once (founders/free is set in the same write)
-      and("newData.val() === 'founder'", `root.child('founders/of/' + ${ME}).exists()`, `!root.child('founders/free/' + ${ME}).exists()`)),
+      // a family started during the free launch (2.01) stays free; only while fewer than 250 lifetime places are taken
+      and("newData.val() === 'launch'", `!(root.child('founders/count').val() >= ${FOUNDERS})`),
+      // the founder circle: only with a seat among the first 250, once (founders/free is set in the same write)
+      // (owner 17 Dec 2026: the gifts go to the first ${FOUNDERS}; seats go on counting every player, for the ads at 500)
+      and("newData.val() === 'founder'", `root.child('founders/of/' + ${ME}).exists()`, `root.child('founders/of/' + ${ME}).val() <= ${FOUNDERS}`, `!root.child('founders/free/' + ${ME}).exists()`)),
   },
   cap: {
     '.read': 'auth != null',
@@ -108,7 +109,7 @@ const circle = {
     '.write': or(ADMIN, creating, iJoin, and(SIGNED, someoneLeft, or(`${gone} === ${ME}`, isOwner))),
     '.validate': or(ADMIN,
       and(creating, 'newData.val() === 1'),
-      // a lifetime pass 'big' (sold until player 500) gives room for ${PASS_CAP}; a yearly pass and "2 more families" keep
+      // a lifetime pass 'big' (sold until player 250) gives room for ${PASS_CAP}; a yearly pass and "2 more families" keep
       // the family's own places (owner, 16 Dec 2026). The stored cap stays: when a pass is taken back nobody is removed.
       and(iJoin, 'newData.val() === data.val() + 1', or(`newData.val() <= ${NEW}.child('cap').val()`,
         and(`${NEW}.child('pass/until').val() > now`, `${NEW}.child('pass/life').val() === 'big'`, `newData.val() <= ${PASS_CAP}`))),
@@ -137,7 +138,7 @@ const circle = {
     // until + life: readable before joining (a lifetime 'big' gives room for ${PASS_CAP}, the invite screen checks it)
     '.write': ADMIN, until: { '.read': 'auth != null', '.validate': 'newData.isNumber()' }, by: { '.validate': str(40) }, src: { '.validate': str(8) },
     orders: { $k: { '.validate': 'newData.isNumber()' } },
-    // lifetime passes (sold until player 500): life 'big' | 'more' | 'credit'; room = 8 (the family keeps its places)
+    // lifetime passes (sold until player 250): life 'big' | 'more' | 'credit'; room = 8 (the family keeps its places)
     life: { '.read': 'auth != null', '.validate': "newData.val() === 'big' || newData.val() === 'more' || newData.val() === 'credit'" },
     room: { '.read': 'auth != null', '.validate': num(1, MAX_CAP) },
     $other: { '.validate': false },
@@ -205,7 +206,7 @@ const NODES = {
     count: {
       '.read': true,
       '.write': or(ADMIN, and(SIGNED, `newData.parent().child('seats/' + newData.val()).val() === ${ME}`, `!data.parent().child('of/' + ${ME}).exists()`)),
-      '.validate': or(ADMIN, and(`newData.val() === (data.exists() ? data.val() : 0) + 1`, `newData.val() <= ${FOUNDERS}`)),
+      '.validate': or(ADMIN, and(`newData.val() === (data.exists() ? data.val() : 0) + 1`, `newData.val() <= ${SEATS}`)),
     },
     seats: {
       '.read': ADMIN,
@@ -220,7 +221,7 @@ const NODES = {
         '.write': or(ADMIN, and('!data.exists()', own('$pid'),
           "newData.parent().parent().child('seats/' + newData.val()).val() === $pid",
           `root.child('scores/' + $pid + '/level').val() > ${SEAT_LEVEL}`)),
-        '.validate': `newData.isNumber() && newData.val() >= 1 && newData.val() <= ${FOUNDERS}`,
+        '.validate': `newData.isNumber() && newData.val() >= 1 && newData.val() <= ${SEATS}`,
       },
     },
     free: {

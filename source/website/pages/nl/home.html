@@ -29,7 +29,7 @@
     <div>
       <h2>Speel met je familie. Verlies samen van oma.</h2>
       <p class="x-lead">Eén link en de hele familie staat in hetzelfde klassement.</p>
-{{if:familyLaunch}}      <p class="x-spots" data-family-spots role="status">500 levenslang gratis families</p>
+{{if:familyLaunch}}      <p class="x-spots" data-family-spots role="status">250 plekken bij de eerste 250</p>
 {{end}}      <div class="x-actions">
         <a class="btn" href="{{cfg:gameUrl}}" data-game data-family="nieuw">Speel met je familie</a>
         <a class="btn btn-cream" href="{{cfg:gameUrl}}" data-game data-family="code">🔑 Code invullen</a>
@@ -108,16 +108,19 @@
         <a class="btn btn-cream" href="{{cfg:gameUrl}}" data-game>Speel gratis</a>
       </div>
       <div class="x-plan x-plan-pass">
-        <h3>Familiepas</h3>
-        <ul class="ticks">
+{{if:familyLaunch}}        <h3>Familiepas+</h3>
+{{else}}        <h3>Familiepas</h3>
+{{end}}        <ul class="ticks">
 {{if:familyLaunch}}          <li>Nooit reclame voor jou en je familie, ook in alle nieuwe levels</li>
-          <li>Eén grote familie van 20, of drie families van 8</li>
-          <li>Tot speler 500: voor altijd, eenmalig {{cfg:passPriceNl}}</li>
+          <li>24 spelers: één grote familie, of drie families van 8</li>
+          <li>Tot speler 250: voor altijd, eenmalig {{cfg:passPriceNl}}, minder dan € 1 per persoon</li>
 {{else}}          <li>Geen reclame voor de hele familie</li>
           <li>{{cfg:passPriceNl}} per jaar, geen abonnement</li>
 {{end}}        </ul>
-{{if:familyLaunch}}        <p class="x-spots" data-life-count hidden role="status">Nog <b data-life-left></b> van de 500 plekken</p>
-{{end}}        <a class="btn" href="{{link:pass}}">Familiepas</a>
+{{if:familyLaunch}}        <p class="x-spots" data-life-count hidden role="status">Nog <b data-life-left></b> van de 250 plekken</p>
+        <a class="btn" href="{{link:pass}}">Familiepas+</a>
+{{else}}        <a class="btn" href="{{link:pass}}">Familiepas</a>
+{{end}}
       </div>
     </div>
   </div>

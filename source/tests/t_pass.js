@@ -36,8 +36,8 @@ module.exports = [
       t.ok((await modal(ann)).buttons.includes('ciPass'), 'a sleeping extra circle offers the pass', await modal(ann));
       await click(ann, '#ciPass'); await sleep(200);
       const m = await modal(ann);
-      t.eq(m.title, 'Familiepas', 'the pass screen');
-      t.ok(/€ 19,99/.test(m.text) && /iDEAL/.test(m.text) && /Geen abonnement/.test(m.text), 'price, website payment, not a subscription', m.text);
+      t.eq(m.title, 'Familiepas+', 'the pass screen: the Familiepas+ while places among the first 500 are left');
+      t.ok(/€\s19,99/.test(m.text) && /iDEAL/.test(m.text) && /Geen abonnement/.test(m.text), 'price, website payment, not a subscription', m.text);
       await click(ann, '#psBuy'); await sleep(500);
       const opened = await ann.evaluate(() => window.__opened);
       const code = await ann.evaluate(() => S.circleCodes && S.circleCodes.cbridge);
@@ -65,7 +65,7 @@ module.exports = [
       await ann.evaluate(() => { DB_AUTH = 'tok-u1-1'; openCircles(); });
       await click(ann, '#ciPass'); await sleep(300);
       const m = await modal(ann);
-      t.ok(/€ 21,49/.test(m.text), 'Play\'s own price', m.text);
+      t.ok(/€\s21,49/.test(m.text), 'Play\'s own price', m.text);
       t.ok(!/iDEAL|website|omajong\.nl\/familiepas|Mollie|iPhone/i.test(m.text), 'no other way to pay is mentioned in the app', m.text);
       await click(ann, '#psBuy'); await sleep(900);
       const calls = await ann.evaluate(() => window.Android.calls.filter(c => c[0] === 'buy'));
@@ -145,7 +145,7 @@ module.exports = [
       t.ok((await modal(ann)).buttons.includes('ciPass'), 'a free (founder) family offers the pass too', await modal(ann));
       await click(ann, '#ciPass'); await sleep(200);
       const m = await modal(ann);
-      t.ok(/voor altijd/.test(m.text) && /plek voor 20/.test(m.text) && /drie families van 8/.test(m.text), 'before player 500: for life, room for 20 or 2 more families', m.text);
+      t.ok(/voor altijd/.test(m.text) && /Familiepas\+/.test(m.text) && /familie van 24/.test(m.text) && /drie families van 8/.test(m.text), 'before player 500: for life, Familiepas+, 24 or 3 of 8 families', m.text);
       t.ok(!/na een jaar stopt/.test(m.text), 'no "stops after a year" before player 500', m.text);
       await click(ann, '#psBuy'); await sleep(500);
       t.ok(/^https:\/\/omajong\.nl\/familiepas\/\?c=[A-Z0-9]{8}$/.test((await ann.evaluate(() => window.__opened))[0] || ''), 'the website opens', await ann.evaluate(() => window.__opened));
@@ -157,7 +157,7 @@ module.exports = [
     },
   },
   {
-    name: 'family pass: room for 20 with a lifetime big pass, a lifetime family, and the 2 more families of a lifetime pass',
+    name: 'family pass: room for 24 with a lifetime big pass, a lifetime family, and the 2 more families of a lifetime pass',
     async run(t, { FakeDB, sleep, modal, click }) {
       const LIFE = Date.UTC(9999, 0, 1);
       const eight = Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['test-m' + i, card('M' + i, 10)]));
@@ -170,7 +170,7 @@ module.exports = [
           founderPass: Circles.state({ kind: 'founder', pass: { until: LIFE } }).pass, legacy: Circles.capOf({ kind: 'legacy', pass: { until: LIFE } }),
         };
       }, { eight, LIFE });
-      t.eq(r, { full: true, pass: false, cap: 20, year: 8, lapsed: 8, more: 8, life: true, founderPass: true, legacy: null }, 'places: 20 only with a lifetime big pass; a yearly pass stays at 8 (owner, 16 Dec)');
+      t.eq(r, { full: true, pass: false, cap: 24, year: 8, lapsed: 8, more: 8, life: true, founderPass: true, legacy: null }, 'places: 24 only with a lifetime big pass; a yearly pass stays at 8 (owner, 16 Dec)');
 
       // Ann bought "2 more families": her own second family gets one right away when she makes it
       const db = dbWith(FakeDB, { kind: 'founder', pass: { until: LIFE, life: 'more', room: 8 } });
@@ -187,7 +187,7 @@ module.exports = [
       await ann.evaluate(() => fetchCircleRanking()); await sleep(300);
       await ann.evaluate(() => { DB_AUTH = 'tok-u1-1'; openCircles(); });
       const panel = await modal(ann);
-      t.ok(/Familiepas voor altijd/.test(panel.text) && !panel.buttons.includes('ciPass'), 'the lifetime family says so and offers nothing to buy', panel);
+      t.ok(/Familiepas\+ voor altijd/.test(panel.text) && !panel.buttons.includes('ciPass'), 'the lifetime family says so and offers nothing to buy', panel);
       await click(ann, '#ciNew'); await sleep(200);
       t.ok(/nog 2 families/.test((await modal(ann)).text), 'starting a family: it will be one of her 2', (await modal(ann)).text);
       await ann.fill('#ciName', 'Bridge');
@@ -233,7 +233,7 @@ module.exports = [
       await ann.evaluate(() => { DB_AUTH = 'tok-u1-1'; askInviteCode(); });
       await ann.fill('#ivCode', 'PASS2345'); await click(ann, '#ivGo'); await sleep(500);
       const m = await modal(ann);
-      t.ok(/Je Familiepas/.test(m.title || '') && /plek voor 20/.test(m.text), 'the code is recognised as a Family Pass', m);
+      t.ok(/Je Familiepas/.test(m.title || '') && /plek voor 24/.test(m.text), 'the code is recognised as a Family Pass', m);
       await click(ann, '#vcNew'); await sleep(200);
       t.ok(/De Familiepas gaat er meteen op/.test((await modal(ann)).text), 'make a family for it');
       await ann.fill('#ciName', 'Kleinkinderen');
@@ -242,6 +242,38 @@ module.exports = [
       t.ok(cid !== 'cbridge' && asked[0] && asked[0].cid === cid && asked[0].code === 'PASS2345', 'the new family gets the pass code', { cid, asked });
       t.eq(db.get(`circles/${cid}/pass/life`), 'big', 'for life');
       t.eq(ann.errors, [], 'no errors');
+    },
+  },
+  {
+    name: 'family pass: a tester (the test family) is told once about the free Familiepas+, on their own family or for their first',
+    async run(t, { FakeDB, sleep, modal, click }) {
+      const LIFE = Date.UTC(9999, 0, 1);
+      const legacy = { name: 'De testfamilie', owner: 'admin', kind: 'legacy', t: NOW - 90 * DAY, members: { 'test-ann': card('Ann', 40), 'test-bo': card('Bo', 30) } };
+      const dbA = new FakeDB({ founders: { count: 40, of: { 'test-ann': 3 } }, scores: {},
+        circles: { cfamily: legacy, cown: { name: 'Familie Jansen', owner: 'test-ann', kind: 'founder', cap: 8, n: 1, t: NOW - 5 * DAY,
+          pass: { until: LIFE, life: 'big', by: 'tester', src: 'tester' }, members: { 'test-ann': card('Ann', 40) } } },
+        myCircles: { 'test-ann': { cfamily: NOW, cown: NOW } } });
+      const ann = await t.phone({ db: dbA, routes: on(), state: { level: 40, pid: 'test-ann', name: 'Ann', circleCur: 'cfamily' } });
+      await ann.evaluate(() => window.__mjBoot); await sleep(400);
+      let m = await modal(ann);
+      t.ok(/Cadeau voor de testers/.test(m.title || '') && /Familiepas\+ gratis, voor altijd/.test(m.text) && /Familie Jansen/.test(m.text), 'the thank-you names her family', m);
+      await click(ann, '#tgGo'); await sleep(500);
+      m = await modal(ann);
+      t.ok(m.title === 'Familie Jansen' && /Als tester heb je de Familiepas\+ gratis/.test(m.text), 'her family panel says so', m);
+      await ann.evaluate(() => { closeModal(); maybeTesterThanks(); }); await sleep(200);
+      t.ok(!(await modal(ann)), 'only once', await modal(ann));
+      t.eq(ann.errors, [], 'no errors');
+      // no family of his own yet, a lifetime credit waits; no gift yet (the tool has not run): no pop-up
+      const dbB = new FakeDB({ founders: { count: 40, of: { 'test-bo': 4 } }, scores: {}, lifeCredits: { 'test-bo': { left: 1, big: 1, tester: NOW } },
+        circles: { cfamily: legacy }, myCircles: { 'test-bo': { cfamily: NOW } } });
+      const bo = await t.phone({ db: dbB, routes: on(), state: { level: 30, pid: 'test-bo', name: 'Bo', circleCur: 'cfamily' } });
+      await bo.evaluate(() => window.__mjBoot); await sleep(400);
+      m = await modal(bo);
+      t.ok(/Maak je eigen familie, dan gaat hij er meteen op/.test(m.text) && m.buttons.includes('tgGo'), 'make a family for it', m);
+      const dbC = new FakeDB({ founders: { count: 40, of: { 'test-bo': 4 } }, scores: {}, circles: { cfamily: legacy }, myCircles: { 'test-bo': { cfamily: NOW } } });
+      const bo2 = await t.phone({ db: dbC, routes: on(), state: { level: 30, pid: 'test-bo', name: 'Bo', circleCur: 'cfamily' } });
+      await bo2.evaluate(() => window.__mjBoot); await sleep(400);
+      t.ok(!/testers/.test(JSON.stringify(await modal(bo2))), 'nothing before the gift is really there', await modal(bo2));
     },
   },
 ];

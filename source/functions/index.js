@@ -6,7 +6,7 @@
                   GET  /circle     the website shows which circle an invite code belongs to
                   GET  /player     the website shows which player a solo ad-free pass is for (?p=<pid>, from the game)
                   POST /checkout   the website starts a Mollie payment (a circle's code, or pid for the solo pass);
-                                   until player 500 every Familiepas is for life: life 'big' | 'more' (lib/ledger.js)
+                                   until player 250 every Familiepas is for life: life 'big' | 'more' (lib/ledger.js)
                   POST /life       the game puts one of its owner's "2 more families" on a family (signed-in player)
                   POST /mollie     Mollie's webhook (payment paid, refunded, charged back)
                   GET  /status     the website's thank-you page asks how the payment went
@@ -129,7 +129,7 @@ async function takePlayPurchase(token, cid, by) {
     logger.warn('Play purchase without a circle', { order: p.order, cid: target });
     return { state: 'no-circle' };                                // not acknowledged: Google refunds it after 3 days
   }
-  // until player 500 every pass is for life (the owner, 16 Dec 2026); in the app it is always the big family (room for 20).
+  // until player 250 every pass is for life (the owner, 16 Dec 2026); in the app it is always the big family (room for 20).
   // Play itself shows a prepaid year that is not renewed; our ledger gives more than that, never less.
   const life = !known && ledger.lifeOnSale(await foundersCount()) ? 'big' : '';
   const g = await ledger.grant(db, { src: 'play', order: p.order, cid: target, life, by: by || 'play' });
@@ -266,7 +266,7 @@ exports.passApi = onRequest({ secrets: [MOLLIE_API_KEY, SMTP_PASSWORD], cors: fa
       if (!f) { res.status(404).json({ error: 'code' }); return; }
       const b = ledger.buyable(f.c);
       if (!b.ok) { res.status(409).json({ error: b.why, until: b.until || 0 }); return; }
-      // until player 500 the pass is for life; the buyer chose how to use it (the page shows the choice then)
+      // until player 250 the pass is for life; the buyer chose how to use it (the page shows the choice then)
       const life = ledger.lifeOnSale(await foundersCount()) ? (body.life === 'more' ? 'more' : 'big') : '';
       const ref = crypto.randomBytes(12).toString('base64url');
       const site = SITE.value();
