@@ -172,6 +172,11 @@ module.exports = [
         await p.click('#caRefresh'); await sleep(800);
         await p.selectOption('#caAdd', 'pNew'); await p.click('#caAddGo'); await sleep(800);
         t.eq([db.get('founders/seats/3'), db.get('founders/of/pNew'), db.get('founders/count')], ['pNew', 3, 3], 'a late tester gets a founder seat');
+        // the admin renames a family
+        answers.push('  Familie   Klaassen  ');
+        await p.click('[data-rename-c="cfamily"]'); await sleep(800);
+        t.eq(db.get('circles/cfamily/name'), 'Familie Klaassen', 'the admin renames the family (spaces tidied)');
+        t.ok((await p.locator('#circlesAdmin').innerText()).includes('Familie Klaassen'), 'the new name is shown');
         await p.click('[data-done="r1"]'); await sleep(600);
         t.eq(db.get('reports/r1/done'), true, 'a report marked as handled');
       } finally { await ctx.close(); site.close(); }
