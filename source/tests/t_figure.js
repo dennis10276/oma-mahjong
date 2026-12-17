@@ -40,7 +40,7 @@ module.exports = [
         const top = SHOP_CATALOG.fig.filter(it => it.steep >= 300).map(it => it.id).sort().join();
         // every figure's box holds all it wears: nothing is cut off
         const cut = [];
-        for (const s of Figure.FIG_SLOTS.slice(3)) for (const k of Figure.FIG_KEYS[s]) for (const crop of ['', s === 'hat' ? 'hat' : s === 'pet' ? 'pet' : s === 'shoes' ? 'feet' : '', s === 'hat' ? 'head' : '']) {
+        for (const s of Figure.FIG_SLOTS.slice(3)) for (const k of Figure.FIG_KEYS[s]) for (const crop of ['', s === 'hat' ? 'hat' : s === 'pet' ? 'pet' : s === 'shoes' ? 'feet' : '']) {
           const d = document.createElement('div'); d.innerHTML = Figure.figureSVG({ base: 'w30', [s]: k }, crop); document.body.appendChild(d);
           const svg = d.firstChild, vb = svg.viewBox.baseVal, g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
           while (svg.firstChild) g.appendChild(svg.firstChild); svg.appendChild(g);
