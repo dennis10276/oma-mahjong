@@ -136,12 +136,15 @@ function figWornHTML(e, mine) {
 function figWhy(it) {
   return it.weeks ? tx('figWhyWeeks', it.weeks) : it.steep ? tx('figWhySteep', it.steep) : it.sun ? tx('figWhySun', it.sun) : it.pass ? tx('figWhyPass') : it.price ? tx('figWhyBought') : tx('figWhyFree');
 }
+// my own distance to a piece (owner: "let this window show how far away you are"): the big line, a bar, and where I am
 function figGoal(it) {
   if (!(it.weeks || it.steep || it.sun)) return '';
-  if (figOwns(it)) return tx('figGoalHave');
-  if (it.weeks) return tx('figGoalWeeks', it.weeks, it.weeks - (S.weekWins || 0));
-  const at = it.steep || it.sun, now = it.steep ? S.level : (typeof sunLevel === 'function' ? sunLevel() : 1);
-  return tx(it.steep ? 'figGoalSteep' : 'figGoalSun', at, at - now + 1);
+  if (figOwns(it)) return `<p class="goal have">${tx('figGoalHave')}</p>`;
+  const at = it.weeks || it.steep || it.sun, need = it.weeks ? at : at + 1;   // a level piece: that level passed
+  const now = it.weeks ? (S.weekWins || 0) : it.steep ? S.level : (typeof sunLevel === 'function' ? sunLevel() : 1);
+  const left = Math.max(1, need - now), pct = Math.max(4, Math.min(96, Math.round(100 * now / need)));
+  return `<div class="goal"><b>${tx(it.weeks ? 'figGoalWeeks' : 'figGoalLevels', left)}</b><span class="goal-bar"><i style="width:${pct}%"></i></span>
+    <small>${tx(it.weeks ? 'figGoalNowWeeks' : it.steep ? 'figGoalNowSteep' : 'figGoalNowSun', now, at)}</small></div>`;
 }
 // the small pop-up about one piece, on top of whatever is open (the card stays under it)
 function openPiece(piece, e) {
@@ -152,7 +155,7 @@ function openPiece(piece, e) {
   const d = document.createElement('div');
   d.id = 'figPiece'; d.className = 'fig-piece';
   d.innerHTML = `<div class="fig-piece-box${it.steep ? ' steep' : ''}"><div class="fig-pv">${figPieceSVG(f, it)}</div><h3>${esc(figName(it))}</h3>
-    <p class="why">${figWhy(it)}</p>${goal ? `<p class="goal">${goal}</p>` : ''}<button class="link-btn" id="figPieceClose">${tx('close')}</button></div>`;
+    <p class="why">${figWhy(it)}</p>${goal}<button class="link-btn" id="figPieceClose">${tx('close')}</button></div>`;
   d.onclick = ev => { if (ev.target === d || ev.target.id === 'figPieceClose') closePiece(); };
   document.body.appendChild(d);
   if (typeof Sound !== 'undefined') Sound.select();

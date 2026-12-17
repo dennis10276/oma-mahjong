@@ -177,10 +177,10 @@ module.exports = [
         [...document.querySelectorAll('#modalBox .fig-wp')].every(b => b.getBoundingClientRect().right <= document.querySelector('#modalBox').getBoundingClientRect().right)]);
       t.eq(row, ['Wat Oma Riet draagt', ['hat_crown', 'back_goldwings', 'glasses_sun', 'hand_can', 'pet_cat', 'outfit_sun'], true], 'week wins, steep, sunny, bought; plain shoes are left out; fits a small phone');
       const pop = async id => { await p.evaluate(id => document.querySelector(`#modalBox [data-figpiece="${id}"]`).click(), id); await sleep(150);
-        const r = await p.evaluate(() => [document.querySelector('#figPiece h3')?.textContent, document.querySelector('#figPiece .why')?.textContent, document.querySelector('#figPiece .goal')?.textContent || '', !!document.querySelector('#modalBox .fig-card')]);
+        const r = await p.evaluate(() => [document.querySelector('#figPiece h3')?.textContent, document.querySelector('#figPiece .why')?.textContent, (document.querySelector('#figPiece .goal')?.textContent || '').replace(/\s+/g, " ").trim(), !!document.querySelector('#modalBox .fig-card')]);
         await p.evaluate(() => document.querySelector('#figPieceClose').click()); return r; };
-      t.eq(await pop('back_goldwings'), ['Gouden vleugels', '⛰️ Verdiend op de steile route: level 300', 'Jij hebt hem bij ⛰️ level 300 (nog 12 levels)', true], 'why, and my distance as a goal; the card stays under it');
-      t.eq(await pop('hat_crown'), ['Kroon', '🏆 Verdiend met 3 weken winnen', 'Jij hebt hem na 3 weken winnen (nog 2)', true], 'week wins');
+      t.eq(await pop('back_goldwings'), ['Gouden vleugels', '⛰️ Verdiend op de steile route: level 300', 'Jij: nog 12 levels Je bent bij ⛰️ level 289 van 300', true], 'why, and my distance as a goal; the card stays under it');
+      t.eq(await pop('hat_crown'), ['Kroon', '🏆 Verdiend met 3 weken winnen', 'Jij: nog 2 weken winnen Je hebt 1 van de 3 weken', true], 'week wins');
       t.eq(await pop('glasses_sun'), ['Zonnebril', '⛰️ Verdiend op de steile route: level 100', 'Jij hebt hem ook!', true], 'one I have too');
       t.eq(await pop('pet_cat'), ['Kat', '🪙 Gekocht in de winkel', '', true], 'a bought piece: no goal and no shop offer');
       t.ok(await p.evaluate(() => !document.querySelector('#figPiece') && !document.querySelector('#modal').classList.contains('hidden')), 'Sluiten closes only the small pop-up');
