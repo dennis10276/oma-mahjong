@@ -59,7 +59,12 @@ import java.util.concurrent.TimeUnit;
    The look can change later without a new app (owner, same day: "Can always change it later right?"): the game may
    hand over another look (window.Android.remindLook -> look()): { daily: "#RRGGBB", week: "#RRGGBB", small, large, pic,
    picWeek: pictures as base64 (PNG, JPEG or WebP), style: "plain" (no card: the plain look, also the way out should
-   the card misbehave on some phone) }. small = the icon as a shape (only its see-through part counts:
+   the card misbehave on some phone) or "chat" }.
+   Style "chat" (owner: "I want the logo in the left corner just like whatsapp"): Android puts a picture in colour in
+   the top left corner only for a chat (MessagingStyle with a lasting shortcut, Android 11 and up), so this style shows
+   the reminder as a chat line from the game itself: the app logo as the picture, the reminder's title as the name.
+   It then has no card and no tiles picture, sits under Android's "Conversations", and adds "Dagpuzzel" to the menu of
+   a long press on the app icon. The sender is always the game: never a person's name. small = the icon as a shape (only its see-through part counts:
    Android draws it in one colour), large = the logo on the right, pic / picWeek = the picture of the opened reminder.
    Every call replaces the whole look; "" goes back to the built-in one. Kept in the app's own files (remind-look/);
    whatever is missing or cannot be read falls back to the built-in part. The game does not call it yet. */
@@ -158,7 +163,8 @@ final class Reminders {
                     e.putInt("daily".equals(k) ? "remindDaily" : "remindWeek", 0xFF000000 | Integer.parseInt(c.substring(1), 16));
                     n++;
                 }
-                if ("plain".equals(o.optString("style"))) { e.putString("remindStyle", "plain"); n++; }
+                String style = o.optString("style");
+                if ("plain".equals(style) || "chat".equals(style)) { e.putString("remindStyle", style); n++; }
                 for (String name : LOOK_PICS) {
                     String b64 = o.optString(name);
                     if (b64.isEmpty()) continue;
@@ -218,9 +224,10 @@ final class Reminders {
             if (week) own = lookPic(ctx, "picWeek");
             if (own == null) own = lookPic(ctx, "pic");
         }
-        boolean plain = false;
-        try { plain = "plain".equals(ctx.getSharedPreferences("omajong", Context.MODE_PRIVATE).getString("remindStyle", "")); } catch (Throwable t) { }
-        boolean ownLook = plain || small != null || large != null || own != null || color != (week ? COLOR_WEEK : COLOR_DAILY);
+        String style = "";
+        try { style = ctx.getSharedPreferences("omajong", Context.MODE_PRIVATE).getString("remindStyle", ""); } catch (Throwable t) { }
+        boolean plain = "plain".equals(style);
+        boolean ownLook = !style.isEmpty() || small != null || large != null || own != null || color != (week ? COLOR_WEEK : COLOR_DAILY);
         if (small != null) b.setSmallIcon(Icon.createWithBitmap(small)); else b.setSmallIcon(R.drawable.ic_remind);
         b.setColor(color)
             .setContentTitle(title)
@@ -230,7 +237,16 @@ final class Reminders {
             .setShowWhen(true);
         Bitmap logo = large != null ? large : logo(ctx);
         Bitmap pic = own != null ? own : Build.VERSION.SDK_INT >= 31 ? picture(ctx) : null;
-        boolean card = Build.VERSION.SDK_INT >= 31 && !plain;
+        boolean chat = false;
+        if ("chat".equals(style)) {
+            try {
+                chat = chat(ctx, b, week, title, text, logo);
+            } catch (Throwable t) {
+                Log.w(TAG, "chat: " + t);
+            }
+            if (chat && go != null && !go.isEmpty()) b.addAction(new Notification.Action.Builder((android.graphics.drawable.Icon) null, go, pi).build());
+        }
+        boolean card = !chat && Build.VERSION.SDK_INT >= 31 && !plain;
         if (card) {
             try {
                 card(ctx, b, week, title, text, go, logo, pic);
@@ -239,7 +255,7 @@ final class Reminders {
                 card = false;
             }
         }
-        if (!card) {
+        if (!card && !chat) {
             if (logo != null) b.setLargeIcon(logo);
             if (pic != null) b.setStyle(new Notification.BigPictureStyle().bigPicture(pic));
             else b.setStyle(new Notification.BigTextStyle().bigText(text));
@@ -251,10 +267,27 @@ final class Reminders {
             // into a group that a tap only unfolds
             for (int i = 1; i <= SLOTS; i++) if (i != id) nm.cancel(NOTE_BASE + i);
             nm.notify(NOTE_BASE + id, b.build());
-            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (card ? " card" : " plain"));
+            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (chat ? " chat" : card ? " card" : " plain"));
         } catch (SecurityException e) {
             Log.i(TAG, "not shown " + kind + " " + id + ": " + e.getMessage());
         }
+    }
+
+    // the reminder as a chat line from the game (style "chat", see the top of this file); false = not on this phone
+    private static boolean chat(Context ctx, Notification.Builder b, boolean week, String title, String text, Bitmap logo) {
+        if (Build.VERSION.SDK_INT < 30 || logo == null) return false;
+        android.content.pm.ShortcutManager sm = ctx.getSystemService(android.content.pm.ShortcutManager.class);
+        if (sm == null) return false;
+        String sid = week ? "remind-week" : "remind-daily";
+        Icon icon = Icon.createWithBitmap(logo);
+        android.app.Person game = new android.app.Person.Builder().setName(title).setIcon(icon).setKey(sid).build();
+        // Android only counts it as a chat with a lasting shortcut; this one simply opens the game
+        Intent open = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("omajong://play"), ctx, MainActivity.class);
+        sm.pushDynamicShortcut(new android.content.pm.ShortcutInfo.Builder(ctx, sid)
+            .setShortLabel(title).setLongLived(true).setIcon(icon).setIntent(open).setPerson(game).build());
+        b.setShortcutId(sid).setStyle(new Notification.MessagingStyle(new android.app.Person.Builder().setName("Omajong").build())
+            .addMessage(new Notification.MessagingStyle.Message(text, System.currentTimeMillis(), game)));
+        return true;
     }
 
     // the reminder as an Omajong card (Android 12 and up; the layouts say what is where). The title and text set on

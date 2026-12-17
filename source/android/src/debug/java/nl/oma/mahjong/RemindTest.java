@@ -14,7 +14,7 @@ import org.json.JSONObject;
    back (features/remind), which would replace this test plan.
      am broadcast -n nl.oma.mahjong.test/nl.oma.mahjong.RemindTest --ei in 40 --ei id 2 [--es kind week]
    With --es look own it hands over another look instead, as a later game update could (Reminders.look): a green
-   accent, a round icon and a plain picture; --es look plain asks for the plain look (no card); --es look off goes
+   accent, a round icon and a plain picture; --es look plain asks for the plain look (no card), --es look chat for the chat style; --es look off goes
    back to the built-in look. */
 public class RemindTest extends BroadcastReceiver {
     @Override
@@ -28,7 +28,7 @@ public class RemindTest extends BroadcastReceiver {
                     l.put("small", png(96, 96, 0x00000000, 0xFFFFFFFF));
                     l.put("pic", png(600, 300, 0xFFFFE9A8, 0xFF14804B));
                 }
-                if ("plain".equals(look)) l.put("style", "plain");
+                if ("plain".equals(look) || "chat".equals(look)) l.put("style", look);
                 Log.i(Reminders.TAG, "test look " + look + ": " + Reminders.look(ctx, l.length() > 0 ? l.toString() : ""));
                 return;
             }

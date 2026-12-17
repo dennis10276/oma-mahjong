@@ -8,6 +8,7 @@
 const PID = 'test-rem';
 // the fake bridge: o = { installer, allowed, grant }
 function fakeAndroid(o) {
+  if (o.rules) window.__remindLook = o.rules;   // another look in the game's rules (REMIND_RULES.look)
   window.Android = {
     calls: [], allowed: o.allowed !== false,
     vibrate() { },
@@ -18,6 +19,7 @@ function fakeAndroid(o) {
     remindSet(json) { this.calls.push('set'); this.plan = JSON.parse(json); },
     remindClear() { this.calls.push('clear'); this.plan = []; },
     remindSettings() { this.calls.push('settings'); },
+    ...(o.look ? { remindLook(json) { this.calls.push('look:' + json); return true; } } : {}),
     reviewAsk() { this.calls.push('review'); setTimeout(() => window.remindEvent(JSON.stringify({ type: 'review' })), 20); },
   };
 }
@@ -134,6 +136,29 @@ module.exports = [
       const w = plan.find(x => x.kind === 'week');
       t.ok(w && new Date(w.at).getDay() === 0 && new Date(w.at).getHours() === 18, 'Sunday 18:00', plan);
       t.ok(w && /stond je \d+ punten achter Henk\./.test(w.text), 'what the app knew', w && w.text);
+    },
+  },
+  {
+    name: 'remind: the look of the reminders goes to an app that can take one, once, and again when it changed',
+    async run(t, { sleep }) {
+      const start = async look => {
+        const p = await t.phone({ state: st(), init: fakeAndroid, initArg: { look: true, rules: look } });
+        await p.waitForFunction(() => typeof Remind !== 'undefined' && !!window.Android.calls.length, null, { timeout: 15000 });
+        await sleep(400);
+        return p;
+      };
+      let p = await start(null);
+      t.eq((await calls(p)).filter(c => c.startsWith('look:')), ['look:'], 'a fresh phone: the built-in look, said once');
+      await p.reload(); await sleep(1200);
+      t.eq((await calls(p)).filter(c => c.startsWith('look:')), [], 'the next start: not again');
+      await p.ctx.close();
+      p = await start({ style: 'chat', daily: '#14804B' });
+      t.eq((await calls(p)).filter(c => c.startsWith('look:')), ['look:{"style":"chat","daily":"#14804B"}'], 'another look in the rules: handed over as it is');
+      await p.ctx.close();
+      p = await t.phone({ state: st(), init: fakeAndroid, initArg: {} });
+      await sleep(1200);
+      t.eq((await calls(p)).filter(c => String(c).startsWith('look:')), [], 'an app without remindLook: nothing is called');
+      t.eq(p.errors, [], 'and no errors');
     },
   },
   {

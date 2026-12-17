@@ -533,7 +533,10 @@ The owner uses more than one AI agent on this project. Read this before changing
   message from a person. It can change without a new app (owner: "Can always change it later right?"):
   `Android.remindLook(json)` (`caps()` has `remindLook`) takes `{ daily, week: "#RRGGBB", small, large, pic, picWeek:
   base64 pictures, style: "plain" }` and replaces the whole look, `""` goes back; the game does not call it yet. The
-  arrangement of the card itself lives in the APK.
+  arrangement of the card itself lives in the APK. `style: "chat"` (owner: "I want the logo in the left corner just like
+  whatsapp") shows the reminder as a chat line from the game itself, the only way Android puts a picture in colour in
+  the top left corner; it has no card or tiles picture. The game sets the look with `REMIND_RULES.look` in `remind.js`
+  (`remindLookSync`, handed over once and again when it changed; `{}` = the card).
   Two Android channels (Dagpuzzel, Familieweek). Event `remind { a: ask|yes|no|sched|open|off, rk, n }` (never a field
   named `k`: logEvt keeps the event name there). Google's review box: once ever, after a PERFECT level past 10, only in an
   app installed from Play (`installer()`). Tests: `t_remind_plan.js`, `t_remind_game.js`; the Phone check plans one

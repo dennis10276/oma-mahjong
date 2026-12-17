@@ -182,6 +182,16 @@ wait_ok "reminder look: the next reminder is plain" "rlog | grep -q 'shown daily
 ok "reminder: one at a time (the older one made room)" "[ \"\$(notes)\" = 1 ]"
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
 shot 9c-reminder-plain
+# the chat style (Android 11 and up): the app logo in colour in the top left corner
+if [ "$API" -ge 30 ]; then
+  remind_look chat
+  wait_ok "reminder look: chat style asked for" "rlog | grep -q 'test look chat: true'" 20
+  remind_in 15 6
+  wait_ok "reminder look: the next reminder is a chat line from the game" "rlog | grep -q 'shown daily 6 (own look) chat'" 240
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
+  shot 9d-reminder-chat
+  echo "REMIND CHAT api$API: $(adb shell dumpsys notification --noredact 2>/dev/null | grep -m3 -iE 'id=7006|isConversation|shortcut=remind')"
+fi
 remind_look off
 wait_ok "reminder look: back to the built-in look" "rlog | grep -q 'look set: 0'" 20
 adb shell cmd statusbar collapse >/dev/null 2>&1

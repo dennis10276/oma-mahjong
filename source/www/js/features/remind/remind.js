@@ -31,6 +31,11 @@ const Remind = (() => {
     streakFrom: 2,       // mention the streak from this many days
     weekHour: 18,        // the family week one: Sunday at this hour
     weekGap: 60,         // ... not sent when the player is further behind than this (out of reach only discourages)
+    // how a reminder looks on the phone, for apps that can take a look from the game (Android.remindLook, from the
+    // 1.0 app): {} = the app's built-in look (the Omajong card). { style: 'chat' | 'plain', daily: '#RRGGBB',
+    // week: '#RRGGBB', small, large, pic, picWeek: base64 pictures }: see Reminders.java. Changing it here changes
+    // it on every phone at its next game update, without a new app.
+    look: Object.freeze(typeof window !== 'undefined' && window.__remindLook || {}),
   });
   const R = REMIND_RULES;
   // texts are fixed at planning time, in the player's language (nl, en)
@@ -174,6 +179,16 @@ const inFamily = () => { try { return onlineEntries('all').some(e => !e.bot); } 
 function remindPlanNow(now = Date.now()) {
   return Remind.plan({ remind: remState(), lang: isEn() ? 'en' : 'nl', done: S.daily || {}, streak: streak(), fam: remindFam() }, now);
 }
+// the look of the reminders (REMIND_RULES.look): handed to the app once, and again only when it changed
+function remindLookSync() {
+  try {
+    const A = window.Android;
+    if (!A || typeof A.remindLook !== 'function') return;
+    const want = JSON.stringify(Remind.REMIND_RULES.look || {});
+    if (localStorage.getItem('omamj.rlook') === want) return;
+    if (A.remindLook(want === '{}' ? '' : want) !== false) localStorage.setItem('omamj.rlook', want);
+  } catch (e) { }
+}
 let remindSent = null;   // the last plan handed to Android (as text): the same plan is not sent twice
 function remindSync() {
   if (!remindBridge()) return;
@@ -222,6 +237,7 @@ function remindBoot() {
     try { history.replaceState(null, '', location.pathname); } catch (e) { }
     remindOpened(kind, q.get('open') || '');
   }
+  remindLookSync();
   remindSync();
   let away = 0;
   document.addEventListener('visibilitychange', () => {
