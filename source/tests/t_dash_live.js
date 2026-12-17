@@ -26,6 +26,13 @@ function sample(now) {
       pC: { k: 'open', v: '1.99', dev: 'web', t: now - 3 * D },
       pmuxw2uqkzcnbgx: { k: 'open', v: '1.90', dev: 'web', t: now },
     },
+    ends: {
+      pA: [{ lv: 39, at: 12, r: 'stuck', t: now - 2 * H }, { lv: 39, at: 13, r: 'win', t: now - H }],                                   // many tries, but won
+      pC: [{ lv: 7, at: 8, r: 'stuck', ck: 1, t: now - 3 * D - H }, { lv: 7, at: 9, r: 'stuck', t: now - 3 * D }],                     // stuck, still playing
+      pD: [{ lv: 82, at: 25, r: 'stuck', ck: 1, t: now - 21 * D }, { lv: 82, at: 26, r: 'restart', t: now - 20 * D - H }, { lv: 82, at: 27, r: 'stuck', ck: 1, t: now - 20 * D }],   // gave up on the clock
+      pB: [{ lv: 12, at: 3, r: 'stuck', t: now - 3 * H }],                                                                              // an ordinary lost try
+      'test-x': [{ lv: 1, at: 30, r: 'stuck', t: now }],
+    },
     recent: {
       pA: { a: { k: 'open', v: '1.99', t: now - 2 * H }, b: { k: 'end', v: '1.99', t: now - H }, c: { k: 'err', v: '1.99', dev: 'android', msg: 'x is undefined', t: now - 50 * 60e3 }, old: { k: 'err', v: '1.98', t: now - 2 * D } },
       pB: { a: { k: 'open', v: '1.98', t: now - 3 * H }, b: { k: 'pass_error', v: '1.98', t: now - 3 * H } },
@@ -102,6 +109,7 @@ module.exports = [
       t.eq([P.total, P.online, P.today, P.week, P.month], [5, 1, 2, 3, 4], 'players: total, online, today, 7 and 30 days (test accounts left out)');
       t.eq([P.signedWeek, P.unsignedWeek], [2, ['Cas']], 'phones signed in this week, and who is missing');
       t.eq(P.founders, { count: 123, of: 500, left: 377 }, 'the first-500 counter');
+      t.eq(s.stuck.map(r => [r.name, r.level, r.tries, r.clock, r.of, r.gone, r.quiet]), [['Dirk', 82, 27, 2, 2, true, 20], ['Cas', 7, 9, 1, 2, false, 3]], 'stuck players: who stopped first, then the most tries; a win, a few tries and test accounts are left out');
       const A = s.app;
       t.eq([A.live, A.n, A.current], ['1.99', 3, 2], 'two of three players this week run the live version');
       t.eq(A.versions.map(v => [v.v, v.n, v.live]), [['1.99', 2, true], ['1.98', 1, false]], 'versions, newest first');
@@ -127,7 +135,7 @@ module.exports = [
       t.eq([K.reports.length, K.blockPairs, K.blockers, K.deletions.length], [1, 3, 2, 1], 'open reports, blocks, deletion requests');
       t.eq([s.archive.known, s.archive.ok, s.archive.late, s.archive.n], [true, true, true, 12], 'the archive ran, but too long ago');
       const todo = s.todo.map(([lv, txt]) => lv + ': ' + txt).join('\n');
-      for (const want of ['passApi', 'granting', 'Play-aankoop', 'bevestigingsmail', 'niet meer bestaat', 'melding', 'wissen', 'replay-archief', 'foutmelding'])
+      for (const want of ['passApi', 'granting', 'Play-aankoop', 'bevestigingsmail', 'niet meer bestaat', 'melding', 'wissen', 'replay-archief', 'foutmelding', 'Dirk (level 82, 27 pogingen, wekker)'])
         t.ok(todo.includes(want), 'the to-do list names: ' + want, todo);
       t.eq(s.todo[0][0], 'bad', 'the urgent things come first');
       const empty = LiveStats.summarize({}, now);
@@ -141,6 +149,8 @@ module.exports = [
       const now = Date.now(), d = sample(now);
       const plays = {};
       for (const [pid, e] of Object.entries(d.last)) plays[pid] = { ...(d.recent[pid] || {}), '~last': e };
+      plays.pD = Object.fromEntries(d.ends.pD.map((e, i) => ['-e' + i, { k: 'end', v: '1.99', ...e }]));   // (went quiet 20 days ago, after 27 tries on level 82)
+      plays.pC = { ...Object.fromEntries(d.ends.pC.map((e, i) => ['-e' + i, { k: 'end', v: '1.99', ...e }])), ...plays.pC };
       plays.pA['~0look'] = { k: 'start', v: '1.99', dev: 'android', t: now - 2 * 60e3, th: 'sunflower', bg: 'sunfield', mu: 'mus_sunflower' };
       const db = new FakeDB({ scores: d.scores, owners: d.owners, plays, founders: d.founders, circles: { ...d.circles, ...netSample(now).circles }, invites: netSample(now).invites, reports: d.reports, blocks: d.blocks,
         deletions: d.deletions, passOrders: d.passOrders, passPending: d.passPending, passCheckout: d.passCheckout, ops: d.ops });
@@ -162,13 +172,16 @@ module.exports = [
         await p.waitForFunction(() => document.querySelector('#players .tile'));
         await sleep(300);
         const text = await p.locator('main').innerText();
-        for (const want of ['1.99', 'Nu online', '123', 'Familiepas', '€ 59,97', 'Open meldingen', 'Laatste run', 'x is undefined', 'gelukt', 'failure', 'Cas', 'Wat spelers aan hebben', 'Zonnebloem', 'wie bracht wie', 'Bob zijn kring'])
+        for (const want of ['1.99', 'Nu online', '123', 'Familiepas', '€ 59,97', 'Open meldingen', 'Laatste run', 'x is undefined', 'gelukt', 'failure', 'Cas', 'Wat spelers aan hebben', 'Zonnebloem', 'wie bracht wie', 'Bob zijn kring', 'VASTGELOPEN', 'gestopt, 20 dagen stil', 'speelt nog'])
           t.ok(text.includes(want), 'the page shows ' + want);
         if (process.env.LIVE_SHOT) await p.locator('#network').locator('..').screenshot({ path: process.env.LIVE_SHOT });
         t.ok(!(await p.isVisible('#gate')), 'the sign-in note is gone');
         const reads = db.log.filter(e => e.m === 'GET').map(e => e.p);
         t.ok(!reads.includes('/plays'), 'never all of plays/', reads);
-        t.ok(!reads.some(p => /plays\/(pD|pE)$/.test(p)), 'no history of players not seen this week', reads);
+        t.ok(!reads.some(p => /plays\/pE$/.test(p)), 'no history of a player who left long ago', reads);
+        t.eq(reads.filter(p => /plays\/pD$/.test(p)).length, 1, 'a player who went quiet in the last six weeks: one read (the last events only)', reads);
+        await p.evaluate(() => Live.refresh()); await sleep(600);
+        t.eq(db.log.filter(e => e.m === 'GET' && /plays\/pD$/.test(e.p)).length, 1, 'and not again at the next refresh', reads);
         t.eq(db.log.filter(e => e.m !== 'GET').length, 0, 'the live dashboard writes nothing');
         t.eq(errs, [], 'no errors on the page');
       } finally { await ctx.close(); site.close(); }

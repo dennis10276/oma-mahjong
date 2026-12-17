@@ -25,6 +25,10 @@ const RULES = {
   hard: { measureFrom: 70, from: 75, rebuildFrom: 80, clockFrom: 80, sense: 0.69, start: 0.42, end: 0.22, endLevel: 120, strongSense: 0.88,
     strongCurve: [[75, 0.70], [85, 0.60], [100, 0.45], [120, 0.35], [150, 0.30]],
     minTile: 54, minTileBig: 48, pile: 'classic' },
+  // help with the alarm clock (features/clock/clock.js): the start card on a player's first `cards` clock levels; the calm clock
+  // gives `calmExtra` moves more, is offered after the `calmAfter`-th ring on one level, and after `calmBack` levels won at the
+  // first try the game asks whether the ordinary clock may come back
+  clockHelp: { cards: 5, calmExtra: 5, calmAfter: 3, calmBack: 3 },
   sunflower: { level: 20 },                    // the Zonnebloem avatar frame after this level (the look itself is every new player's start)
   score: {
     pair: 10, maxCombo: 5,                     // a pair is worth 10 × combo (up to ×5)

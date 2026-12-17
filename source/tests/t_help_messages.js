@@ -10,7 +10,7 @@ module.exports = [
       const drain = async () => { await p.evaluate(() => flushLog()); await p.waitForFunction(() => !flushing && !readQ().length); };
       const messages = () => p.db.plays(pid).filter(e => e.k === 'help_msg');
       await startLevel(p, 80);
-      for (const kind of ['ice', 'lock', 'trayPair', 'clock']) {
+      for (const kind of ['ice', 'lock', 'trayPair']) {   // (the clock: played lessons, below)
         await p.evaluate(k => playIntroFilm(k, { why: 'intro' }), kind);
         const expected = await p.evaluate(() => [...($('#introPanel') || $('#modalBox')).querySelectorAll('p:not(.lesson-reminder)')].map(p => p.innerText.trim()).filter(Boolean).join('\n\n'));
         await drain();
@@ -22,17 +22,17 @@ module.exports = [
         const ack = messages().at(-1);
         t.eq([ack.action, ack.mid], ['ack', shown.mid], 'acknowledgment identifies the shown message');
       }
-      t.eq(messages().length, 8, 'animation frames do not add feed events');
+      t.eq(messages().length, 6, 'animation frames do not add feed events');
       await p.evaluate(() => { S.fails.L55 = 3; clearCur(); __mj.startLevel(55); });
       await drain();
-      t.eq(messages().length, 8, 'retry no longer emits a help message');
+      t.eq(messages().length, 6, 'retry no longer emits a help message');
       await p.evaluate(() => showLessonMenu());
       await click(p, '.lesson-pick[data-kind="clock"]'); await drain();
       t.eq(messages().at(-1).why, 'manual', 'manually reopened clock explanation is distinguished');
-      await click(p, '#ntGo'); await p.evaluate(() => closeModal()); await drain();
+      await click(p, '#lessonClose'); await p.evaluate(() => closeModal()); await drain();
       // the plain loss window (no film) is not a lesson and is not logged as help
       const before = messages().length;
-      await p.evaluate(() => { clearCur(); __mj.startLevel(80); });
+      await p.evaluate(() => { clearCur(); __mj.startLevel(81); });   // (the first level with a clock)
       await p.evaluate(() => { G.clock.n = G.mv; checkClock(); });
       await p.waitForSelector('#sMenu', { state: 'visible' }); await drain();
       t.eq(await p.evaluate(() => !!$('#introPanel')), false, 'no film after a timeout');
