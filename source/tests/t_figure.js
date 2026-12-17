@@ -38,10 +38,19 @@ module.exports = [
         const unlisted = Figure.FIG_SLOTS.filter(s => !['base', 'skin', 'hair'].includes(s)).flatMap(s => Figure.FIG_KEYS[s].filter(k => k && k !== 'none' && !SHOP_CATALOG.fig.some(it => it.slot === s && it.piece === k)).map(k => s + '_' + k));
         const count = k => SHOP_CATALOG.fig.filter(it => it[k]).length;
         const top = SHOP_CATALOG.fig.filter(it => it.steep >= 300).map(it => it.id).sort().join();
-        return [names.filter(n => /\d|\+/.test(n)), undrawn, unlisted, count('sun') >= 20, count('steep') >= 25, top, SHOP_CATALOG.fig.filter(it => (it.sun || it.steep || it.weeks) && (it.price || !it.earnOnly)).length];
+        // every figure's box holds all it wears: nothing is cut off
+        const cut = [];
+        for (const s of Figure.FIG_SLOTS.slice(3)) for (const k of Figure.FIG_KEYS[s]) for (const crop of ['', s === 'hat' ? 'hat' : s === 'pet' ? 'pet' : s === 'shoes' ? 'feet' : '', s === 'hat' ? 'head' : '']) {
+          const d = document.createElement('div'); d.innerHTML = Figure.figureSVG({ base: 'w30', [s]: k }, crop); document.body.appendChild(d);
+          const svg = d.firstChild, vb = svg.viewBox.baseVal, g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          while (svg.firstChild) g.appendChild(svg.firstChild); svg.appendChild(g);
+          const b = g.getBBox(); d.remove();
+          if (b.width && (b.x < vb.x - .5 || b.y < vb.y - .5 || b.x + b.width > vb.x + vb.width + .5 || b.y + b.height > vb.y + vb.height + .5)) cut.push(`${s}.${k}/${crop}`);
+        }
+        return [cut, names.filter(n => /\d|\+/.test(n)), undrawn, unlisted, count('sun') >= 20, count('steep') >= 25, top, SHOP_CATALOG.fig.filter(it => (it.sun || it.steep || it.weeks) && (it.price || !it.earnOnly)).length];
       });
-      t.eq(r, [[], [], [], true, true, 'back_dragonwings,back_goldwings,glasses_diamond,hand_torch,hat_flamecrown,outfit_flame,outfit_gold,outfit_pimp,pet_dragon,shoes_rocket', 0],
-        'no "30+" anywhere; all catalog pieces have art and all art is in the catalog; past 300 come the wings and the dragon set; route pieces are never sold');
+      t.eq(r, [[], [], [], [], true, true, 'back_dragonwings,back_goldwings,glasses_diamond,hand_torch,hat_flamecrown,outfit_flame,outfit_gold,outfit_pimp,pet_dragon,shoes_rocket', 0],
+        'no piece is cut off by its box; no "30+" anywhere; all catalog pieces have art and all art is in the catalog; past 300 come the wings and the dragon set; route pieces are never sold');
     },
   },
   {
@@ -125,7 +134,7 @@ module.exports = [
         const r = await p.evaluate(() => {
           const page = document.querySelector('#shop .scroll[data-tab="avatars"]'), w = page.getBoundingClientRect().right;
           const els = [...page.querySelectorAll('.fig-stage, .fig-tabs button, .fig-cell')];
-          return { out: els.filter(e => e.getBoundingClientRect().right > w + 1).length, clip: [...page.querySelectorAll('.fig-tabs button, .fig-cell .nm, .fig-use')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) };
+          return { out: els.filter(e => e.getBoundingClientRect().right > w + 1).length, clip: [...page.querySelectorAll('.fig-tabs button, .fig-cell .nm, .fig-use, .fig-me b, .fig-change')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) };
         });
         t.eq(r, { out: 0, clip: [] }, tab + ': nothing sticks out or is cut off');
       }

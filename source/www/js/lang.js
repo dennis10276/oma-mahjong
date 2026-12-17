@@ -72,7 +72,7 @@ const TEXT = {
   how_av100: ['level 100 halen', 'reaching level 100'], how_av300: ['level 300 halen', 'reaching level 300'],
   how_av3weeks: ['3 weken winnen', 'winning 3 weeks'], how_avHearts: ['50 hartjes krijgen', 'getting 50 hearts'],
   // the dressable figure (figure/wardrobe.js)
-  figTitle: ['Mijn poppetje', 'My figure'], figUse: ['Gebruik als mijn plaatje', 'Use as my picture'], figInUse: ['Dit is mijn plaatje', 'This is my picture'],
+  figTitle: ['Mijn poppetje', 'My figure'], figUse: ['Gebruik mijn poppetje', 'Use my figure'], figInUse: ['Zo zie ik eruit', 'This is how I look'], figChange: ['Veranderen', 'Change'],
   figSlot_base: ['Wie', 'Who'], figSlot_skin: ['Huid', 'Skin'], figSlot_hair: ['Haar', 'Hair'], figSlot_outfit: ['Kleren', 'Clothes'],
   figSlot_hat: ['Hoed', 'Hat'], figSlot_glasses: ['Bril', 'Glasses'], figSlot_hand: ['In de hand', 'In hand'], figSlot_shoes: ['Schoenen', 'Shoes'], figSlot_pet: ['Huisdier', 'Pet'], figSlot_back: ['Rug', 'Back'],
   figGrp_sun: ['🌻 Zonnige route', '🌻 Sunny route'], figGrpSub_sun: ['lief en klein', 'small and sweet'],

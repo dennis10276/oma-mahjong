@@ -66,7 +66,7 @@ function figGroups(opts) {
   return ['', 'sun', 'steep', 'weeks', 'pass'].map(kind => ({ kind, list: opts.filter(o => kindOf(o) === kind) })).filter(g => g.list.length);
 }
 function figCellHTML(slot, o, cur) {
-  // the card shows the piece alone on my figure in my clothes, close up, so it is easy to see; the stage above shows all I wear
+  // the card shows the piece alone, whole and close up (a pet or shoes without the figure); the stage above shows all I wear
   const it = o.it, own = figOwns(it), wear = { ...FIG_DEFAULT, base: cur.base, skin: cur.skin, hair: cur.hair, outfit: cur.outfit, [slot]: o.val };
   const crop = { base: 'head', skin: 'head', hair: 'head', glasses: 'head', hat: 'hat', pet: 'pet', shoes: 'feet' }[slot] || '';
   const big = Figure.figureSVG(wear, crop), nmCls = o.name.length >= 14 ? ' xl' : o.name.length >= 11 ? ' long' : '';
@@ -82,7 +82,8 @@ function figWardrobeHTML() {
   const cur = myFig();
   return `<h3 class="sec">${tx('figTitle')}</h3>
     <div class="fig-stage">${Figure.figureSVG({ ...cur, face: 'smile' })}
-      <button class="fig-use${S.figOn ? ' on' : ''}" data-figuse="1">${S.figOn ? '✓ ' + tx('figInUse') : tx('figUse')}</button></div>
+      ${S.figOn ? `<div class="fig-me"><b>✓ ${tx('figInUse')}</b><button class="fig-change" data-figuse="1">${tx('figChange')}</button></div>`
+    : `<button class="fig-use" data-figuse="1">${tx('figUse')}</button>`}</div>
     <div class="fig-tabs">${FIG_TABS.map(t => `<button class="${t.slot === figSlot ? 'on' : ''}" data-ftab="${t.slot}"><span>${t.ico}</span>${tx('figSlot_' + t.slot)}</button>`).join('')}</div>
     ${figGroups(figOptions(figSlot)).map(g => `${g.kind ? `<h4 class="fig-grp ${g.kind}"><b>${tx('figGrp_' + g.kind)}</b><span>${tx('figGrpSub_' + g.kind)}</span><i>${g.list.filter(o => figOwns(o.it)).length}/${g.list.length}</i></h4>` : ''}
     <div class="theme-list av-list fig-list${g.kind ? ' ' + g.kind : ''}">${g.list.map(o => figCellHTML(figSlot, o, cur)).join('')}</div>`).join('')}`;
@@ -105,7 +106,7 @@ function figShowcase(e) {
   const f = figOf(e), best = f ? SHOP_CATALOG.fig.filter(it => (it.steep || it.weeks) && f[it.slot] === it.piece)
     .sort((a, b) => (b.weeks ? 1000 + b.weeks : b.steep) - (a.weeks ? 1000 + a.weeks : a.steep))[0] : null;
   const box = (ico, txt) => `<div><span>${ico}</span>${txt}</div>`;
-  return `<div class="fig-vit">${box(e.sun ? '🌻' : '⛰️', tx('levelWord', e.level))}${box('⭐', fmtN(e.stars || 0))}${best ? box('🏆', esc(figName(best))) : e.perfect ? box('💯', 'PERFECT') : box('💛', tx('figHeartsBox'))}</div>`;
+  return `<div class="fig-vit">${box(e.sun ? '🌻' : '⛰️', tx('levelWord', e.level))}${box('⭐', fmtN(e.stars || 0))}${best ? box(best.weeks ? '🏆' : '✨', esc(figName(best))) : e.perfect ? box('💯', 'PERFECT') : box('💛', tx('figHeartsBox'))}</div>`;
 }
 function figPlayerHTML(e) {
   const f = figOf(e);

@@ -80,13 +80,14 @@
     mbald: { nl: 'Kaal', en: 'Bald', top: 'polo', legs: 'jeans', hair: 'bald', hairC: 'brown', beard: true },
   };
 
-  function body(B, f, sk, shoes) {
+  function body(B, f, sk, shoes, legsOnly) {
     let s = `<ellipse cx="60" cy="153" rx="30" ry="5" fill="rgba(60,40,10,.16)"/>`;
     const pants = { jeans: '#3f6fa8', chinos: '#c9a46a', grey: '#5d5f6b', shorts: '#3f6fa8' }[B.legs];
     // legs and shoes
     if (B.legs === 'jeans' || B.legs === 'chinos' || B.legs === 'grey') s += `<path d="M45 116 h13 v29 h-13 Z M62 116 h13 v29 h-13 Z" fill="${pants}"/>`;
     else s += `<rect x="47" y="118" width="9" height="28" rx="4" fill="${sk[1]}"/><rect x="64" y="118" width="9" height="28" rx="4" fill="${sk[1]}"/>`;
     s += (SHOES[shoes] || SHOES.normal)(B, sk);
+    if (legsOnly) return s;
     // the garment
     const T = B.top;
     if (T === 'oma' || T === 'dress') {
@@ -346,18 +347,39 @@
     const sk = SKINS[o.skin] || SKINS.s1;
     const hairC = o.hair && o.hair[0] === '#' ? o.hair : HAIRS[o.hair] || HAIRS[B.hairC];
     const glasses = o.glasses || B.glasses || 'none';
-    const headOnly = crop === 'head' || crop === 'hat';   // 'hat': the head with room for a tall hat; 'pet' and 'feet': a close look for the wardrobe
-    const vb = { head: '16 -14 88 88', hat: '-2 -50 124 124', pet: '-12 74 92 92', feet: '24 100 72 60' }[crop] || '0 -14 120 174';
+    /* The box always fits everything worn (owner, 2026-12-17: "a lot of avatars dont fit"): a big piece widens it (EXT).
+       crop: 'head' the ranking ring (hat and glasses fit; nothing from the back); for the wardrobe's cards:
+       'hat' the head with any hat, 'pet' the pet alone, 'feet' the legs and shoes alone. */
+    const headOnly = crop === 'head' || crop === 'hat';
     const back = (BACKS[o.back] || BACKS.none)();
-    let inner = (back.b || '') + (headOnly ? '' : body(B, f, sk, o.shoes) + (back.f || ''))
-      + head(B, sk, o.face || 'smile', hairC)
-      + (GLASSES[glasses] || GLASSES.none)()
-      + (HATS[o.hat] || HATS.none)()
-      + (headOnly ? '' : (HANDS[o.hand] || HANDS.none)());
-    if (B.kid && !headOnly) inner = `<g transform="translate(60 153) scale(.86) translate(-60 -153)">${inner}</g>`;   // a child is smaller
-    if (!headOnly) inner += (PETS[o.pet] || PETS.none)();
-    return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" role="img"${crop ? '' : ' style="overflow:visible"'}>${inner}</svg>`;
+    let inner, box;
+    if (crop === 'pet') { inner = (PETS[o.pet] || PETS.none)(); box = [-10, 84, 62, 164]; }
+    else if (crop === 'feet') { inner = body(B, f, sk, o.shoes, true); box = [30, 108, 90, 166]; }
+    else {
+      inner = (headOnly ? '' : (back.b || '') + body(B, f, sk, o.shoes) + (back.f || ''))
+        + head(B, sk, o.face || 'smile', hairC)
+        + (GLASSES[glasses] || GLASSES.none)()
+        + (HATS[o.hat] || HATS.none)()
+        + (headOnly ? '' : (HANDS[o.hand] || HANDS.none)());
+      if (B.kid && !headOnly) inner = `<g transform="translate(60 153) scale(.86) translate(-60 -153)">${inner}</g>`;   // a child is smaller
+      if (!headOnly) inner += (PETS[o.pet] || PETS.none)();
+      box = crop === 'hat' ? [-8, -52, 128, 76] : headOnly ? [16, -14, 104, 74] : [0, -14, 120, 160];
+      for (const k of headOnly ? ['hat.' + o.hat] : ['hat.' + o.hat, 'hand.' + o.hand, 'pet.' + o.pet, 'back.' + o.back, 'shoes.' + o.shoes]) {
+        const e = EXT[k];
+        if (e) box = [Math.min(box[0], e[0]), Math.min(box[1], e[1]), Math.max(box[2], e[2]), Math.max(box[3], e[3])];
+      }
+      if (crop === 'head') { const c = (box[0] + box[2]) / 2, h = Math.max(box[2] - box[0], box[3] - box[1]) / 2; box = [c - h, box[3] - 2 * h, c + h, box[3]]; }   // the ring stays square
+    }
+    return `<svg viewBox="${box[0]} ${box[1]} ${box[2] - box[0]} ${box[3] - box[1]}" xmlns="http://www.w3.org/2000/svg" role="img">${inner}</svg>`;
   }
+  // how far a big piece reaches beyond the plain figure's box (0 -14 120 160): [left, top, right, bottom]. A test checks them.
+  const EXT = {
+    'hat.viking': [0, -20, 120, 160], 'hat.alpine': [0, -32, 120, 160], 'hat.mohawk': [0, -44, 120, 160], 'hat.feathers': [-8, -52, 128, 160], 'hat.flamecrown': [0, -48, 120, 160],
+    'hat.cap': [8, -14, 104, 74], 'hat.cowboy': [8, -14, 112, 74], 'hat.santa': [16, -14, 109, 74], 'hat.straw': [14, -14, 106, 74], 'hat.party': [16, -16, 104, 74],
+    'hand.guitar': [0, -14, 139, 160], 'pet.hedgehog': [-3, -14, 120, 160], 'pet.butterfly': [-4, -14, 120, 160], 'pet.eagle': [-3, -14, 120, 160], 'pet.dragon': [-6, -14, 120, 160],
+    'shoes.rocket': [0, -14, 120, 166],
+    'back.peacock': [-40, -14, 160, 160], 'back.goldwings': [-22, -14, 142, 160], 'back.dragonwings': [-24, -14, 144, 160],
+  };
   // ---- the code in scores/<pid>/fig: '1' + one base-36 position per slot ----
   const KEYS = {
     base: ['oma', 'opa', 'girl', 'boy', 'w20', 'm20', 'w30', 'm30', 'w40', 'm40', 'w50', 'm50', 'wlong', 'mcurl', 'wcurl', 'mbald'],
