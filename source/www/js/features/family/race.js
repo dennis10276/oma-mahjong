@@ -4,7 +4,7 @@
    one honest line ("Eén winst is genoeg"), the family stands on one zoomed track, every row says what that person
    did today, the Stijger, and one line of family news. Real players only: never an invented one.
    RaceCalc is plain logic (Node tests load this file: tests/t_f_race.js); the rest draws it.
-   Save (all optional): S.rkSeen { wk, r } my week place at my last look; S.rkSnap the family as this phone saw it
+   Save (all optional): S.rkSeen { wk, r, card } my week place at my last look (card: the tap hint, 1 shown, 2 done); S.rkSnap the family as this phone saw it
    last (for the news); S.rkNews [items] today's news; S.rkHist { pid: { weekId: pts } } three weeks per player (the
    Stijger on Monday); S.riserPaid the week whose Stijger prize was paid. Score line: dPts "YYYY-MM-DD:n". */
 'use strict';
@@ -186,6 +186,7 @@ if (typeof TEXT !== 'undefined') Object.assign(TEXT, {
   raceNotYet: ['vandaag nog niet gespeeld', 'not played yet today'],
   raceUp: [n => `▲ ${n} ${pl(n, 'plek', 'plekken')}`, n => `▲ ${n} ${pl(n, 'place', 'places')}`],
   raceRiser: ['📈 Stijger', '📈 Climber'],
+  raceCardHint: ['👆 Tik op iemand voor de hele kaart', '👆 Tap someone to see their whole card'],
   raceRiserHow: ['Stijger: de meeste punten erbij vergeleken met de eigen vorige week', 'Climber: the most points gained on their own last week'],
   newsTitle: ['Vandaag in de familie', 'Today in the family'],
   newsMore: ['meer ›', 'more ›'],
@@ -227,9 +228,9 @@ function raceRisers(list) {
   })));
 }
 
-/* The tile: the goal with a Speel button, one honest line, the track with the cups and the family. */
-function raceTileHTML(list) {
-  const v = raceView(list), g = WeekEconomy.getCupGoalState(S), today = raceToday(), me = v.me;
+/* The goal as the tile and my own card show it: what I chase, its picture, "tot X", and the one honest line. */
+function raceGoalBits(list) {
+  const v = raceView(list), g = WeekEconomy.getCupGoalState(S), me = v.me;
   const best = Math.max(0, Number(S.bestWeekPts) || 0);
   const recordNeed = g.prMarkPct != null && !S.wk?.prPaid && best >= g.pts ? best - g.pts + 1 : 0;
   const goal = RaceCalc.goal({ me, above: v.above, below: v.below, cupNeed: g.ptsToNext, recordNeed, ghost: v.ghost });
@@ -239,13 +240,20 @@ function raceTileHTML(list) {
     : goal.k === 'record' ? ['🏁', tx('raceRecord')]
     : [g.nextTier.ico, tx('cupUntil', cupName(g.nextTier))];
   // the one line under it: the lead when first, otherwise how little it takes today (only when true)
-  let line = '';
-  if (goal.lead) line = tx('raceLead', fmtN(goal.lead.by), esc(goal.lead.who));
-  else {
-    const daily = !S.daily?.[today] && WeekEconomy.dailyCounts(S.wk || {}, today) ? SHOP_RULES.week.dailyPt : 0;
-    const e = RaceCalc.enough(goal.need, RaceCalc.winSteps(S.wk, today, SHOP_RULES.week), daily);
-    line = !e ? '' : e.k === 'one' ? tx('raceOne', e.n) : e.k === 'daily' ? tx('raceDaily', e.n) : tx(e.k === 'two' ? 'raceTwo' : 'raceThree');
-  }
+  const line = goal.lead ? tx('raceLead', fmtN(goal.lead.by), esc(goal.lead.who)) : raceEnoughLine(goal.need);
+  return { v, g, me, best, goal, ico, until, line, shadow };
+}
+// "✔ Eén winst is genoeg (+15 punten)", the daily puzzle, two or three wins; '' when today cannot close the gap
+function raceEnoughLine(need) {
+  const today = raceToday();
+  const daily = !S.daily?.[today] && WeekEconomy.dailyCounts(S.wk || {}, today) ? SHOP_RULES.week.dailyPt : 0;
+  const e = RaceCalc.enough(need, RaceCalc.winSteps(S.wk, today, SHOP_RULES.week), daily);
+  return !e ? '' : e.k === 'one' ? tx('raceOne', e.n) : e.k === 'daily' ? tx('raceDaily', e.n) : tx(e.k === 'two' ? 'raceTwo' : 'raceThree');
+}
+
+/* The tile: the goal with a Speel button, one honest line, the track with the cups and the family. */
+function raceTileHTML(list) {
+  const { v, g, me, best, goal, ico, until, line, shadow } = raceGoalBits(list);
   // the track: from 0 to the first cup above me and the one I chase
   const top = Math.max(me.points, v.above ? v.above.points : 0, v.ghost ? v.ghost.points : 0);
   const scale = RaceCalc.cupScale(top, SHOP_RULES.cups);
@@ -264,9 +272,11 @@ function raceTileHTML(list) {
     <div class="race-track"><div class="race-figs">${figs}</div><div class="track"><i style="width:${Math.min(100, me.points / scale * 100)}%"></i>${flag}${cups}</div></div></div>`;
 }
 
-// what a row says about today (week page), first in its one line: "+20 vandaag" / "vandaag nog niet gespeeld", "▲ 1 plek"
-function raceRowBits(e, rank) {
+// the one line under a name on the week page (2.02 H), the first that applies: "📈 Stijger · +55 vandaag",
+// "+40 vandaag" (own row: "· ▲ 1 plek"), "vandaag nog niet gespeeld" (grey), or nothing (an older app without day points)
+function raceRowLine(e, rank, risers = []) {
   const out = [], today = raceToday();
+  if (risers.includes(e.me ? S.pid : e.id)) out.push(`<span class="rris" title="${tx('raceRiserHow')}">${tx('raceRiser')}</span>`);
   if (e.me) {
     const n = raceMyDay();
     if (n > 0) out.push(`<span class="rday">${tx('raceToday', fmtN(n))}</span>`);
@@ -274,10 +284,17 @@ function raceRowBits(e, rank) {
   } else if (isFam(e)) {
     const d = RaceCalc.dayPts(e.dPts, today);
     if (d && d.today && d.n > 0) out.push(`<span class="rday">${tx('raceToday', fmtN(d.n))}</span>`);
-    else if (d && !d.today) out.push(`<span class="rnot">${tx('raceNotYet')}</span>`);
+    else if (d && !d.today && !out.length) out.push(`<span class="rnot">${tx('raceNotYet')}</span>`);
   }
-  return out;
+  return out.join(' · ');
 }
+// once: "👆 Tik op iemand voor de hele kaart" under the list, the first visit with family in it (2.02 H)
+function raceHintHTML(list) {
+  if (!list.some(isFam) || (S.rkSeen && S.rkSeen.card === 2)) return '';
+  if (S.rkSeen && !S.rkSeen.card) S.rkSeen.card = 1;
+  return `<p class="rk-hint">${tx('raceCardHint')}</p>`;
+}
+// the Stijger pill on someone's card (family/card.js)
 const riserBadge = () => `<span class="riser" title="${tx('raceRiserHow')}">${tx('raceRiser')}</span>`;
 
 // the news line: the newest thing of today in the family, with a heart; "meer ›" opens the rest
@@ -317,7 +334,9 @@ function raceNote(newVisit = false) {
   const today = raceToday(), week = weekInfo().id, lines = onlineEntries('all');
   const wl = ranking(undefined, 'week'), rank = wl.findIndex(e => e.me) + 1;
   if (newVisit) raceVisit.from = S.rkSeen && S.rkSeen.wk === week ? Number(S.rkSeen.r) || 0 : 0;
-  S.rkSeen = { wk: week, r: rank };
+  // rkSeen.card: the "tap someone" hint under the list (1 = shown this visit, 2 = done)
+  const card = S.rkSeen && S.rkSeen.card;
+  S.rkSeen = { wk: week, r: rank, ...(card ? { card: newVisit || card === 2 ? 2 : 1 } : {}) };
   const ris = raceRisers(wl), now = Date.now();
   const fresh = RaceCalc.news(S.rkSnap || null, lines, { today, week, me: S.pid, riser: ris, tiers: SHOP_RULES.cups.tiers });
   S.rkNews = RaceCalc.keepNews(S.rkNews, fresh.map((i, k) => ({ ...i, t: now + k })), today);
@@ -331,7 +350,7 @@ function raceRemember(lines) { S.rkHist = RaceCalc.remember(S.rkHist, lines); }
 function bindRace(root) {
   const go = root.querySelector('#rkGo');
   if (go) go.onclick = () => { logEvt('race_go', { g: (root.querySelector('.race-goal')?.className.match(/goal-(\w+)/) || [])[1] }); startRoute(playSun()); };
-  root.querySelectorAll('.rfig[data-pid]').forEach(b => b.onclick = () => (circlesOn() ? openPlayer : openFigCard)(b.dataset.pid));
+  root.querySelectorAll('.rfig[data-pid]').forEach(b => b.onclick = () => openRankCard(b.dataset.pid));   // family/card.js
   const more = root.querySelector('#rkNewsMore');
   if (more) more.onclick = openRaceNews;
 }

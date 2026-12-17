@@ -80,18 +80,18 @@ module.exports = [
         Rosa: ['online'], Noor: ['zojuist'], Iris: ['18m geleden'], Lina: ['2u geleden'], Emma: ['gisteren'],
         Sara: ['3d geleden'], Milo: [], Puck: [], Bram: ['zojuist'], Sven: ['2d geleden'], Tess: [], Oma: [],
       };
-      for (const tab of ['#rkWeek', '#rkAll']) {
-        await p.locator(tab).click();
-        await settled(p);
-        for (const [name, want] of Object.entries(expected)) t.eq(await statuses(row(name)), want, tab + ' status for ' + name);
-      }
+      // 2.02 H: the week page's line is about today; last seen lives on the card, and on the all-time page's one line
+      for (const [name] of Object.entries(expected)) t.eq(await statuses(row(name)), [], '#rkWeek: no status for ' + name);
+      await p.locator('#rkAll').click();
+      await settled(p);
+      for (const [name, want] of Object.entries(expected)) t.eq(await statuses(row(name)), want, '#rkAll status for ' + name);
       t.eq(await row('Rosa').locator('.presence-dot').count(), 1, 'active avatar gets a dot');
       t.eq(await row('Noor').locator('.presence-dot').count(), 0, '90-second heartbeat is no longer online');
       t.eq(await p.locator('#rkAll').innerText(), '🏆 All-time', 'Dutch keeps the existing label');
       t.ok(!/12[.,]340|punten/.test(await row('Lina').innerText()), 'all-time card omits total points');
       t.ok(/level\s*40/i.test(await row('Lina').innerText()), 'all-time card still shows level');
       t.ok(await row('Lina').locator('.heart-btn').count() === 1, 'the heart button stays on the row');
-      t.ok(/gezien/.test(await row('Lina').innerText()), 'a seen heart is still told on the row');
+      t.ok(!/gezien/.test(await row('Lina').innerText()), 'a seen heart is told on the card now, not on the row (2.02 H)');
       t.eq(await p.evaluate(() => JSON.parse(localStorage.getItem('omamj.lb')).find(e => e.id === 'pSara').t), NOW - 3 * DAY, 'score timestamp survives the cache');
       await p.evaluate(() => { S.lang = 'en'; applyLang(); renderRanking(); });
       for (const [name, want] of [['Noor', 'just now'], ['Iris', '18m ago'], ['Lina', '2h ago'], ['Emma', 'yesterday'], ['Sara', '3d ago']]) {
@@ -226,7 +226,7 @@ module.exports = [
     name: 'family ranking: the block shows 6 whole rows, scrolls by whole rows and long names fit',
     async run(t, { FakeDB }) {
       const scores = Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['pFam' + i, score('Speler ' + i, 30 + i, 1000 + i, NOW)]));
-      scores.pLong = { ...score('Elisabeth-Marie', 31, 195, NOW - 26 * HOUR), avatar: '🧑‍🦳', title: 'ttl_cookie', perfect: true };
+      scores.pLong = { ...score('Elisabeth-Marie', 31, 195, NOW - 26 * HOUR), avatar: '🧑‍🦳', title: 'ttl_cookie', perfect: true, dPts: '2026-10-07:20' };
       const p = await t.phone({ db: new FakeDB({ scores }), size: [392, 785], state: me });
       await p.locator('#btnRanking').click();
       await p.evaluate(() => document.fonts.ready);
@@ -246,8 +246,8 @@ module.exports = [
         const nm = el.querySelector('.nmt'), small = el.querySelector('.rn small'), pf = el.querySelector('.pf');
         return { w: [width(nm), nm.clientWidth, width(small), small.clientWidth, el.querySelector('.rn').clientWidth], name: width(nm) <= nm.clientWidth + 0.5, small: width(small) <= small.clientWidth + 0.5, sticker: !!pf, text: small.textContent };
       });
-      t.ok(fit.name && fit.small && fit.sticker, 'long name with PERFECT and Koekjesmonster · gisteren fits', fit);
-      t.ok(/Koekjesmonster · gisteren/.test(fit.text), 'the line under the name is the nickname and presence', fit);
+      t.ok(fit.name && fit.small && fit.sticker, 'long name with PERFECT and its line fits', fit);
+      t.eq(fit.text, '+20 vandaag', 'the one line under the name is about today (2.02 H: nickname and last seen are on the card)');
     },
   },
   {
@@ -279,13 +279,15 @@ module.exports = [
       await p.evaluate(() => { S.level = 3; S.stars = { L1: 2 }; renderRanking(); });
       t.eq(await p.evaluate(() => [isPerfect(), part('levels')]), [false, true], 'called Oma, not asked yet: no sign (her name still gives her the sunny route as before)');
       await p.evaluate(() => { S.oma70 = true; renderRanking(); });
+      t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'the tag without the oma/opa mark (a yes from before 2.02): no gift yet');
+      await p.evaluate(() => { S.gp = 'oma'; renderRanking(); });
       const gift = await p.locator('#rankList .week-tile').innerText();
       t.ok(/Jij bent/.test(gift) && /voor ons altijd/.test(gift) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'a grandma-mode player always shows PERFECT', gift);
       await p.locator('#rankList .rrow.me .pf-button').click(); await settled(p);
       t.ok(/Voor ons altijd PERFECT/.test(await p.locator('#modalBox').innerText()), 'and her plaque says so, without a count of levels');
       await p.evaluate(() => { closeModal(); S.cfg = { ...(S.cfg || {}), perfect: false }; renderRanking(); });
       t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'switched off for her on the family dashboard: she earns it like everyone');
-      await p.evaluate(() => { delete S.cfg.perfect; S.oma70 = false; });
+      await p.evaluate(() => { delete S.cfg.perfect; S.oma70 = false; delete S.gp; });
       await p.evaluate(() => { S.level = 86; for (let l = 1; l <= 85; l++) S.stars['L' + l] = 3; renderRanking(); });
       await p.locator('#rkPlay').click();
       t.eq(await p.evaluate(() => curScreen), 'levels', 'Speel opens the levels');

@@ -26,6 +26,9 @@ async function open(t, FakeDB, sleep, { state = {}, scores = FAMILY, size = [392
   return p;
 }
 const tileText = p => p.evaluate(() => document.querySelector('#rankList .race-tile').innerText.replace(/\s+/g, ' '));
+// what was logged so far: sent to the database or still waiting on the phone
+const evts = async (p, k) => [...Object.values(p.db.get('plays/test-race') || {}), ...await p.evaluate(() => readQ())].filter(e => e.k === k);
+const cardText = p => p.evaluate(() => document.querySelector('#modalBox .rank-card')?.innerText.replace(/\s+/g, ' ') || '');
 const rowSub = (p, name) => p.evaluate(n => [...document.querySelectorAll('#rankList .rrow')].find(r => r.querySelector('.nmt')?.textContent === n)?.querySelector('.rn small').textContent, name);
 
 module.exports = [
@@ -100,13 +103,47 @@ module.exports = [
     },
   },
   {
-    name: 'race F: the Stijger (largest gain over last week) from Thursday only, beside the name',
+    name: 'race F: the Stijger (largest gain over last week) from Thursday only, as the line under the name (2.02 H)',
     async run(t, { FakeDB, sleep }) {
       const wed = await open(t, FakeDB, sleep);
-      t.eq(await wed.evaluate(() => document.querySelectorAll('#rankList .riser').length), 0, 'Wednesday: not yet');
-      const thu = await open(t, FakeDB, sleep, { day: THU });
-      const who = await thu.evaluate(() => [...document.querySelectorAll('#rankList .rrow')].filter(r => r.querySelector('.riser')).map(r => r.querySelector('.nmt').textContent));
+      t.eq(await wed.evaluate(() => document.querySelectorAll('#rankList .rris, #rankList .riser').length), 0, 'Wednesday: not yet');
+      const thu = await open(t, FakeDB, sleep, { day: THU, scores: { ...FAMILY, pMarjan: { ...FAMILY.pMarjan, dPts: THU + ':20' } } });
+      const who = await thu.evaluate(() => [...document.querySelectorAll('#rankList .rrow')].filter(r => r.querySelector('.rris')).map(r => r.querySelector('.nmt').textContent));
       t.eq(who, ['Oma Riet'], 'Thursday: Oma Riet (+55 on her 40), not Marjan (fewer than last week) nor me (+15)');
+      t.eq(await rowSub(thu, 'Oma Riet'), '📈 Stijger', 'she played yesterday: the Stijger alone, no "not played yet" beside it');
+      t.eq(await thu.evaluate(() => document.querySelectorAll('#rankList .nm1 .riser').length), 0, 'no badge beside the name any more');
+      await thu.evaluate(() => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.find(e => e.id === 'pRiet').dPts = '2026-10-08:55'; localStorage.setItem('omamj.lb', JSON.stringify(lb)); renderRanking(); });
+      t.eq(await rowSub(thu, 'Oma Riet'), '📈 Stijger · +55 vandaag', 'and with points today: both, in that order');
+    },
+  },
+  {
+    name: 'cards H: a row is one glance: name + PERFECT, one line, a small sunflower before the points, a long name keeps 8 letters',
+    async run(t, { FakeDB, sleep }) {
+      const long = { ...FAMILY, pRiet: { ...FAMILY.pRiet, name: 'Oma Riet van Bergen-Hoogstraten', title: 'ttl_cookie' } };
+      for (const size of [[360, 740], [392, 800]]) {
+        const p = await open(t, FakeDB, sleep, { scores: long, size });
+        const riet = await p.evaluate(() => { const r = [...document.querySelectorAll('#rankList .rrow')].find(x => x.dataset.pid === 'pRiet');
+          const n = r.querySelector('.nmt'), c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(n).font;
+          return { shown: n.clientWidth, eight: c.measureText('Oma Riet').width, sub: r.querySelector('.rn small').textContent, pts: r.querySelector('.rp').textContent, sun: !!r.querySelector('.rp .rsun') }; });
+        t.ok(riet.shown >= riet.eight - 1, `${size[0]} px: the name shows at least 8 letters`, riet);
+        t.eq([riet.sub, riet.sun, riet.pts], ['+55 vandaag', true, '🌻95'], `${size[0]} px: one line about today, the sunny route as a small 🌻 before the points`);
+        const words = await p.evaluate(() => document.querySelector('#rankList').innerText);
+        t.ok(!/zonnige route|gezien|Koekjesmonster/i.test(words), `${size[0]} px: presence, nickname, heart seen and route words live on the card now`, words.slice(0, 300));
+      }
+    },
+  },
+  {
+    name: 'cards H: the all-time page keeps one line (nickname first); the "tap someone" hint shows on one visit only',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pTom: { ...FAMILY.pTom, title: 'ttl_cookie' } } });
+      t.ok(/Tik op iemand voor de hele kaart/.test(await p.evaluate(() => document.querySelector('#rankList .rk-hint')?.textContent || '')), 'first visit: the hint under the list');
+      await p.evaluate(() => renderRanking()); await sleep(100);
+      t.ok(await p.evaluate(() => !!document.querySelector('#rankList .rk-hint')), 'a redraw in the same visit keeps it');
+      await p.evaluate(() => { rankMode = 'all'; renderRanking(); }); await sleep(100);
+      const tom = await rowSub(p, 'Tom');
+      t.eq(tom, '🍪 Koekjesmonster', 'all-time: one thing under the name (the nickname), not the day line');
+      await p.evaluate(() => { rankMode = 'week'; __mj.show('home'); }); await p.evaluate(() => __mj.show('ranking')); await sleep(200);
+      t.eq(await p.evaluate(() => [!!document.querySelector('#rankList .rk-hint'), S.rkSeen.card]), [false, 2], 'the next visit: gone for good');
     },
   },
   {
@@ -146,6 +183,74 @@ module.exports = [
     },
   },
   {
+    name: 'cards H: a tap on someone above me: the gap, the honest line and Speel, three figures, "Alles van"',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pMarjan: { ...FAMILY.pMarjan, points: 9120, stars: 39 } } });
+      await p.locator('#rankList .rrow[data-pid="pMarjan"] .nmt').click(); await sleep(300);
+      const c = await cardText(p);
+      t.ok(/Marjan staat 15 pt voor je/.test(c) && /Eén winst is genoeg \(\+15 punten\)/.test(c), 'the gap and the honest line of the tile', c);
+      t.eq(await p.evaluate(() => [...document.querySelectorAll('#modalBox .rc-grid b')].map(b => b.textContent)), ['140', '+20', '180'], 'this week, today, last week');
+      t.ok(/Alles van Marjan/i.test(c) && /Steile route · level 14/.test(c) && /39 sterren · 9\.120 punten in totaal/.test(c) && /Dagpuzzel van vandaag: nog niet/.test(c), 'everything else', c);
+      t.ok(/#1 deze week/.test(c) && !/Stijger/.test(c), 'first this week: the pill; Wednesday: no Stijger', c);
+      t.ok(!/Blokkeren|Melden/.test(c) && await p.locator('#rcHeart').count() === 1, 'without circles: a heart and Sluiten');
+      t.eq((await evts(p, 'card')).map(e => e.w), ['up'], 'logged card {w: up}');
+      t.eq(await p.evaluate(() => S.rkSeen.card), 2, 'the tap hint has done its job');
+      await p.click('#rcGo');
+      t.ok(await p.waitForFunction(() => __mj.G && __mj.G.key === 'L12', null, { timeout: 8000 }).then(() => true, () => false), 'Speel starts what the tile\'s Speel starts');
+      t.eq((await evts(p, 'race_go')).map(e => e.g), ['card'], 'logged race_go {g: card}');
+    },
+  },
+  {
+    name: 'cards H: a tap on someone below me: my lead and what they did today, no Speel; my own card: goal, streak, dress-up',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep, { state: { daily: { '2026-10-06': 3, '2026-10-05': 3 }, dailyAt: {} } });
+      await p.locator('#rankList .rrow[data-pid="pRiet"] .nmt').click(); await sleep(300);
+      const c = await cardText(p);
+      t.ok(/Je staat 30 pt voor op Oma Riet/.test(c) && /Vandaag al \+55 gehaald/.test(c), 'my lead, her day', c);
+      t.ok(/Zonnige route · level 9/.test(c) && /Dagpuzzel van vandaag: ✔ gedaan/.test(c), 'her route and her daily', c);
+      t.eq(await p.locator('#rcGo').count(), 0, 'no Speel, no alarm words below me');
+      t.ok(!/kwijt|verlies|haalt je in|nog \d+ dag/i.test(c), 'nothing unkind', c);
+      await p.evaluate(() => closeModal()); await sleep(200);
+      await p.locator('#rankList .rrow.me .nmt').click(); await sleep(300);
+      const m = await cardText(p);
+      t.ok(/Daan/.test(m) && /Nog 15 pt/.test(m) && /tot Marjan/.test(m) && await p.locator('#rcGo').count() === 1, 'my own card: the tile\'s goal with Speel', m);
+      t.ok(/2 dagen op rij/.test(m) && /Alles van jou/i.test(m) && /Poppetje aankleden/.test(m), 'my streak, all about me, dress-up', m);
+      t.ok(!/Laatst gezien|hartje is gezien/.test(m) && await p.locator('#rcHeart').count() === 0, 'no last seen or heart for myself', m);
+      t.eq((await evts(p, 'card')).map(e => e.w), ['down', 'me'], 'logged card {w: down} and {w: me}');
+      await p.click('#rcDress'); await sleep(300);
+      t.eq(await p.evaluate(() => [curScreen, shopTab]), ['shop', 'avatars'], 'dress-up opens the avatars in the shop');
+    },
+  },
+  {
+    name: 'cards H: the oma/opa mark beside the name (rows, climb, family box), as a pill on the card with "always PERFECT", on the plaque',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pRiet: { ...FAMILY.pRiet, gp: 'oma', perfect: true }, pKees: { ...FAMILY.pKees, gp: 'opa', perfect: true }, pTom: { ...FAMILY.pTom, gp: 'baby' } } });
+      const marks = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#rankList .rrow')].map(r => [r.querySelector('.nmt').textContent, r.querySelector('.nm1 .gp-mark')?.textContent || ''])));
+      t.eq([marks['Oma Riet'], marks.Kees, marks.Tom, marks.Daan], ['👵', '👴', '', ''], 'a mark only from oma or opa');
+      t.ok(await p.evaluate(() => { const n = document.querySelector('#rankList .rrow[data-pid="pRiet"] .nm1'); return [...n.children].map(c => c.className).join(' ').startsWith('nmt gp-mark pf-button'); }), 'name, mark, PERFECT in that order');
+      await p.locator('#rankList .rrow[data-pid="pRiet"] .nmt').click(); await sleep(300);
+      const c = await cardText(p);
+      t.ok(/👵 Oma/.test(c) && /Voor ons altijd PERFECT/.test(c), 'the card: the pill and the reason of her PERFECT', c);
+      await p.evaluate(() => closeModal()); await sleep(200);
+      await p.locator('#rankList .rrow[data-pid="pTom"] .nmt').click(); await sleep(300);
+      t.ok(!/Oma|Opa|altijd PERFECT/.test(await cardText(p)), 'no mark, no pill');
+      await p.evaluate(() => { closeModal(); showPerfectPlaque(ranking(undefined, 'week').find(e => e.id === 'pKees')); }); await sleep(200);
+      t.ok(await p.evaluate(() => /👴/.test(document.querySelector('#modalBox h2').innerHTML) && /altijd PERFECT/.test(document.querySelector('#modalBox').innerText)), 'the plaque: the mark by the name, always PERFECT');
+      const boxes = await p.evaluate(() => { closeModal(); return [famHTML('week', undefined, 'x', true, true), (() => { const d = document.createElement('div'); d.innerHTML = rowHTML(ranking(undefined, 'week').find(e => e.id === 'pRiet'), 3, 'week'); return d.innerHTML; })()]; });
+      t.ok(boxes.every(h => /gp-mark[^>]*>👵/.test(h)), 'the win screen family box and the climb rows have it too');
+    },
+  },
+  {
+    name: 'cards H: in a family with circles the card keeps Blokkeren and Melden; a blocked player gets only the small card',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep);
+      await p.evaluate(() => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: 'pOther', kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openRankCard('pTom'); }); await sleep(300);
+      t.ok(await p.locator('#rcBlock').count() === 1 && await p.locator('#rcReport').count() === 1 && await p.locator('#rcRemove').count() === 0, 'block and report, no remove for a member');
+      await p.evaluate(() => { closeModal(); S.blocked = { pTom: 1 }; openRankCard('pTom'); }); await sleep(300);
+      t.ok(await p.evaluate(() => !document.querySelector('#modalBox .rank-card') && /Deblokkeren/.test(document.querySelector('#modalBox').innerText)), 'blocked: no card, only the way to unblock');
+    },
+  },
+  {
     name: 'race F: the week page fits 360x640, 392x800 and 768x1004 with 2, 4 and 12 in the family',
     async run(t, { FakeDB, sleep }) {
       const extra = ['Elisabeth-Marie', 'Opa Kees', 'Mama', 'Papa', 'Tante Wilhelmina', 'Sanne', 'Bram', 'Noor'];
@@ -176,33 +281,38 @@ module.exports = [
       const rec = db.get('scores/test-race');
       t.eq(rec && rec.dPts, T + ':40', 'today and the week points of today');
       t.eq(refused(rec), [], 'the new rules (rules.json) accept every field');
+      t.ok(!('gp' in rec), 'no oma/opa mark unless she said so');
+      await p.evaluate(() => { S.oma70 = true; S.gp = 'opa'; return pushScore(); }); await sleep(300);
+      const gp = db.get('scores/test-race');
+      t.eq([gp.gp, refused(gp), refused({ ...gp, gp: 'baby' })], ['opa', [], ['gp']], '2.02 H: the mark goes along; the rules take only oma or opa');
+      await p.evaluate(() => { S.oma70 = false; delete S.gp; });
       // a win adds to today's points; the next day starts at 0
       const day = await p.evaluate(() => { WeekEconomy.awardWin(S, { mode: 'level', fresh: true, date: '' }); const a = S.wk.dayPts; WeekEconomy.ensureWeek(S, new Date(2026, 9, 8, 9)); return [a, S.wk.dayPts]; });
       t.eq(day, [55, 0], '+15 today, a new day from 0');
       // the published rules of today do not know dPts yet
-      const q = await t.phone({ db: new FakeDB({ scores: {} }), state: { ...ME, pid: 'test-race2' } });
+      const q = await t.phone({ db: new FakeDB({ scores: {} }), state: { ...ME, pid: 'test-race2', oma70: true, gp: 'oma' } });
       await q.ctx.route(/\/scores\/test-race2\.json$/, route => {
         const body = route.request().postData() || '';
-        if (route.request().method() === 'PUT' && body.includes('"dPts"')) return route.fulfill({ status: 401, body: '{"error":"Permission denied"}', headers: { 'Access-Control-Allow-Origin': '*' } });
+        if (route.request().method() === 'PUT' && (body.includes('"dPts"') || body.includes('"gp"'))) return route.fulfill({ status: 401, body: '{"error":"Permission denied"}', headers: { 'Access-Control-Allow-Origin': '*' } });
         return route.fallback();
       });
       await q.evaluate(() => pushScore()); await sleep(400);
       const old = q.db.get('scores/test-race2');
-      t.ok(old && old.wkV === 2 && old.prevWk === LAST && !('dPts' in old), 'everything else stored', old);
+      t.ok(old && old.wkV === 2 && old.prevWk === LAST && !('dPts' in old) && !('gp' in old) && old.perfect === true, 'everything else stored (the mark waits for the rules; her sign stays)', old);
       // a circle card: the same field; a refused multi-path write goes again without it
       const r = await q.evaluate(async () => {
         RULES.circles.on = true;
         circleData = { list: { c1: { name: 'Fam', members: { 'test-race2': { name: 'Daan', j: 1, t: 1 } } } }, f: {}, at: Date.now() };
-        return [circleScore().dPts, Circles.entries({ members: { a: { name: 'A', dPts: '2026-10-07:5', j: 1 } } })[0].dPts];
+        return [circleScore().dPts, Circles.entries({ members: { a: { name: 'A', dPts: '2026-10-07:5', j: 1 } } })[0].dPts, circleScore().gp, Circles.entries({ members: { a: { name: 'A', gp: 'opa', j: 1 }, b: { name: 'B', gp: 'x', j: 2 } } }).map(e => e.gp)];
       });
-      t.eq(r, [T + ':40', '2026-10-07:5'], 'circleScore sends it, a circle card is read with it');
+      t.eq(r, [T + ':40', '2026-10-07:5', 'oma', ['opa', undefined]], 'circleScore sends them, a circle card is read with them (only oma or opa)');
       await q.ctx.route(/firebasedatabase\.app\/\.json/, route => {
         const body = route.request().postData() || '';
-        if (route.request().method() === 'PATCH' && body.includes('dPts')) return route.fulfill({ status: 401, body: '{"error":"Permission denied"}', headers: { 'Access-Control-Allow-Origin': '*' } });
+        if (route.request().method() === 'PATCH' && (body.includes('dPts') || body.includes('"gp"') || body.includes('/gp"'))) return route.fulfill({ status: 401, body: '{"error":"Permission denied"}', headers: { 'Access-Control-Allow-Origin': '*' } });
         return route.fallback();
       });
       t.eq(await q.evaluate(() => pushCircleCards()), true, 'the card is written without it');
-      t.eq([q.db.get('circles/c1/members/test-race2/wkPts'), q.db.get('circles/c1/members/test-race2/dPts')], [125, null], 'the rest of the card arrived');
+      t.eq([q.db.get('circles/c1/members/test-race2/wkPts'), q.db.get('circles/c1/members/test-race2/dPts'), q.db.get('circles/c1/members/test-race2/gp')], [125, null, null], 'the rest of the card arrived');
     },
   },
   {

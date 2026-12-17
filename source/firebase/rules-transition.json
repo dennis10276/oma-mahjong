@@ -56,6 +56,9 @@
         "dPts": {
           ".validate": "newData.isString() && newData.val().length <= 16"
         },
+        "gp": {
+          ".validate": "newData.isString() && (newData.val() === 'oma' || newData.val() === 'opa')"
+        },
         "$other": {
           ".validate": false
         }
@@ -296,6 +299,9 @@
           },
           "dPts": {
             ".validate": "newData.isString() && newData.val().length <= 16"
+          },
+          "gp": {
+            ".validate": "newData.isString() && (newData.val() === 'oma' || newData.val() === 'opa')"
           },
           "$other": {
             ".validate": false
@@ -638,6 +644,9 @@
               },
               "dPts": {
                 ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 16"
+              },
+              "gp": {
+                ".validate": "newData.isString() && (newData.val() === 'oma' || newData.val() === 'opa')"
               },
               "$other": {
                 ".validate": false

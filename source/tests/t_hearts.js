@@ -49,8 +49,9 @@ module.exports = [
       await me.evaluate(() => { __mj.show('home'); }); await sleep(200);
       await me.evaluate(() => checkSentHearts()); await sleep(800);
       await me.evaluate(() => __mj.show('ranking')); await sleep(1500);
-      const st = await me.evaluate(() => (document.querySelector('.rrow .hs') || {}).textContent || '');
-      t.ok(/gezien/.test(st), 'sender sees "gezien"', st);
+      await me.evaluate(() => document.querySelector('#rankList .rrow[data-pid="pOma"] .rn').click()); await sleep(300);   // 2.02 H: on the card
+      const st = await me.evaluate(() => document.querySelector('#modalBox .rc-list')?.textContent || '');
+      t.ok(/hartje is gezien/.test(st), 'sender sees "gezien" on her card', st);
     },
   },
   {
