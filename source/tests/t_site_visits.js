@@ -20,6 +20,7 @@ const counterDb = db => ({
   increment: async (p, names) => { for (const n of names) db.set(p + '/' + n, (db.get(p + '/' + n) || 0) + 1); },
   dropTrailsUpTo: async upTo => { for (const k of Object.keys(db.get('ops/site/trail') || {})) if (k <= upTo) db.set('ops/site/trail/' + k, null); },
   dropPlayerIpsBefore: async () => {},
+  ownPids: async () => [],
 });
 
 module.exports = [
@@ -104,6 +105,11 @@ module.exports = [
         await an.evaluate(() => document.querySelector('a[href$=".apk"][download]').addEventListener('click', e => e.preventDefault(), { once: true }));
         await an.click('a[href$=".apk"][download]');
         t.ok(await waitHit('apk'), 'the app download');
+        // 5. the owner's own browser, marked once with ?ik=beheer: kept as "Jij", never counted (also on the next page)
+        const me = await visitor({ ua: DESKTOP, size: [1280, 900], addr: '10.9.8.7' });
+        await me.goto(SITE + '?ik=beheer');
+        await me.goto(SITE + 'familiepas/');
+        t.ok(await (async () => { for (let i = 0; i < 80; i++) { if (hits.filter(h => h.own === 1).length >= 2) return true; await sleep(100); } return false; })(), 'the owner\'s pages are sent marked own');
         const bot = await visitor({ ua: 'facebookexternalhit/1.1' });
         await bot.goto(SITE); await sleep(400);
 
@@ -111,7 +117,8 @@ module.exports = [
         t.eq([day.visits, day.src.facebook, day.src.nieuwsbrief, day.src.direct, day.ug.game, day.ue.newplayer, day.ue.paid, day.ug.install],
           [3, 1, 1, 1, 1, 1, 1, 1], 'three visits counted (not the robot), where they came from, into the game, new player, paid, app download', day);
         const trails = store.get('ops/site/trail/' + today);
-        t.eq(Object.keys(trails).length, 3, 'one trail per visit');
+        t.eq(Object.keys(trails).length, 4, 'one trail per visit (the owner\'s too)');
+        t.eq(Object.values(trails).filter(v => v.own === 1).length, 1, 'the owner\'s visit is marked own');
         const pcTrail = Object.values(trails).find(v => v.src === 'facebook');
         t.eq(pcTrail.s.split('\n').map(l => l.split(' ').slice(1, 3).join(' ')),
           ['v home', 'c gallery', 'v pass', 'c family-new', 'e newplayer', 'v pass'], 'the computer\'s visit, step by step', pcTrail.s);
@@ -132,15 +139,21 @@ module.exports = [
         await d.goto(dash.url + 'dash/live/'); await sleep(600);
         store.log.length = 0;
         await d.evaluate(() => { DashAuth.admin = () => true; Live.start(); });
-        await d.waitForFunction(() => document.querySelector('#site .tile'));
+        await d.waitForFunction(() => document.querySelector('#site .kpi'));
         await sleep(200);
+        t.ok(await d.evaluate(() => { const s = [...document.querySelectorAll('main section h2')].map(h => h.textContent); return s.indexOf('De app') < s.indexOf('Website'); }), 'the app card comes before the website card');
+        t.ok(await d.evaluate(() => !document.querySelector('#siteMore').open), 'the website tables are folded away');
+        if (process.env.SITE_SHOT) {   // the app card and the website card under it, tables folded
+          const a = await d.locator('#app').locator('..').boundingBox(), b = await d.locator('#site').locator('..').boundingBox();
+          await d.screenshot({ path: process.env.SITE_SHOT, fullPage: true, clip: { x: a.x, y: a.y, width: a.width, height: b.y + b.height - a.y } });
+        }
+        await d.click('#siteMore > summary');
         const text = await d.locator('#site').innerText();
-        for (const want of ['Oma Riet', '84.104.12.77', 'via IP', 'Bekende spelers', 'Bezoeken vandaag', 'Nieuwe spelers via de site', 'Facebook', 'nieuwsbrief', 'Speel met je familie', 'Nieuwe speler', 'Betaald', 'Familiecode gevonden', 'Android-app downloaden', 'Wie deed wat', '3 bezoeken'])
+        for (const want of ['🏠 Jij', 'Oma Riet', '84.104.12.77', 'via IP', 'Bekende spelers', 'bezoeken vandaag', 'nieuwe spelers', 'Meer cijfers', 'Facebook', 'nieuwsbrief', 'Speel met je familie', 'Nieuwe speler', 'Betaald', 'Familiecode gevonden', 'Android-app downloaden', 'Wie deed wat', '4 bezoeken'])
           t.ok(text.toLowerCase().includes(want.toLowerCase()), 'the Website panel shows ' + want, text.slice(0, 600));
         const reads = store.log.filter(e => e.m === 'GET').map(e => e.p);
         t.ok(!reads.includes('/ops') && !reads.includes('/ops/site') && !reads.includes('/ops/site/trail'), 'ops/ is read per part, never whole (the trails grow every day)', reads);
         t.eq(reads.filter(p => p.startsWith('/ops/site/trail/')).length, 2, 'trails of today and yesterday only', reads);
-        if (process.env.SITE_SHOT) await d.locator('#site').locator('..').screenshot({ path: process.env.SITE_SHOT });
         await d.click('#moreTrails');
         await d.waitForFunction(() => !document.querySelector('#moreTrails'));
         t.eq(store.log.filter(e => e.m === 'GET' && e.p.startsWith('/ops/site/trail/')).length, 2 + 7, '"Meer dagen" reads a week of trails', store.log.map(e => e.p));

@@ -93,6 +93,10 @@ td.nowrap { white-space: nowrap; }
 .arrow { color: var(--ink-3); margin: 0 4px; }
 .pill.guess { border: 1px dashed var(--warn); color: var(--warn); background: transparent; text-decoration: none; }
 .pill.own { color: var(--accent); }
+.kpis { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 10px; font-size: 14px; }
+.kpi b { font-size: 17px; }
+.site-more { margin-top: 12px; } .site-more > summary { cursor: pointer; color: var(--accent); font-weight: 700; padding: 6px 0; }
+.pill.g { color: #1a73e8; font-weight: 800; padding: 0 5px; }
 a.pill { text-decoration: none; display: inline-block; }
 a.pill:hover { text-decoration: underline; }
 code.ip { font: 12px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink-2); background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
@@ -130,9 +134,9 @@ body:not(.admin) .data { display: none; }
   <div class="data">
     <section><h2>Nu doen</h2><div id="todo"><p class="muted">Laden…</p></div></section>
     <div class="grid">
+      <section class="wide"><h2>De app</h2><div id="app"></div></section>
       <section class="wide"><h2>Website</h2><div id="site"></div></section>
       <section class="wide"><h2>Terugkomen</h2><div id="back"></div></section>
-      <section class="wide"><h2>De app</h2><div id="app"></div></section>
       <section><h2>Spelers</h2><div id="players"></div></section>
       <section><h2>Kringen</h2><div id="circles"></div></section>
       <section class="wide"><h2>Uitnodigingen: wie bracht wie</h2><div id="network"></div></section>
