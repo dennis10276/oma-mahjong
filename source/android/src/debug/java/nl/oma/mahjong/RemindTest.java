@@ -59,6 +59,8 @@ public class RemindTest extends BroadcastReceiver {
                 : "Nieuwe dagpuzzel. Verlies je reeks van 5 dagen niet!");
             o.put("go", week ? "Ranglijst bekijken" : "Nu spelen");
             o.put("open", "week".equals(kind) ? "ranking" : "daily");
+            // --ez art true: the reminder brings its own pictures, as a later game update could draw them
+            if (intent.getBooleanExtra("art", false)) { o.put("art", png(720, 110, 0xFFFFE9A8, 0xFFFF7A1A)); o.put("artBig", png(720, 380, 0xFF74C3F2, 0xFFFFD23F)); }
             int n = Reminders.set(ctx, new JSONArray().put(o).toString());
             Log.i(Reminders.TAG, "test plan " + id + " in " + in + " s: " + n);
         } catch (Exception e) { Log.w(Reminders.TAG, "test plan: " + e); }

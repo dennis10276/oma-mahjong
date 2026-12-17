@@ -559,6 +559,11 @@ The owner uses more than one AI agent on this project. Read this before changing
   tells the game who made the phone, so a later game update can pick a look per maker. The test app's Seintjes
   pop-up has "Proefseintje" buttons A (card), B (chat), C (bare), D (`chat-bare`: the message with the picture, no
   chat picture of its own) that plan one reminder 30 seconds ahead.
+  Any look later without a new app (owner: "Lets make to APK so that we can switch to any popup but need no new app
+  install. Only live updates"): the look keys above switch live per game update (and per phone maker), and a planned
+  reminder may bring its own pictures in its plan item (`art` = closed, `artBig` = opened, base64; cap `remindArt`):
+  the reminder then IS that picture (`layout/remind_art.xml`), so the game can draw any design. Not used by the
+  game yet; the Phone check proves it (shot 9g).
   Closed apps (owner, on his Xiaomi: "If I press seintje and then forcefully close the app it wont come"): Xiaomi,
   Oppo, Vivo, Huawei and the like stop a swiped-away app for good, planned work included, unless the phone's
   "Autostart" switch is on for it; no app can flip that switch. So on those phones (`REMIND_AUTO_MAKERS`, or a Xiaomi

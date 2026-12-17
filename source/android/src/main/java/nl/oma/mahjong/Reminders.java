@@ -100,6 +100,8 @@ final class Reminders {
                 String title = clip(o.optString("title"), 60), text = clip(o.optString("text"), 200), go = clip(o.optString("go"), 30);
                 if (id < 1 || id > SLOTS || used[id] || kind == null || text.isEmpty() || at <= now || at - now > MAX_AHEAD) continue;
                 used[id] = true;
+                saveArt(ctx, id, "s", o.optString("art"));
+                saveArt(ctx, id, "b", o.optString("artBig"));
                 Data d = new Data.Builder().putInt("id", id).putString("kind", kind).putString("open", open == null ? "" : open)
                     .putString("title", title).putString("text", text).putString("go", go).build();
                 OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(RemindWorker.class)
@@ -110,14 +112,14 @@ final class Reminders {
         } catch (Exception e) {
             Log.w(TAG, "bad plan: " + e);
         }
-        for (int id = 1; id <= SLOTS; id++) if (!used[id]) wm.cancelUniqueWork("remind-" + id);
+        for (int id = 1; id <= SLOTS; id++) if (!used[id]) { wm.cancelUniqueWork("remind-" + id); saveArt(ctx, id, "s", ""); saveArt(ctx, id, "b", ""); }
         Log.i(TAG, "plan set: " + n);
         return n;
     }
 
     static void clear(Context ctx) {
         WorkManager wm = WorkManager.getInstance(ctx.getApplicationContext());
-        for (int id = 1; id <= SLOTS; id++) wm.cancelUniqueWork("remind-" + id);
+        for (int id = 1; id <= SLOTS; id++) { wm.cancelUniqueWork("remind-" + id); saveArt(ctx, id, "s", ""); saveArt(ctx, id, "b", ""); }
         Log.i(TAG, "plan cleared");
     }
 
@@ -148,6 +150,42 @@ final class Reminders {
     }
 
     private static final String[] LOOK_PICS = { "small", "large", "pic", "picWeek" };
+
+    /* "Art" (owner, 2026-12-17: "Lets make to APK so that we can switch to any popup but need no new app install.
+       Only live updates"): a planned reminder may bring its own pictures, drawn by the game: art = the closed
+       reminder, artBig = the opened one (base64 PNG, JPEG or WebP; one of them is enough). The reminder then IS that
+       picture, as wide as the reminder (layout/remind_art.xml), under Android's own header line; the title and text
+       still go along for the lock screen, a watch and a screen reader. So any look a later game update can draw
+       needs no new app. Kept per reminder in the app's own files (remind-art/), gone with the plan. */
+    private static File artFile(Context ctx, int id, String which) { return new File(new File(ctx.getFilesDir(), "remind-art"), id + "-" + which); }
+    private static void saveArt(Context ctx, int id, String which, String b64) {
+        File f = artFile(ctx, id, which);
+        try {
+            if (b64 == null || b64.isEmpty()) { f.delete(); return; }
+            byte[] raw = Base64.decode(b64, Base64.DEFAULT);
+            BitmapFactory.Options size = new BitmapFactory.Options();
+            size.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(raw, 0, raw.length, size);
+            if (raw.length > 800000 || size.outWidth < 8 || size.outHeight < 8 || size.outWidth > 2048 || size.outHeight > 2048)
+                throw new IllegalArgumentException("not a picture of a usable size");
+            f.getParentFile().mkdirs();
+            try (FileOutputStream out = new FileOutputStream(f)) { out.write(raw); }
+        } catch (Throwable t) {
+            f.delete();
+            Log.w(TAG, "art " + id + "-" + which + ": " + t);
+        }
+    }
+    private static Bitmap art(Context ctx, int id, String which) {
+        try {
+            File f = artFile(ctx, id, which);
+            if (!f.isFile()) return null;
+            Bitmap bm = BitmapFactory.decodeFile(f.getPath());
+            // (never wider than the screen: Android refuses a reminder whose pictures are too heavy)
+            int max = ctx.getResources().getDisplayMetrics().widthPixels;
+            if (bm != null && max > 0 && bm.getWidth() > max) bm = Bitmap.createScaledBitmap(bm, max, Math.max(1, Math.round(bm.getHeight() * (float) max / bm.getWidth())), true);
+            return bm;
+        } catch (Throwable t) { return null; }
+    }
 
     private static File lookDir(Context ctx) { return new File(ctx.getFilesDir(), "remind-look"); }
 
@@ -212,7 +250,10 @@ final class Reminders {
     }
 
     // called by RemindWorker at the planned time
-    static void show(Context ctx, int id, String kind, String open, String title, String text, String go) {
+    static void show(Context ctx, int id, String kind, String open, String title, String text, String go) { show(ctx, id, kind, open, title, text, go, true); }
+
+    // planned = one of the game's planned reminders (it may have its own pictures); a push message has none
+    static void show(Context ctx, int id, String kind, String open, String title, String text, String go, boolean planned) {
         if (MainActivity.inFront) { Log.i(TAG, "skipped " + kind + " " + id + ": the game is on screen"); return; }
         if (!allowed(ctx)) { Log.i(TAG, "not shown " + kind + " " + id + ": notifications are off for the app"); return; }
         channels(ctx);
@@ -250,11 +291,29 @@ final class Reminders {
             .setShowWhen(true);
         Bitmap logo = large != null ? large : logo(ctx);
         Bitmap pic = own != null ? own : Build.VERSION.SDK_INT >= 31 ? picture(ctx) : null;
+        boolean art = false;
+        if (planned) {
+            try {
+                Bitmap artS = art(ctx, id, "s"), artB = art(ctx, id, "b");
+                if (artS != null || artB != null) {
+                    String says = (title == null || title.isEmpty() ? "" : title + ". ") + text;
+                    RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.remind_art), big = new RemoteViews(ctx.getPackageName(), R.layout.remind_art);
+                    row.setImageViewBitmap(R.id.rm_art, artS != null ? artS : artB);
+                    big.setImageViewBitmap(R.id.rm_art, artB != null ? artB : artS);
+                    row.setContentDescription(R.id.rm_art, says);
+                    big.setContentDescription(R.id.rm_art, says);
+                    b.setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(row).setCustomBigContentView(big);
+                    art = true;
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "art: " + t);
+            }
+        }
         boolean chat = false, chatPic = false;
         // "chat-bare": the message with the picture in it, but not as a chat with a picture of its own top left: on
         // phones that put the app's own icon there (Xiaomi) that leaves one logo, and the tiles stay in the message
         boolean chatBare = "chat-bare".equals(style);
-        if ("chat".equals(style) || "chat-text".equals(style) || chatBare) {
+        if (!art && ("chat".equals(style) || "chat-text".equals(style) || chatBare)) {
             try {
                 int c = chat(ctx, b, week, title, text, go, logo, !"chat-text".equals(style) ? own != null ? own : picture(ctx) : null, chatBare);
                 chat = c > 0;
@@ -266,7 +325,7 @@ final class Reminders {
             if (chat && !chatPic && go != null && !go.isEmpty()) b.addAction(new Notification.Action.Builder((android.graphics.drawable.Icon) null, go, pi).build());
         }
         if (chatStyle && !chat && small == null) b.setSmallIcon(R.drawable.ic_remind);   // (no chat on this phone after all: the bell)
-        boolean card = !chat && Build.VERSION.SDK_INT >= 31 && !plain;
+        boolean card = !art && !chat && Build.VERSION.SDK_INT >= 31 && !plain;
         if (card) {
             try {
                 card(ctx, b, week, title, text, go, large, logo(ctx), pic);
@@ -275,7 +334,7 @@ final class Reminders {
                 card = false;
             }
         }
-        if (!card && !chat) {
+        if (!card && !chat && !art) {
             if (logo != null && !bare) b.setLargeIcon(logo);
             if (pic != null) b.setStyle(new Notification.BigPictureStyle().bigPicture(pic));
             else b.setStyle(new Notification.BigTextStyle().bigText(text));
@@ -287,7 +346,7 @@ final class Reminders {
             // into a group that a tap only unfolds
             for (int i = 1; i <= SLOTS; i++) if (i != id) nm.cancel(NOTE_BASE + i);
             nm.notify(NOTE_BASE + id, b.build());
-            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (chat ? (chatBare ? " chat bare" : " chat") + (chatPic ? " pic" : "") : card ? " card" : bare ? " bare" : " plain"));
+            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (art ? " art" : chat ? (chatBare ? " chat bare" : " chat") + (chatPic ? " pic" : "") : card ? " card" : bare ? " bare" : " plain"));
         } catch (SecurityException e) {
             Log.i(TAG, "not shown " + kind + " " + id + ": " + e.getMessage());
         }

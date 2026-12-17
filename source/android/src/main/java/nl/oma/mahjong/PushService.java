@@ -26,7 +26,7 @@ public class PushService extends FirebaseMessagingService {
             int id = Reminders.SLOTS;
             try { id = Math.max(1, Math.min(Reminders.SLOTS, Integer.parseInt(String.valueOf(d.get("omaId"))))); } catch (Exception e) { }
             Log.i(Reminders.TAG, "push reminder " + kind + " " + id);
-            Reminders.show(getApplicationContext(), id, kind, open, clip(d.get("omaTitle"), 60), text, clip(d.get("omaGo"), 30));
+            Reminders.show(getApplicationContext(), id, kind, open, clip(d.get("omaTitle"), 60), text, clip(d.get("omaGo"), 30), false);
         } catch (Throwable t) {
             Log.w(Reminders.TAG, "push reminder: " + t);
         }

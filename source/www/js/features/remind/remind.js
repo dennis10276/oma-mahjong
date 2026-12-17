@@ -46,6 +46,9 @@ const Remind = (() => {
     // = the picture shows five tiles of the player's own tile set, tile colour and background (remindTilesPic),
     // handed over as `pic`. style 'bare' = the plain look without the logo on the right, for phones that put the
     // app's own icon top left themselves (the test app's button C).
+    // Any other look, later (owner: "Lets make to APK so that we can switch to any popup but need no new app
+    // install. Only live updates"): an app with cap "remindArt" shows a planned reminder as the game's own pictures
+    // when its plan item carries `art` (closed) and/or `artBig` (opened), base64 pictures drawn here. Not used yet.
     look: Object.freeze(typeof window !== 'undefined' && window.__remindLook || { style: 'chat', tiles: true }),
   });
   const R = REMIND_RULES;

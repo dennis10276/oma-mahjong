@@ -214,6 +214,11 @@ if [ "$API" -ge 30 ]; then
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
   shot 9f-reminder-chat-bare
 fi
+# a reminder that brings its own pictures ("art"): any look a later game update draws, without a new app
+timeout 30 adb shell am broadcast -f 0x01000020 -n $PKG/nl.oma.mahjong.RemindTest --ei in 15 --ei id 1 --ez art true >/dev/null
+wait_ok "reminder look: a reminder with its own pictures is shown as those pictures" "rlog | grep -q 'shown daily 1.* art'" 240
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
+shot 9g-reminder-art
 remind_look off
 wait_ok "reminder look: back to the built-in look" "rlog | grep -q 'look set: 0'" 20
 adb shell cmd statusbar collapse >/dev/null 2>&1
