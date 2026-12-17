@@ -1567,3 +1567,8 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 #ranking .rrow.tight .rav .pf-av .pf { font-size: 6.6px; margin: 0; }
 .rank-card .rc-pf .pf { font-size: 12px; }
 .week-tile .medrew.plain .pf { font-size: 13px; }
+.rank-card .rc-hero.with-worn { height: max(130px, 24vh); }
+.rank-card .rc-facts { font-size: 17px; font-weight: 900; color: #5a3a00; margin: 6px 0 0; }
+.rank-card .rc-more { font-size: 14px; font-weight: 800; color: #9b8758; margin: 2px 0 0; }
+.rank-card .rc-goal .ra.rg { width: 42px; height: 42px; font-size: 28px; background: #fff; flex: none; box-shadow: 0 3px 0 rgba(90,58,0,.3); }
+.rank-card .rc-goal .next { display: grid; place-items: center; }

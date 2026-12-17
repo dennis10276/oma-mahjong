@@ -5,7 +5,7 @@
       week), PERFECT with its reason, what the figure wears (figWornHTML, when the avatars work is in); a tall sheet (2b)
    2. between you and them: above you "X staat 15 pt voor je" + the tile's honest line + Speel; below you the lead (no Speel)
    3. three figures: this week, today, last week
-   4. "Alles van X": route and level, stars and all-time points, today's daily puzzle, prize avatar, last seen, heart seen
+   4. one line: route and level, stars, today's daily puzzle; a small line with last seen and heart seen when there is any
    5. a heart, then Sluiten · Blokkeren · Melden (and Verwijderen for a family's owner), as the circles card had them.
    My own card: 2 is the tile's goal with Speel, plus my day streak and "Poppetje aankleden".
    Everything comes from the score line the phone already has: no new reads. Kind rules: no red, no countdown, nothing about
@@ -22,11 +22,7 @@ Object.assign(TEXT, {
   cardWeek: ['punten deze week', 'points this week'],
   cardToday: ['vandaag', 'today'],
   cardLast: ['vorige week', 'last week'],
-  cardAll: [n => `Alles van ${n}`, n => `All about ${n}`],
-  cardAllMe: ['Alles van jou', 'All about you'],
-  cardRoute: [(sun, l) => `${sun ? '🌻 Zonnige route' : '⛰️ Steile route'} · level ${l}`, (sun, l) => `${sun ? '🌻 Sunny route' : '⛰️ Steep route'} · level ${l}`],
-  cardStars: [(s, p) => `⭐ ${s} sterren · ${p} punten in totaal`, (s, p) => `⭐ ${s} stars · ${p} points in all`],
-  cardDaily: [d => `📅 Dagpuzzel van vandaag: ${d ? '✔ gedaan' : 'nog niet'}`, d => `📅 Today's daily puzzle: ${d ? '✔ done' : 'not yet'}`],
+  cardDaily: [d => `📅 ${d ? '✔' : 'nog niet'}`, d => `📅 ${d ? '✔' : 'not yet'}`],
   cardOnline: ['🟢 Speelt nu', '🟢 Playing now'],
   cardSeen: [t => `🕒 Laatst gezien: ${t}`, t => `🕒 Last seen: ${t}`],
   cardHeartSeen: ['💛 Je hartje is gezien', '💛 Your heart was seen'],
@@ -53,21 +49,25 @@ function cardLastWeek(e) {
   return e.prevWk === before ? Number(e.prevWkPts) || 0 : Number(S.rkHist?.[e.id]?.[before]) || 0;
 }
 
+// an earned avatar (never sold) as a pill: "🏆 <name>"
+const cardPrize = e => { const it = typeof avatarItemByIcon === 'function' && avatarItemByIcon(e.avatar); return it && it.earnOnly ? `🏆 ${isEn() ? it.en : it.nl}` : ''; };
 function cardHeadHTML(e, rank, week) {
   // the whole dressed figure, large, on a patch of the sunflower field (2b); no figure yet: the picture large and one grey line
   const f = typeof figOf === 'function' && figOf(e);
-  const pic = f ? `<div class="rc-hero"><span class="rc-fig">${Figure.figureSVG({ ...f, face: 'smile' })}</span></div>`
+  const worn = f && typeof figWornHTML === 'function' ? figWornHTML(e, !!e.me) : '';
+  const pic = f ? `<div class="rc-hero${worn ? ' with-worn' : ''}"><span class="rc-fig">${Figure.figureSVG({ ...f, face: 'smile' })}</span></div>`
     : `<div class="rc-hero none">${avatarHTML(e, 'ra rc-av')}</div><small class="rc-nofig">${tx('cardNoFig')}</small>`;
   const g = gpOf(e), pills = [
     g ? `<span class="rc-pill">${GP[g]} ${tx('gp_' + g)}</span>` : '',
     raceRisers(week).includes(e.me ? S.pid : e.id) ? `<span class="rc-pill green">${tx('raceRiser')}</span>` : '',
     rank === 1 && e.points > 0 && week.filter(x => !x.bot).length > 1 ? `<span class="rc-pill gold">${tx('cardTop')}</span>` : '',
+    titleOf(e) ? `<span class="rc-pill">${titleOf(e)}</span>` : '',
+    cardPrize(e) ? `<span class="rc-pill gold">${cardPrize(e)}</span>` : '',
   ].filter(Boolean).join('');
   const why = (e.me ? perfectGift() : g) ? 'cardPfGift' : 'cardPfSteep';   // the oma/opa mark comes with "always PERFECT"
   const pf = e.perfect ? `<div class="rc-pf">${perfectSticker()}<small>${tx(why)}</small></div>` : '';
   // what the figure wears, each piece with why (figure/wardrobe.js figWornHTML, the avatars work; this card works without it;
   // its taps are its own document listener on [data-figpiece], the piece pop-up opens over this card)
-  const worn = f && typeof figWornHTML === 'function' ? figWornHTML(e, !!e.me) : '';
   return `${pic}<div class="rc-who"><h2>${esc(e.name)}</h2>${pills ? `<span class="rc-pills">${pills}</span>` : ''}</div>${pf}${worn}`;
 }
 function cardGridHTML(e) {
@@ -75,19 +75,19 @@ function cardGridHTML(e) {
   const box = (b, s) => `<div><b>${b}</b><small>${s}</small></div>`;
   return `<div class="rc-grid">${box(fmtN(e.points), tx('cardWeek'))}${box(today == null ? '–' : today > 0 ? '+' + fmtN(today) : '0', tx('cardToday'))}${box(fmtN(cardLastWeek(e)), tx('cardLast'))}</div>`;
 }
+// the rest in one short line (route and level, stars, today's daily puzzle) and, only when there is something to say,
+// one small line: playing now / last seen and "je hartje is gezien" (shorter card for the worn pieces, 2b)
 function cardAllHTML(e, all) {
   const me = !!e.me, today = raceToday();
   const daily = me ? !!S.daily?.[today] : e.daily === today;
-  const lines = [tx('cardRoute', !!e.sun, e.level), tx('cardStars', fmtN(all.stars || 0), fmtN(all.points || 0)), tx('cardDaily', daily)];
-  const title = titleOf(e), prize = avTagOf(e);
-  if (title) lines.push(title);
-  if (prize) lines.push(prize);
+  const facts = [`${e.sun ? '🌻' : '⛰️'} ${tx('levelWord', e.level)}`, `⭐ ${fmtN(all.stars || 0)}`, tx('cardDaily', daily)];
+  const more = [];
   if (!me) {
     const p = presenceOf(e);
-    if (p) lines.push(p.online ? tx('cardOnline') : tx('cardSeen', p.text));
-    if (heartSeenShort(e.id)) lines.push(tx('cardHeartSeen'));
+    if (p) more.push(p.online ? tx('cardOnline') : tx('cardSeen', p.text));
+    if (heartSeenShort(e.id)) more.push(tx('cardHeartSeen'));
   }
-  return `<div class="rc-h">${me ? tx('cardAllMe') : tx('cardAll', esc(e.name))}</div><div class="rc-list">${lines.map(l => `<div>${l}</div>`).join('')}</div>`;
+  return `<div class="rc-facts">${facts.join(' · ')}</div>${more.length ? `<div class="rc-more">${more.join(' · ')}</div>` : ''}`;
 }
 
 function openRankCard(pid) {
