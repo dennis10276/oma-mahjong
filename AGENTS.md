@@ -65,6 +65,22 @@ The owner uses more than one AI agent on this project. Read this before changing
    `shownVersion` in `www/js/core/save.js` for Settings and the "bijgewerkt" message, `shown_version` in `release.py` for
    the download page and Android's versionName (what Android and Google Play show; versionCode keeps counting up).
    Dashboards, play data and `version.json` keep the real number. Test: `t_version_name.js`.
+   The new app is a must (owner, 2026-12-17: "make the players forcefully download the new APK"): an Android app whose
+   own number (`Android.shellCode()`, its versionCode; older apps have none) is below `RULES.app.minShell` gets a full
+   screen that stays until the new app is installed (`checkMustUpdate` in `www/js/core/update.js`, test
+   `t_app_must.js`). It only comes once the website really serves a new enough APK: the APK workflow writes `apk.json`
+   (`{code, name}`) next to `OmasMahjong.apk`, the website build copies it to omajong.nl/apk.json, and the game reads it
+   first (a release puts the game live minutes before the APK; without this check phones would download the old app
+   again and stay locked). Never in a level, in the test app, in a Play install, in a browser or on an iPhone.
+   `RULES.app.must = false` switches it off with a game update. Raise `minShell` only when a new APK is a must again,
+   and never above the versionCode that release will make.
+   Ready for later (owner, same day: "think about things we would want in the future that would need a new apk"):
+   `source/android/.../Extras.java` holds things the game does not use yet, all asleep until the game calls them:
+   `Android.caps()` (what this app can do), `share(text)` / `shareImage(pngBase64, text)`, `webLinks(on)` (omajong.nl
+   invite and /open links open the app; also needs /.well-known/assetlinks.json on the site), `pushOn(appId, apiKey,
+   projectId, senderId)` / `pushOff()` (Firebase Cloud Messaging; answers `window.pushEvent`; no token before pushOn),
+   `playUpdate()` (Google Play's own update screen). Use one only behind a switch in `rules.js` and after checking
+   `caps()`; push and web links need the privacy page updated when they go on.
 4. The APK signing key (`source/android/keystore/`) is never committed. Keep the same key, or installed
    apps cannot update. The Android shell is a Gradle project (`source/android/`, since December 2026).
    `release.py` raises the version in `source/android/src/main/AndroidManifest.xml`; with the key and

@@ -66,7 +66,13 @@ jobs:
           v=$(grep -o 'android:versionName="[^"]*"' source/android/src/main/AndroidManifest.xml | cut -d'"' -f2)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add OmasMahjong.apk
+          # apk.json says which APK this is. It travels with the file (same commit, same website build), and the game's
+          # must-update screen only asks an old app to install once the website really serves a new enough APK
+          # (www/js/core/update.js checkMustUpdate reads omajong.nl/apk.json).
+          c=$($BUILD_TOOLS/aapt2 dump badging OmasMahjong.apk | grep -o "versionCode='[0-9]*'" | grep -o '[0-9]*')
+          [ -n "$c" ] || { echo "::error::could not read the versionCode of the new APK"; exit 1; }
+          printf '{"code":%s,"name":"%s"}\n' "$c" "$v" > apk.json
+          git add OmasMahjong.apk apk.json
           git commit -q -m "APK $v (signed on GitHub)"
           ok=0
           for i in 1 2 3 4 5; do

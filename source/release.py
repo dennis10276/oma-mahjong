@@ -290,6 +290,8 @@ def main():
         if made:
             shutil.copy(made, os.path.join(SITE, 'OmasMahjong.apk'))
             built = True
+            # which APK this is, next to it (the must-update screen reads it from the website: www/js/core/update.js)
+            json.dump({'code': code, 'name': shown_version(v)}, open(os.path.join(REPO, 'apk.json'), 'w'))
             print(f'APK built here: version {v} (code {code})')
         else:
             print(f'GitHub builds and signs APK {v} (code {code}) right after the push '

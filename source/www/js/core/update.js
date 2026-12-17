@@ -82,7 +82,7 @@ function appNudgeDue(now = Date.now()) {
   return oldAndroidApp() && !(Number(S.appNudge) > now - APP_NUDGE.againDays * 864e5);
 }
 function appNudge() {
-  if (!appNudgeDue() || curScreen !== 'home' || !modalFree() || topLevel() < 2) return false;
+  if (!appNudgeDue() || curScreen !== 'home' || !modalFree() || topLevel() < 2 || $('#mustUpdate')) return false;
   S.appNudge = Date.now(); save();
   logEvt('app_nudge', {});
   openModal(`<div style="text-align:center"><img src="${APP_ICON}" alt="" style="width:88px;height:88px;border-radius:20px;box-shadow:0 4px 12px rgba(0,0,0,.18)"></div>
@@ -93,5 +93,61 @@ function appNudge() {
   $('#anLater').onclick = closeModal;
   $('#anGo').onclick = () => { logEvt('app_nudge_go', {}); closeModal(); setTimeout(() => location.assign(APP_NUDGE.apk()), 150); };
   return true;
+}
+
+/* The new app is a must (owner, 2026-12-17: "make the players forcefully download the new APK"). An Android app whose
+   own number is below RULES.app.minShell gets a full screen without a way round it, until the new app is installed
+   over it (progress stays: the same app with the same key). Rules that keep it safe:
+   - Only once the new APK is really on the website. A release puts the game live first and the APK a few minutes
+     later; a phone that asked in between would download the old app again and stay locked. So the website says which
+     APK it serves (apk.json, written next to the APK by the APK workflow and copied by the website build), and the
+     screen only comes when that number is high enough. No answer (offline, no file yet): play goes on, ask again later.
+   - Never in the middle of a level (the clock would run under it): it waits until the level is left.
+   - Not in a browser or on an iPhone (no app to install), not in the test app (it updates itself), and not in an app
+     from Google Play (Play updates it, and the website's APK has another key there). */
+const shellCode = () => { try { return typeof window.Android.shellCode === 'function' ? Number(window.Android.shellCode()) || 0 : 0; } catch (e) { return 0; } };
+const appFromPlay = () => { try { return typeof window.Android.installer === 'function' && window.Android.installer() === 'com.android.vending'; } catch (e) { return false; } };
+const mustUpdateApp = () => !!RULES.app.must && location.protocol === 'file:' && !IS_TEST_APP && typeof window.Android === 'object' && !!window.Android
+  && !appFromPlay() && shellCode() < RULES.app.minShell;
+const APK_INFO_URL = () => RULES.move.site + 'apk.json';
+let mustAsked = 0, mustReady = false;
+async function checkMustUpdate() {
+  if (!mustUpdateApp() || $('#mustUpdate')) return false;
+  if (!mustReady) {
+    if (Date.now() - mustAsked < 60 * 1000) return false;
+    mustAsked = Date.now();
+    try {
+      const r = await fetch(APK_INFO_URL() + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok || !(Number((await r.json()).code) >= RULES.app.minShell)) return false;
+    } catch (e) { return false; }
+    mustReady = true;
+  }
+  if (curScreen === 'game') return false;   // after the level: mustWatch asks again
+  showMustUpdate();
+  return true;
+}
+function showMustUpdate() {
+  if ($('#mustUpdate')) return;
+  logEvt('app_must', { code: shellCode() });
+  const d = document.createElement('div');
+  d.id = 'mustUpdate'; d.className = 'must-update';
+  d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  d.innerHTML = `<div class="mu-box"><img class="mu-icon" src="${APP_ICON}" alt="">
+    <h1>${tx('mustTitle')}</h1><p class="mu-lead">${tx('mustText')}</p>
+    <p class="mu-safe">${tx('mustSafe')}</p>
+    <ol class="mu-steps"><li><span>${tx('mustStep1')}</span></li><li><span>${tx('mustStep2')}</span></li><li><span>${tx('mustStep3')}</span></li></ol>
+    <p class="mu-allow">${tx('mustAllow')}</p>
+    <button class="big-btn play" id="muGo"><span class="bb-text"><b>${tx('mustGo')}</b></span></button>
+    <p class="mu-help">${tx('mustHelp')}</p></div>`;
+  document.body.appendChild(d);
+  if (!modalFree() && modalClosable) closeModal();
+  $('#muGo').onclick = () => { logEvt('app_must_go', {}); location.assign(APP_NUDGE.apk()); };
+}
+// asks at the start, when the player comes back to the app, when a level is left, and every few minutes in between
+function mustWatch() {
+  if (!mustUpdateApp()) return;
+  checkMustUpdate();
+  setInterval(checkMustUpdate, 20 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { mustAsked = 0; checkMustUpdate(); } });
 }
 
