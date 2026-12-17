@@ -12,6 +12,7 @@ on:
 permissions:
   contents: write
   pages: write
+  actions: write     # starts the Website workflow, so omajong.nl/Omajong.apk is this APK too
 concurrency:
   group: apk
   cancel-in-progress: false
@@ -74,3 +75,10 @@ jobs:
           [ "$ok" = 1 ] || { echo "::error::could not push the APK"; exit 1; }
           # (a push by this workflow may not start the Pages build by itself)
           gh api -X POST "repos/${{ github.repository }}/pages/builds" > /dev/null || true
+          # omajong.nl serves the same file at /Omajong.apk (source/website/build.js). A push by this workflow starts no
+          # other workflow, so ask for the Website run by name. It goes live the way every release does, and only
+          # while the game is on the site (config.json gameOnSite), which is when a release publishes the site anyway.
+          onsite=$(node -e "process.stdout.write(String(require('./source/website/config.json').gameOnSite === true))")
+          if [ "$onsite" = "true" ]; then
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/website.yml/dispatches" -f ref=main -f 'inputs[live]=yes' || echo "::warning::could not start the Website workflow: run it by hand (Actions > Website, live = yes) to put this APK on omajong.nl"
+          fi

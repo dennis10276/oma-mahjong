@@ -6,8 +6,8 @@
       <p class="x-lead">Terwijl oma heerlijk stenen zit te matchen, doet de rest van de familie z'n uiterste best om haar bij te houden.</p>
       <div class="x-actions">
         <a class="btn x-play" href="{{cfg:gameUrl}}" data-game>Speel gratis</a>
-        <a class="x-store x-ios" href="{{link:help}}#iphone-install"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"></rect><circle cx="12" cy="18.2" r="1.2" fill="currentColor"></circle></svg>iPhone &amp; iPad</a>
-        <a class="x-store x-android" href="{{cfg:androidUrl}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 9h12v8a1.5 1.5 0 0 1-1.5 1.5H15V21a1.2 1.2 0 0 1-2.4 0v-2.5h-1.2V21A1.2 1.2 0 0 1 9 21v-2.5H7.5A1.5 1.5 0 0 1 6 17zM3.6 9a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5A1.2 1.2 0 0 1 3.6 9m16.8 0a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5A1.2 1.2 0 0 1 20.4 9M6 8a6 6 0 0 1 2.8-4.7L7.9 1.8a.4.4 0 0 1 .7-.4l.9 1.6a6.4 6.4 0 0 1 5 0l.9-1.6a.4.4 0 0 1 .7.4l-.9 1.5A6 6 0 0 1 18 8zm3.5-2.6a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6m5 0a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6"></path></svg>Android</a>
+        <a class="x-store x-ios" href="#install"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"></rect><circle cx="12" cy="18.2" r="1.2" fill="currentColor"></circle></svg>iPhone &amp; iPad</a>
+        <a class="x-store x-android" href="{{cfg:androidHome}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 9h12v8a1.5 1.5 0 0 1-1.5 1.5H15V21a1.2 1.2 0 0 1-2.4 0v-2.5h-1.2V21A1.2 1.2 0 0 1 9 21v-2.5H7.5A1.5 1.5 0 0 1 6 17zM3.6 9a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5A1.2 1.2 0 0 1 3.6 9m16.8 0a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5A1.2 1.2 0 0 1 20.4 9M6 8a6 6 0 0 1 2.8-4.7L7.9 1.8a.4.4 0 0 1 .7-.4l.9 1.6a6.4 6.4 0 0 1 5 0l.9-1.6a.4.4 0 0 1 .7.4l-.9 1.5A6 6 0 0 1 18 8zm3.5-2.6a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6m5 0a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6"></path></svg>Android</a>
       </div>
     </div>
     <div class="swipe" data-swipe aria-roledescription="carousel" aria-label="Schermafbeeldingen">
@@ -30,7 +30,10 @@
       <h2>Speel met je familie. Verlies samen van oma.</h2>
       <p class="x-lead">Eén link en de hele familie staat in hetzelfde klassement.</p>
 {{if:familyLaunch}}      <p class="x-spots" data-family-spots role="status">500 levenslang gratis families</p>
-{{end}}      <a class="btn" href="{{link:pass}}">Speel met je familie</a>
+{{end}}      <div class="x-actions">
+        <a class="btn" href="{{cfg:gameUrl}}" data-game data-family="nieuw">Speel met je familie</a>
+        <a class="btn btn-cream" href="{{cfg:gameUrl}}" data-game data-family="code">🔑 Code invullen</a>
+      </div>
     </div>
     <div class="x-board" role="img" aria-label="Familieklassement: oma 242, Henk 231, Lisa 210, Tim 160">
       <div class="x-board-head">Familie Jansen</div>
@@ -57,6 +60,37 @@
       <img src="{{root}}assets/promo-challenge-nl.webp" alt="" width="780" height="1560" loading="lazy">
       <span><b>⛰️ De steile route</b>Meer stenen, pittigere levels en de wekker. Succes.</span>
     </a>
+  </div>
+</section>
+
+<section class="x-sec x-install" id="install">
+  <div class="wrap">
+    <h2>Zet Omajong op je telefoon</h2>
+    <div class="x-get">
+      <div class="x-plan x-get-qr" data-show="desktop">
+        <img src="{{root}}assets/qr.svg" alt="QR-code naar omajong.nl" width="200" height="200" loading="lazy">
+        <h3>Scan met je telefoon</h3>
+      </div>
+      <div class="x-plan" data-show="ios desktop">
+        <h3>iPhone &amp; iPad</h3>
+        <ol class="x-steps">
+          <li><span>Open Omajong in <b>Safari</b></span></li>
+          <li><span><b>Deel</b> › <b>Zet op beginscherm</b></span></li>
+          <li><span>Open Omajong vanaf je beginscherm</span></li>
+        </ol>
+        <a class="btn" href="{{cfg:gameUrl}}" data-game data-show="ios">Open Omajong</a>
+      </div>
+      <div class="x-plan" data-show="android desktop">
+        <h3>Android</h3>
+{{if:playStoreUrl}}        <a class="btn" href="{{cfg:playStoreUrl}}">Google Play</a>
+{{else}}        <ol class="x-steps">
+          <li><span>Tik op <b>Download</b></span></li>
+          <li><span>Tik op <b>Openen</b></span></li>
+          <li><span><b>Instellingen</b> › <b>Toestaan uit deze bron</b> › <b>Installeren</b></span></li>
+        </ol>
+        <a class="btn" href="{{cfg:apkUrl}}" download data-show="android">Download voor Android</a>
+{{end}}      </div>
+    </div>
   </div>
 </section>
 

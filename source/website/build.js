@@ -22,7 +22,14 @@ const fs = require('fs'), path = require('path'), os = require('os'), { createHa
 const HERE = __dirname, SOURCE = path.join(HERE, '..'), REPO = path.join(SOURCE, '..');
 const CFG = JSON.parse(fs.readFileSync(path.join(HERE, 'config.json'), 'utf8'));
 // androidUrl: where the Android buttons point: Google Play once playStoreUrl is filled in, the APK until then
+// The Android app itself is on this site too (apkOnSite): the repository's OmasMahjong.apk is copied to /Omajong.apk,
+// so the download is at omajong.nl like everything else. apk.yml builds that file after every release and then
+// starts the Website workflow again (source/tools/apk.yml).
+const APK = path.join(REPO, 'OmasMahjong.apk');
+if (CFG.apkOnSite && fs.existsSync(APK)) CFG.apkUrl = '/Omajong.apk';
 CFG.androidUrl = (typeof CFG.playStoreUrl === 'string' && CFG.playStoreUrl.trim()) || CFG.apkUrl;
+// androidHome: the Android button at the top of the home page: Google Play, or the install steps further down
+CFG.androidHome = (typeof CFG.playStoreUrl === 'string' && CFG.playStoreUrl.trim()) || '#install';
 if (CFG.gameOnSite) CFG.gameUrl = '/play/';   // the game lives on this site (README.md, "Moving the game")
 // Bust long-lived asset caches whenever the content changes.
 const assetVersion = f => createHash('sha256').update(fs.readFileSync(path.join(HERE, 'assets', f))).digest('hex').slice(0, 12);
@@ -208,6 +215,7 @@ function build() {
   copyDir(path.join(SOURCE, 'www', 'fonts'), path.join(OUT, 'assets', 'fonts'), f => /^nunito-latin-(700|800|900)-normal\.woff2$/.test(f));
   copyDir(path.join(SOURCE, 'site', 'img'), path.join(OUT, 'img'), f => !/^qr\.svg$/.test(f));
   fs.copyFileSync(path.join(SOURCE, 'site', 'favicon.png'), path.join(OUT, 'favicon.png'));
+  if (CFG.apkUrl === '/Omajong.apk' && !check) fs.copyFileSync(APK, path.join(OUT, 'Omajong.apk'));
   // app-ads.txt: AdMob checks that the ads in the app are sold for its developer's own site (the Play listing's website)
   if (CFG.admobPublisherId) {
     if (!/^pub-\d{10,20}$/.test(CFG.admobPublisherId)) throw new Error('config.json: admobPublisherId must look like pub-1234567890123456');
