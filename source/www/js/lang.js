@@ -540,12 +540,15 @@ const TEXT = {
   iosTitle: ['Zet het spel op je beginscherm', 'Put the game on your home screen'],
   iosSteps: ['1. Tik onderaan op <b>Deel</b> <span style="font-size:24px">⬆️</span> (het vierkantje met de pijl).<br>2. Kies <b>Zet op beginscherm</b> ➕.<br>3. Tik op <b>Voeg toe</b>.', '1. Tap <b>Share</b> <span style="font-size:24px">⬆️</span> at the bottom (the square with the arrow).<br>2. Choose <b>Add to Home Screen</b> ➕.<br>3. Tap <b>Add</b>.'],
   iosNote: ['Speel altijd vanaf het beginscherm. Alleen daar blijft je voortgang veilig bewaard: in Safari kan je iPhone hem wissen als je een week niet speelt.', 'Always play from the home screen. Only there is your progress kept safe: in Safari your iPhone can erase it after a week without playing.'],
+  iosFamily: ['Open daarna <b>Omajong</b> vanaf je beginscherm. Daar maak je je familie.', 'Then open <b>Omajong</b> from your home screen. You make your family there.'],
   iosMove: ['Je voortgang in Safari gaat niet vanzelf mee naar het beginscherm. Mail support@omajong.nl met je spelersnaam, dan krijg je een code om hem over te zetten.', "Your progress in Safari doesn't move to the home screen by itself. Write to support@omajong.nl with your player name and you get a code to bring it along."],
 
   // ---------- circles (features/circles) ----------
   familyLaunchTitle: ['Familie', 'Family'],
   familyLaunchCreate: ['➕ Nieuwe familie', '➕ New family'],
   familyHomeTitle: ['Speel met je familie', 'Play with your family'],
+  familyHomeInvite: ['Nodig je familie uit', 'Invite your family'],
+  familyHomeInviteShort: ['Uitnodigen', 'Invite'],
   familyLaunchBadge: ['Gratis tot de 500 plekken op zijn', 'Free until the 500 places are gone'],
   familyCountUnavailable: ['Aantal levenslange plekken tijdelijk niet beschikbaar', 'Lifetime spots temporarily unavailable'],
   familyCountZero: ['Alle levenslange plekken zijn vergeven', 'All lifetime spots are taken'],

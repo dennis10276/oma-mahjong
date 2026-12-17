@@ -62,6 +62,15 @@
     } catch (e) { return ''; }
   }
   const inviteLink = (base, code) => `${String(base).replace(/[?#].*$/, '')}?kring=${code}`;
+  // what a family link of the website asks for: ?familie=nieuw (make a family), code (type a code) or open (my families)
+  const DOORS = ['nieuw', 'code', 'open'];
+  function doorFromUrl(href) {
+    try {
+      const u = new URL(href);
+      const v = String(u.searchParams.get('familie') || new URLSearchParams(u.hash.replace(/^#/, '')).get('familie') || '').toLowerCase();
+      return DOORS.includes(v) ? v : '';
+    } catch (e) { return ''; }
+  }
 
   const members = c => Object.entries((c && c.members) || {}).map(([pid, m]) => ({ pid, ...m }));
   const count = c => (c && typeof c.n === 'number') ? c.n : members(c).length;
@@ -191,7 +200,7 @@
     }));
   }
 
-  const api = { CIRCLES, newCode, newCid, cleanCode, cleanName, codeFromUrl, inviteLink, members, count, passRuns, isLife, capOf, isFull, isMember,
+  const api = { CIRCLES, newCode, newCid, cleanCode, cleanName, codeFromUrl, doorFromUrl, DOORS, inviteLink, members, count, passRuns, isLife, capOf, isFull, isMember,
     state, trialDue, startOption, freeOnSeat, freeWrite, placesLeft, canTakeSeat, createWrite, bonusWrite, joinWrite, leaveWrite, cardWrite, seatWrite, entries };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalScope.Circles = api;

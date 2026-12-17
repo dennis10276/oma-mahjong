@@ -110,6 +110,32 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #home { padding: 14px 18px 18px; overflow: hidden; gap: clamp(6px, 1.2vh, 14px); }
 #home > * { flex-shrink: 0; }
 .home-top { display: flex; justify-content: space-between; align-items: center; }
+/* the family button at the top of the home screen (circles/screen.js renderHomeFamily) */
+#homeFamily { display: flex; gap: 10px; align-items: stretch; }
+#homeFamily[hidden], .fam-invite[hidden] { display: none; }
+.fam-bar { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 9px 14px 9px 16px; border-radius: 20px; text-align: left;
+  background: linear-gradient(#ffd75e, var(--gold)); color: #5a3a00; box-shadow: 0 5px 0 var(--gold-d), 0 8px 14px rgba(0,0,0,.25); transition: transform .08s; }
+.fam-bar:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--gold-d), 0 4px 8px rgba(0,0,0,.25); }
+.fam-bar .fb-ico { flex: none; font-size: 30px; line-height: 1; }
+.fam-bar .fb-text { flex: 1 1 0; min-width: 0; }
+.fam-bar b, .fam-bar small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fam-bar b { font-size: 23px; font-weight: 900; line-height: 1.12; }
+.fam-bar small { font-size: 15px; font-weight: 800; opacity: .92; }
+.fam-bar small:empty { display: none; }
+.fam-bar .fb-go { flex: none; font-size: 30px; font-weight: 900; line-height: 1; opacity: .55; }
+#homeFamily[data-state="family"] .fb-go { display: none; }
+/* a family name may take two lines beside the invite button (names go up to 24 letters) */
+#homeFamily[data-state="family"] .fam-bar:not(.fam-invite) b { font-size: 20px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.fam-invite { flex: 0 0 auto; flex-direction: column; justify-content: center; gap: 1px; padding: 6px 12px; }
+.fam-invite span { font-size: 24px; line-height: 1; }
+.fam-invite b, #homeFamily[data-state="family"] .fam-invite b { font-size: 14px; }
+@media (max-width: 370px) { .fam-bar b { font-size: 21px; } .fam-bar small { font-size: 14px; } #homeFamily[data-state="family"] .fam-bar:not(.fam-invite) b { font-size: 18px; } }
+/* a short screen: the bar takes one line and the greeting makes room, so the name of the game stays whole */
+@media (max-height: 700px) {
+  #home.has-fam .greet { display: none; }
+  .fam-bar { padding-block: 7px; }
+  #homeFamily[data-state="none"] .fam-bar small { display: none; }
+}
 .logo { text-align: center; margin: 2vh 0 2vh; flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .logo h1 { margin: 10px 0 0; font-size: clamp(38px, 11vw, 56px); font-weight: 900; color: #fff; letter-spacing: -.5px; text-shadow: 0 4px 0 rgba(0,0,0,.25), 0 8px 20px rgba(0,0,0,.25); }
 .greet { margin: 4px 0 0; color: #fff; font-size: 22px; opacity: .95; text-shadow: 0 2px 0 rgba(0,0,0,.2); }

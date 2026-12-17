@@ -34,6 +34,10 @@
       <button class="chip task-chip" id="btnTasks">📋 <span id="taskDots">○○○</span></button>
       <button class="icon-btn" id="btnSettings" aria-label="Instellingen" data-t-label="settings">⚙️</button>
     </div>
+    <div id="homeFamily" hidden>
+      <button class="fam-bar" id="btnHomeFamily"><span class="fb-ico" id="homeFamilyIcon" aria-hidden="true">🌻</span><span class="fb-text"><b id="homeFamilyTitle" class="fit-row"></b><small id="homeFamilyCount" class="fit-row"></small></span><span class="fb-go" aria-hidden="true">›</span></button>
+      <button class="fam-bar fam-invite" id="btnHomeInvite" hidden><span aria-hidden="true">📨</span><b id="homeInviteLabel"></b></button>
+    </div>
     <div class="logo">
       <div class="logo-tiles">
         <div class="lt t1"></div><div class="lt t2"></div><div class="lt t3"></div>
@@ -68,9 +72,6 @@
         <button class="mid-btn" id="btnTrophies"><span>🏅</span><b data-t="prizes">Prijzen</b><i class="mid-badge" id="trophyCount">0</i></button>
         <button class="mid-btn" id="btnRanking"><span>🏆</span><b data-t="ranking">Ranglijst</b><i class="mid-badge" id="rankBadge">#1</i></button>
       </div>
-    </div>
-    <div id="homeFamily" hidden>
-      <button class="big-btn gold" id="btnHomeFamily"><span aria-hidden="true">🌻</span><span class="bb-text"><b id="homeFamilyTitle"></b><small id="homeFamilyCount"></small></span></button>
     </div>
     <div class="goal" id="nextUnlock"></div>
   </section>

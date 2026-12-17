@@ -70,6 +70,16 @@ store
 ok "a link from cold opens the game with the code" "has NPQR2345"
 adb shell am start -W -a android.intent.action.VIEW -d "'omajong://join?kring=<script>'" >/dev/null; sleep 5
 ok "a bad code is dropped" "log | grep -q 'link while open: none'"
+# the website's family buttons when the app is installed: omajong://family?do=nieuw, while open and from cold
+adb logcat -c
+adb shell am start -W -a android.intent.action.VIEW -d "'omajong://family?do=nieuw'" >/dev/null; sleep 8
+ok "a family link while the app is open is passed on" "log | grep -q 'family link while open: nieuw'"
+adb shell am start -W -a android.intent.action.VIEW -d "'omajong://family?do=<script>'" >/dev/null; sleep 4
+ok "a bad family link is dropped" "! log | grep -q 'family link while open: <'"
+adb shell am force-stop $PKG
+adb shell am start -W -a android.intent.action.VIEW -d "'omajong://family?do=nieuw'" >/dev/null; sleep 20
+shot 8-family-link-cold
+ok "a family link from cold opens the game" "log | grep -q 'family link from cold: nieuw'"
 echo "INVITE api$API: $FAILS failed"
 echo "CRASHES api$API (invites):"; adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime: " | tail -20
 [ "$FAILS" = 0 ]

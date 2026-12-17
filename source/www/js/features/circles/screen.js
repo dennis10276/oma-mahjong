@@ -273,13 +273,82 @@ window.joinInvite = code => {
   code = Circles.cleanCode(code);
   if (code.length !== Circles.CIRCLES.codeLen || !circlesOn()) return;
   S.inviteCode = code; save();
-  if (modalFree()) maybeOfferInvite();
+  maybeOfferInvite();
 };
-// a waiting invite (from the link) is offered once the player has a name
+/* A waiting invite (from the link) is offered once the player has a name. Another pop-up may be in the way (a new
+   player's "did you already play?", the daily gift): then it waits for that one to close instead of getting lost. */
+let famWait = 0, famWaitUntil = 0;
 function maybeOfferInvite() {
-  if (!circlesOn() || !S.inviteCode || !modalFree()) return;
+  clearTimeout(famWait);
+  if (!circlesOn() || (!S.inviteCode && !famDoor)) return;
+  if (!modalFree() || Move.freshDue()) {   // (a new player on omajong.nl is first asked whether they played before, move/move.js)
+    famWaitUntil ||= Date.now() + 5 * 60000;
+    if (Date.now() < famWaitUntil) famWait = setTimeout(maybeOfferInvite, 700);
+    return;
+  }
+  famWaitUntil = 0;
+  if (!S.inviteCode) return openFamilyDoor();
   if (!S.name) return askName(() => offerInvite(S.inviteCode));
   offerInvite(S.inviteCode);
+}
+/* A family link of the website (?familie=nieuw | code | open; in the Android app omajong://family?do=...): straight to
+   making a family, typing a code, or my families (owner, 17 Dec 2026: "it should be smarter than to just open the game").
+   'nieuw' for someone who already has a family of their own shows that family with its invite button instead of a second one.
+   A new iPhone player in Safari gets the home-screen steps first: a family made in Safari would not be in the
+   home-screen game (main.js iosHomeTip; the link itself travels along to the home-screen icon). */
+let famDoor = '';
+async function openFamilyDoor(what = famDoor) {
+  famDoor = '';
+  if (!circlesOn() || !Circles.DOORS.includes(what)) return;
+  if (gNeeded('circles')) return googleGate('circles', () => openFamilyDoor(what));
+  if (what === 'nieuw' && typeof iosHomeTip === 'function' && iosHomeTip('family')) return;
+  if (!S.name) return askName(() => openFamilyDoor(what));
+  await syncCircles();
+  if (!modalFree()) { famDoor = what; return maybeOfferInvite(); }
+  if (curScreen === 'game') { saveCur(); show('home'); }   // (the Android app was in a level when the link opened it: the level waits, like the back button)
+  logEvt('family_door', { what });
+  if (what === 'code') return askInviteCode();
+  if (what === 'nieuw' && !ownFamilies().length) return startCircle();
+  openCircles();
+}
+// (the Android app calls this, MainActivity.passDoor; a link while the game is open)
+window.familyDoor = what => { if (circlesOn() && Circles.DOORS.includes(what)) { famDoor = what; maybeOfferInvite(); } };
+// my own families (not the legacy family ranking, which the admin fills)
+const ownFamilies = () => myCircleIds().filter(cid => circleData.list[cid].owner === S.pid && circleData.list[cid].kind !== 'legacy');
+
+/* The family button at the top of the home screen (owner, 17 Dec 2026: "more prominently on the top to make a own family
+   and send the circle to other people"). What it does follows where the player is:
+   'none'   no family yet: Speel met je familie (make one, or type a code), with the free places left
+   'alone'  my own family with nobody else in it: one tap shares the invite
+   'family' a family with others: its name opens the ranking, and the invite sits beside it. */
+function homeFamilyState() {
+  const ids = myCircleIds().filter(cid => circleData.list[cid].kind !== 'legacy');
+  if (!ids.length) return { id: 'none' };
+  const cid = ids.includes(curCircleId()) ? curCircleId() : ids[0], c = circleData.list[cid];
+  if (ids.every(id => Circles.count(circleData.list[id]) <= 1)) return { id: 'alone', cid, c };
+  const busy = Circles.count(c) > 1 ? cid : ids.find(id => Circles.count(circleData.list[id]) > 1);
+  return { id: 'family', cid: busy, c: circleData.list[busy] };
+}
+function renderHomeFamily() {
+  const box = $('#homeFamily');
+  if (!box) return;
+  box.hidden = !circlesOn() || !familyLaunchOn() || careMode();
+  $('#home').classList.toggle('has-fam', !box.hidden);   // (style.css: a short screen makes room for the bar)
+  if (box.hidden) return;
+  const st = homeFamilyState(), invite = $('#btnHomeInvite');
+  box.dataset.state = st.id;
+  $('#homeFamilyIcon').textContent = st.id === 'alone' ? '📨' : '🌻';
+  $('#homeFamilyTitle').textContent = st.id === 'none' ? tx('familyHomeTitle') : st.id === 'alone' ? tx('familyHomeInvite') : st.c.name || tx('familyLaunchTitle');
+  $('#homeFamilyCount').textContent = st.id === 'none' ? founderAvailability() : st.id === 'alone' ? st.c.name || '' : tx('circleMembers', Circles.count(st.c));
+  $('#btnHomeFamily').onclick = () => {
+    logEvt('family_home', { st: st.id });
+    if (st.id === 'none') return openCircles();
+    if (st.id === 'alone') return shareInvite(st.cid, st.c);
+    S.circleCur = st.cid; save(); show('ranking');
+  };
+  invite.hidden = st.id !== 'family';
+  $('#homeInviteLabel').textContent = tx('familyHomeInviteShort');
+  invite.onclick = () => { logEvt('family_home', { st: 'invite' }); shareInvite(st.cid, st.c); };
 }
 function confirmLeave(cid, c) {
   openModal(`<h2>${tx('circleLeaveQ', esc(c.name))}</h2><p>${tx('circleLeaveText')}</p>

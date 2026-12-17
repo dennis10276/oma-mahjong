@@ -173,6 +173,8 @@ const Move = (() => {
   // A fresh player on the new address (a home-screen app, Safari or any browser): ask once whether they played
   // before. In a browser one tap opens the old address, which sends the progress here (?overzetten=CODE);
   // a home-screen app cannot reach the old icon's storage, so it says where the code is shown.
+  // (freshDue: that question is still to come in this start; a waiting invite or family link lets it go first)
+  const freshDue = () => web() && atHome() && !played(S) && !S.moveAsked && performance.now() < 1500;
   function askFresh() {
     if (played(S) || S.moveAsked) return;
     S.moveAsked = true; save();
@@ -218,5 +220,5 @@ const Move = (() => {
     setTimeout(() => { if (curScreen === 'home' && modalFree()) askFresh(); }, 900);
   }
 
-  return { boot, oldScreen, isOld, atHome, isHandover, typed, claim, makeCode, inviteLink, siteUrl, newCode, iosSafari };
+  return { boot, oldScreen, isOld, atHome, isHandover, typed, claim, makeCode, inviteLink, siteUrl, newCode, iosSafari, iosApp, freshDue };
 })();
