@@ -1342,9 +1342,10 @@ a.big-btn { text-decoration: none; }
 .modal-box #remNo { margin-top: 10px; font-size: 22px; padding: 12px; }
 .rem-set { margin: 0 0 4px; }
 
-.rem-hour { font-size: 20px; }
+.rem-hour { font-size: 20px; flex-wrap: wrap; row-gap: 8px; }
 .rem-hbtn { display: flex; gap: 6px; flex: none; }
 .rem-hbtn .btn2.small, .rem-blocked .btn2.small { width: auto; margin: 0; padding: 8px 12px; font-size: 18px; border-radius: 16px; }
 .rem-blocked { display: flex; align-items: center; gap: 10px; padding: 10px 4px; font-size: 18px; color: #a33; text-align: left; }
 .rem-blocked span { flex: 1; }
 .modal-box .link-btn.rem-link { margin-top: 8px; padding: 6px 16px; color: var(--ink); font-weight: 800; }
+.rem-hour > span:first-child { white-space: nowrap; }

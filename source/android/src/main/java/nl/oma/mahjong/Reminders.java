@@ -106,8 +106,8 @@ final class Reminders {
 
     // called by RemindWorker at the planned time
     static void show(Context ctx, int id, String kind, String open, String title, String text) {
-        if (MainActivity.inFront) { Log.i(TAG, "skipped " + kind + ": the game is on screen"); return; }
-        if (!allowed(ctx)) { Log.i(TAG, "not shown " + kind + ": notifications are off for the app"); return; }
+        if (MainActivity.inFront) { Log.i(TAG, "skipped " + kind + " " + id + ": the game is on screen"); return; }
+        if (!allowed(ctx)) { Log.i(TAG, "not shown " + kind + " " + id + ": notifications are off for the app"); return; }
         channels(ctx);
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         Intent tap = new Intent(ctx, MainActivity.class)
@@ -128,7 +128,7 @@ final class Reminders {
             nm.notify(NOTE_BASE + id, b.build());
             Log.i(TAG, "shown " + kind + " " + id);
         } catch (SecurityException e) {
-            Log.i(TAG, "not shown " + kind + ": " + e.getMessage());
+            Log.i(TAG, "not shown " + kind + " " + id + ": " + e.getMessage());
         }
     }
 
