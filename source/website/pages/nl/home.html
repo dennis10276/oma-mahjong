@@ -76,12 +76,14 @@
       <div class="x-plan x-plan-pass">
         <h3>Familiepas</h3>
         <ul class="ticks">
-{{if:familyLaunch}}          <li>Plek voor 20, en geen reclame voor de hele familie</li>
+{{if:familyLaunch}}          <li>Nooit reclame voor jou en je familie, ook in alle nieuwe levels</li>
+          <li>Eén grote familie van 20, of drie families van 8</li>
           <li>Tot speler 500: voor altijd, eenmalig {{cfg:passPriceNl}}</li>
 {{else}}          <li>Geen reclame voor de hele familie</li>
           <li>{{cfg:passPriceNl}} per jaar, geen abonnement</li>
 {{end}}        </ul>
-        <a class="btn" href="{{link:pass}}">Familiepas</a>
+{{if:familyLaunch}}        <p class="x-spots" data-life-count hidden role="status">Nog <b data-life-left></b> van de 500 plekken</p>
+{{end}}        <a class="btn" href="{{link:pass}}">Familiepas</a>
       </div>
     </div>
   </div>

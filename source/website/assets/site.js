@@ -70,8 +70,15 @@
      and the other way round once the public counter says 500. The pass goes on sale with ONE switch, sale/pass in the
      database (admin only), the same one the game reads; data-on-sale="true" (config passOnSale) only lets this page follow it. */
   var DB = 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app/';
-  if (document.querySelector('[data-life], [data-year]') && window.fetch) {
+  /* Countdown (Dennis, 17 Dec 2026): [data-life-count] shows how many of the 500 lifetime places are left, from the
+     same real counter. It stays hidden when the count can't be read, so the page never shows a made-up number. */
+  if (document.querySelector('[data-life], [data-year], [data-life-count]') && window.fetch) {
     fetch(DB + 'founders/count.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) {
+      if (n === null) n = 0;
+      if (Number.isInteger(n) && n >= 0 && n < 500) {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-life-left]'), function (el) { el.textContent = String(500 - n); });
+        show(document, '[data-life-count]', true);
+      }
       if (!(Number(n) >= 500)) return;
       show(document, '[data-life]', false); show(document, '[data-year]', true);
     }).catch(function () { });
