@@ -434,7 +434,7 @@ final class Reminders {
     private static final int COLOR_WEEK = 0xFF14804B;    // the Play button's green, a shade darker
 
     // the app logo as a picture (the launcher icon is a layered drawable from Android 8, so it is drawn, not decoded)
-    private static Bitmap logo(Context ctx) {
+    static Bitmap logo(Context ctx) {
         try {
             Drawable d = ctx.getDrawable(R.mipmap.ic_launcher);
             if (d == null) return null;

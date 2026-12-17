@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The reminder's small icon (Reminders.java), in one colour (Android draws it white in the status bar and in the
-     coloured circle of the notification, and takes only its shape: no app can show colours there): the app logo as a
-     shape, three tiles in a fan with the sun above them. Earlier ones the owner turned down (2026-12-17): a bare
-     sunflower (read as the settings gear) and a tile with a sunflower cut out ("I never want to see this logo
-     anywhere"). Drawn by a script (project files 2.02-review/tools/remind_icon.py). -->
+<!-- The reminder's small icon (Reminders.java). Android takes only its shape and paints it in one colour (white in the
+     status bar and in the coloured circle of the notification): no app can show its logo in colour there, so the
+     official logo cannot go here. The owner wants no drawn stand-in for the logo (2026-12-17, on a tile with a
+     sunflower: "I never want to see this logo anywhere"; on three tiles with the sun and on a sunflower: "All of these
+     I dont want. Only the official logo"). So this is not a logo at all but the plain bell of a reminder, the same
+     sign as "🔔 Seintjes" in the game's Settings. Do not draw a logo-like sign here again. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M2.09,10.55L5.24,10.00Q6.82,9.72 7.10,11.29L8.21,17.60Q8.48,19.17 6.91,19.45L3.76,20.00Q2.18,20.28 1.90,18.71L0.79,12.40Q0.52,10.83 2.09,10.55ZM18.76,10.00L21.91,10.55Q23.48,10.83 23.21,12.40L22.10,18.71Q21.82,20.28 20.24,20.00L17.09,19.45Q15.52,19.17 15.79,17.60L16.90,11.29Q17.18,9.72 18.76,10.00ZM10.20,7.90L13.80,7.90Q15.50,7.90 15.50,9.60L15.50,17.20Q15.50,18.90 13.80,18.90L10.20,18.90Q8.50,18.90 8.50,17.20L8.50,9.60Q8.50,7.90 10.20,7.90ZM16.60,4.40a2.70,2.70 0 1,0 5.40,0a2.70,2.70 0 1,0 -5.40,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,2.6a1.4,1.4 0 0,1 1.4,1.4v0.5c2.5,0.7 4.1,2.9 4.1,5.7v4.6l1.9,2.3v1.1h-14.8v-1.1l1.9,-2.3v-4.6c0,-2.8 1.6,-5 4.1,-5.7v-0.5a1.4,1.4 0 0,1 1.4,-1.4ZM10,19.6h4a2,2 0 0,1 -4,0Z" />
 </vector>

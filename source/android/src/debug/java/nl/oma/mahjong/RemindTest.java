@@ -25,7 +25,12 @@ public class RemindTest extends BroadcastReceiver {
                 JSONObject l = new JSONObject();
                 if ("own".equals(look)) {
                     l.put("daily", "#14804B");
-                    l.put("small", png(96, 96, 0x00000000, 0xFFFFFFFF));
+                    // the official app logo, in colour, as the small icon: Android keeps only its outline and
+                    // paints that in one colour (the proof picture for the owner, who asked for the logo there)
+                    android.graphics.Bitmap lg = Reminders.logo(ctx);
+                    java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                    if (lg != null) lg.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+                    l.put("small", lg != null ? android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP) : png(96, 96, 0x00000000, 0xFFFFFFFF));
                     l.put("pic", png(600, 300, 0xFFFFE9A8, 0xFF14804B));
                 }
                 if ("plain".equals(look) || "chat".equals(look)) l.put("style", look);
