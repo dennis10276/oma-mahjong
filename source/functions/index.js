@@ -171,7 +171,7 @@ async function takeMolliePayment(id) {
       const who = pid ? await db.get(`scores/${pid}/name`) : '';
       const prices = pid ? SOLO_PRICE_TEXT : PRICE_TEXT;
       const sent = await mail.send({ host: SMTP_HOST.value(), port: SMTP_PORT.value(), user: SMTP_USER.value(), password: SMTP_PASSWORD.value(),
-        from: SMTP_FROM.value(), to: order.email, lang: order.lang, kind: pid ? 'solo' : 'pass', life,
+        from: SMTP_FROM.value(), to: order.email, lang: order.lang, kind: pid ? 'solo' : 'pass', life, ref: clean(p.ref, 24),
         circleName: c || '', playerName: who || '',
         until: g.until, paymentId: p.id, priceText: prices[order.lang] || prices.nl, support: SUPPORT });
       // the address is only kept until the confirmation is out (privacy policy)
@@ -189,7 +189,7 @@ async function takeVoucherPayment(p, order) {
   if (order && order.email && !order.mailed && v.state === 'voucher') {
     try {
       const sent = await mail.send({ host: SMTP_HOST.value(), port: SMTP_PORT.value(), user: SMTP_USER.value(), password: SMTP_PASSWORD.value(),
-        from: SMTP_FROM.value(), to: order.email, lang: order.lang, kind: 'pass', life, code: v.code, circleName: '',
+        from: SMTP_FROM.value(), to: order.email, lang: order.lang, kind: 'pass', life, code: v.code, ref: clean(p.ref, 24), circleName: '',
         until: Date.now() + ledger.PASS.days * ledger.DAY, paymentId: p.id, priceText: PRICE_TEXT[order.lang] || PRICE_TEXT.nl, support: SUPPORT });
       if (sent) { await db.set(`passCheckout/${clean(p.ref, 24)}/mailed`, Date.now()); await db.remove(`passCheckout/${clean(p.ref, 24)}/email`); }
     } catch (e) { logger.error('Confirmation e-mail failed', { err: String(e && e.message || e) }); }
