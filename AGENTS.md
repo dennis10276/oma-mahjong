@@ -76,6 +76,12 @@ The owner uses more than one AI agent on this project. Read this before changing
   level list: `source/analysis/levels-250-300-2026-11-14.md`. The builder lives on `wip/cc-builder-loop`
   (`source/tools/builder/bank/`, decisions in `source/analysis/builder/LEVEL-DESIGN-FACTS.md`); only the table it
   wrote is in the game. The owner approved release with "Release" on 2026-11-14.
+- Exception for levels 1-3 (2.02; the owner approved the 2.02 package that contains it on 2026-12-17: "Do the recommended.
+  Make it all"): levels 1, 2 and 3 have 24, 36 and 48 tiles instead of 56, 58 and 60 (`FIRST_TARGETS` in `www/layouts.js`),
+  on the steep and the sunny route, so a new player's first win comes within about two minutes. Their points stay what they
+  were (`ptsScale` against the old size); a game saved on the old board starts again (the tile count differs), stars stay.
+  Level 4 and up are unchanged (`tests/t_d_levels.js` compares targetFor with the old rule up to 600). Measured with
+  `tools/sim/first_levels.js` (`analysis/first-levels-2.02.json`). Nothing else in 1-91 changes.
 - Latest decision (2026-10-16, release 1.54): levels 1-91 stay fixed; 92-269 are reordered using
   both fitted personal players, including retries, in five-point ease bands with smoothing.
   Each complete 1.53 board is preserved exactly, with large boards every tenth level. See
@@ -156,6 +162,22 @@ The owner uses more than one AI agent on this project. Read this before changing
   again. The dashboard does not know the answer: its "Altijd PERFECT" switch shows Uit for such a player until switched by
   hand. Other phones show what is in `scores/<pid>/perfect`: a phone on an older version keeps its old sign until it
   updates. No rule change. Tests: `t_grandma.js` (oma tag), `t_family_ranking.js`, `t_week_win.js`, `t_dash.js`.
+
+## The first five minutes (2.02 part D; the owner approved the 2.02 package on 2026-12-17)
+
+- A new player's first level opens the first lesson (`LESSONS.start`, `www/js/features/lessons.js`) instead of the text
+  explanation (`showIntro` in `core/screens.js` hands over when `firstLessonDue()`): three tiny levels she plays herself
+  (a pair with the hand, then alone; a tile lying on two others and tiles waiting in the 4 slots; ten tiles with one
+  face-down tile, alone, ending with "now the real game"). Skip and the language switch from the first card. Finished or
+  skipped it sets `S.seenIntro`/`S.seenTray` and logs `intro {step, skip}`. A player with `S.seenIntro` never gets it by
+  itself; Settings > How to play > tile tips plays it again. Tests: `t_d_first_lesson.js`, `t_lessons.js`.
+- The home screen grows (`www/js/features/start/grow.js`, `homeGrow()` at the end of `renderHome`): a new player sees
+  Spelen, the greeting and the settings; level 2 adds Dagpuzzel, coins, Levels (and the tip); 3 Winkel, Prijzen, tasks,
+  the goal bar, the family button, Kalender; 4 Ranglijst; 5 (or 3 lost tries in a row on a level) the route button. Each
+  new button has a "Nieuw" badge until tapped (`S.seen`, event `home_new {id}`). A player from before 2.02, a restored
+  player or one who wiped progress (all have `S.seenIntro`) sees everything at once (`S.seen.all`); a player who came by an
+  invite or family link, or has a family, has the family button from the start. grow.js only hides: nothing is locked and
+  no button changes what it does (grandma mode keeps its own Spelen). Numbers in `GROW_RULES`. Tests: `t_d_home_grow.js`.
 
 ## The alarm clock, taught in the game (owner, 2026-12-16; from 2.01)
 

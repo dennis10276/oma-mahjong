@@ -13,6 +13,7 @@ const progress = ShopEconomy.loadAndMigrateSave(savedProgress);
 let S = progress.S;
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); return true; } catch (e) { return false; } };   // true when stored (the shop waits for it before a gift counts as paid)
 if (progress.migrated) save();
+// 2.02 save fields (old saves load without them): S.seen { <home button id>: 0 badge | 1 tapped, all, fam } (features/start/grow.js)
 
 const LEVEL_LOCK_CACHE = 'omamj.levelLock';
 try {

@@ -52,6 +52,7 @@ function renderHome() {
   else if (sunNudgeDue()) setTimeout(maybeSunNudge, 700);
   else if (omaAskDue()) setTimeout(askOma, 700);     // (once: "70 or older?", features/grandma/grandma.js)
   else if (S.pendingHearts.length) setTimeout(() => { if (curScreen === 'home' && modalFree() && S.pendingHearts.length) { const h = S.pendingHearts; S.pendingHearts = []; save(); showHearts(h, () => renderHome()); } }, 400);
+  homeGrow();   // the buttons a new player has reached (features/start/grow.js, 2.02)
   fitTexts($('#home'));
 }
 /* The two routes on the home screen (grandma/grandma.js): Spelen starts the steep route, the tile beside it the

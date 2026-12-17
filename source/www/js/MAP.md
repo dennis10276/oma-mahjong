@@ -27,7 +27,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `shop/catalog.js` coin prices, legacy unlock IDs and economy rules
 - `shop/shop.js` wallet, one-time save migration, shop actions, and helper guardrails (both scripts load before `core/save.js`)
 - `intro.js` the intro films that explain a mechanic (ice, lock, the pair in the tray)
-- `lessons.js` played lessons: tiny levels the player plays herself with a pointing hand (`LESSONS`, `playLesson`); the alarm clock's three lessons
+- `lessons.js` played lessons: tiny levels the player plays herself with a pointing hand (`LESSONS`, `playLesson`); the first lesson of a new player (`start`, 2.02) and the alarm clock's three lessons
 - `clock/clock.js` help with the alarm clock on the level: the start card, the sheet after a tap on the clock tile, the ring message with "show me where to begin" (`clockGuide`), the calm clock (`S.calm`)
 - `win.js` the win screen and the rewards after it
 - `tips/tips.js` the "Wist je dat?" tips on the home screen
@@ -47,6 +47,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `redo/redo.js` "redo from level n", set on the dashboard
 - `restore/restore.js` take over an existing player on a new phone with a code from the dashboard
 - `account/account.js` Google login on top of the invisible sign-in (Android: Credential Manager via GoogleLogin.java; browsers: a redirect to Google and back); `ACCOUNT` in rules.js says how much it is needed
+- `start/grow.js` the home screen that grows (2.02): which home buttons a new player has reached, the "Nieuw" badge until tapped (`homeGrow`, `GROW_RULES`, `S.seen`)
 - `move/move.js` the move to omajong.nl (`RULES.move`): "Omajong verhuist" with a handover code on the old web address, taking the progress in on the new one, website links after the move
 
 ## features/family/
