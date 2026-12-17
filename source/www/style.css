@@ -1575,3 +1575,5 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 /* PERFECT in the top left corner of the card's picture (owner, 2026-12-17: "lop left preferably"); a tap opens the plaque */
 .rank-card .rc-hero .rc-pfon { position: absolute; left: 2px; top: 4px; z-index: 2; }   /* on the corner, like a sticker on a photo: whole, never cut by the round corner */
 .rank-card .rc-hero .rc-pfon .pf { font-size: 14px; }
+/* 2.02 F: on a narrow phone the Stijger mark in a row is only 📈 (the card still says Stijger), so the day line is not cut */
+@media (max-width: 380px) { #ranking .rrow.tight .rn small .rris .rw { display: none; } }
