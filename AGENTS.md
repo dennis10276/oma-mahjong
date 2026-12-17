@@ -536,7 +536,11 @@ The owner uses more than one AI agent on this project. Read this before changing
   arrangement of the card itself lives in the APK. `style: "chat"` (owner: "I want the logo in the left corner just like
   whatsapp") shows the reminder as a chat line from the game itself, the only way Android puts a picture in colour in
   the top left corner; it has no card or tiles picture. The game sets the look with `REMIND_RULES.look` in `remind.js`
-  (`remindLookSync`, handed over once and again when it changed; `{}` = the card).
+  (`remindLookSync`, handed over once and again when it changed; `{}` = the card with the logo). `me: true` (the
+  default; owner: "The small icon should show the apps icon. The bigger one can be your avatar") makes the game draw
+  the player's own avatar (emoji, or the head of the figure) as `large`: on the card it is the round picture with the
+  app logo in colour as a badge on its corner, in chat style it is the picture top left (Android's own badge there is
+  always one colour).
   Two Android channels (Dagpuzzel, Familieweek). Event `remind { a: ask|yes|no|sched|open|off, rk, n }` (never a field
   named `k`: logEvt keeps the event name there). Google's review box: once ever, after a PERFECT level past 10, only in an
   app installed from Play (`installer()`). Tests: `t_remind_plan.js`, `t_remind_game.js`; the Phone check plans one

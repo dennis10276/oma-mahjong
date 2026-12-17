@@ -249,7 +249,7 @@ final class Reminders {
         boolean card = !chat && Build.VERSION.SDK_INT >= 31 && !plain;
         if (card) {
             try {
-                card(ctx, b, week, title, text, go, logo, pic);
+                card(ctx, b, week, title, text, go, large, logo(ctx), pic);
             } catch (Throwable t) {
                 Log.w(TAG, "card: " + t);
                 card = false;
@@ -292,16 +292,22 @@ final class Reminders {
 
     // the reminder as an Omajong card (Android 12 and up; the layouts say what is where). The title and text set on
     // the builder stay: the lock screen, a watch and a screen reader use those.
-    private static void card(Context ctx, Notification.Builder b, boolean week, String title, String text, String go, Bitmap logo, Bitmap pic) {
+    // me = a picture of the player from the game (the look's "large"), app = the app logo: with me the round picture is
+    // the player and the logo a small badge on its corner (owner, 2026-12-17: "The small icon should show the apps
+    // icon. The bigger one can be your avatar"; drawn here it keeps its colours), without me the logo alone
+    private static void card(Context ctx, Notification.Builder b, boolean week, String title, String text, String go, Bitmap me, Bitmap app, Bitmap pic) {
         RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.remind_row);
         RemoteViews big = new RemoteViews(ctx.getPackageName(), R.layout.remind_card);
+        Bitmap face = me != null ? round(me, 0) : app;
+        Bitmap badge = me != null && app != null ? round(app, Math.max(2, Math.round(1.5f * ctx.getResources().getDisplayMetrics().density))) : null;
         for (RemoteViews v : new RemoteViews[] { row, big }) {
             v.setTextViewText(R.id.rm_text, text);
-            if (logo != null) v.setImageViewBitmap(R.id.rm_logo, logo); else v.setViewVisibility(R.id.rm_logo, View.GONE);
+            if (face != null) v.setImageViewBitmap(R.id.rm_logo, face); else v.setViewVisibility(R.id.rm_logo, View.GONE);
+            if (badge != null) { v.setImageViewBitmap(R.id.rm_badge, badge); v.setViewVisibility(R.id.rm_badge, View.VISIBLE); }
         }
         row.setTextViewText(R.id.rm_title, title);
         // what is left for the title beside the logo: the screen less Android's own margins, the card's and the logo
-        int room = Math.max(120, ctx.getResources().getConfiguration().screenWidthDp - 84 - 24 - 48);
+        int room = Math.max(120, ctx.getResources().getConfiguration().screenWidthDp - 84 - 24 - 56);
         big.setImageViewBitmap(R.id.rm_title_pic, words(ctx, title, R.font.nunito_900, 19, 0xFF3B2A14, false, room));
         big.setContentDescription(R.id.rm_title_pic, title);
         Bitmap strip = pic == null ? null : strip(ctx, pic);
@@ -312,6 +318,22 @@ final class Reminders {
             big.setInt(R.id.rm_go, "setBackgroundResource", week ? R.drawable.remind_btn_week : R.drawable.remind_btn_daily);
         } else big.setViewVisibility(R.id.rm_go, View.GONE);
         b.setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(row).setCustomBigContentView(big);
+    }
+
+    // a picture cut round, with a white rim of that many pixels (0 = none)
+    private static Bitmap round(Bitmap src, int rim) {
+        int n = Math.min(src.getWidth(), src.getHeight());
+        Bitmap out = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+        if (rim > 0) { p.setColor(0xFFFFFFFF); c.drawCircle(n / 2f, n / 2f, n / 2f, p); }
+        android.graphics.BitmapShader sh = new android.graphics.BitmapShader(src, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
+        android.graphics.Matrix m = new android.graphics.Matrix();
+        m.setTranslate((n - src.getWidth()) / 2f, (n - src.getHeight()) / 2f);
+        sh.setLocalMatrix(m);
+        p.setShader(sh);
+        c.drawCircle(n / 2f, n / 2f, n / 2f - rim, p);
+        return out;
     }
 
     // a few words as a picture in the game's own font (see layout/remind_card.xml for why), in the size the player set

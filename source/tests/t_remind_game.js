@@ -147,10 +147,24 @@ module.exports = [
         await sleep(400);
         return p;
       };
+      const looks = async p => (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
       let p = await start(null);
-      t.eq((await calls(p)).filter(c => c.startsWith('look:')), ['look:'], 'a fresh phone: the built-in look, said once');
+      let l = await looks(p);
+      t.eq(l.map(x => Object.keys(x).sort().join()), ['large'], 'a fresh phone: the card (no style) with my avatar as the large picture, said once');
+      const png = await p.evaluate(b64 => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.onerror = () => r(null); i.src = 'data:image/png;base64,' + b64; }), l[0].large);
+      t.eq(png, [192, 192], 'the avatar is a real square picture');
       await p.reload(); await sleep(1200);
-      t.eq((await calls(p)).filter(c => c.startsWith('look:')), [], 'the next start: not again');
+      t.eq(await looks(p), [], 'the next start: not again');
+      // another avatar: the look goes again when the game is put away
+      await p.evaluate(() => { __mj.S.avatar = '🐱'; Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+      await sleep(500);
+      l = await looks(p);
+      t.ok(l.length === 1 && l[0].large, 'a new avatar is handed over when the game is put away', l.map(x => Object.keys(x)));
+      // the figure as my picture: its head is drawn
+      await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); window.Android.calls.length = 0; __mj.S.fig = { base: 'opa' }; __mj.S.figOn = true; Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+      await sleep(700);
+      l = await looks(p);
+      t.ok(l.length === 1 && l[0].large && l[0].large.length > 2000, 'the head of my figure is the picture', l.map(x => (x.large || '').length));
       await p.ctx.close();
       p = await start({ style: 'chat', daily: '#14804B' });
       t.eq((await calls(p)).filter(c => c.startsWith('look:')), ['look:{"style":"chat","daily":"#14804B"}'], 'another look in the rules: handed over as it is');

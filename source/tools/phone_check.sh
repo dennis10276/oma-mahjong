@@ -152,7 +152,12 @@ if ! rlog | grep -q 'OmajongRemind: shown daily 1'; then   # what JobScheduler s
 fi
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
 shot 9-reminder-shade
-[ "$API" -ge 31 ] && ok "reminder: it is an Omajong card (Android 12 and up)" "rlog | grep -q 'shown daily 1 card'"
+# the game itself handed the app its look at start (REMIND_RULES.look: my avatar as the round picture); the old
+# emulator's WebView cannot run the game, so there the app shows its built-in look
+if [ "$API" -ge 31 ]; then
+  ok "reminder: the game handed the app its look (my avatar)" "adb shell run-as $PKG ls files/remind-look/large 2>/dev/null | grep -q large"
+  ok "reminder: it is an Omajong card with that picture" "rlog | grep -q 'shown daily 1 (own look) card'"
+fi
 XY=$(remind_xy); echo "REMIND api$API: text at ${XY:-not found}"
 adb logcat -c
 [ -n "$XY" ] && adb shell input tap $XY
@@ -166,6 +171,17 @@ adb shell input keyevent KEYCODE_HOME; sleep 2
 # another look handed over from outside, as a later game update could (Reminders.look): the next reminder wears it,
 # without a new app; then back to the built-in look
 remind_look() { timeout 30 adb shell am broadcast -f 0x01000020 -n $PKG/nl.oma.mahjong.RemindTest --es look "$1" >/dev/null; }
+# the chat style (Android 11 and up): a picture in colour in the top left corner (here my avatar, which the game
+# handed over; the test helper keeps it)
+if [ "$API" -ge 30 ]; then
+  remind_look chat
+  wait_ok "reminder look: chat style asked for" "rlog | grep -q 'test look chat: true'" 20
+  remind_in 15 6
+  wait_ok "reminder look: the next reminder is a chat line from the game" "rlog | grep -q 'shown daily 6 (own look) chat'" 240
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
+  shot 9d-reminder-chat
+  echo "REMIND CHAT api$API: $(adb shell dumpsys notification --noredact 2>/dev/null | grep -m3 -iE 'id=7006|isConversation|shortcut=remind')"
+fi
 remind_look own
 wait_ok "reminder look: the app took another look (a colour, an icon, a picture)" "rlog | grep -q 'look set: 3'" 20
 remind_in 15 4
@@ -182,16 +198,6 @@ wait_ok "reminder look: the next reminder is plain" "rlog | grep -q 'shown daily
 ok "reminder: one at a time (the older one made room)" "[ \"\$(notes)\" = 1 ]"
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
 shot 9c-reminder-plain
-# the chat style (Android 11 and up): the app logo in colour in the top left corner
-if [ "$API" -ge 30 ]; then
-  remind_look chat
-  wait_ok "reminder look: chat style asked for" "rlog | grep -q 'test look chat: true'" 20
-  remind_in 15 6
-  wait_ok "reminder look: the next reminder is a chat line from the game" "rlog | grep -q 'shown daily 6 (own look) chat'" 240
-  adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
-  shot 9d-reminder-chat
-  echo "REMIND CHAT api$API: $(adb shell dumpsys notification --noredact 2>/dev/null | grep -m3 -iE 'id=7006|isConversation|shortcut=remind')"
-fi
 remind_look off
 wait_ok "reminder look: back to the built-in look" "rlog | grep -q 'look set: 0'" 20
 adb shell cmd statusbar collapse >/dev/null 2>&1

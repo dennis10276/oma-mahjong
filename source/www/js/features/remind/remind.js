@@ -33,9 +33,14 @@ const Remind = (() => {
     weekGap: 60,         // ... not sent when the player is further behind than this (out of reach only discourages)
     // how a reminder looks on the phone, for apps that can take a look from the game (Android.remindLook, from the
     // 1.0 app): {} = the app's built-in look (the Omajong card). { style: 'chat' | 'plain', daily: '#RRGGBB',
-    // week: '#RRGGBB', small, large, pic, picWeek: base64 pictures }: see Reminders.java. Changing it here changes
-    // it on every phone at its next game update, without a new app.
-    look: Object.freeze(typeof window !== 'undefined' && window.__remindLook || {}),
+    // week: '#RRGGBB', small, large, pic, picWeek: base64 pictures }: see Reminders.java. me: true = the player's own
+    // avatar (the emoji or the head of the figure) is the large picture. Changing it here changes it on every phone
+    // at its next game update, without a new app.
+    // The owner (2026-12-17): "The small icoon should show the apps icon. The bigger one can be your avatar" and
+    // "Also use the Omahjong colours in thepopup": the card (the only look whose colours the app chooses) with the
+    // player as the round picture and the app logo as its badge. style: 'chat' puts the player top left like a chat
+    // app does, in Android's own colours.
+    look: Object.freeze(typeof window !== 'undefined' && window.__remindLook || { me: true }),
   });
   const R = REMIND_RULES;
   // texts are fixed at planning time, in the player's language (nl, en)
@@ -179,15 +184,47 @@ const inFamily = () => { try { return onlineEntries('all').some(e => !e.bot); } 
 function remindPlanNow(now = Date.now()) {
   return Remind.plan({ remind: remState(), lang: isEn() ? 'en' : 'nl', done: S.daily || {}, streak: streak(), fam: remindFam() }, now);
 }
-// the look of the reminders (REMIND_RULES.look): handed to the app once, and again only when it changed
-function remindLookSync() {
+// my avatar as a square PNG (base64, no prefix) for the reminders: the head of my figure when that is my picture,
+// else my emoji, on the cream of the avatar ring. Android cuts it round.
+function remindAvatarPng() {
+  return new Promise(done => {
+    try {
+      const N = 192, c = document.createElement('canvas'); c.width = c.height = N;
+      const x = c.getContext('2d'), g = x.createRadialGradient(N / 2, N * 0.4, N * 0.1, N / 2, N / 2, N * 0.75);
+      g.addColorStop(0, '#fffbee'); g.addColorStop(1, '#ffe2a0');
+      x.fillStyle = g; x.fillRect(0, 0, N, N);
+      const out = () => { try { done(c.toDataURL('image/png').split(',')[1] || ''); } catch (e) { done(''); } };
+      if (S.figOn && typeof Figure !== 'undefined' && typeof myFig === 'function') {
+        const img = new Image();
+        img.onload = () => { try { x.drawImage(img, -N * 0.1, -N * 0.29, N * 1.2, N * 1.2); } catch (e) { } out(); };
+        img.onerror = () => done('');
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Figure.headSVG(myFig()).replace('<svg ', `<svg width="${N}" height="${N}" `));
+        return;
+      }
+      x.font = `${Math.round(N * 0.6)}px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(S.avatar || '👵', N / 2, N * 0.54);
+      out();
+    } catch (e) { done(''); }
+  });
+}
+// the look of the reminders (REMIND_RULES.look): handed to the app once, and again only when it (or my avatar) changed
+let remindLookBusy = false;
+async function remindLookSync() {
   try {
     const A = window.Android;
-    if (!A || typeof A.remindLook !== 'function') return;
-    const want = JSON.stringify(Remind.REMIND_RULES.look || {});
-    if (localStorage.getItem('omamj.rlook') === want) return;
-    if (A.remindLook(want === '{}' ? '' : want) !== false) localStorage.setItem('omamj.rlook', want);
+    if (!A || typeof A.remindLook !== 'function' || remindLookBusy) return;
+    const { me, ...look } = Remind.REMIND_RULES.look || {};
+    const mark = JSON.stringify(look) + (me ? '|' + (S.figOn && typeof figCode === 'function' ? figCode() : S.avatar || '') : '');
+    if (localStorage.getItem('omamj.rlook') === mark) return;
+    remindLookBusy = true;
+    let drawn = true;
+    if (me) { const png = await remindAvatarPng(); if (png) look.large = png; else drawn = false; }
+    const want = JSON.stringify(look);
+    // (no picture this time: the look goes without it, and is tried again at the next start)
+    if (A.remindLook(want === '{}' ? '' : want) !== false && drawn) localStorage.setItem('omamj.rlook', mark);
   } catch (e) { }
+  remindLookBusy = false;
 }
 let remindSent = null;   // the last plan handed to Android (as text): the same plan is not sent twice
 function remindSync() {
@@ -241,7 +278,7 @@ function remindBoot() {
   remindSync();
   let away = 0;
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { away = Date.now(); remindSync(); return; }
+    if (document.hidden) { away = Date.now(); remindLookSync(); remindSync(); return; }   // (a new avatar goes along when the game is put away)
     if (away && Date.now() - away > 10 * 60000) { S.remind = Remind.noteOpen(remState(), Date.now()); save(); }
     remindSent = null;   // back in the game: plan afresh from now (Android also cleared what it showed)
     remindSync();

@@ -32,12 +32,27 @@
         android:paddingTop="10dp"
         android:paddingEnd="12dp">
 
-        <ImageView
-            android:id="@+id/rm_logo"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:layout_marginEnd="10dp"
-            android:importantForAccessibility="no" />
+        <!-- the app logo; with a picture of the player from the game (Reminders.look, "large") that picture, round,
+             with the app logo as a small badge on its corner, in full colour (Android's own badge is one colour) -->
+        <FrameLayout
+            android:layout_width="48dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="8dp">
+
+            <ImageView
+                android:id="@+id/rm_logo"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:importantForAccessibility="no" />
+
+            <ImageView
+                android:id="@+id/rm_badge"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="bottom|end"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <ImageView
             android:id="@+id/rm_title_pic"
