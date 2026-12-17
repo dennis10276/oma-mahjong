@@ -151,6 +151,26 @@ if ! rlog | grep -q 'OmajongRemind: shown daily 1'; then   # what JobScheduler s
 fi
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
 shot 9-reminder-shade
+# another look handed over from outside, as a later game update could (Reminders.look): the next reminder wears it,
+# without a new app; then back to the built-in look
+remind_look() { timeout 30 adb shell am broadcast -f 0x01000020 -n $PKG/nl.oma.mahjong.RemindTest --es look "$1" >/dev/null; }
+remind_look own
+wait_ok "reminder look: the app took another look (a colour, an icon, a picture)" "rlog | grep -q 'look set: 3'" 20
+remind_in 15 4
+wait_ok "reminder look: the next reminder wears it" "rlog | grep -q 'shown daily 4 (own look)'" 240
+[ "$API" -ge 31 ] && ok "reminder look: both were Omajong cards (Android 12 and up)" "rlog | grep -q 'shown daily 1 card' && rlog | grep -q 'shown daily 4 (own look) card'"
+ok "reminder look: its colour is on the notification" "adb shell dumpsys notification --noredact | grep -qi 'id=7004 .*color=0xff14804b'"
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
+shot 9b-reminder-own-look
+# the way out, should the card ever misbehave on some phone: the plain look, asked for from outside
+remind_look plain
+wait_ok "reminder look: plain asked for" "rlog | grep -q 'look set: 1'" 20
+remind_in 15 5
+wait_ok "reminder look: the next reminder is plain" "rlog | grep -q 'shown daily 5 (own look) plain'" 240
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
+shot 9c-reminder-plain
+remind_look off
+wait_ok "reminder look: back to the built-in look" "rlog | grep -q 'look set: 0'" 20
 XY=$(remind_xy); echo "REMIND api$API: text at ${XY:-not found}"
 adb logcat -c
 [ -n "$XY" ] && adb shell input tap $XY

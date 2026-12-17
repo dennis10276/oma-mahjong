@@ -12,11 +12,26 @@ import org.json.JSONObject;
    (Reminders.set), so the check sees a real one arrive, show and open the game. Not in the real app.
    A broadcast, not a screen: a screen would pause and resume the game, and the game plans afresh whenever it comes
    back (features/remind), which would replace this test plan.
-     am broadcast -n nl.oma.mahjong.test/nl.oma.mahjong.RemindTest --ei in 40 --ei id 2 [--es kind week] */
+     am broadcast -n nl.oma.mahjong.test/nl.oma.mahjong.RemindTest --ei in 40 --ei id 2 [--es kind week]
+   With --es look own it hands over another look instead, as a later game update could (Reminders.look): a green
+   accent, a round icon and a plain picture; --es look plain asks for the plain look (no card); --es look off goes
+   back to the built-in look. */
 public class RemindTest extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
         try {
+            String look = intent.getStringExtra("look");
+            if (look != null) {
+                JSONObject l = new JSONObject();
+                if ("own".equals(look)) {
+                    l.put("daily", "#14804B");
+                    l.put("small", png(96, 96, 0x00000000, 0xFFFFFFFF));
+                    l.put("pic", png(600, 300, 0xFFFFE9A8, 0xFF14804B));
+                }
+                if ("plain".equals(look)) l.put("style", "plain");
+                Log.i(Reminders.TAG, "test look " + look + ": " + Reminders.look(ctx, l.length() > 0 ? l.toString() : ""));
+                return;
+            }
             int in = Math.max(5, intent.getIntExtra("in", 60));
             int id = Math.max(1, Math.min(Reminders.SLOTS, intent.getIntExtra("id", 1)));
             String kind = intent.getStringExtra("kind");
@@ -34,5 +49,18 @@ public class RemindTest extends BroadcastReceiver {
             int n = Reminders.set(ctx, new JSONArray().put(o).toString());
             Log.i(Reminders.TAG, "test plan " + id + " in " + in + " s: " + n);
         } catch (Exception e) { Log.w(Reminders.TAG, "test plan: " + e); }
+    }
+
+    // a small picture made here: a filled circle on a background, as base64 PNG
+    private static String png(int w, int h, int back, int dot) {
+        android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(bm);
+        c.drawColor(back, android.graphics.PorterDuff.Mode.SRC);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setColor(dot);
+        c.drawCircle(w / 2f, h / 2f, Math.min(w, h) * 0.38f, p);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+        return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
     }
 }

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The opened reminder as an Omajong card (Reminders.java, Android 12 and up): the picture of sunflower tiles on top,
+     the app logo in colour beside the title, the text and the game's own button, in the game's font and colours.
+     Shown inside Android's own notification (its header with the small icon and the app name stays). A tap anywhere,
+     the button included, opens the game: the button has no action of its own. Keep it under about 280dp high, also
+     with large letters, or Android cuts the bottom off. Only plain views: a notification cannot draw anything else. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rm_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/remind_card_bg"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    tools:ignore="UnusedAttribute">
+
+    <ImageView
+        android:id="@+id/rm_pic"
+        android:layout_width="match_parent"
+        android:layout_height="80dp"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp">
+
+        <ImageView
+            android:id="@+id/rm_logo"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="10dp"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/rm_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/nunito_900"
+            android:maxLines="1"
+            android:textColor="#3B2A14"
+            android:textSize="19sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/rm_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="12dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/nunito_800"
+        android:maxLines="3"
+        android:textColor="#5A4424"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/rm_go"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/remind_btn_daily"
+        android:ellipsize="end"
+        android:fontFamily="@font/nunito_900"
+        android:gravity="center"
+        android:maxLines="1"
+        android:paddingBottom="4dp"
+        android:shadowColor="#40000000"
+        android:shadowDy="2"
+        android:shadowRadius="1"
+        android:textColor="#FFFFFF"
+        android:textSize="18sp" />
+</LinearLayout>

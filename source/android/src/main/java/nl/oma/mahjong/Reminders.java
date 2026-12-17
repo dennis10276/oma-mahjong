@@ -11,8 +11,12 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.Icon;
 import android.os.Build;
+import android.util.Base64;
 import android.util.Log;
+import android.view.View;
+import android.widget.RemoteViews;
 
 import androidx.work.Data;
 import androidx.work.ExistingWorkPolicy;
@@ -22,6 +26,8 @@ import androidx.work.WorkManager;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.concurrent.TimeUnit;
 
 /* Reminders the player asked for (2.02; the game's features/remind/remind.js plans them).
@@ -36,13 +42,27 @@ import java.util.concurrent.TimeUnit;
    Two channels, so the player can switch each off in Android too: "Dagpuzzel" (daily and weekly) and "Familieweek".
    A tap opens the game (MainActivity) with the extras remindKind / remindOpen; the game counts it and opens the screen.
 
-   The look (owner, 2026-12-17: "nicer logo also and the app colours and theme"): the small icon is a mahjong tile with a
-   sunflower (ic_remind), the app logo sits on the right as the large icon, the accent is the colour of the button the
-   tap leads to in the game (the daily puzzle's orange, the green of the family week; both dark enough that Android does
-   not shift them: the first gold turned brown on a white card), and the button under it carries the game's own word
-   ("Nu spelen"), in the game's language. From Android 12 the opened reminder shows a picture of sunflower tiles on the
-   sunflower field (remind_pic, drawn from the real game); older Androids cut the text to one line beside a picture,
-   so there the whole text stays (BigText). */
+   The look (owner, 2026-12-17: "nicer logo also and the app colours and theme", then "The look can be better ... and
+   more inapplike"): the small icon is a mahjong tile with a sunflower (ic_remind; Android draws that one in a single
+   colour, whatever the app gives it), the accent is the colour of the button the tap leads to in the game (the daily
+   puzzle's orange, the green of the family week; both dark enough that Android does not shift them: the first gold
+   turned brown on a white card).
+   From Android 12 the reminder is an Omajong card (layout/remind_card.xml, closed: remind_row.xml): the picture of
+   sunflower tiles on the sunflower field (remind_pic, drawn from the real game), the app logo in colour beside the
+   title, the game's font (Nunito) and the game's own button with the game's own word ("Nu spelen"), on the cream of
+   the game's pop-ups. A tap anywhere opens the game. It is a reminder from the app and looks like one: never dress it
+   up as a chat message from a person (that is how a chat app gets a round photo on the left).
+   The plain look (Android 7 to 11, and style "plain" below): the logo on the right as the large icon, Android's own
+   button under it; from Android 12 with the picture (BigPicture), older Androids cut the text to one line beside a
+   picture, so there the whole text stays (BigText).
+
+   The look can change later without a new app (owner, same day: "Can always change it later right?"): the game may
+   hand over another look (window.Android.remindLook -> look()): { daily: "#RRGGBB", week: "#RRGGBB", small, large, pic,
+   picWeek: pictures as base64 (PNG, JPEG or WebP), style: "plain" (no card: the plain look, also the way out should
+   the card misbehave on some phone) }. small = the icon as a shape (only its see-through part counts:
+   Android draws it in one colour), large = the logo on the right, pic / picWeek = the picture of the opened reminder.
+   Every call replaces the whole look; "" goes back to the built-in one. Kept in the app's own files (remind-look/);
+   whatever is missing or cannot be read falls back to the built-in part. The game does not call it yet. */
 final class Reminders {
     static final String TAG = "OmajongRemind";   // (Phone check reads these log lines)
     static final int SLOTS = 6;
@@ -116,6 +136,69 @@ final class Reminders {
         nm.createNotificationChannel(week);
     }
 
+    private static final String[] LOOK_PICS = { "small", "large", "pic", "picWeek" };
+
+    private static File lookDir(Context ctx) { return new File(ctx.getFilesDir(), "remind-look"); }
+
+    // another look from the game (see the top of this file); answers whether it was understood
+    static boolean look(Context ctx, String json) {
+        try {
+            android.content.SharedPreferences.Editor e = ctx.getSharedPreferences("omajong", Context.MODE_PRIVATE).edit()
+                .remove("remindDaily").remove("remindWeek").remove("remindStyle");
+            File dir = lookDir(ctx);
+            for (String name : LOOK_PICS) new File(dir, name).delete();
+            int n = 0;
+            boolean ok = true;
+            if (json != null && !json.trim().isEmpty()) {
+                if (json.length() > 3000000) throw new IllegalArgumentException("too large");
+                JSONObject o = new JSONObject(json);
+                for (String k : new String[] { "daily", "week" }) {
+                    String c = o.optString(k);
+                    if (!c.matches("#[0-9a-fA-F]{6}")) continue;
+                    e.putInt("daily".equals(k) ? "remindDaily" : "remindWeek", 0xFF000000 | Integer.parseInt(c.substring(1), 16));
+                    n++;
+                }
+                if ("plain".equals(o.optString("style"))) { e.putString("remindStyle", "plain"); n++; }
+                for (String name : LOOK_PICS) {
+                    String b64 = o.optString(name);
+                    if (b64.isEmpty()) continue;
+                    try {
+                        byte[] raw = Base64.decode(b64, Base64.DEFAULT);
+                        BitmapFactory.Options size = new BitmapFactory.Options();
+                        size.inJustDecodeBounds = true;
+                        BitmapFactory.decodeByteArray(raw, 0, raw.length, size);
+                        if (raw.length > 800000 || size.outWidth < 8 || size.outHeight < 8 || size.outWidth > 2048 || size.outHeight > 2048)
+                            throw new IllegalArgumentException("not a picture of a usable size");
+                        dir.mkdirs();
+                        try (FileOutputStream out = new FileOutputStream(new File(dir, name))) { out.write(raw); }
+                        n++;
+                    } catch (Exception bad) {
+                        ok = false;
+                        Log.w(TAG, "look " + name + ": " + bad);
+                    }
+                }
+            }
+            e.apply();
+            Log.i(TAG, "look set: " + n);
+            return ok;
+        } catch (Throwable t) {
+            Log.w(TAG, "look: " + t);
+            return false;
+        }
+    }
+
+    private static Bitmap lookPic(Context ctx, String name) {
+        try {
+            File f = new File(lookDir(ctx), name);
+            return f.isFile() ? BitmapFactory.decodeFile(f.getPath()) : null;
+        } catch (Throwable t) { return null; }
+    }
+
+    private static int lookColor(Context ctx, String key, int builtIn) {
+        try { return ctx.getSharedPreferences("omajong", Context.MODE_PRIVATE).getInt(key, builtIn); }
+        catch (Throwable t) { return builtIn; }
+    }
+
     // called by RemindWorker at the planned time
     static void show(Context ctx, int id, String kind, String open, String title, String text, String go) {
         if (MainActivity.inFront) { Log.i(TAG, "skipped " + kind + " " + id + ": the game is on screen"); return; }
@@ -128,26 +211,82 @@ final class Reminders {
         PendingIntent pi = PendingIntent.getActivity(ctx, NOTE_BASE + id, tap, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String channel = "week".equals(kind) ? "week" : "daily";
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, channel) : legacyBuilder(ctx);
-        b.setSmallIcon(R.drawable.ic_remind)
-            .setColor("week".equals(kind) ? COLOR_WEEK : COLOR_DAILY)
+        boolean week = "week".equals(kind);
+        int color = week ? lookColor(ctx, "remindWeek", COLOR_WEEK) : lookColor(ctx, "remindDaily", COLOR_DAILY);
+        Bitmap small = lookPic(ctx, "small"), large = lookPic(ctx, "large"), own = null;
+        if (Build.VERSION.SDK_INT >= 31) {
+            if (week) own = lookPic(ctx, "picWeek");
+            if (own == null) own = lookPic(ctx, "pic");
+        }
+        boolean plain = false;
+        try { plain = "plain".equals(ctx.getSharedPreferences("omajong", Context.MODE_PRIVATE).getString("remindStyle", "")); } catch (Throwable t) { }
+        boolean ownLook = plain || small != null || large != null || own != null || color != (week ? COLOR_WEEK : COLOR_DAILY);
+        if (small != null) b.setSmallIcon(Icon.createWithBitmap(small)); else b.setSmallIcon(R.drawable.ic_remind);
+        b.setColor(color)
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(pi)
             .setAutoCancel(true)
             .setShowWhen(true);
-        Bitmap logo = logo(ctx);
-        if (logo != null) b.setLargeIcon(logo);
-        Bitmap pic = Build.VERSION.SDK_INT >= 31 ? picture(ctx) : null;
-        if (pic != null) b.setStyle(new Notification.BigPictureStyle().bigPicture(pic));
-        else b.setStyle(new Notification.BigTextStyle().bigText(text));
-        // the button does what a tap on the reminder does; its word comes from the game, so it is in the game's language
-        if (go != null && !go.isEmpty()) b.addAction(new Notification.Action.Builder((android.graphics.drawable.Icon) null, go, pi).build());
+        Bitmap logo = large != null ? large : logo(ctx);
+        Bitmap pic = own != null ? own : Build.VERSION.SDK_INT >= 31 ? picture(ctx) : null;
+        boolean card = Build.VERSION.SDK_INT >= 31 && !plain;
+        if (card) {
+            try {
+                card(ctx, b, week, title, text, go, logo, pic);
+            } catch (Throwable t) {
+                Log.w(TAG, "card: " + t);
+                card = false;
+            }
+        }
+        if (!card) {
+            if (logo != null) b.setLargeIcon(logo);
+            if (pic != null) b.setStyle(new Notification.BigPictureStyle().bigPicture(pic));
+            else b.setStyle(new Notification.BigTextStyle().bigText(text));
+            // the button does what a tap on the reminder does; its word comes from the game, so it is in the game's language
+            if (go != null && !go.isEmpty()) b.addAction(new Notification.Action.Builder((android.graphics.drawable.Icon) null, go, pi).build());
+        }
         try {
             nm.notify(NOTE_BASE + id, b.build());
-            Log.i(TAG, "shown " + kind + " " + id);
+            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (card ? " card" : " plain"));
         } catch (SecurityException e) {
             Log.i(TAG, "not shown " + kind + " " + id + ": " + e.getMessage());
         }
+    }
+
+    // the reminder as an Omajong card (Android 12 and up; the layouts say what is where). The title and text set on
+    // the builder stay: the lock screen, a watch and a screen reader use those.
+    private static void card(Context ctx, Notification.Builder b, boolean week, String title, String text, String go, Bitmap logo, Bitmap pic) {
+        RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.remind_row);
+        RemoteViews big = new RemoteViews(ctx.getPackageName(), R.layout.remind_card);
+        for (RemoteViews v : new RemoteViews[] { row, big }) {
+            v.setTextViewText(R.id.rm_title, title);
+            v.setTextViewText(R.id.rm_text, text);
+            if (logo != null) v.setImageViewBitmap(R.id.rm_logo, logo); else v.setViewVisibility(R.id.rm_logo, View.GONE);
+        }
+        Bitmap strip = pic == null ? null : strip(ctx, pic);
+        if (strip != null) big.setImageViewBitmap(R.id.rm_pic, strip); else big.setViewVisibility(R.id.rm_pic, View.GONE);
+        if (go != null && !go.isEmpty()) {
+            big.setTextViewText(R.id.rm_go, go);
+            big.setInt(R.id.rm_go, "setBackgroundResource", week ? R.drawable.remind_btn_week : R.drawable.remind_btn_daily);
+        } else big.setViewVisibility(R.id.rm_go, View.GONE);
+        b.setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(row).setCustomBigContentView(big);
+    }
+
+    // the middle band of the picture, as wide and as high as the card shows it (a whole picture would be a waste of
+    // memory in a notification, and Android shrinks what is too large)
+    private static Bitmap strip(Context ctx, Bitmap src) {
+        float d = ctx.getResources().getDisplayMetrics().density;
+        int w = Math.round(320 * d), h = Math.round(80 * d);
+        float k = Math.max(w / (float) src.getWidth(), h / (float) src.getHeight());
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        float sw = src.getWidth() * k, sh = src.getHeight() * k;
+        // the tiles lie a little under the middle of the picture (remind_pic: 54% down)
+        float top = Math.max(h - sh, Math.min(0, h / 2f - sh * 0.54f));
+        c.drawBitmap(src, null, new android.graphics.RectF((w - sw) / 2f, top, (w - sw) / 2f + sw, top + sh),
+            new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG | android.graphics.Paint.ANTI_ALIAS_FLAG));
+        return out;
     }
 
     private static final int COLOR_DAILY = 0xFFC2500A;   // the daily puzzle button's orange, a shade darker

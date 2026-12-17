@@ -522,12 +522,18 @@ The owner uses more than one AI agent on this project. Read this before changing
   else played this week, not when more than 60 points behind) says only what the app knew at the last visit. Never a
   countdown, guilt, a loss or someone "waiting". Not shown while the game is on screen; a tap opens the daily screen.
 - Settings has one line "🔔 Seintjes: aan/uit" that opens the Seintjes pop-up (the rows inside Settings made it too long).
-  The look (owner, 2026-12-17: "nicer logo also and the app colours and theme"; `Reminders.show`): small icon = a tile with a
-  sunflower (`ic_remind.xml`, never a bare flower: it read as the settings gear), the app logo as large icon, the accent
-  the daily button's orange or the family week's green (dark enough that Android leaves them alone), a button with the
-  game's own word (`go` in the plan: "Nu spelen" / "Ranglijst bekijken") and, from Android 12, a picture of sunflower
-  tiles on the sunflower field when opened (`res/drawable-nodpi/remind_pic.webp`, made from the real game). All of it
-  lives in the APK: a change needs a new app.
+  The look (owner, 2026-12-17: "nicer logo also and the app colours and theme", then "more inapplike"; `Reminders.show`):
+  small icon = a tile with a sunflower (`ic_remind.xml`, never a bare flower: it read as the settings gear; Android always
+  draws the small icon in one colour, so the full-colour logo cannot go there), accent = the daily button's orange or the
+  family week's green (dark enough that Android leaves them alone). From Android 12 the reminder is an Omajong card
+  (`res/layout/remind_card.xml`, closed `remind_row.xml`): a picture of sunflower tiles on the sunflower field
+  (`res/drawable-nodpi/remind_pic.webp`, made from the real game), the logo in colour beside the title, Nunito, the game's
+  cream and the game's button with the game's own word (`go` in the plan: "Nu spelen" / "Ranglijst bekijken"). Android
+  7-11 get the plain look (logo as large icon, whole text, Android's own button). Never make a reminder look like a chat
+  message from a person. It can change without a new app (owner: "Can always change it later right?"):
+  `Android.remindLook(json)` (`caps()` has `remindLook`) takes `{ daily, week: "#RRGGBB", small, large, pic, picWeek:
+  base64 pictures, style: "plain" }` and replaces the whole look, `""` goes back; the game does not call it yet. The
+  arrangement of the card itself lives in the APK.
   Two Android channels (Dagpuzzel, Familieweek). Event `remind { a: ask|yes|no|sched|open|off, rk, n }` (never a field
   named `k`: logEvt keeps the event name there). Google's review box: once ever, after a PERFECT level past 10, only in an
   app installed from Play (`installer()`). Tests: `t_remind_plan.js`, `t_remind_game.js`; the Phone check plans one

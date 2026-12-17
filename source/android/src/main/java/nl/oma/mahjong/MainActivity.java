@@ -311,6 +311,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void remindClear() { Reminders.clear(MainActivity.this); }
 
+        // another look for the reminders (icon, colours, pictures), handed over by a later game update so that it
+        // needs no new app; "" = the built-in look again (Reminders.look). The game does not call it yet.
+        @JavascriptInterface
+        public boolean remindLook(String json) { return Reminders.look(MainActivity.this, json); }
+
         @JavascriptInterface
         public void remindSettings() { runOnUiThread(() -> openNotifySettings()); }
 
