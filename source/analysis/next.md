@@ -14,3 +14,5 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   Terugkomen (do players come back, from the hub's nightly job) | claude/project-thread-4qt4p5 (includes
   claude/project-thread-pyyjz0) | stills OK'd by the owner on 2026-12-17 | no rules; no new APK; needs the functions
   deployed (siteHit), the website published and the hub branch claude/project-thread-pyyjz0 merged into hub main
+
+## Since 2.01.1
