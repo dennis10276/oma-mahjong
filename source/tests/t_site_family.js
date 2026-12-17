@@ -143,6 +143,11 @@ module.exports = [
         for (const f of ['index.html', 'en/index.html', 'hulp/index.html', 'uitnodiging/index.html'])
           t.ok(!/github\.io/.test(fs.readFileSync(path.join(s.dir, f), 'utf8')), f + ': nothing points to the old address');
 
+        // the game the website carries at /play/ has families switched on, also while the pass is on sale
+        const play = fs.mkdtempSync(path.join(os.tmpdir(), 'omajong-play-'));
+        execFileSync('python3', [path.join(lib.ROOT, 'release.py'), '--web-only', play], { stdio: 'pipe' });
+        t.ok(fs.readFileSync(path.join(play, 'index.html'), 'utf8').includes('window.__familyLaunch = true'), 'the website\'s game has the families on');
+
         // omajong.nl itself on the home screen: the icon opens the game
         const hs = await visitor(t, lib, s, { ua: lib.IPHONE_UA });
         await hs.addInitScript(() => Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true }));
