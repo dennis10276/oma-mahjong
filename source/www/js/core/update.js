@@ -36,7 +36,7 @@ async function checkUpdate() {
     applyUpdate();
   } catch (e) { } finally { updating = false; }
 }
-/* The test app (android/src/debug/.../TestChannel.java): its files are on the GitHub release "test-app", which a page
+/* The test app (android/src/debug/.../TestChannel.java): its files are on the GitHub release "test-next", which a page
    cannot fetch itself (no CORS), so the app fetches them: OmaTest.fetch(id, name) answers window.__omaTestDone(id, text). */
 const testWaiting = {};
 let testAsked = 0;

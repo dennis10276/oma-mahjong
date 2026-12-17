@@ -39,3 +39,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   Veranderen; `figWornHTML`/`openPiece` (what a player wears, a pop-up per piece with my own distance) for the 2.02
   ranking card | claude/project-thread-xdb86a | stills OK'd by the owner on 2026-12-17 | no rules (the `fig` code got
   an 11th character, still <= 24), no new APK
+- 2026-12-17 | Test app follows `next` only: the workflow "Test app" publishes on pushes to next (release `test-next`), no
+  longer on every branch push (the last pushed branch won, so the phone fell behind); each build also goes on the old
+  `test-app` release as an app to install, which moves an installed test app over | claude/project-thread-rbqg05 |
+  nothing to see (test app only) | no rules, no new APK for players (test app: one install)
