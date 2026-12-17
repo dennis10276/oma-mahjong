@@ -107,10 +107,11 @@ function allTileHTML(list) {
   const sticker = mine ? `<button class="pf-button at-pf" id="rkMyPerfect" aria-label="PERFECT">${perfectSticker()}</button>`
     : `<span class="at-pf ghost" aria-hidden="true">${perfectSticker()}</span>`;
   const pct = Math.max(0, Math.min(100, Math.round(done / total * 100)));
-  return `<div class="week-tile all-tile"><div class="wt-top"><span class="at-title">${tx('tileTitle')}</span><span class="wt-end">${tx('rankYouAre', place)}</span></div>
-    <div class="at-main"><span class="at-me${mine ? ' on' : ''}">${avatarHTML({ ...me, frame: 'none' }, 'ra at-av', false)}${sticker}</span><div class="gt">${goal}</div></div>
+  const st = h => h.replace(/⭐/g, '<i class="st">⭐</i>');   // a gold star on gold needs an edge to be seen
+  return `<div class="week-tile all-tile"><div class="wt-top"><span class="at-title">${st(tx('tileTitle'))}</span><span class="wt-end">${tx('rankYouAre', place)}</span></div>
+    <div class="at-main"><span class="at-me${mine ? ' on' : ''}">${avatarHTML({ ...me, frame: 'none' }, 'ra at-av', false)}${sticker}</span><div class="gt">${st(goal)}</div></div>
     <div class="at-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="width:${pct}%"></i></div>
-    <div class="foot"><span class="now">${tx('tileDone', done, total)}</span><button class="go" id="rkPlay">${tx('tilePlay')}</button></div></div>`;
+    <div class="foot"><span class="now">${st(tx('tileDone', done, total))}</span><button class="go" id="rkPlay">${tx('tilePlay')}</button></div></div>`;
 }
 // an earned avatar (never sold) says so under the name, in the same quiet line as a nickname. A nickname wins:
 // one label per row at most, so the list stays calm (owner, 2026-12-15: "make sure everything fits and isn't too busy")

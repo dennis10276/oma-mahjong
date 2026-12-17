@@ -1656,3 +1656,4 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .all-tile .foot .now { font-size: 14px; font-weight: 800; letter-spacing: .005em; color: #6a4600; opacity: 1; }
 .all-tile .foot .go { padding: 6px 16px; font-size: 17px; letter-spacing: .01em; }
 @media (prefers-reduced-motion: reduce) { .all-tile .at-me.on { animation: none; } }
+.all-tile i.st { font-style: normal; filter: drop-shadow(0 0 .6px #a86e00) drop-shadow(0 1px 0 rgba(140,90,0,.55)); }
