@@ -2,8 +2,8 @@
 <!-- versionCode and versionName are the single source for the version: release.py raises them, and
      build.gradle.kts reads them from here. The package name (nl.oma.mahjong) is set in build.gradle.kts. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    android:versionCode="118"
-    android:versionName="2.01.1">
+    android:versionCode="119"
+    android:versionName="2.01.2">
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <application

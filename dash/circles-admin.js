@@ -11,7 +11,8 @@ const CirclesAdmin = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nm = pid => (typeof nameOf === 'function' ? nameOf(pid) : pid);
   const when = t => t ? new Date(t).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-  const shown = () => (typeof RULES !== 'undefined' && RULES.circles && RULES.circles.on) || /[?&]kringen=1/.test(location.search);
+  // always: families are live since 2.01 (the game turns them on in the Android app and on omajong.nl, not on this page)
+  const shown = () => true;
   const patch = async w => { const r = await dbSend('', w, 'PATCH').catch(() => null); if (!r || !r.ok) alert('Opslaan lukte niet (ben je ingelogd als beheerder?)'); return !!(r && r.ok); };
   const legacyId = () => Object.keys(data.circles).find(cid => data.circles[cid].kind === 'legacy') || '';
 
