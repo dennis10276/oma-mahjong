@@ -396,16 +396,17 @@ const LiveStats = (() => {
         }
       }
       if (!matchBy && (tr.known || tr.ret)) matchBy = 'known';
+      const own = !!tr.own, g = !!(tr.g || (pid && playerIp[pid] && playerIp[pid].g));
       if (!matchBy && (game || newp)) {
         const g = guessPlayer(t, steps, dev);
         if (g) { pid = g.pid; playerName = g.name; playerLevel = g.level; players = [g]; matchBy = 'guess'; }
       }
       visits.push({ v, day, t, dev, lang: tr.l || '', src: String(tr.src || 'direct'), steps, newp, paid, game,
-        ip, ipCount: ip ? (ipCounts[ip] || 1) : 0, pid, playerName, playerLevel, players, matchBy });
+        ip, ipCount: ip ? (ipCounts[ip] || 1) : 0, pid, playerName, playerLevel, players, matchBy, own, g });
     }
     visits.sort((a, b) => b.t - a.t);
     const hasIp = visits.some(v => v.ip);
-    const knownVisits = visits.filter(v => v.matchBy === 'site' || v.matchBy === 'ip' || v.matchBy === 'known').length;
+    const knownVisits = visits.filter(v => !v.own && (v.matchBy === 'site' || v.matchBy === 'ip' || v.matchBy === 'known')).length;
     const guessVisits = visits.filter(v => v.matchBy === 'guess').length;
     const repeatIpVisits = visits.filter(v => v.ipCount > 1).length;
     return {

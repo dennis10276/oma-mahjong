@@ -101,7 +101,7 @@ test('record: one visit from the home page to a new player, as the database sees
     transaction: async (p, fn) => { const ks = p.split('/'), last = ks.pop(), o = ks.reduce((o, k) => (o[k] = o[k] || {}), store); const n = fn(o[last] === undefined ? null : o[last]); if (n !== undefined) o[last] = n; },
     increment: async (p, names) => { const o = at(p); for (const n of names) { const ks = n.split('/'), last = ks.pop(), q = ks.reduce((q, k) => (q[k] = q[k] || {}), o); q[last] = (q[last] || 0) + 1; } },
     dropTrailsUpTo: async upTo => { for (const k of Object.keys(store.ops.site.trail)) if (k <= upTo) delete store.ops.site.trail[k]; },
-    dropPlayerIpsBefore: async () => {},
+    dropPlayerIpsBefore: async () => {}, ownPids: async () => [],
   };
   at('ops/site/trail/2026-11-01').old = { t: 1, s: '0 v home' };
   await S.record(db, msg({ r: 'www.google.com' }), NOW);
@@ -147,11 +147,29 @@ test('record: a known player\'s visit writes ops/site/playerIp, and old player l
   const store = {}, dropped = [];
   const db = {
     transaction: async (p, fn) => { const ks = p.split('/'), last = ks.pop(), o = ks.reduce((o, k) => (o[k] = o[k] || {}), store); const n = fn(o[last] === undefined ? null : o[last]); if (n !== undefined) o[last] = n; },
-    increment: async () => {}, dropTrailsUpTo: async () => {}, dropPlayerIpsBefore: async t => dropped.push(t),
+    increment: async () => {}, dropTrailsUpTo: async () => {}, dropPlayerIpsBefore: async t => dropped.push(t), ownPids: async () => [],
   };
   await S.record(db, msg({ pid: 'pmj3k2x9abc1' }), NOW, '84.104.12.77');
   await S.record(db, msg({ v: 'qqqq1111qq', pid: 'pnoaddress1' }), NOW, '');   // no address: no player line
   assert.deepStrictEqual(store.ops.site.playerIp, { pmj3k2x9abc1: { ip: '84.104.12.77', ips: ['84.104.12.77'], t: NOW } });
   assert.strictEqual(store.ops.site.trail['2026-12-17'].abcd1234ef.pid, 'pmj3k2x9abc1');
   assert.deepStrictEqual(dropped, [NOW - 30 * 86400000]);
+});
+
+test('the owner\'s own visits: kept and marked, never in the day counts (a marked browser, or an admin\'s player id)', async () => {
+  const store = {}, inc = [];
+  const db = {
+    transaction: async (p, fn) => { const ks = p.split('/'), last = ks.pop(), o = ks.reduce((o, k) => (o[k] = o[k] || {}), store); const n = fn(o[last] === undefined ? null : o[last]); if (n !== undefined) o[last] = n; },
+    increment: async (p, names) => inc.push(...names), dropTrailsUpTo: async () => {}, dropPlayerIpsBefore: async () => {},
+    ownPids: async () => ['pdennis0001'],
+  };
+  await S.record(db, msg({ own: 1 }), NOW, '1.2.3.4');
+  await S.record(db, msg({ f: 0, a: 60000, k: 'c', w: 'play' }), NOW + 60000, '1.2.3.4');   // later step, no flag: still own
+  await S.record(db, msg({ v: 'adminpid01', pid: 'pdennis0001', g: 1 }), NOW, '1.2.3.4');
+  assert.deepStrictEqual(inc, [], 'nothing counted');
+  const t = store.ops.site.trail['2026-12-17'];
+  assert.deepStrictEqual([t.abcd1234ef.own, t.abcd1234ef.s, t.adminpid01.own, t.adminpid01.g], [1, '0 v home\n1 c play', 1, 1]);
+  assert.strictEqual(store.ops.site.playerIp.pdennis0001.g, 1, 'a Google-linked player is marked G');
+  await S.record(db, msg({ v: 'someone012' }), NOW, '5.6.7.8');
+  assert.ok(inc.includes('visits'), 'other visitors still count');
 });

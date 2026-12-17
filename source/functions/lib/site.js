@@ -14,7 +14,7 @@
                                 once: uv/<page>, uc/<click>, ue/<event> (the funnel counts), and ug/game, ug/install:
                                 visits that clicked any way into the game, or any app download (group())
      ops/site/trail/<date>/<v>  one visit's steps, kept 30 days: { t, d, l, src, s: "min k what label\n...",
-                                ip?, pid?, known? }
+                                ip?, pid?, known?, g?, own? }
      ops/site/playerIp/<pid>    the last network a known player visited from: { ip, ips: [up to 5], t }, gone after
                                 30 days without a visit and when the player is removed (site/dash/remove-player.js)
 
@@ -23,6 +23,10 @@
             by the game's "newplayer"; known = 1 when a save is there without a usable id
      ip     the visitor's address as Google's front end saw it, kept as IP_MODE says: 'short' (the last part blanked:
             84.104.12.0, or the first 3 groups of an IPv6 address), 'full', or 'off' (none)
+     g      1 = that player has linked a Google account (the game's sign-in in this browser); no address is sent
+     own    the owner's own visits (owner, 17 Dec 2026: "dont count my visits in the totals"): a browser marked once
+            with omajong.nl/?ik=beheer, or a player id of an admin (admins/<uid> -> pidOf/<uid>). The trail is kept
+            and marked own (the dashboard shows "Jij"); the day counts skip it, also its later steps.
      LINK_PLAYERS false keeps pid/known/playerIp out entirely. The privacy page states what is kept.
    record() does one message against a small database interface (index.js siteDb; a fake in the tests); everything
    else here is pure. Tests: test/site.test.js, and the whole road from a click to the dashboard in tests/t_site_visits.js. */
@@ -109,6 +113,8 @@ function read(body, now, ip) {
     ip: cleanIp(ip),
     pid: LINK_PLAYERS && PID.test(String(body.pid || '')) ? String(body.pid) : '',
     known: LINK_PLAYERS && (body.known === 1 || body.known === true),
+    g: LINK_PLAYERS && body.g === 1,
+    own: body.own === 1,
   };
 }
 
@@ -147,6 +153,8 @@ function stepInto(cur, hit, now) {
   if (hit.ip && !cur.ip) who.ip = hit.ip;
   if (hit.pid && !cur.pid) who.pid = hit.pid;
   if ((hit.known || hit.pid) && !cur.known) who.known = 1;
+  if (hit.g && !cur.g) who.g = 1;
+  if (hit.own && !cur.own) who.own = 1;
   const steps = cur.s ? String(cur.s).split('\n') : [];
   if (steps.length >= MAX_STEPS) return { next: undefined, isNew: false, isNewGroup: false };
   const done = steps.map(line => line.split(' '));
@@ -164,30 +172,32 @@ const isBot = ua => /bot|crawl|spider|slurp|preview|headless|lighthouse|facebook
 
 /* One message, start to end. db: { transaction(path, fn) (fn gets the value now, returns the new one or undefined for
    "leave it"; it may be called more than once), increment(path, [names]), dropTrailsUpTo(date),
-   dropPlayerIpsBefore(ms) }. ip = the request's address (index.js: x-forwarded-for or req.ip). */
+   dropPlayerIpsBefore(ms), ownPids() -> [the admins' player ids] }. ip = the request's address (index.js: x-forwarded-for or req.ip). */
 async function record(db, body, now, ip) {
   const hit = read(body, now, ip);
   if (!hit) return null;
+  if (hit.pid && !hit.own) hit.own = (await db.ownPids()).includes(hit.pid);
   const day = dayKey(hit.start);
   let step = { next: undefined, isNew: false, isNewGroup: false };
   await db.transaction(`ops/site/trail/${day}/${hit.v}`, cur => { step = stepInto(cur, hit, now); return step.next; });
   const wrote = step.next !== undefined;
   if (!wrote && !hit.first) return null;   // a visit without a trail (made up, or full) is not counted
-  const names = counts(hit, wrote && step.isNew, wrote && step.isNewGroup);
-  await db.increment(`ops/site/day/${day}`, names);
-  if (wrote && hit.pid && hit.ip) await db.transaction(`ops/site/playerIp/${hit.pid}`, cur => playerIpInto(cur, hit.ip, now));
+  const own = hit.own || !!(step.next && step.next.own);
+  const names = own ? [] : counts(hit, wrote && step.isNew, wrote && step.isNewGroup);
+  if (names.length) await db.increment(`ops/site/day/${day}`, names);
+  if (wrote && hit.pid && hit.ip) await db.transaction(`ops/site/playerIp/${hit.pid}`, cur => playerIpInto(cur, hit.ip, now, hit.g));
   // once a day: forget trails older than KEEP_DAYS (the day counts stay)
   const today = dayKey(now);
   let prune = false;
   await db.transaction('ops/site/pruned', cur => { prune = cur !== today; return today; });
   if (prune) { await db.dropTrailsUpTo(pruneUpTo(now)); await db.dropPlayerIpsBefore(now - KEEP_DAYS * 86400000); }
-  return { day, names };
+  return { day, names, own };
 }
 
 /* A player's last networks: the newest first, at most MAX_IPS, with the time of the last visit. */
-function playerIpInto(cur, ip, now) {
+function playerIpInto(cur, ip, now, g) {
   const old = cur && Array.isArray(cur.ips) ? cur.ips.filter(x => typeof x === 'string' && x !== ip) : [];
-  return { ip, ips: [ip, ...old].slice(0, MAX_IPS), t: now };
+  return { ip, ips: [ip, ...old].slice(0, MAX_IPS), t: now, ...(g || (cur && cur.g) ? { g: 1 } : {}) };
 }
 
 module.exports = { record, read, counts, group, stepInto, source, dayKey, pruneUpTo, isBot, cleanIp, playerIpInto,

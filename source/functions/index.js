@@ -351,6 +351,7 @@ exports.siteHit = onRequest({ cors: false, memory: '256MiB', maxInstances: 2, co
 
 // the database side of lib/site.js record(): firebase-admin calls a transaction first with a guess (often null) and
 // again with the real value when the guess was wrong; returning cur unchanged is a harmless no-op write
+const ownCache = { t: 0, pids: [] };
 const siteDb = {
   transaction: (p, fn) => rtdb().ref(p).transaction(cur => { const n = fn(cur); return n === undefined ? cur : n; }),
   increment: (p, names) => rtdb().ref(p).update(Object.fromEntries(names.map(n => [n, ServerValue.increment(1)]))),
@@ -359,6 +360,14 @@ const siteDb = {
     const gone = {};
     old.forEach(d => { gone[d.key] = null; });
     if (Object.keys(gone).length) await rtdb().ref('ops/site/trail').update(gone);
+  },
+  // the admins' player ids (their own site visits are not counted), looked up at most every 10 minutes per instance
+  ownPids: async () => {
+    if (ownCache.t > Date.now() - 600000) return ownCache.pids;
+    const admins = (await rtdb().ref('admins').get()).val() || {};
+    const pids = await Promise.all(Object.keys(admins).filter(u => admins[u] === true).map(u => rtdb().ref('pidOf/' + u).get().then(d => d.val())));
+    ownCache.t = Date.now(); ownCache.pids = pids.filter(p => typeof p === 'string' && p);
+    return ownCache.pids;
   },
   // a player's last networks go 30 days after their last visit (one small read a day: one line per linked player)
   dropPlayerIpsBefore: async before => {
