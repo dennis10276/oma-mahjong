@@ -33,6 +33,10 @@ module.exports = [
       t.ok(!/nieuwe Omajong-app/.test(((await modal(q)) || {}).title || '') && !(await q.evaluate(() => appNudgeDue())), 'a 2.01+ app is not asked');
       const w = await t.phone({ init: oldApp, state: { level: 30 } });
       t.ok(!(await w.evaluate(() => appNudgeDue())), 'a browser is not asked');
+      // a picture that fails once the game runs leaves a gap, never the load-error bar (index.html, 2.01.3 hotfix)
+      await w.evaluate(() => { const i = document.createElement('img'); i.src = 'icons/missing-picture.png'; document.body.appendChild(i); });
+      await sleep(600);
+      t.ok(!(await w.evaluate(() => !!document.getElementById('loadErr'))), 'a broken picture shows no load-error bar');
       t.eq([...p.errors, ...q.errors, ...w.errors], [], 'no page errors');
     },
   },
