@@ -56,4 +56,3 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   the release (Cloud Shell)
 
 ## Since 2.01.5
-- 2026-12-17 | TODO with the next functions deploy: siteHit (IP + player link, shipped in 2.01.5 site/game; the server part waits for the owner's Cloud Shell deploy) | claude/project-thread-jf11vj | OK'd 2026-12-17 | no rules, no APK
