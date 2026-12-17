@@ -123,7 +123,14 @@ function playerCfg(list) {
 }
 // 👵 Super-omamodus: all parts at once
 const isCarePlayer = (pid, name, cfg = {}) => 'super' in cfg ? cfg.super : isGrandma(pid, name) || CARE.pids.includes(pid);
-const partOn = (id, pid, name, cfg = {}) => id in cfg ? cfg[id] : isCarePlayer(pid, name, cfg);
+/* (the part 'perfect', "Altijd PERFECT": not for a name that starts with "Oma" (owner, 2026-12-17: "we need a grandma
+   verification by a age fill in quick not just oma in the name. Maybe if 70+ you get auto oma tag"). It follows the
+   dashboard's Super-omamodus switch when that was set by hand, else it is on for grandma herself and for a player with
+   the oma tag: `tag`, her own answer to "70 or older?" on her phone (features/grandma/grandma.js); the dashboard does
+   not know that answer and shows the switch as it would be without it) */
+const partOn = (id, pid, name, cfg = {}, tag = false) => id in cfg ? cfg[id]
+  : id === 'perfect' ? ('super' in cfg ? cfg.super : GRANDMA.pids.includes(pid) || GRANDMA.like.includes(pid) || tag)
+  : isCarePlayer(pid, name, cfg);
 // the help one player gets: the same for everyone
 const helpFor = () => HELP.normal;
 // ---------- the database (Firebase Realtime Database) ----------

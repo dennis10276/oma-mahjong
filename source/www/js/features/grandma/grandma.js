@@ -4,7 +4,31 @@
 
 // 👵 Super-omamodus (grandma, or switched on the dashboard); each part of it can also be on by itself
 const careMode = () => isCarePlayer(S.pid, S.name, S.cfg || {});
-const part = id => partOn(id, S.pid, S.name, S.cfg || {});
+const part = id => partOn(id, S.pid, S.name, S.cfg || {}, S.oma70 === true);
+/* The oma tag (owner, 2026-12-17): one quick question, once, on the home screen: "70 or older?". Yes gives the tag, and
+   with it the PERFECT sign for good (part 'perfect', family/ranking.js isPerfect). The answer stays on the phone
+   (S.oma70: true | false, never uploaded or logged; only the sign shows); it can be changed in Settings. Not asked
+   before a player has a name, and not asked of grandma herself. */
+const omaAskDue = () => S.oma70 === undefined && !!S.name && topLevel() >= 2 && !GRANDMA.pids.includes(S.pid) && !GRANDMA.like.includes(S.pid);
+function setOma70(yes) {
+  S.oma70 = !!yes; save();
+  if (typeof pushScore === 'function') pushScore();     // (the ranking of the others follows)
+}
+function askOma() {
+  if (!omaAskDue() || curScreen !== 'home' || !modalFree()) return;
+  openModal(`<h2>${tx('omaAskTitle')}</h2><p class="oma-q">${tx('omaAskText')}</p>
+    <button class="big-btn play" id="omaYes"><span class="bb-text"><b>${tx('omaYes')}</b></span></button>
+    <button class="btn2" id="omaNo">${tx('omaNo')}</button>
+    <p class="small-note">${tx('omaAskNote')}</p>`, false);
+  $('#omaNo').onclick = () => { closeModal(); setOma70(false); };
+  $('#omaYes').onclick = () => { closeModal(); setOma70(true); if (part('perfect')) omaTagShow(); };
+}
+function omaTagShow() {
+  openModal(`<div class="perfect-plaque"><div class="plaque-stars">🌻</div><p class="oma-q">${tx('omaTagTitle')}</p>${perfectSticker('pf-hero')}
+    <p>${tx('omaTagText')}</p>
+    <button class="big-btn play" id="omaOk"><span class="bb-text"><b>${tx('omaTagOk')}</b></span></button></div>`, false);
+  $('#omaOk').onclick = () => { closeModal(); if (curScreen === 'home') renderHome(); };
+}
 // this player's settings from the family dashboard (grandma mode); kept on the phone for offline starts
 async function loadCfg() {
   if (!DB_URL) return;

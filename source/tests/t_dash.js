@@ -233,7 +233,7 @@ module.exports = [
         const sw = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#cfgBox .sw')].map(b => [b.dataset.k, b.textContent])));
         t.eq(await p.evaluate(() => document.querySelector('#cfgBox details').open), true, 'grandma: settings open');
         const oma = await sw();
-        t.eq(oma, { levels: 'Aan', perfect: 'Aan' }, 'grandma: two switches, her own levels and always PERFECT, on');
+        t.eq(oma, { levels: 'Aan', perfect: 'Uit' }, 'a player called Oma: her own levels on by her name; always PERFECT is not given by a name (grandma herself and a 70+ player have it)');
         t.ok(await p.evaluate(() => document.querySelector('#cfgBox').innerText.includes('Zonnige route als hoofdknop')), 'with its label');
         t.ok(!(await p.evaluate(() => [...document.querySelectorAll('#who option')].some(o => o.value.startsWith('cfg-')))), 'settings are not a player in the list');
         await p.evaluate(() => document.querySelector('#cfgBox .sw[data-k="levels"]').click()); await sleep(400);
@@ -241,7 +241,8 @@ module.exports = [
         t.ok(post && post.body.k === 'cfg' && post.body.levels === false && Object.keys(post.body).length === 3, 'switched off for her: only that is saved', post);
         await p.evaluate(() => document.querySelector('#cfgBox .sw[data-k="perfect"]').click()); await sleep(400);
         const post2 = db.log.filter(l => l.m === 'POST' && /plays\/cfg-pOma/.test(l.p)).pop();
-        t.ok(post2 && post2.body.perfect === false && Object.keys(post2.body).length === 3, 'always PERFECT switched off for a grandma who wants to earn it: only that is saved', post2);
+        t.ok(post2 && post2.body.perfect === true && Object.keys(post2.body).length === 3, 'always PERFECT switched on for her by hand: only that is saved', post2);
+        t.eq(await p.evaluate(() => [partOn('perfect', GRANDMA.pids[0], '', {}), partOn('perfect', GRANDMA.pids[0], '', { perfect: false })]), [true, false], 'grandma herself has it, and it can be switched off for a grandma who wants to earn it');
         await p.evaluate(() => { document.querySelector('#who').value = 'pDen'; document.querySelector('#who').dispatchEvent(new Event('change')); }); await sleep(400);
         t.eq(await sw(), { levels: 'Uit', perfect: 'Uit' }, 'Daan: old part settings are ignored, both switches off');
         // someone with nothing switched on: collapsed, with a one-line summary; opening it is remembered

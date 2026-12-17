@@ -76,6 +76,8 @@ const POPUPS = {
   'clock start card': () => { __mj.startLevel(92); clockCard(true); },
   'clock rang': () => { __mj.startLevel(92); ringSheet({ petals: 3 }); },
   'calm clock offer': () => { __mj.startLevel(92); calmOffer(null); },
+  'oma question': () => { S.oma70 = undefined; askOma(); S.oma70 = false; },
+  'oma tag': () => omaTagShow(),
   'calm clock back': () => { __mj.startLevel(92); S.calm = true; S.calmWins = 12; G.clock.calm = 1; calmNudge(); S.calm = false; S.calmWins = 0; },
 };
 const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full', 'clock start card', 'clock rang', 'calm clock offer', 'calm clock back'];   // these belong to the game screen
