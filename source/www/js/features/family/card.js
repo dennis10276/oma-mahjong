@@ -57,7 +57,7 @@ function cardHeadHTML(e, rank, week) {
   // the whole dressed figure, large, on a patch of the sunflower field (2b); no figure yet: the picture large and one grey line
   const f = typeof figOf === 'function' && figOf(e);
   const pic = f ? `<div class="rc-hero"><span class="rc-fig">${Figure.figureSVG({ ...f, face: 'smile' })}</span></div>`
-    : `<div class="rc-hero none">${avatarHTML(e, 'ra rc-av')}<small class="rc-nofig">${tx('cardNoFig')}</small></div>`;
+    : `<div class="rc-hero none">${avatarHTML(e, 'ra rc-av')}</div><small class="rc-nofig">${tx('cardNoFig')}</small>`;
   const g = gpOf(e), pills = [
     g ? `<span class="rc-pill">${GP[g]} ${tx('gp_' + g)}</span>` : '',
     raceRisers(week).includes(e.me ? S.pid : e.id) ? `<span class="rc-pill green">${tx('raceRiser')}</span>` : '',

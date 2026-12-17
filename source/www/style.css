@@ -1517,9 +1517,9 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rank-card .rc-fig { display: block; height: 94%; }
 .rank-card .rc-fig { max-width: 100%; }
 .rank-card .rc-fig svg { height: 100%; width: auto; max-width: 100%; display: block; }   /* the avatars work sizes the viewBox to what is worn: fixed height, width follows */
-.rank-card .rc-hero.none { align-content: center; gap: 8px; }
-.rank-card .rc-av { width: 96px; height: 96px; font-size: 64px; }
-.rank-card .rc-nofig { font-size: 15px; font-weight: 800; color: #9b8758; }
+.rank-card .rc-hero.none { height: clamp(120px, 22vh, 190px); }
+.rank-card .rc-av { width: 110px; height: 110px; font-size: 76px; margin-bottom: 10px; }
+.rank-card .rc-nofig { display: block; margin: -2px 0 2px; font-size: 15px; font-weight: 800; color: #9b8758; }
 .rank-card .rc-who { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 2px 0 6px; }
 .rank-card .rc-who h2 { margin: 0; font-size: 27px; line-height: 1.1; overflow-wrap: anywhere; }
 .rank-card .rc-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
