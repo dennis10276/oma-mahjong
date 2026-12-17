@@ -163,6 +163,30 @@ module.exports = [
       t.eq(card, [true, 'Oma Riet', 3, true], 'her card: the whole figure, name, three boxes, a heart');
     },
   },
+  {
+    name: 'figure: the card lists what someone wears, special pieces first; a tap says why they have it and how far I am',
+    async run(t, { FakeDB, sleep }) {
+      const F = require('../www/js/features/figure/figure.js');
+      const fig = F.encodeFig({ base: 'oma', outfit: 'sun', hat: 'crown', glasses: 'sun', hand: 'can', pet: 'cat', back: 'goldwings' });
+      const db = new FakeDB({ scores: { pRiet: { name: 'Oma Riet', avatar: '👵', points: 200, level: 306, t: 1, fig } } });
+      const p = await t.phone({ size: [360, 640], db, state: { pid: 'pFigMe', name: 'Sanne', level: 289, weekWins: 1, coins: 0 } });
+      await p.evaluate(() => __mj.show('ranking')); await sleep(800);
+      t.eq(await p.evaluate(() => [figWornHTML({ id: 'x', name: 'Els' }, false), figWornHTML({ id: 'x', name: 'Els', fig: 'junk' }, false)]), ['', ''], 'no figure, no row');
+      await p.evaluate(() => document.querySelector('#rankList .rrow[data-pid="pRiet"] .rn').click()); await sleep(300);
+      const row = await p.evaluate(() => [document.querySelector('#modalBox .fig-worn h4').textContent, [...document.querySelectorAll('#modalBox .fig-wp')].map(b => b.dataset.figpiece),
+        [...document.querySelectorAll('#modalBox .fig-wp')].every(b => b.getBoundingClientRect().right <= document.querySelector('#modalBox').getBoundingClientRect().right)]);
+      t.eq(row, ['Wat Oma Riet draagt', ['hat_crown', 'back_goldwings', 'glasses_sun', 'hand_can', 'pet_cat', 'outfit_sun'], true], 'week wins, steep, sunny, bought; plain shoes are left out; fits a small phone');
+      const pop = async id => { await p.evaluate(id => document.querySelector(`#modalBox [data-figpiece="${id}"]`).click(), id); await sleep(150);
+        const r = await p.evaluate(() => [document.querySelector('#figPiece h3')?.textContent, document.querySelector('#figPiece .why')?.textContent, document.querySelector('#figPiece .goal')?.textContent || '', !!document.querySelector('#modalBox .fig-card')]);
+        await p.evaluate(() => document.querySelector('#figPieceClose').click()); return r; };
+      t.eq(await pop('back_goldwings'), ['Gouden vleugels', '⛰️ Verdiend op de steile route: level 300', 'Jij hebt hem bij ⛰️ level 300 (nog 12 levels)', true], 'why, and my distance as a goal; the card stays under it');
+      t.eq(await pop('hat_crown'), ['Kroon', '🏆 Verdiend met 3 weken winnen', 'Jij hebt hem na 3 weken winnen (nog 2)', true], 'week wins');
+      t.eq(await pop('glasses_sun'), ['Zonnebril', '⛰️ Verdiend op de steile route: level 100', 'Jij hebt hem ook!', true], 'one I have too');
+      t.eq(await pop('pet_cat'), ['Kat', '🪙 Gekocht in de winkel', '', true], 'a bought piece: no goal and no shop offer');
+      t.ok(await p.evaluate(() => !document.querySelector('#figPiece') && !document.querySelector('#modal').classList.contains('hidden')), 'Sluiten closes only the small pop-up');
+      t.eq(await p.evaluate(() => /Wat jij draagt/.test(figWornHTML({ id: 'pFigMe', name: 'Sanne', me: true, fig: Figure.encodeFig({ base: 'w30', hat: 'curlers' }) }, true))), true, 'my own row has its own heading');
+    },
+  },
 ];
 
 function Figure_decode(code) { return require('../www/js/features/figure/figure.js').decodeFig(code)?.hat; }

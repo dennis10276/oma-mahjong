@@ -112,11 +112,62 @@ function figPlayerHTML(e) {
   const f = figOf(e);
   return `${f ? `<div class="fig-card">${Figure.figureSVG({ ...f, face: 'smug' })}</div>` : avatarHTML(e, 'ra big')}<h2>${esc(e.name)}</h2>${figShowcase(e)}`;
 }
+// ---------- what a player wears, piece by piece (owner, 2026-12-17: "all the stuff they have ... and why if you tick on it
+// you see a pop up small"). Only from the fig code in the score line: what is worn now. ----------
+const FIG_CROP = { base: 'head', skin: 'head', hair: 'head', glasses: 'head', hat: 'hat', pet: 'pet', shoes: 'feet' };
+const figPieceRank = it => it.weeks ? 4000 + it.weeks : it.steep ? 3000 + it.steep : it.sun ? 2000 + it.sun : it.pass ? 1500 : it.price ? 1000 + it.price : 0;
+// the piece alone and close up, on that player's own figure in their own clothes
+function figPieceSVG(f, it) {
+  return Figure.figureSVG({ ...FIG_DEFAULT, base: f.base, skin: f.skin, hair: f.hair, outfit: f.outfit, [it.slot]: it.piece }, FIG_CROP[it.slot] || '');
+}
+const figWornBy = {};   // pid -> the score line whose row is on screen (for the tap)
+// the row "Wat <name> draagt": small cards, the special pieces first; '' without a figure
+function figWornHTML(e, mine) {
+  const f = figOf(e);
+  if (!f) return '';
+  const worn = Figure.FIG_SLOTS.map(slot => figItemOf(slot, f[slot])).filter(it => it && it.id !== 'shoes_normal').sort((a, b) => figPieceRank(b) - figPieceRank(a));
+  if (!worn.length) return '';
+  figWornBy[e.id] = e;
+  const kind = it => it.weeks ? ' weeks' : it.steep ? ' steep' : it.sun ? ' sun' : '';
+  return `<div class="fig-worn"><h4>${mine ? tx('figWornMine') : tx('figWornOf', esc(e.name))}</h4><div class="fig-worn-row">${worn.map(it =>
+    `<button class="fig-wp${kind(it)}" data-figpiece="${it.id}" data-figpid="${esc(e.id)}"><span class="fig-pv">${figPieceSVG(f, it)}</span><span class="nm">${esc(figName(it))}</span></button>`).join('')}</div></div>`;
+}
+// why they have it, and on someone else's card my own distance to it as a goal (never a shop offer)
+function figWhy(it) {
+  return it.weeks ? tx('figWhyWeeks', it.weeks) : it.steep ? tx('figWhySteep', it.steep) : it.sun ? tx('figWhySun', it.sun) : it.pass ? tx('figWhyPass') : it.price ? tx('figWhyBought') : tx('figWhyFree');
+}
+function figGoal(it) {
+  if (!(it.weeks || it.steep || it.sun)) return '';
+  if (figOwns(it)) return tx('figGoalHave');
+  if (it.weeks) return tx('figGoalWeeks', it.weeks, it.weeks - (S.weekWins || 0));
+  const at = it.steep || it.sun, now = it.steep ? S.level : (typeof sunLevel === 'function' ? sunLevel() : 1);
+  return tx(it.steep ? 'figGoalSteep' : 'figGoalSun', at, at - now + 1);
+}
+// the small pop-up about one piece, on top of whatever is open (the card stays under it)
+function openPiece(piece, e) {
+  const it = typeof piece === 'string' ? figItem(piece) : piece, f = figOf(e);
+  if (!it || !f) return;
+  closePiece();
+  const mine = !!e.me || e.id === S.pid, goal = mine ? '' : figGoal(it);
+  const d = document.createElement('div');
+  d.id = 'figPiece'; d.className = 'fig-piece';
+  d.innerHTML = `<div class="fig-piece-box${it.steep ? ' steep' : ''}"><div class="fig-pv">${figPieceSVG(f, it)}</div><h3>${esc(figName(it))}</h3>
+    <p class="why">${figWhy(it)}</p>${goal ? `<p class="goal">${goal}</p>` : ''}<button class="link-btn" id="figPieceClose">${tx('close')}</button></div>`;
+  d.onclick = ev => { if (ev.target === d || ev.target.id === 'figPieceClose') closePiece(); };
+  document.body.appendChild(d);
+  if (typeof Sound !== 'undefined') Sound.select();
+}
+function closePiece() { const d = document.getElementById('figPiece'); if (d) d.remove(); }
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-figpiece]');
+  if (b && figWornBy[b.dataset.figpid]) { ev.stopPropagation(); openPiece(b.dataset.figpiece, figWornBy[b.dataset.figpid]); }
+});
+
 // the family ranking without circles: a tap on someone opens their card
 function openFigCard(pid) {
   const e = onlineEntries('all').find(x => x.id === pid);
   if (!e) return;
-  openModal(`${figPlayerHTML(e)}
+  openModal(`${figPlayerHTML(e)}${figWornHTML(e, false)}
     ${isBlocked(pid) ? '' : `<button class="big-btn play" id="fcHeart"><span class="bb-text"><b>${tx('sendHeartLbl')} 💛</b></span></button>`}
     <button class="link-btn" id="fcClose">${tx('close')}</button>`, true);
   $('#fcClose').onclick = closeModal;
