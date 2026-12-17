@@ -203,7 +203,9 @@ def web_only(out, preview_move=False):
     build_web(v, game_files(), out)
     with open(os.path.join(ROOT, 'website', 'config.json'), encoding='utf-8') as config:
         settings = json.load(config)
-    launch_free = settings.get('familyLaunch') is True and settings.get('circlesPublic') is True and not settings.get('passOnSale')
+    # (selling the Familiepas does not end the family launch: owner, 16 Dec 2026. Until 17 Dec passOnSale switched the
+    # families off in the website's game, so "Speel met je familie" opened a game without families.)
+    launch_free = settings.get('familyLaunch') is True and settings.get('circlesPublic') is True
     if launch_free:
         sub(os.path.join(out, 'index.html'), r'<script id="boot">',
             '<script>window.__familyLaunch = true;</script>\n<script id="boot">')

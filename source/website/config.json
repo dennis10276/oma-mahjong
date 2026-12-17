@@ -5,6 +5,8 @@
   "gameOnSite": true,
   "_comment_game": "Publish the website and game first, with the player migration switch in RULES.move.on still off. Confirm the live /play/version.json and then release the migration switch separately.",
   "apkUrl": "https://dennis10276.github.io/oma-mahjong/OmasMahjong.apk",
+  "apkOnSite": true,
+  "_comment_apk": "apkOnSite: true = the website serves the Android app itself at /Omajong.apk (build.js copies the repository's OmasMahjong.apk); apkUrl is then only used when that file is missing.",
   "playStoreUrl": "",
   "postalAddress": "",
   "vatId": "",

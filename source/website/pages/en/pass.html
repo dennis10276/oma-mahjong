@@ -5,6 +5,10 @@
     <p data-life>Play with your whole family, without ads. Until player 500 you pay once and it's yours <b>for life</b>: {{cfg:passPriceEn}}.</p>
     <p class="x-spots" data-life-count hidden role="status"><b data-life-left></b> of the 500 places left. After that the pass becomes yearly.</p>
     <p data-year hidden>Play with your whole family, without ads. {{cfg:passPriceEn}} a year, and then it stops by itself.</p>
+    <div class="x-actions">
+      <a class="btn" href="#buy">Buy the pass</a>
+      <a class="btn btn-cream" href="{{cfg:gameUrl}}" data-game data-family="nieuw">Play with your family</a>
+    </div>
   </div>
 </section>
 <div class="wrap prose">
@@ -24,7 +28,7 @@
     <p>After player 500 it becomes a yearly pass for one family of 8. Buy now and you keep it all for life.</p>
   </div>
 
-  <h2>Buying</h2>
+  <h2 id="buy">Buying</h2>
   <div class="grid grid-2" style="margin-top:12px">
     <div class="card" data-pass data-api="{{cfg:passApi}}" data-on-sale="{{cfg:passOnSale}}" data-lang="en">
       <h3>Buy the pass</h3>

@@ -36,12 +36,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- an invite from the website (omajong.nl/uitnodiging/): omajong://join?kring=CODE opens the game with the code -->
+            <!-- an invite from the website (omajong.nl/uitnodiging/): omajong://join?kring=CODE opens the game with the code;
+                 the website's family buttons: omajong://family?do=nieuw|code|open opens the game on that screen;
+                 every other game button on the website: omajong://play just opens the app (assets/site.js) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="omajong" android:host="join" />
+                <data android:scheme="omajong" android:host="family" />
+                <data android:scheme="omajong" android:host="play" />
             </intent-filter>
         </activity>
     </application>

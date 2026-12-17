@@ -92,9 +92,11 @@ public class MainActivity extends Activity {
                 });
         }
         TestChannel.attach(this, web);   // the test app only: looks for new test builds (src/debug); the real app: nothing
-        String code = inviteCode(getIntent());
-        if (state != null) { web.restoreState(state); if (code != null) passInvite(code); }
+        String code = inviteCode(getIntent()), door = familyDoor(getIntent());
+        if (door != null) Log.i("OmajongInvite", "family link from cold: " + door);   // (Phone check reads this)
+        if (state != null) { web.restoreState(state); if (code != null) passInvite(code); else if (door != null) passDoor(door); }
         else if (code != null) web.loadUrl(GAME + "?kring=" + code);
+        else if (door != null) web.loadUrl(GAME + "?familie=" + door);
         else if (!prefs().getBoolean("clipChecked", false)) {
             // Installed from the website's invite page (the APK, no Play): the page put the invite link on the
             // clipboard. Android only lets an app read it once its window has focus, so the first start waits
@@ -165,6 +167,19 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.joinInvite && window.joinInvite('" + code + "')", null);
     }
 
+    // omajong://family?do=nieuw|code|open (the website's family buttons): make a family, type a code, or my families.
+    // Only these three words get through.
+    static String familyDoor(Intent i) {
+        Uri u = i == null ? null : i.getData();
+        if (u == null || !"omajong".equals(u.getScheme()) || !"family".equals(u.getHost())) return null;
+        String d = u.getQueryParameter("do");
+        return "nieuw".equals(d) || "code".equals(d) || "open".equals(d) ? d : null;
+    }
+
+    private void passDoor(String door) {
+        web.evaluateJavascript("window.familyDoor && window.familyDoor('" + door + "')", null);
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {   // singleTask: an invite while the game is already open
         super.onNewIntent(intent);
@@ -172,6 +187,9 @@ public class MainActivity extends Activity {
         String code = inviteCode(intent);
         Log.i("OmajongInvite", "link while open: " + (code == null ? "none" : code));
         if (code != null && web != null) passInvite(code);
+        String door = familyDoor(intent);
+        if (door != null) Log.i("OmajongInvite", "family link while open: " + door);
+        if (door != null && code == null && web != null) passDoor(door);
     }
 
     class Bridge {

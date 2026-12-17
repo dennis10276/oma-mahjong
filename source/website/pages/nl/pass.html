@@ -5,6 +5,10 @@
     <p data-life>Speel met je hele familie, zonder reclame. Tot speler 500 betaal je één keer en is hij <b>voor altijd</b>: {{cfg:passPriceNl}}.</p>
     <p class="x-spots" data-life-count hidden role="status">Nog <b data-life-left></b> van de 500 plekken. Daarna wordt de pas een jaarpas.</p>
     <p data-year hidden>Speel met je hele familie, zonder reclame. {{cfg:passPriceNl}} per jaar, en dan stopt het vanzelf.</p>
+    <div class="x-actions">
+      <a class="btn" href="#kopen">Koop de pas</a>
+      <a class="btn btn-cream" href="{{cfg:gameUrl}}" data-game data-family="nieuw">Speel met je familie</a>
+    </div>
   </div>
 </section>
 <div class="wrap prose">
@@ -24,7 +28,7 @@
     <p>Na speler 500 wordt het een jaarpas voor één familie van 8. Wie nu koopt, houdt alles voor altijd.</p>
   </div>
 
-  <h2>Kopen</h2>
+  <h2 id="kopen">Kopen</h2>
   <div class="grid grid-2" style="margin-top:12px">
     <div class="card" data-pass data-api="{{cfg:passApi}}" data-on-sale="{{cfg:passOnSale}}" data-lang="nl">
       <h3>Koop de pas</h3>

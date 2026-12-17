@@ -1,6 +1,7 @@
 /* omajong.nl — small helpers. The site works without this file; it only adds:
    1. the invite page: who invited you and the code that goes along to the game
-   2. on Android: the app download is shown first; on iPhone: the "play in Safari" steps */
+   2. per device: only the install steps of this phone; on Android the game buttons open the app when it is there
+   3. the family buttons: the game opens on "Nieuwe familie", on "Code invullen" or with a pass code */
 (function () {
   'use strict';
   var ua = navigator.userAgent || '';
@@ -19,6 +20,37 @@
     if (el.getAttribute('data-show').split(' ').indexOf(dev) < 0) el.hidden = true;
   });
 
+  /* Links to the game ([data-game]) are smart (17 Dec 2026):
+     - data-family="nieuw|code|open" opens the game on making a family, on typing a code, or on my families
+       (the game reads ?familie=, features/circles/screen.js); the invite and payment pages add ?kring=<code>.
+     - On Android the same link opens the installed app (omajong://play, //family?do=, //join?kring=; MainActivity)
+       and falls back to the game in the browser when the app isn't there, so nobody lands on an empty game next to
+       the app they already play in. Only in browsers that know such links (Chrome and its family), never inside
+       another app's built-in browser.
+     - On iPhone the game itself keeps the link for the home-screen app (www/js/main.js). */
+  var appLinks = android && /Chrome\/\d/.test(ua) && !/; wv\)|FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|Pinterest|TikTok|musical_ly/i.test(ua);
+  function gameLink(a, key, val) {
+    var web = a.getAttribute('data-web') || a.getAttribute('href');
+    var u = new URL(web, location.href);
+    if (key) u.searchParams.set(key, val);
+    web = u.toString();
+    a.setAttribute('data-web', web);
+    if (!appLinks || !/^https:/.test(web)) { a.href = web; return; }
+    var kring = u.searchParams.get('kring'), door = u.searchParams.get('familie');
+    a.href = 'intent://' + (kring ? 'join?kring=' + encodeURIComponent(kring) : door ? 'family?do=' + encodeURIComponent(door) : 'play') +
+      '#Intent;scheme=omajong;package=nl.oma.mahjong;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+  }
+  window.omajongGameLink = gameLink;
+  Array.prototype.forEach.call(document.querySelectorAll('a[data-game]'), function (a) {
+    var door = a.getAttribute('data-family');
+    if (door) gameLink(a, 'familie', door); else gameLink(a);
+  });
+
+  // Omajong.nl itself put on the home screen (instead of the game): its icon opens the game, not this page
+  var standalone = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  var first = document.querySelector('a[data-game]');
+  if (standalone && !document.referrer && first && document.body.classList.contains('p-home')) { location.replace(first.getAttribute('data-web')); return; }
+
   // Invite page: /uitnodiging/?c=<code>&van=<name>. The name is only shown as plain text, cut to 24
   // letters, and never anything that looks like a web address. The code goes along to the game as ?kring=<code>.
   var box = document.querySelector('[data-invite]');
@@ -34,11 +66,7 @@
       Array.prototype.forEach.call(document.querySelectorAll('[data-if-noname]'), function (el) { el.hidden = true; });
     }
     if (code) {
-      Array.prototype.forEach.call(document.querySelectorAll('[data-game]'), function (a) {
-        var u = new URL(a.href, location.href);
-        u.searchParams.set('kring', code);
-        a.href = u.toString();
-      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-game]'), function (a) { gameLink(a, 'kring', code); });
       // Android: open the installed app (2.01+) with the code; without it, Android downloads the app instead
       var app = document.querySelector('[data-android-app]');
       if (app && android) {
@@ -144,6 +172,8 @@
       getJSON(dapi + '/status?ref=' + encodeURIComponent(ref)).then(function (j) {
         if (j.state === 'paid' && j.voucher !== undefined) {
           Array.prototype.forEach.call(done.querySelectorAll('[data-code]'), function (el) { el.textContent = j.voucher || ''; });
+          // "Naar het spel" takes the pass code along: the game asks which family gets it (new or one of yours)
+          if (/^[A-Z0-9]{8}$/.test(j.voucher || '') && window.omajongGameLink) Array.prototype.forEach.call(done.querySelectorAll('a[data-code-link]'), function (a) { window.omajongGameLink(a, 'kring', j.voucher); });
           show(done, '[data-life-more]', j.life === 'more');
           state('paid-code');
         } else if (j.state === 'paid') {

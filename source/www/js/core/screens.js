@@ -46,15 +46,7 @@ function renderHome() {
   $('#trophyCount').textContent = `${trophyCount()}/${TROPHIES.length}`;
   $('#rankBadge').textContent = '#' + myRank(undefined, 'week');
   $('#shopFree').hidden = !freeHelperWaiting();
-  const familyHome = $('#homeFamily');
-  if (familyHome) {
-    familyHome.hidden = !circlesOn() || !familyLaunchOn() || careMode();
-    if (!familyHome.hidden) {
-      $('#homeFamilyTitle').textContent = tx('familyHomeTitle');
-      $('#homeFamilyCount').textContent = founderAvailability();
-      $('#btnHomeFamily').onclick = () => openCircles();
-    }
-  }
+  renderHomeFamily();   // the family button at the top (circles/screen.js)
   renderTaskChip();
   if (S.lastWeek) checkLastWeek();
   else if (sunNudgeDue()) setTimeout(maybeSunNudge, 700);
