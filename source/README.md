@@ -31,6 +31,8 @@ Family Mahjong solitaire for Android (and the web / iPhone), in Dutch or English
   size/CPU with a fake database. `tools/prune_replays.js` does the daily cleanup after
   30 days (shipped with the replay database rules in version 1.50); since 2026-12 the private oma-mahjong-hub runs it
   nightly and keeps the archive there, so recordings stay out of this public repository.
+- `tools/return_stats.js`: the nightly return numbers (do players come back) for the live dashboard's "Terugkomen" panel;
+  run by the same hub job, it writes `ops/back` ([live-dashboard.md](analysis/live-dashboard.md)).
 - `android/`: the small Android wrapper (WebView), a Gradle project: `./gradlew assembleRelease` (APK) or
   `./gradlew bundleRelease` (Play bundle); GitHub builds and signs both (`tools/apk.yml`, `tools/aab.yml`); `release.py` can build the APK here too.
   The signing key is never in git. KEEP IT SAFE: updates must be signed with this same key or Android

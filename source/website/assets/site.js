@@ -84,6 +84,77 @@
   }
 })();
 
+/* Visit counter (the owner, 17 Dec 2026: "who did what on my site"; he chose counts plus anonymous visit trails).
+   No cookie and nothing that recognises a visitor later: a random visit number lives in this tab only (sessionStorage,
+   gone when the tab closes; a new number after 30 quiet minutes). Each page view, a click on a button that matters and
+   the steps of a payment go to the counter (Cloud Function siteHit, <html data-hit>) with sendBeacon, so a click never
+   waits. The game at /play/ reads the same visit number and reports "newplayer" (www/js/main.js). Robots and test
+   browsers are not counted. The admin sees it on dash/live, panel "Website". Server side: source/functions/lib/site.js. */
+(function () {
+  'use strict';
+  var api = document.documentElement.getAttribute('data-hit');
+  window.omajongHit = function () { };
+  // only the real site counts (not a preview channel or a copy opened from disk)
+  if (!api || !navigator.sendBeacon || (navigator.webdriver && !window.__hitTest) || !/(^|\.)omajong\.nl$/.test(location.hostname)) return;
+  var html = document.documentElement.classList;
+  var dev = html.contains('is-ios') ? 'ios' : html.contains('is-android') ? 'android' : 'desktop';
+  var lang = document.documentElement.lang === 'en' ? 'en' : 'nl';
+  var now = Date.now(), visit = null, first = false;
+  try { visit = JSON.parse(sessionStorage.getItem('oj.visit') || 'null'); } catch (e) { visit = null; }
+  if (!visit || !/^[a-z0-9]{8,16}$/.test(visit.v || '') || !(now - (visit.last || 0) < 30 * 60000)) {
+    var id = ''; while (id.length < 12) id += Math.random().toString(36).slice(2);
+    visit = { v: id.slice(0, 12), t0: now }; first = true;
+  }
+  function keep() { visit.last = Date.now(); try { sessionStorage.setItem('oj.visit', JSON.stringify(visit)); } catch (e) { } }
+  keep();
+  function send(k, w, x) {
+    var m = { v: visit.v, a: Date.now() - visit.t0, k: k, w: w, l: lang, d: dev };
+    if (x) m.x = String(x).replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (first) {
+      m.f = 1; first = false;
+      var q = new URLSearchParams(location.search);
+      if (q.get('utm_source')) m.s = q.get('utm_source').slice(0, 24);
+      try { var r = new URL(document.referrer); if (r.host && r.host !== location.host) m.r = r.host; } catch (e) { }
+    }
+    keep();
+    try { navigator.sendBeacon(api, JSON.stringify(m)); } catch (e) { }
+  }
+  window.omajongHit = function (what) { send('e', what); };
+  var page = (/(?:^|\s)p-([a-zA-Z0-9]+)/.exec(document.body.className) || [])[1] || 'other';
+  if (/^\d/.test(page)) page = 'notfound';   // the 404 page (a key must start with a letter)
+  send('v', page);
+
+  // which clicks count: the ways into the game and the app, and a few contact and language links
+  function clickKey(a) {
+    if (a.hasAttribute('data-game')) {
+      var door = a.getAttribute('data-family');
+      if (door) return 'family-' + (door === 'nieuw' ? 'new' : door);
+      if (a.hasAttribute('data-code-link')) return 'pass-to-game';
+      if (a.classList.contains('x-sunny')) return 'route-sunny';
+      if (a.classList.contains('x-steep')) return 'route-steep';
+      return 'play';
+    }
+    if (a.hasAttribute('data-android-app')) return 'android-app';
+    var href = a.getAttribute('href') || '';
+    if (a.hasAttribute('download') || /\.apk(\?|$)/i.test(href)) return 'apk';
+    if (/play\.google\.com|apps\.apple\.com/.test(href)) return 'store';
+    if (/^mailto:/.test(href)) return 'mail';
+    if (/^tel:/.test(href)) return 'phone';
+    if (a.hasAttribute('data-lang')) return 'lang-' + a.getAttribute('data-lang');
+    if (a.closest('.swipe-nav')) return 'gallery';
+    return '';
+  }
+  var galleryDone = false;
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a, .swipe-nav button');
+    if (!a) return;
+    var key = clickKey(a);
+    if (!key || (key === 'gallery' && galleryDone)) return;
+    if (key === 'gallery') galleryDone = true;   // swiping through the pictures counts once per page
+    send('c', key, key === 'gallery' ? '' : a.textContent);
+  }, true);
+})();
+
 /* The Familiepas: the pay form (familiepas/?c=<invite code>) and the page Mollie sends the buyer back to
    (familiepas/klaar/?ref=...). Both talk to the purchase check (Cloud Function passApi, data-api). */
 (function () {
@@ -133,6 +204,7 @@
         if (!j.found) { errors('code'); return; }
         circle.textContent = (lang === 'en' ? 'Family: ' : 'Familie: ') + j.name + ' (' + j.members + (lang === 'en' ? ' players)' : ' spelers)');
         circle.hidden = false;
+        window.omajongHit(j.buyable ? 'pass-code' : 'pass-code-no');
         if (!j.buyable) {
           errors(j.why === 'ahead' || j.why === 'life' ? j.why : 'free');
           var u = box.querySelector('[data-until]'); if (u && j.until) u.textContent = dateText(j.until, lang);
@@ -150,11 +222,12 @@
       if (c.length && c.length !== 8) { errors('code'); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !ok) { errors('form'); return; }
       var btn = form.querySelector('button[type="submit"]'); btn.disabled = true; errors('');
+      window.omajongHit('pass-checkout');
       fetch(api + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: c, email: email, consent: true, lang: lang, life: life }) })
         .then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); })
         .then(function (j) {
-          if (j.url) { location.href = j.url; return; }
+          if (j.url) { window.omajongHit('pass-mollie'); location.href = j.url; return; }
           btn.disabled = false;
           errors(j.error === 'code' ? 'code' : j.error === 'free' ? 'free' : j.error === 'ahead' || j.error === 'life' ? j.error : j.error === 'email' || j.error === 'consent' ? 'form' : 'server');
         })
@@ -166,7 +239,10 @@
     var dapi = done.getAttribute('data-api'), dlang = done.getAttribute('data-lang');
     var ref = new URLSearchParams(location.search).get('ref') || '';
     var tries = 0;
-    var state = function (s) { show(done, '[data-state]', false); show(done, '[data-state="' + s + '"]', true); };
+    var state = function (s) {
+      show(done, '[data-state]', false); show(done, '[data-state="' + s + '"]', true);
+      if (/^paid|^failed/.test(s)) window.omajongHit(/^paid/.test(s) ? 'paid' : 'pay-failed');
+    };
     var ask = function () {
       if (!ref) { state('unknown'); return; }
       getJSON(dapi + '/status?ref=' + encodeURIComponent(ref)).then(function (j) {
@@ -222,6 +298,7 @@
     var email = form.elements.email.value.trim(), ok = form.elements.consent.checked;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !ok) { errors('form'); return; }
     var btn = form.querySelector('button[type="submit"]'); btn.disabled = true; errors('');
+    window.omajongHit('solo-checkout');
     fetch(api + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pid: pid, email: email, consent: true, lang: lang }) })
       .then(function (r) { return r.json(); })
