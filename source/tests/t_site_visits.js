@@ -19,6 +19,7 @@ const counterDb = db => ({
   transaction: async (p, fn) => { const n = fn(db.get(p)); if (n !== undefined) db.set(p, n); },
   increment: async (p, names) => { for (const n of names) db.set(p + '/' + n, (db.get(p + '/' + n) || 0) + 1); },
   dropTrailsUpTo: async upTo => { for (const k of Object.keys(db.get('ops/site/trail') || {})) if (k <= upTo) db.set('ops/site/trail/' + k, null); },
+  dropPlayerIpsBefore: async () => {},
 });
 
 module.exports = [
@@ -33,7 +34,7 @@ module.exports = [
       const store = new FakeDB({});   // the counter's own data (ops/site), apart from what the game writes while it plays
       const cdb = counterDb(store), hits = [];
       const ctxs = [];
-      async function visitor({ ua, size = [390, 820] } = {}) {
+      async function visitor({ ua, size = [390, 820], addr = '84.104.12.77' } = {}) {
         const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, ...(ua ? { userAgent: ua } : {}), locale: 'nl-NL', serviceWorkers: 'block' });
         ctxs.push(ctx);
         await ctx.route(SITE + '**', async route => {
@@ -45,7 +46,7 @@ module.exports = [
         await ctx.route(HIT, async r => {
           const req = r.request(), body = JSON.parse(req.postData() || 'null');
           hits.push(body);
-          if (!SiteCount.isBot(req.headers()['user-agent'])) await SiteCount.record(cdb, body, Date.now());
+          if (!SiteCount.isBot(req.headers()['user-agent'])) await SiteCount.record(cdb, body, Date.now(), `${addr}, 35.191.0.1`);
           return r.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
         });
         await ctx.route(PASS, r => {
@@ -73,12 +74,20 @@ module.exports = [
         t.ok(await waitHit('newplayer'), 'the game at /play/ (same tab) reports a brand-new player for this visit', hits);
         const first = hits[0];
         t.eq([first.k, first.w, first.f, first.r, first.d, first.l], ['v', 'home', 1, 'l.facebook.com', 'desktop', 'nl'], 'the first message: page, first, where from, device, language');
-        t.ok(!JSON.stringify(hits).includes(await pc.evaluate(() => JSON.parse(localStorage.getItem('omamj.v1') || '{}').pid || 'none')), 'the player id never goes to the counter');
+        const pcPid = await pc.evaluate(() => JSON.parse(localStorage.getItem('omamj.v1') || '{}').pid || '');
+        t.ok(/^p[a-z0-9]+$/.test(pcPid), 'the game made a player', pcPid);
+        t.eq(hits.find(h => h.w === 'newplayer').pid, pcPid, 'the "newplayer" step carries the new player id');
+        t.ok(hits.filter(h => h.w !== 'newplayer').every(h => !h.pid), 'before the game, the site had no player id to send');
+        // the same browser comes back to the site later: now every step carries the player id
+        const before = hits.length;
+        await pc.goto(SITE + 'familiepas/');
+        for (let i = 0; i < 80 && hits.length === before; i++) await sleep(100);
+        t.ok(hits.length > before && hits.slice(before).every(h => h.pid === pcPid), 'back on the site, the visit carries the player id', hits.slice(before));
         t.eq(hits.filter(h => h.w === 'gallery').length, 1, 'swiping through the pictures counts once per page');
         t.ok(await pc.evaluate(() => !document.cookie), 'no cookie');
 
         // 2. an iPhone from a newsletter link: the Familiepas, a family code, pays (Mollie), and comes back paid
-        const ip = await visitor({ ua: IPHONE_UA });
+        const ip = await visitor({ ua: IPHONE_UA, addr: '2a02:a46:1234:5678::1' });
         await ip.goto(SITE + 'familiepas/?utm_source=nieuwsbrief');
         await ip.waitForSelector('[data-pass-form]:not([hidden])');
         await ip.fill('[data-pass-form] input[name="code"]', 'ABCD2345');
@@ -90,7 +99,7 @@ module.exports = [
         t.ok(!JSON.stringify(hits).includes('koper@'), 'the e-mail address never goes to the counter');
 
         // 3. an Android phone that only looks at the home page and downloads the app; 4. a robot (link preview): not counted
-        const an = await visitor({ ua: ANDROID, size: [412, 915] });
+        const an = await visitor({ ua: ANDROID, size: [412, 915], addr: '84.104.12.77' });
         await an.goto(SITE);
         await an.evaluate(() => document.querySelector('a[href$=".apk"][download]').addEventListener('click', e => e.preventDefault(), { once: true }));
         await an.click('a[href$=".apk"][download]');
@@ -105,7 +114,11 @@ module.exports = [
         t.eq(Object.keys(trails).length, 3, 'one trail per visit');
         const pcTrail = Object.values(trails).find(v => v.src === 'facebook');
         t.eq(pcTrail.s.split('\n').map(l => l.split(' ').slice(1, 3).join(' ')),
-          ['v home', 'c gallery', 'v pass', 'c family-new', 'e newplayer'], 'the computer\'s visit, step by step', pcTrail.s);
+          ['v home', 'c gallery', 'v pass', 'c family-new', 'e newplayer', 'v pass'], 'the computer\'s visit, step by step', pcTrail.s);
+        t.eq([pcTrail.ip, pcTrail.pid, pcTrail.known], ['84.104.12.77', pcPid, 1], 'the visit keeps the address and becomes linked to the player');
+        t.eq(Object.values(trails).find(v => v.src === 'nieuwsbrief').ip, '2a02:a46:1234:5678::1', 'an IPv6 address is kept too');
+        t.eq(store.get('ops/site/playerIp/' + pcPid), { ip: '84.104.12.77', ips: ['84.104.12.77'], t: store.get('ops/site/playerIp/' + pcPid).t }, 'the player\'s last network');
+        store.set('scores/' + pcPid, { name: 'Oma Riet', level: 3, t: Date.now() });
         for (const p of [pc, ip, an]) t.eq(p.errors.filter(e => !/Failed to fetch|NetworkError/.test(e)), [], 'no errors on the pages');
 
         // the admin's live dashboard
@@ -122,7 +135,7 @@ module.exports = [
         await d.waitForFunction(() => document.querySelector('#site .tile'));
         await sleep(200);
         const text = await d.locator('#site').innerText();
-        for (const want of ['Bezoeken vandaag', 'Nieuwe spelers via de site', 'Facebook', 'nieuwsbrief', 'Speel met je familie', 'Nieuwe speler', 'Betaald', 'Familiecode gevonden', 'Android-app downloaden', 'Wie deed wat', '3 bezoeken'])
+        for (const want of ['Oma Riet', '84.104.12.77', 'via IP', 'Bekende spelers', 'Bezoeken vandaag', 'Nieuwe spelers via de site', 'Facebook', 'nieuwsbrief', 'Speel met je familie', 'Nieuwe speler', 'Betaald', 'Familiecode gevonden', 'Android-app downloaden', 'Wie deed wat', '3 bezoeken'])
           t.ok(text.toLowerCase().includes(want.toLowerCase()), 'the Website panel shows ' + want, text.slice(0, 600));
         const reads = store.log.filter(e => e.m === 'GET').map(e => e.p);
         t.ok(!reads.includes('/ops') && !reads.includes('/ops/site') && !reads.includes('/ops/site/trail'), 'ops/ is read per part, never whole (the trails grow every day)', reads);

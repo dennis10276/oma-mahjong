@@ -101,6 +101,7 @@ test('record: one visit from the home page to a new player, as the database sees
     transaction: async (p, fn) => { const ks = p.split('/'), last = ks.pop(), o = ks.reduce((o, k) => (o[k] = o[k] || {}), store); const n = fn(o[last] === undefined ? null : o[last]); if (n !== undefined) o[last] = n; },
     increment: async (p, names) => { const o = at(p); for (const n of names) { const ks = n.split('/'), last = ks.pop(), q = ks.reduce((q, k) => (q[k] = q[k] || {}), o); q[last] = (q[last] || 0) + 1; } },
     dropTrailsUpTo: async upTo => { for (const k of Object.keys(store.ops.site.trail)) if (k <= upTo) delete store.ops.site.trail[k]; },
+    dropPlayerIpsBefore: async () => {},
   };
   at('ops/site/trail/2026-11-01').old = { t: 1, s: '0 v home' };
   await S.record(db, msg({ r: 'www.google.com' }), NOW);
@@ -113,4 +114,44 @@ test('record: one visit from the home page to a new player, as the database sees
   assert.strictEqual(store.ops.site.trail['2026-12-17'].abcd1234ef.s, '0 v home\n1 c family-new Speel met je familie\n2 e newplayer');
   assert.strictEqual(store.ops.site.trail['2026-11-01'], undefined, 'trails older than 30 days are gone');
   assert.strictEqual(store.ops.site.pruned, '2026-12-17');
+});
+
+test('the visitor address: first hop, IPv4 or IPv6, kept full / short / not at all', () => {
+  assert.strictEqual(S.IP_MODE, 'full');   // the owner's choice (17 Dec 2026); the privacy page says so
+  assert.strictEqual(S.cleanIp('84.104.12.77, 35.191.0.1'), '84.104.12.77');
+  assert.strictEqual(S.cleanIp('::ffff:84.104.12.77'), '84.104.12.77');
+  assert.strictEqual(S.cleanIp('84.104.12.77', 'short'), '84.104.12.0');
+  assert.strictEqual(S.cleanIp('2a02:a46:1234:5678::1', 'short'), '2a02:a46:1234::');
+  assert.strictEqual(S.cleanIp('2a02:a46:1234:5678::1', 'full'), '2a02:a46:1234:5678::1');
+  assert.strictEqual(S.cleanIp('84.104.12.77', 'off'), '');
+  for (const bad of ['', 'abc', '999.1.1.1', '1.2.3', '../x', '1::2::3', 'g::1']) assert.strictEqual(S.cleanIp(bad), '', bad);
+});
+
+test('the player link: a valid player id and the address go on the trail; a later step can add the id', () => {
+  const a = S.stepInto(null, S.read(msg(), NOW, '84.104.12.77'), NOW);
+  assert.deepStrictEqual([a.next.ip, a.next.pid, a.next.known], ['84.104.12.77', undefined, undefined]);
+  const b = S.stepInto(a.next, S.read(msg({ f: 0, k: 'e', w: 'newplayer', pid: 'pmj3k2x9abc1' }), NOW, '10.0.0.1'), NOW);
+  assert.deepStrictEqual([b.next.ip, b.next.pid, b.next.known], ['84.104.12.77', 'pmj3k2x9abc1', 1]);   // first address stays
+  const c = S.stepInto(null, S.read(msg({ known: 1 }), NOW), NOW);
+  assert.deepStrictEqual([c.next.ip, c.next.pid, c.next.known], [undefined, undefined, 1]);
+  for (const bad of ['../admins', 'a.b', 'x', 'a'.repeat(41), 'p$1234']) assert.strictEqual(S.read(msg({ pid: bad }), NOW).pid, '', bad);
+});
+
+test('a player\'s last networks: newest first, no doubles, at most 5', () => {
+  let e = null;
+  for (const ip of ['1.1.1.1', '2.2.2.2', '1.1.1.1', '3.3.3.3', '4.4.4.4', '5.5.5.5', '6.6.6.6']) e = S.playerIpInto(e, ip, NOW);
+  assert.deepStrictEqual(e, { ip: '6.6.6.6', ips: ['6.6.6.6', '5.5.5.5', '4.4.4.4', '3.3.3.3', '1.1.1.1'], t: NOW });
+});
+
+test('record: a known player\'s visit writes ops/site/playerIp, and old player lines go with the daily clean-up', async () => {
+  const store = {}, dropped = [];
+  const db = {
+    transaction: async (p, fn) => { const ks = p.split('/'), last = ks.pop(), o = ks.reduce((o, k) => (o[k] = o[k] || {}), store); const n = fn(o[last] === undefined ? null : o[last]); if (n !== undefined) o[last] = n; },
+    increment: async () => {}, dropTrailsUpTo: async () => {}, dropPlayerIpsBefore: async t => dropped.push(t),
+  };
+  await S.record(db, msg({ pid: 'pmj3k2x9abc1' }), NOW, '84.104.12.77');
+  await S.record(db, msg({ v: 'qqqq1111qq', pid: 'pnoaddress1' }), NOW, '');   // no address: no player line
+  assert.deepStrictEqual(store.ops.site.playerIp, { pmj3k2x9abc1: { ip: '84.104.12.77', ips: ['84.104.12.77'], t: NOW } });
+  assert.strictEqual(store.ops.site.trail['2026-12-17'].abcd1234ef.pid, 'pmj3k2x9abc1');
+  assert.deepStrictEqual(dropped, [NOW - 30 * 86400000]);
 });
