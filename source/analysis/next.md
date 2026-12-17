@@ -49,3 +49,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   still OK'd by the owner on 2026-12-17 | no rules, no new APK
 
 ## Since 2.01.4
+- 2026-12-17 | Site visitors: siteHit keeps the full IP address and the player id of a visit (site reads the game save's
+  pid; the game's "newplayer" carries it), ops/site/playerIp/<pid> (last 5 IPs, 30 days), deleting a player wipes it;
+  privacy pages say so; Gemini's dash/live visitor view now in source/site/dash/live | claude/project-thread-jf11vj |
+  stills OK'd by the owner on 2026-12-17 ("can this go live now") | no rules, no new APK; functions deploy siteHit after
+  the release (Cloud Shell)
