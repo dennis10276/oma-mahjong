@@ -108,7 +108,7 @@ module.exports = [
       t.ok(await p.evaluate(() => !document.querySelector('#rankList .rrow[data-pid="pEls"] .ra svg')), 'Els keeps her emoji');
       await p.evaluate(() => document.querySelector('#rankList .rrow[data-pid="pRiet"] .rn').click()); await sleep(300);
       const card = await p.evaluate(() => [!!document.querySelector('#modalBox .rc-fig svg'), document.querySelector('#modalBox h2')?.textContent, document.querySelectorAll('#modalBox .rc-grid > div').length, !!document.querySelector('#rcHeart')]);
-      t.eq(card, [true, 'Oma Riet', 3, true], 'her card (2.02 H, family/card.js): the whole figure, name, three figures, a heart');
+      t.eq(card, [true, 'Oma Riet', 3, true], 'her card (2.02 H, family/card.js): the whole figure large, name, three figures, a heart');
     },
   },
 ];

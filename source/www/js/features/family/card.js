@@ -1,7 +1,8 @@
 // uses: core/*, lang, family/ranking.js, family/race.js, family/presence.js, family/hearts.js, figure/wardrobe.js, circles/screen.js, rewards/streak.js
 /* Omajong — family/card: the card behind a tap on a ranking row or a figure on the track (2.02 H, the owner OK'd it
    2026-12-17: "Also clickable cards to see it all"). One card for everyone, top to bottom:
-   1. picture, name, pills (👵 Oma / 👴 Opa, Stijger, #1 this week), PERFECT with its reason
+   1. the whole figure large (or the picture large, "Nog geen poppetje"), name, pills (👵 Oma / 👴 Opa, Stijger, #1 this
+      week), PERFECT with its reason, what the figure wears (figWornHTML, when the avatars work is in); a tall sheet (2b)
    2. between you and them: above you "X staat 15 pt voor je" + the tile's honest line + Speel; below you the lead (no Speel)
    3. three figures: this week, today, last week
    4. "Alles van X": route and level, stars and all-time points, today's daily puzzle, prize avatar, last seen, heart seen
@@ -30,6 +31,7 @@ Object.assign(TEXT, {
   cardSeen: [t => `🕒 Laatst gezien: ${t}`, t => `🕒 Last seen: ${t}`],
   cardHeartSeen: ['💛 Je hartje is gezien', '💛 Your heart was seen'],
   cardDress: ['👗 Poppetje aankleden', '👗 Dress your figure'],
+  cardNoFig: ['Nog geen poppetje', 'No figure yet'],
 });
 
 // the person as the week list sees them (week points, place) and as the all-time list does (points, stars)
@@ -52,8 +54,10 @@ function cardLastWeek(e) {
 }
 
 function cardHeadHTML(e, rank, week) {
+  // the whole dressed figure, large, on a patch of the sunflower field (2b); no figure yet: the picture large and one grey line
   const f = typeof figOf === 'function' && figOf(e);
-  const pic = f ? `<span class="rc-fig">${Figure.figureSVG({ ...f, face: 'smile' })}</span>` : avatarHTML(e, 'ra rc-av');
+  const pic = f ? `<div class="rc-hero"><span class="rc-fig">${Figure.figureSVG({ ...f, face: 'smile' })}</span></div>`
+    : `<div class="rc-hero none">${avatarHTML(e, 'ra rc-av')}<small class="rc-nofig">${tx('cardNoFig')}</small></div>`;
   const g = gpOf(e), pills = [
     g ? `<span class="rc-pill">${GP[g]} ${tx('gp_' + g)}</span>` : '',
     raceRisers(week).includes(e.me ? S.pid : e.id) ? `<span class="rc-pill green">${tx('raceRiser')}</span>` : '',
@@ -61,7 +65,10 @@ function cardHeadHTML(e, rank, week) {
   ].filter(Boolean).join('');
   const why = (e.me ? perfectGift() : g) ? 'cardPfGift' : 'cardPfSteep';   // the oma/opa mark comes with "always PERFECT"
   const pf = e.perfect ? `<div class="rc-pf">${perfectSticker()}<small>${tx(why)}</small></div>` : '';
-  return `<div class="rc-who">${pic}<span class="rc-name"><h2>${esc(e.name)}</h2>${pills ? `<span class="rc-pills">${pills}</span>` : ''}</span></div>${pf}`;
+  // what the figure wears, each piece with why (figure/wardrobe.js figWornHTML, the avatars work; this card works without it;
+  // its taps are its own document listener on [data-figpiece], the piece pop-up opens over this card)
+  const worn = f && typeof figWornHTML === 'function' ? figWornHTML(e, !!e.me) : '';
+  return `${pic}<div class="rc-who"><h2>${esc(e.name)}</h2>${pills ? `<span class="rc-pills">${pills}</span>` : ''}</div>${pf}${worn}`;
 }
 function cardGridHTML(e) {
   const today = cardToday(e);
@@ -110,9 +117,9 @@ function openRankCard(pid) {
     ...(owner ? [`<button class="link-btn" id="rcRemove">${tx('circleRemove')}</button>`] : [])].join('');
   openModal(`<div class="rank-card">${cardHeadHTML(e, rank, week)}${gap}${cardGridHTML(e)}
     ${streak > 0 ? `<div class="rc-streak">${tx('wbStreak', streak)}</div>` : ''}${cardAllHTML(e, all)}
-    ${me ? `<button class="big-btn play" id="rcDress"><span class="bb-text"><b>${tx('cardDress')}</b></span></button>`
+    <div class="rc-foot">${me ? `<button class="big-btn play" id="rcDress"><span class="bb-text"><b>${tx('cardDress')}</b></span></button>`
       : `<button class="big-btn play" id="rcHeart"><span class="bb-text"><b>${tx('sendHeartLbl')} 💛</b></span></button>`}
-    <div class="rc-links">${links}</div></div>`, true, null, 'rank-card-box');
+    <div class="rc-links">${links}</div></div></div>`, true, null, 'rank-card-box');
   logEvt('card', { w });
   rkSeenCardDone();
   $('#rcClose').onclick = closeModal;

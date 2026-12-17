@@ -1508,13 +1508,21 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rk-hint { margin: 10px 0 4px; text-align: center; color: #ad4870; font-size: 15px; font-weight: 900; }
 /* 2.02 H: the card behind a tap (family/card.js) */
 .rank-card { text-align: center; }
-.rank-card .rc-who { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 2px 0 8px; }
-.rank-card .rc-av { width: 64px; height: 64px; font-size: 42px; flex: none; }
-.rank-card .rc-fig { flex: none; display: block; height: 96px; }
-.rank-card .rc-fig svg { height: 96px; width: auto; display: block; }
-.rank-card .rc-name { min-width: 0; text-align: left; }
-.rank-card .rc-name h2 { margin: 0; font-size: 27px; line-height: 1.1; overflow-wrap: anywhere; }
-.rank-card .rc-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+/* 2b: a tall sheet, nearly the whole screen; the heart and the links sit at the bottom (fitBox makes it smaller, it does not scroll) */
+.modal-box.rank-card-box { min-height: min(calc(100vh - 48px), 820px); display: flex; flex-direction: column; }
+.rank-card { flex: 1; display: flex; flex-direction: column; }
+.rank-card .rc-foot { margin-top: auto; }
+.rank-card .rc-hero { position: relative; display: grid; place-items: center; height: clamp(150px, 30vh, 270px); margin: -6px -4px 4px; border-radius: 50% 50% 22px 22px / 34% 34% 22px 22px;
+  background: radial-gradient(ellipse 70% 30% at 50% 92%, #7cc35a 0 60%, transparent 62%), radial-gradient(circle at 50% 40%, #fff4c4, #ffe7a0 55%, #ffd76a); overflow: hidden; }
+.rank-card .rc-fig { display: block; height: 94%; }
+.rank-card .rc-fig { max-width: 100%; }
+.rank-card .rc-fig svg { height: 100%; width: auto; max-width: 100%; display: block; }   /* the avatars work sizes the viewBox to what is worn: fixed height, width follows */
+.rank-card .rc-hero.none { align-content: center; gap: 8px; }
+.rank-card .rc-av { width: 96px; height: 96px; font-size: 64px; }
+.rank-card .rc-nofig { font-size: 15px; font-weight: 800; color: #9b8758; }
+.rank-card .rc-who { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 2px 0 6px; }
+.rank-card .rc-who h2 { margin: 0; font-size: 27px; line-height: 1.1; overflow-wrap: anywhere; }
+.rank-card .rc-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .rc-pill { display: inline-block; font-size: 14px; font-weight: 900; border-radius: 999px; padding: 3px 10px; background: #ffe9f1; color: #ad4870; white-space: nowrap; }
 .rc-pill.gold { background: #fff0b8; color: #7a5200; }
 .rc-pill.green { background: #d9f5e5; color: #18794e; }
