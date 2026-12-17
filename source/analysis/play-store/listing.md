@@ -67,7 +67,7 @@ Omajong was made in the family, for Oma and everyone who plays along with her.
 
 Checks for the owner **[GUESS]**: "extra duidelijke kleuren" / "extra-clear colour option" is taken from the
 download page, check it is still in Instellingen. The last line ("made in the family") is a guess at the
-story you want to tell. "No ads" is gone for good (Dennis, 16 Dec 2026): ads come after the first 500 players. The
+story you want to tell. "No ads" is gone for good (the owner, 16 Dec 2026): ads come after the first 500 players. The
 current listing texts are in the project files (play-store/listing.md). The
 family lines depend on README section 3, blocker 1.
 
