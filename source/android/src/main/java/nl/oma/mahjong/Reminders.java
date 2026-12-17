@@ -59,15 +59,16 @@ import java.util.concurrent.TimeUnit;
    The look can change later without a new app (owner, same day: "Can always change it later right?"): the game may
    hand over another look (window.Android.remindLook -> look()): { daily: "#RRGGBB", week: "#RRGGBB", small, large, pic,
    picWeek: pictures as base64 (PNG, JPEG or WebP), style: "plain" (no card: the plain look, also the way out should
-   the card misbehave on some phone) or "chat" }.
+   the card misbehave on some phone), "chat" or "chat-text" }.
    Style "chat" (owner: "I want the logo in the left corner just like whatsapp"): Android puts a picture in colour in
    the top left corner only for a chat (MessagingStyle with a lasting shortcut, Android 11 and up), so this style shows
    the reminder as a chat line from the game itself: the app logo as the picture, the reminder's title as the name.
-   It then has no card and no tiles picture, sits under Android's "Conversations", and adds "Dagpuzzel" to the menu of
-   a long press on the app icon. The sender is always the game: never a person's name. small = the icon as a shape (only its see-through part counts:
+   Android paints it in its own colours; the tiles and the game's button come inside the message as a picture
+   (chatPicture; style "chat-text" leaves that out). It sits under Android's "Conversations" and adds "Dagpuzzel" to
+   the menu of a long press on the app icon. The sender is always the game: never a person's name. small = the icon as a shape (only its see-through part counts:
    Android draws it in one colour), large = the logo on the right, pic / picWeek = the picture of the opened reminder.
    Every call replaces the whole look; "" goes back to the built-in one. Kept in the app's own files (remind-look/);
-   whatever is missing or cannot be read falls back to the built-in part. The game does not call it yet. */
+   whatever is missing or cannot be read falls back to the built-in part. The game sets it with REMIND_RULES.look (remind.js). */
 final class Reminders {
     static final String TAG = "OmajongRemind";   // (Phone check reads these log lines)
     static final int SLOTS = 6;
@@ -164,7 +165,7 @@ final class Reminders {
                     n++;
                 }
                 String style = o.optString("style");
-                if ("plain".equals(style) || "chat".equals(style)) { e.putString("remindStyle", style); n++; }
+                if ("plain".equals(style) || "chat".equals(style) || "chat-text".equals(style)) { e.putString("remindStyle", style); n++; }
                 for (String name : LOOK_PICS) {
                     String b64 = o.optString(name);
                     if (b64.isEmpty()) continue;
@@ -237,14 +238,17 @@ final class Reminders {
             .setShowWhen(true);
         Bitmap logo = large != null ? large : logo(ctx);
         Bitmap pic = own != null ? own : Build.VERSION.SDK_INT >= 31 ? picture(ctx) : null;
-        boolean chat = false;
-        if ("chat".equals(style)) {
+        boolean chat = false, chatPic = false;
+        if ("chat".equals(style) || "chat-text".equals(style)) {
             try {
-                chat = chat(ctx, b, week, title, text, logo);
+                int c = chat(ctx, b, week, title, text, go, logo, "chat".equals(style) ? own != null ? own : picture(ctx) : null);
+                chat = c > 0;
+                chatPic = c > 1;
             } catch (Throwable t) {
                 Log.w(TAG, "chat: " + t);
             }
-            if (chat && go != null && !go.isEmpty()) b.addAction(new Notification.Action.Builder((android.graphics.drawable.Icon) null, go, pi).build());
+            // (with the picture, the button drawn in it says where a tap leads; Android's own word would say it twice)
+            if (chat && !chatPic && go != null && !go.isEmpty()) b.addAction(new Notification.Action.Builder((android.graphics.drawable.Icon) null, go, pi).build());
         }
         boolean card = !chat && Build.VERSION.SDK_INT >= 31 && !plain;
         if (card) {
@@ -267,17 +271,18 @@ final class Reminders {
             // into a group that a tap only unfolds
             for (int i = 1; i <= SLOTS; i++) if (i != id) nm.cancel(NOTE_BASE + i);
             nm.notify(NOTE_BASE + id, b.build());
-            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (chat ? " chat" : card ? " card" : " plain"));
+            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (chat ? chatPic ? " chat pic" : " chat" : card ? " card" : " plain"));
         } catch (SecurityException e) {
             Log.i(TAG, "not shown " + kind + " " + id + ": " + e.getMessage());
         }
     }
 
-    // the reminder as a chat line from the game (style "chat", see the top of this file); false = not on this phone
-    private static boolean chat(Context ctx, Notification.Builder b, boolean week, String title, String text, Bitmap logo) {
-        if (Build.VERSION.SDK_INT < 30 || logo == null) return false;
+    // the reminder as a chat line from the game (style "chat", see the top of this file); 0 = not on this phone, 1 = shown,
+    // 2 = shown with the Omajong picture in the message. pic = the tiles picture for it (null = none, style "chat-text")
+    private static int chat(Context ctx, Notification.Builder b, boolean week, String title, String text, String go, Bitmap logo, Bitmap pic) {
+        if (Build.VERSION.SDK_INT < 30 || logo == null) return 0;
         android.content.pm.ShortcutManager sm = ctx.getSystemService(android.content.pm.ShortcutManager.class);
-        if (sm == null) return false;
+        if (sm == null) return 0;
         String sid = week ? "remind-week" : "remind-daily";
         Icon icon = Icon.createWithBitmap(round(logo, 0));   // (a chat picture is round; Android leaves a square one square)
         android.app.Person game = new android.app.Person.Builder().setName(title).setIcon(icon).setKey(sid).build();
@@ -285,9 +290,61 @@ final class Reminders {
         Intent open = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("omajong://play"), ctx, MainActivity.class);
         sm.pushDynamicShortcut(new android.content.pm.ShortcutInfo.Builder(ctx, sid)
             .setShortLabel(title).setLongLived(true).setIcon(icon).setIntent(open).setPerson(game).build());
-        b.setShortcutId(sid).setStyle(new Notification.MessagingStyle(new android.app.Person.Builder().setName("Omajong").build())
-            .addMessage(new Notification.MessagingStyle.Message(text, System.currentTimeMillis(), game)));
-        return true;
+        long now = System.currentTimeMillis();
+        Notification.MessagingStyle st = new Notification.MessagingStyle(new android.app.Person.Builder().setName("Omajong").build())
+            .addMessage(new Notification.MessagingStyle.Message(text, now - 1000, game));
+        // Android paints a chat line in its own colours (owner, 2026-12-17, on the card's colours: "cant we use these
+        // colors ... In this message"): the one thing of ours it shows inside a message is a picture, like a photo
+        // someone sends. So the tiles and the game's button come as a second line, a picture; a tap anywhere on the
+        // reminder opens the game, so the drawn button does what it says. The words stay the first line: that is what
+        // a folded reminder, the lock screen and a screen reader show.
+        android.net.Uri u = pic == null ? null : chatPicture(ctx, week, go, pic);
+        if (u != null) st.addMessage(new Notification.MessagingStyle.Message(go != null && !go.isEmpty() ? go : title, now, game).setData("image/png", u));
+        b.setShortcutId(sid).setStyle(st);
+        return u != null ? 2 : 1;
+    }
+
+    // the picture in a chat line: the tiles band of the card and under it the game's button with its word, on the
+    // card's cream. Written into the app's cache and handed to Android through the app's FileProvider (xml/share_paths).
+    private static android.net.Uri chatPicture(Context ctx, boolean week, String go, Bitmap pic) {
+        try {
+            float d = ctx.getResources().getDisplayMetrics().density;
+            Bitmap top = strip(ctx, pic);
+            boolean btn = go != null && !go.isEmpty();
+            int w = top.getWidth(), pad = Math.round(10 * d), bh = Math.round(46 * d);
+            int h = top.getHeight() + (btn ? bh + 2 * pad : 0);
+            Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(out);
+            android.graphics.Path clip = new android.graphics.Path();
+            clip.addRoundRect(new android.graphics.RectF(0, 0, w, h), 16 * d, 16 * d, android.graphics.Path.Direction.CW);
+            c.clipPath(clip);
+            Drawable bg = ctx.getDrawable(R.drawable.remind_card_bg);
+            if (bg != null) { bg.setBounds(0, 0, w, h); bg.draw(c); }
+            c.drawBitmap(top, 0, 0, null);
+            if (btn) {
+                Drawable bd = ctx.getDrawable(week ? R.drawable.remind_btn_week : R.drawable.remind_btn_daily);
+                if (bd != null) { bd.setBounds(pad, top.getHeight() + pad, w - pad, top.getHeight() + pad + bh); bd.draw(c); }
+                Bitmap word = words(ctx, go, R.font.nunito_900, 18, 0xFFFFFFFF, true, 280);
+                c.drawBitmap(word, (w - word.getWidth()) / 2f, top.getHeight() + pad + (bh - 4 * d - word.getHeight()) / 2f, null);
+            }
+            java.io.ByteArrayOutputStream raw = new java.io.ByteArrayOutputStream();
+            out.compress(Bitmap.CompressFormat.PNG, 100, raw);
+            byte[] png = raw.toByteArray();
+            // (the name follows the content: Android keeps a picture it has seen under the address it came from)
+            String kind = week ? "week-" : "daily-";
+            File dir = new File(ctx.getCacheDir(), "remind"), f = new File(dir, kind + Integer.toHexString(java.util.Arrays.hashCode(png)) + ".png");
+            if (!dir.isDirectory() && !dir.mkdirs()) return null;
+            File[] old = dir.listFiles();
+            if (old != null) for (File o : old) if (o.getName().startsWith(kind) && !o.equals(f)) o.delete();
+            if (!f.isFile() || f.length() != png.length) { try (FileOutputStream o = new FileOutputStream(f)) { o.write(png); } }
+            android.net.Uri u = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".share", f);
+            // Android's own screen draws the reminder: it may read this one picture
+            ctx.grantUriPermission("com.android.systemui", u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            return u;
+        } catch (Throwable t) {
+            Log.w(TAG, "chat picture: " + t);
+            return null;
+        }
     }
 
     // the reminder as an Omajong card (Android 12 and up; the layouts say what is where). The title and text set on

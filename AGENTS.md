@@ -535,7 +535,8 @@ The owner uses more than one AI agent on this project. Read this before changing
   base64 pictures, style: "plain" }` and replaces the whole look, `""` goes back; the game does not call it yet. The
   arrangement of the card itself lives in the APK. `style: "chat"` (owner: "I want the logo in the left corner just like
   whatsapp") shows the reminder as a chat line from the game itself, the only way Android puts a picture in colour in
-  the top left corner; it has no card or tiles picture. The game sets the look with `REMIND_RULES.look` in `remind.js`
+  the top left corner, in Android's own colours; the tiles and the game's button come inside the message as a picture
+  (owner: "cant we use these colors ... In this message"; `chat-text` = without it). The game sets the look with `REMIND_RULES.look` in `remind.js`
   (`remindLookSync`, handed over once and again when it changed; `{}` = the card with the logo). `me: true` (the
   default; owner: "The small icon should show the apps icon. The bigger one can be your avatar") makes the game draw
   the player's own avatar (emoji, or the head of the figure) as `large`: on the card it is the round picture with the

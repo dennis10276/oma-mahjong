@@ -177,7 +177,7 @@ if [ "$API" -ge 30 ]; then
   remind_look chat
   wait_ok "reminder look: chat style asked for" "rlog | grep -q 'test look chat: true'" 20
   remind_in 15 6
-  wait_ok "reminder look: the next reminder is a chat line from the game" "rlog | grep -q 'shown daily 6 (own look) chat'" 240
+  wait_ok "reminder look: the next reminder is a chat line from the game" "rlog | grep -q 'shown daily 6 (own look) chat pic'" 240
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
   shot 9d-reminder-chat
   echo "REMIND CHAT api$API: $(adb shell dumpsys notification --noredact 2>/dev/null | grep -m3 -iE 'id=7006|isConversation|shortcut=remind')"
