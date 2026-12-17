@@ -100,10 +100,11 @@ function allTileHTML(list) {
   const blockers = S.level > 1 ? perfectBlockers().length : 1, total = Math.max(1, S.level - 1), done = total - blockers;
   const place = list.findIndex(e => e.me) + 1, me = list.find(e => e.me) || myEntry(0);
   const from = RULES.perfect.from, gift = perfectGift(), mine = isPerfect();
-  const goal = gift ? `<b>${tx('tilePerfectYou')}</b><small>${tx('tileGift')}</small>`
+  // the word PERFECT is only the badge on the picture (owner, 2026-12-17: "not neccesary to say it with text")
+  const goal = gift ? `<b>${tx('tileGift')}</b>`
     : blockers ? `<b>${tx('tileToGo', blockers)}</b><small>${tx('tileWith3')}</small>`
     : S.level <= from ? `<b>${tx('tileBeat', from)}</b><small>${tx('tileUntil', from + 1 - S.level)}</small>`    // (all 3 stars so far: the sign comes once level 85 is beaten)
-    : `<b>${tx('tilePerfectYou')}</b><small>${tx('tileAll3')}</small>`;
+    : `<b>${tx('tileAll3')}</b>`;
   const sticker = mine ? `<button class="pf-button at-pf" id="rkMyPerfect" aria-label="PERFECT">${perfectSticker()}</button>`
     : `<span class="at-pf ghost" aria-hidden="true">${perfectSticker()}</span>`;
   const pct = Math.max(0, Math.min(100, Math.round(done / total * 100)));

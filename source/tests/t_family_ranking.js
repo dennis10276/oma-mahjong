@@ -318,12 +318,12 @@ module.exports = [
       t.eq(await p.locator('#rankList .rrow').filter({ hasText: 'Anna' }).locator('.pf').count(), 1, 'a Perfect family member gets the sticker');
       await p.evaluate(() => { S.stars.L5 = 3; renderRanking(); });
       const early = await p.locator('#rankList .week-tile').innerText();
-      t.ok(/Haal level 85/.test(early) && /nog 74 levels tot jouw/.test(early) && !(await mine.locator('.pf').count()), 'all 3 stars at level 12: no sign yet, the tile says how far level 85 is', early);
+      t.ok(/Haal level 85/.test(early) && /nog 74 levels/.test(early) && !/PERFECT/.test(await p.locator('#rankList .all-tile .gt').innerText()) && !(await mine.locator('.pf').count()), 'all 3 stars at level 12: no sign yet, the tile says how far level 85 is', early);
       t.eq(await p.evaluate(() => isPerfect()), false, 'and the upload says not PERFECT');
       await p.evaluate(() => { for (let l = 1; l <= 85; l++) S.stars['L' + l] = 3; S.level = 85; renderRanking(); });
       t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'on level 85, not beaten yet: no sign');
       await p.evaluate(() => { S.level = 86; renderRanking(); });
-      t.ok(/Jij bent PERFECT/.test(await p.locator('#rankList .week-tile').innerText()) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'level 85 beaten, all levels 3 stars: PERFECT tile and sticker');
+      t.ok(/Overal 3 ⭐ gehaald/.test(await p.locator('#rankList .week-tile').innerText()) && !/Jij bent|PERFECT\n|PERFECT$/.test(await p.locator('#rankList .all-tile .gt').innerText()) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'level 85 beaten, all levels 3 stars: PERFECT tile and sticker');
       t.eq(await p.evaluate(() => [!!$('#rankList .all-tile .at-me.on #rkMyPerfect .pf'), !!$('#rankList .all-tile .at-pf.ghost')]), [true, false], 'the tile: PERFECT on my own picture, in colour, with a glow');
       await p.locator('#rkMyPerfect').click();
       t.ok(/PERFECT/.test(await p.locator('#modalBox .perfect-plaque').innerText()), 'a tap on it opens my plaque');
@@ -337,7 +337,7 @@ module.exports = [
       t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'the tag without the oma/opa mark (a yes from before 2.02): no gift yet');
       await p.evaluate(() => { S.gp = 'oma'; renderRanking(); });
       const gift = await p.locator('#rankList .week-tile').innerText();
-      t.ok(/Jij bent/.test(gift) && /voor ons altijd/.test(gift) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'a grandma-mode player always shows PERFECT', gift);
+      t.ok(/Voor ons altijd/.test(gift) && !/PERFECT/.test(await p.locator('#rankList .all-tile .gt').innerText()) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'a grandma-mode player always shows PERFECT', gift);
       await p.locator('#rankList .rrow.me .pf-button').click(); await settled(p);
       t.ok(/Voor ons altijd PERFECT/.test(await p.locator('#modalBox').innerText()), 'and her plaque says so, without a count of levels');
       await p.evaluate(() => { closeModal(); S.cfg = { ...(S.cfg || {}), perfect: false }; renderRanking(); });
