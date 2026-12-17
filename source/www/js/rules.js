@@ -29,6 +29,10 @@ const RULES = {
   // gives `calmExtra` moves more, is offered after the `calmAfter`-th ring on one level, and after `calmBack` levels won at the
   // first try the game asks whether the ordinary clock may come back
   clockHelp: { cards: 5, calmExtra: 5, calmAfter: 3, calmBack: 3 },
+  /* PERFECT (owner, 2026-12-17: "You only get it if every level on steep route is no helpers and maybe if you beaten level 85 on
+     steep"; "omas should get it always cause they're always perfect", with a switch to turn that off): the sign needs steep
+     level `from` beaten and 3 stars on every steep level; a grandma-mode player (part 'perfect') always shows it. */
+  perfect: { from: 85 },
   sunflower: { level: 20 },                    // the Zonnebloem avatar frame after this level (the look itself is every new player's start)
   score: {
     pair: 10, maxCombo: 5,                     // a pair is worth 10 × combo (up to ×5)
@@ -88,6 +92,7 @@ const HELP = {
    (gentle, adapt, retry, rescue, nudge, shuffleLater, lucky, keepTools, pro, news) are simply ignored. */
 const PARTS = [
   { id: 'levels', group: 'easy', label: 'Zonnige route als hoofdknop', note: 'Spelen start de zonnige route (langzamer moeilijker, geen wekker); de steile route staat eronder' },
+  { id: 'perfect', group: 'easy', label: 'Altijd PERFECT', note: 'Het PERFECT-teken staat altijd bij de naam, ook zonder de steile route. Zet uit voor een oma die het zelf wil verdienen' },
 ];
 const PART_GROUPS = { easy: 'Makkelijker spelen' };
 
@@ -118,7 +123,14 @@ function playerCfg(list) {
 }
 // 👵 Super-omamodus: all parts at once
 const isCarePlayer = (pid, name, cfg = {}) => 'super' in cfg ? cfg.super : isGrandma(pid, name) || CARE.pids.includes(pid);
-const partOn = (id, pid, name, cfg = {}) => id in cfg ? cfg[id] : isCarePlayer(pid, name, cfg);
+/* (the part 'perfect', "Altijd PERFECT": not for a name that starts with "Oma" (owner, 2026-12-17: "we need a grandma
+   verification by a age fill in quick not just oma in the name. Maybe if 70+ you get auto oma tag"). It follows the
+   dashboard's Super-omamodus switch when that was set by hand, else it is on for grandma herself and for a player with
+   the oma tag: `tag`, her own answer to "70 or older?" on her phone (features/grandma/grandma.js); the dashboard does
+   not know that answer and shows the switch as it would be without it) */
+const partOn = (id, pid, name, cfg = {}, tag = false) => id in cfg ? cfg[id]
+  : id === 'perfect' ? ('super' in cfg ? cfg.super : GRANDMA.pids.includes(pid) || GRANDMA.like.includes(pid) || tag)
+  : isCarePlayer(pid, name, cfg);
 // the help one player gets: the same for everyone
 const helpFor = () => HELP.normal;
 // ---------- the database (Firebase Realtime Database) ----------

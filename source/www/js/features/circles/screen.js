@@ -35,7 +35,7 @@ function circleScore() {
   return {
     name: (S.name || '?').slice(0, 24), avatar: (S.avatar || '😊').slice(0, 8), points: myPoints(), level: topLevel(),
     frame: (S.frame || 'none').slice(0, 16), wk: ensureWeek().id, wkPts: S.wk.pts, wkV: S.wk.v, online: document.hidden ? 0 : Date.now(),
-    title: (S.title || '').slice(0, 16), perfect: !perfectBlockers().length && S.level > 1, stars: Math.min(100000, mainStars()),
+    title: (S.title || '').slice(0, 16), perfect: isPerfect(), stars: Math.min(100000, mainStars()),
     daily: S.daily[today] ? today : '', prevWk: S.prevWk?.id || '', prevWkPts: Math.min(100000, S.prevWk?.pts || 0),
     sun: sunOnTop() || null,   // 🌻: the level is a sunny-route one (null removes it)
     fig: (typeof figCode === 'function' && figCode()) || null,   // my dressed figure (null removes it)

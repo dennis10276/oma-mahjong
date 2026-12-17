@@ -74,6 +74,20 @@ module.exports = [
     t.eq(await p.evaluate(() => [clockState(), G.tiles.filter(t => t.el.classList.contains('on-clock')).length]), ['free', 0], 'nothing on it: free, no rims left');
     await p.evaluate(() => { const i = G.clock.i; if (G.down[i]) onTap(i); onTap(i); }); await sleep(600);
     t.eq([await p.evaluate(() => clockOn()), await modal(p)], [false, null], 'the free clock tile is taken, no sheet');
+    // "show me where to start" on the sheet, before a single lost try: the hand follows the level's stored solution from where she is
+    await p.evaluate(() => clearCur()); await startLevel(p, 90);
+    const try0 = await p.evaluate(() => G.attempt);
+    await p.evaluate(() => onTap(G.clock.i)); await sleep(800);
+    t.ok((await modal(p)).buttons.includes('ckShow'), 'nothing taken yet: the sheet offers to show where to start');
+    await p.evaluate(() => $('#ckShow').click()); await sleep(500);
+    const g = await p.evaluate(() => [modalFree(), !!G.guide, G.handAt === G.guide.path[0], G.mv, G.attempt, canTake(G.handAt)]);
+    t.eq(g, [true, true, true, 0, try0, true], 'the hand points at the first tile of the way, on the same try, nothing restarted');
+    await p.evaluate(() => onTap(G.handAt)); await sleep(700);
+    t.eq(await p.evaluate(() => [G.mv, !G.guide || G.handAt === G.guide.path[G.guide.k]]), [1, true], 'she takes it: the hand moves on');
+    await p.evaluate(() => { G.guide = null; boardHandOff(); if (clockOn()) onTap(G.clock.i); }); await sleep(800);
+    const later = await modal(p);
+    t.ok(!later || !later.buttons.includes('ckShow'), 'after her first move the sheet no longer offers it (the way is told from the start; the ring message offers it again)', later);
+    await p.evaluate(() => { if (!modalFree()) closeModal(); boardHandOff(); });
     t.eq(p.errors, [], 'no browser errors');
   }},
   { name: 'clock help: the ring message says what lay on the clock; "show me where to begin" restarts with a hand on the stored solution up to the clock', async run(t, { startLevel, click, modal }) {

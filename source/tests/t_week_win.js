@@ -102,7 +102,8 @@ module.exports = [
         pNew: { name: 'Nieuw', avatar: '🌷', points: 5, level: 9, t: 1, wk: '2026-10-05', wkV: 2, wkPts: 50, title: 'ti_gardener', perfect: true },
         pOld: { name: 'Oud', avatar: '👵', points: 5, level: 9, t: 1, wk: '2026-10-05', wkPts: 900 },
       } });
-      const p = await t.phone({ db, state: { ...ME, title: 'ti_x', stars: { L1: 3, L2: 3, L3: 3, L4: 3 }, wk: { id: '2026-10-05', v: 2, pts: 40, day: '2026-10-07', dayWins: 1, dailyDone: '', cups: [], postDiamond: 0, prPaid: false } } });
+      const p = await t.phone({ db, state: { ...ME, level: 86, title: 'ti_x', stars: Object.fromEntries(Array.from({ length: 85 }, (_, i) => ['L' + (i + 1), 3])),   // (PERFECT: level 85 beaten, every level 3 stars)
+         wk: { id: '2026-10-05', v: 2, pts: 40, day: '2026-10-07', dayWins: 1, dailyDone: '', cups: [], postDiamond: 0, prPaid: false } } });
       await p.evaluate(() => pushScore()); await sleep(300);
       const rec = db.get('scores/test-weekwin');
       t.eq([rec.wkV, rec.wkPts, rec.wk, rec.title, rec.perfect], [2, 40, '2026-10-05', 'ti_x', true], 'new fields uploaded');

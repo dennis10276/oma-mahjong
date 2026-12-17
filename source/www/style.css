@@ -520,7 +520,7 @@ body.nonum .cn { display: none; }
 .modal-box.snug .link-btn { margin-top: 6px; padding: 5px 16px; font-size: 18px; }
 .modal-box.snug .reset-btn { margin-top: 6px; padding: 7px 14px; font-size: 16px; }
 .modal-box.snug .version { margin-top: 5px; }
-.modal-box.snug .set-row { padding: 7px 4px; font-size: 20px; }
+.modal-box.snug .set-row { padding: 6px 4px; font-size: 20px; }
 .modal-box.snug .how-tray { grid-template-columns: repeat(4, 44px); padding: 6px; margin: 4px auto 6px; }
 .modal-box.snug .how-tray .hm { height: 56px; }
 .modal-box.snug .how-tray .hm .emo { font-size: 33px; }
@@ -1330,4 +1330,8 @@ a.big-btn { text-decoration: none; }
 #clockBadge.calm b, #clockBadge.calm i { color: #fff; }
 #clockBadge.calm.urgent { background: #ff4d3d; border-color: #b51d10; animation: none; }   /* few moves left: still a warning, without the pulse */
 .calm-offer .pf { vertical-align: middle; margin: 0 2px; }
+/* "70 or older?" (features/grandma/grandma.js) */
+.modal-box .oma-q { font-size: 24px; font-weight: 800; line-height: 1.2; margin: 4px 0 12px; }
+.modal-box .small-note { font-size: 15px; color: #8a7a5c; margin: 12px 0 0; }
+.modal-box #omaNo { margin-top: 10px; font-size: 22px; padding: 12px; }
 .calm-offer p b { color: #c2410c; }

@@ -23,7 +23,7 @@ module.exports = [
       t.eq(await p.evaluate(() => __mj.S.fails.Z12), 1, 'one failed try counted (on the sunny route)');
       for (let k = 0; k < 3; k++) { await click(p, '#sRetry'); await sleep(900); t.eq(await p.evaluate(() => __mj.G.ez), 0, 'retries stay as they were'); await fillTray(p); }
       t.eq(await p.evaluate(() => [Object.keys(help()).sort().join(), help().lucky.fromLevel, help().toolsGoneFrom]), ['comboMs,jokersGoneFrom,lucky,toolsGoneFrom', 10, 50], 'she gets the help everyone gets');
-      t.eq(await p.evaluate(() => PARTS.map(x => x.id)), ['levels'], 'one part is left');
+      t.eq(await p.evaluate(() => PARTS.map(x => x.id)), ['levels', 'perfect'], 'two parts: her route, and always PERFECT');
       t.eq(p.errors, [], 'no page errors');
     },
   },
@@ -87,4 +87,40 @@ module.exports = [
       t.eq(p.errors, [], 'no page errors');
     },
   },
+  { name: 'oma tag: "70 or older?" is asked once on the home screen; yes gives the PERFECT sign for good, the answer stays on the phone, Settings can change it',
+    async run(t, { FakeDB, sleep, modal }) {
+      const db = new FakeDB({ scores: {} });
+      const p = await t.phone({ db, state: { name: 'Riet', pid: 'test-oma70', level: 12, oma70: undefined, stars: { L1: 2 } } });
+      await sleep(1300);
+      const m = await modal(p);
+      t.ok(m && m.buttons.includes('omaYes') && m.buttons.includes('omaNo') && /70/.test(m.text), 'the question, with yes and no', m);
+      t.eq(await p.evaluate(() => isPerfect()), false, 'before the answer: no sign');
+      await p.evaluate(() => $('#omaYes').click()); await sleep(600);
+      const tag = await modal(p);
+      t.ok(tag && tag.buttons.includes('omaOk') && /PERFECT/.test(tag.text), 'yes: she is told she is always PERFECT', tag);
+      await p.evaluate(() => $('#omaOk').click()); await sleep(600);
+      t.eq(await p.evaluate(() => [S.oma70, isPerfect(), part('perfect'), part('levels'), modalFree()]), [true, true, true, false, true], 'the tag gives the sign; her route stays her own choice');
+      t.eq((db.get('scores/test-oma70') || {}).perfect, true, 'the others see the sign');
+      const sent = JSON.stringify(db.log.filter(l => l.m !== 'GET').map(l => l.body));
+      t.ok(!/oma70|70/.test(sent.replace(/"t":\d+|\d{10,}/g, '')), 'the answer itself is never uploaded', sent.slice(0, 300));
+      await p.evaluate(() => renderHome()); await sleep(1000);
+      t.eq(await modal(p), null, 'not asked again');
+      await p.evaluate(() => openSettings()); await sleep(300);
+      await p.evaluate(() => $('#modalBox .tog[data-k="oma70"]').click()); await sleep(400);
+      t.eq(await p.evaluate(() => [S.oma70, isPerfect()]), [false, false], 'switched off in Settings: the sign is gone');
+      t.eq((db.get('scores/test-oma70') || {}).perfect, false, 'for the others too');
+      await p.evaluate(() => closeModal());
+      // no: nothing changes, and the question does not come back
+      const q = await t.phone({ state: { name: 'Daan', pid: 'test-oma70-no', level: 12, oma70: undefined } });
+      await sleep(1300);
+      await q.evaluate(() => $('#omaNo').click()); await sleep(300);
+      t.eq(await q.evaluate(() => [S.oma70, isPerfect(), modalFree()]), [false, false, true], 'no: no tag');
+      // a new player without a name, and grandma herself, are not asked
+      const n = await t.phone({ state: { name: '', pid: 'test-oma70-new', level: 1, oma70: undefined } });
+      await sleep(1300);
+      t.eq(await n.evaluate(() => omaAskDue()), false, 'not before she has a name');
+      t.eq(await p.evaluate(() => [partOn('perfect', GRANDMA.pids[0], 'x', {}), partOn('perfect', 'pX', 'OmaJans', {}), partOn('perfect', 'pX', 'OmaJans', {}, true), partOn('perfect', 'pX', 'x', { super: true }), partOn('perfect', 'pX', 'x', { perfect: false }, true), partOn('levels', 'pX', 'OmaJans', {})]),
+        [true, false, true, true, false, true], 'grandma herself has it; a name with Oma does not; the tag does; the dashboard switches win; the sunny route still follows the name');
+      t.eq([p.errors, q.errors, n.errors], [[], [], []], 'no page errors');
+    } },
 ];
