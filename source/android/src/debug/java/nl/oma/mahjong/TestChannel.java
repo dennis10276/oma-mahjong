@@ -31,8 +31,9 @@ import java.net.URL;
 /**
  * The test app ("Omajong test", nl.oma.mahjong.test) updates itself.
  *
- * The workflow "Test app" (source/tools/test-app.yml) builds it on every branch push and puts it on the GitHub
- * release "test-app" with a small test.json: {"code": build number, "apk": file name, "branch", "msg", "sha"}.
+ * The workflow "Test app" (source/tools/test-app.yml) builds it from the branch next and puts it on the GitHub
+ * release "test-next" (until 17 Dec 2026: "test-app", from every branch) with a small test.json:
+ * {"code": build number, "apk": file name, "branch", "msg", "sha", "shell"}.
  * Each time the app comes to the front (at most once a minute) it reads test.json; when the build there is newer
  * than its own, it asks "Nieuwe testversie ... installeren?", downloads it and installs it over itself (same key,
  * higher version code). Android asks once to allow installing from this app, and may ask to confirm the update.

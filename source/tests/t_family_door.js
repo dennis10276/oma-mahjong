@@ -194,4 +194,18 @@ module.exports = [
       t.ok(await oma.evaluate(() => document.querySelector('#homeFamily').hidden || !careMode()), 'not shown in grandma mode');
     },
   },
+  {
+    name: 'family door: the family bar on home sits clear of the coins and the gear above it (2.01.3 hotfix)',
+    async run(t, { FakeDB, sleep }) {
+      for (const size of [[411, 822], [360, 640], [390, 820]]) {
+        const p = await t.phone({ db: fam(FakeDB), init: launch, size, state: { level: 30, pid: 'test-door-gap', name: 'Gap' } });
+        await p.evaluate(() => { try { closeModal(); } catch (e) { } show('home'); }); await sleep(400);
+        const m = await p.evaluate(() => { const f = document.querySelector('#homeFamily'), r = e => e.getBoundingClientRect();
+          return { shown: !f.hidden, famTop: r(f).top, above: Math.max(...[...document.querySelectorAll('.home-top > *')].map(e => r(e).bottom)) }; });
+        t.ok(m.shown, 'the family bar shows', m);
+        t.ok(m.famTop - m.above >= 8, `${size.join('x')}: at least 8 px under the coins and the gear (their 3D edge is 5 px)`, m);
+        await p.ctx.close();
+      }
+    },
+  },
 ];
