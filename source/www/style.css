@@ -1189,7 +1189,7 @@ span.fx { font-size: inherit; }
 .ra.has-fig { overflow: hidden; background: #fff3c4; }
 .ra svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
 .fig-stage { display: flex; align-items: center; gap: 12px; background: var(--cream); border-radius: 20px; padding: 8px 12px; margin-bottom: 12px; box-shadow: 0 6px 0 var(--cream2), 0 8px 12px rgba(0,0,0,.2); }
-.fig-stage > svg { width: 96px; height: 140px; flex: none; }
+.fig-stage > svg { width: 96px; height: 140px; flex: none; margin: 22px 26px 4px; }   /* room for wings and tall hats */
 .fig-use { flex: 1; padding: 10px 8px; border-radius: 16px; background: #fff1c2; color: #8a5a00; font-size: 16px; font-weight: 900; box-shadow: inset 0 0 0 2px #e0a800; line-height: 1.15; }
 .fig-use.on { background: var(--green); color: #fff; box-shadow: 0 3px 0 var(--green-d); }
 .fig-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
@@ -1198,7 +1198,20 @@ span.fx { font-size: inherit; }
 .fig-tabs button.on { background: #ffe58a; box-shadow: 0 0 0 3px var(--gold); }
 .fig-cell .fig-pv { display: block; height: 76px; margin-bottom: 4px; }
 .fig-cell .fig-pv svg { height: 100%; width: 100%; }
-.fig-cell.locked .fig-pv { filter: grayscale(1); opacity: .55; }
+.fig-cell { overflow: hidden; }
+/* not earned yet: the whole card is grey, with a lock (owner, 2026-12-17) */
+.fig-cell.locked { background: #e4e1da; box-shadow: 0 6px 0 #c9c5bb, 0 8px 12px rgba(0,0,0,.2); color: #8d897f; }
+.fig-cell.locked .fig-pv { filter: grayscale(1); opacity: .5; }
+.fig-cell.locked .earn-only { background: #f3f1ec; color: #6f6b62; box-shadow: inset 0 0 0 2px #bdb9ae; }
+.fig-lock { position: absolute; top: 6px; right: 7px; font-size: 15px; line-height: 1; filter: grayscale(1); opacity: .8; }
+.av-list .fig-cell .nm.long { font-size: 13px; }
+.av-list .fig-cell .nm.xl { font-size: 11.5px; }
+.fig-grp { display: flex; align-items: baseline; gap: 8px; margin: 2px 2px 8px; color: #fff; font-size: 17px; font-weight: 900; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.fig-grp span { font-size: 13px; font-weight: 800; opacity: .85; }
+.fig-grp i { margin-left: auto; font-style: normal; font-size: 13px; background: rgba(0,0,0,.22); border-radius: 999px; padding: 2px 9px; text-shadow: none; }
+.fig-list.steep .fig-cell .fig-pv { height: 100px; }   /* the steep pieces are bigger, so they get more room */
+.fig-list.steep .fig-cell:not(.locked) { background: linear-gradient(#fff6d6, #ffe9a6); box-shadow: 0 6px 0 var(--gold-d), 0 8px 12px rgba(0,0,0,.2); }
+.fig-list.steep .fig-cell.on { box-shadow: 0 6px 0 var(--green-d), 0 0 0 5px var(--green), 0 8px 14px rgba(0,0,0,.25); }
 .pvbig .fig-pv svg { height: 150px; width: auto; }
 .fig-card svg { height: 190px; width: auto; display: block; margin: 0 auto -4px; }
 .fig-vit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 14px; }

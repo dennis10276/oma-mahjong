@@ -13,11 +13,54 @@ module.exports = [
     async run(t) {
       const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-fg1', level: 12, econV: 2 } });
       const r = await p.evaluate(() => {
-        const f = { base: 'm40', skin: 's3', hair: 'red', outfit: 'pimp', hat: 'crown', glasses: 'heart', hand: 'mic', pet: 'dog', shoes: 'gold' };
+        const f = { base: 'm40', skin: 's3', hair: 'red', outfit: 'pimp', hat: 'crown', glasses: 'heart', hand: 'mic', pet: 'dog', shoes: 'gold', back: 'none' };
         const code = Figure.encodeFig(f);
         return [code.length <= 24, JSON.stringify(Figure.decodeFig(code)) === JSON.stringify(f), Figure.decodeFig('1000')?.shoes, Figure.decodeFig('x12'), Figure.decodeFig('')];
       });
       t.eq(r, [true, true, 'normal', null, null], 'same figure back; missing slots get their first choice; junk is no figure');
+      const r2 = await p.evaluate(() => {
+        const f = { base: 'mbald', skin: 's5', hair: 'blue', outfit: 'flame', hat: 'flamecrown', glasses: 'diamond', hand: 'torch', pet: 'dragon', shoes: 'rocket', back: 'dragonwings' };
+        const code = Figure.encodeFig(f), old = Figure.decodeFig('1' + '433823512');
+        return [code.length <= 24, JSON.stringify(Figure.decodeFig(code)) === JSON.stringify(f), old.back, old.outfit, Figure.FIG_KEYS.base.slice(0, 12).join(), Figure.FIG_KEYS.hat.slice(0, 9).join()];
+      });
+      t.eq(r2, [true, true, 'none', 'pimp', 'oma,opa,girl,boy,w20,m20,w30,m30,w40,m40,w50,m50', 'none,curlers,straw,crown,beanie,chef,party,flowers,headphones'],
+        'the newest pieces fit the code; a 2.01 code (no back) still reads the same figure; the lists only grew at the end');
+    },
+  },
+  {
+    name: 'figure: no ages in the names, every piece is drawn, and the routes have their own themes',
+    async run(t) {
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-fg1b', level: 12, econV: 2 } });
+      const r = await p.evaluate(() => {
+        const names = Object.values(Figure.BASES).flatMap(b => [b.nl, b.en]).concat(SHOP_CATALOG.fig.flatMap(it => [it.nl, it.en]));
+        const plain = Figure.figureSVG({ base: 'w30' });
+        const undrawn = SHOP_CATALOG.fig.filter(it => !Figure.FIG_KEYS[it.slot].includes(it.piece) || (it.piece !== 'normal' && it.piece !== 'tulip' && Figure.figureSVG({ base: 'w30', [it.slot]: it.piece }) === plain)).map(it => it.id);
+        const unlisted = Figure.FIG_SLOTS.filter(s => !['base', 'skin', 'hair'].includes(s)).flatMap(s => Figure.FIG_KEYS[s].filter(k => k && k !== 'none' && !SHOP_CATALOG.fig.some(it => it.slot === s && it.piece === k)).map(k => s + '_' + k));
+        const count = k => SHOP_CATALOG.fig.filter(it => it[k]).length;
+        const top = SHOP_CATALOG.fig.filter(it => it.steep >= 300).map(it => it.id).sort().join();
+        return [names.filter(n => /\d|\+/.test(n)), undrawn, unlisted, count('sun') >= 20, count('steep') >= 25, top, SHOP_CATALOG.fig.filter(it => (it.sun || it.steep || it.weeks) && (it.price || !it.earnOnly)).length];
+      });
+      t.eq(r, [[], [], [], true, true, 'back_dragonwings,back_goldwings,glasses_diamond,hand_torch,hat_flamecrown,outfit_flame,outfit_gold,outfit_pimp,pet_dragon,shoes_rocket', 0],
+        'no "30+" anywhere; all catalog pieces have art and all art is in the catalog; past 300 come the wings and the dragon set; route pieces are never sold');
+    },
+  },
+  {
+    name: 'figure: a piece not earned yet is a grey card with a lock; the routes have their own headings',
+    async run(t, { click, sleep }) {
+      const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-fg1c', level: 95, econV: 2, coins: 50, sun: { level: 30, stars: {}, pts: {}, careAt: {} } } });
+      await openAvatars(p, click, sleep);
+      await p.evaluate(() => document.querySelector('[data-ftab="hat"]').click()); await sleep(200);
+      const r = await p.evaluate(() => {
+        const cell = id => document.querySelector(`[data-fid="${id}"]`), grey = el => getComputedStyle(el.querySelector('.fig-pv')).filter.includes('grayscale');
+        return [[...document.querySelectorAll('.fig-grp b')].map(b => b.textContent.replace(/^\S+ /, '')), document.querySelector('.fig-grp.steep i').textContent,
+          ['hat_viking', 'hat_mohawk', 'hat_straw', 'hat_party', 'hat_cap'].map(id => [cell(id).classList.contains('locked'), !!cell(id).querySelector('.fig-lock'), grey(cell(id))]),
+          cell('hat_mohawk').querySelector('.earn-only').textContent];
+      });
+      t.eq(r, [['Zonnige route', 'Steile route', 'Week gewonnen'], '2/6', [[false, false, false], [true, true, true], [false, false, false], [true, true, true], [false, false, false]], '⛰️ level 225'],
+        'earned and coin pieces in colour; unearned grey with a lock and what it takes');
+      await p.evaluate(() => document.querySelector('[data-ftab="back"]').click()); await sleep(200);
+      await p.evaluate(() => document.querySelector('[data-fid="back_cape"]').click()); await sleep(200);
+      t.eq(await p.evaluate(() => [__mj.S.fig.back, Figure.decodeFig(figCode()).back]), ['cape', 'cape'], 'an earned back piece goes on and into the code');
     },
   },
   {
@@ -77,7 +120,7 @@ module.exports = [
     async run(t, { click, sleep }) {
       const p = await t.phone({ size: [360, 640], state: { name: 'Daan', pid: 'test-fg5', level: 12, econV: 2, coins: 50, lang: 'en' } });
       await openAvatars(p, click, sleep);
-      for (const tab of ['base', 'outfit', 'hat', 'hand', 'shoes']) {
+      for (const tab of ['base', 'outfit', 'hat', 'hand', 'shoes', 'pet', 'back', 'glasses']) {
         await p.evaluate(tab => document.querySelector(`[data-ftab="${tab}"]`).click(), tab); await sleep(200);
         const r = await p.evaluate(() => {
           const page = document.querySelector('#shop .scroll[data-tab="avatars"]'), w = page.getBoundingClientRect().right;

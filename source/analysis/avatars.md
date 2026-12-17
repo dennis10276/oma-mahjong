@@ -110,3 +110,19 @@ The owner approved the figure art (v2: 12 bases, skin and hair as separate choic
 - Shows: the shop's Avatars tab (wardrobe first, "Gebruik als mijn plaatje"), the head in every avatar ring, the figure card
   on a tap in the family ranking, the week podium.
 - Needs the new rules.json published (field `fig` under `scores/` and circle cards).
+
+## More variety and route themes (17 Dec 2026, branch claude/project-thread-xdb86a; waits for the owner's OK on the stills)
+
+The owner: no ages in the figures' names, much more variety, unearned pieces greyed out, a stronger theme per route with
+the steep pieces far bigger and more flamboyant than the sunny ones, and really cool rewards for hard goals (past 300).
+
+- Bases are named after their look (Paardenstaart, Kuif, Baard ...), never an age; 4 new bases, 4 new hair colours.
+- A new slot `back` (the code's 11th character; a 2.01 code without it still reads). No rules change: `fig` stays <= 24.
+- Sunny route (small and sweet: garden, sun, little animals): 24 pieces from level 10 to 230.
+- Steep route (big and bold: mountain, show, gold, fire): 31 pieces from 25 to 349. Past 300: gold suit + golden wings,
+  310 diamond glasses, 320 rocket boots, 325 fur coat, 330 torch, then the dragon set: 335 flame suit, 340 dragon wings,
+  345 flame crown, 349 the dragon.
+- Week wins: 1 trophy, 3 crown, 5 royal mantle, 10 lion. Familiepas: flower crown, chick, angel wings.
+- Wardrobe: a heading per route with a count, steep cards larger and gold; a piece not earned yet is a grey card with a
+  lock and what it takes; each card shows the piece alone and close up.
+- Big pieces stick out of the figure's box (the whole figure draws with overflow visible).

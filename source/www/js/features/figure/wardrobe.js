@@ -2,16 +2,16 @@
 /* Omajong — the dressable figure in the game (route B, owner 2026-12-16; design source/analysis/avatars.md):
    the wardrobe on the shop's Avatars tab, earning pieces on the routes and with week wins, the figure's head in every
    avatar ring, a player's card with the whole figure and a showcase, and the figures on the week podium.
-   S.fig = { base, skin, hair, outfit, hat, glasses, hand, pet, shoes }; S.figOn = the figure is my picture (else the emoji).
+   S.fig = { base, skin, hair, outfit, hat, glasses, hand, pet, shoes, back }; S.figOn = the figure is my picture (else the emoji).
    Others see it through scores/<pid>/fig (Figure.encodeFig). */
 'use strict';
 
-const FIG_DEFAULT = { base: 'oma', skin: 's1', hair: '', outfit: 'tulip', hat: 'none', glasses: '', hand: 'none', pet: 'none', shoes: 'normal' };
+const FIG_DEFAULT = { base: 'oma', skin: 's1', hair: '', outfit: 'tulip', hat: 'none', glasses: '', hand: 'none', pet: 'none', shoes: 'normal', back: 'none' };
 // the slots in the wardrobe, in order; `free` slots have no shop items (every choice is free)
 const FIG_TABS = [
   { slot: 'base', ico: '🧍', free: true }, { slot: 'skin', ico: '✋', free: true }, { slot: 'hair', ico: '💇', free: true },
   { slot: 'outfit', ico: '👕' }, { slot: 'hat', ico: '👒' }, { slot: 'glasses', ico: '👓' },
-  { slot: 'hand', ico: '☕' }, { slot: 'shoes', ico: '👟' }, { slot: 'pet', ico: '🐱' },
+  { slot: 'hand', ico: '☕' }, { slot: 'shoes', ico: '👟' }, { slot: 'pet', ico: '🐱' }, { slot: 'back', ico: '🎒' },
 ];
 let figSlot = 'base';
 
@@ -60,13 +60,22 @@ function figOptions(slot) {
   const passOn = RULES.circles.on && familyPass.on();   // the pass looks follow the live sale switch too (circles/pass.js)
   return none.concat(SHOP_CATALOG.fig.filter(it => it.slot === slot && (!it.pass || passOn || figOwns(it))).map(it => ({ val: it.piece, it, name: figName(it) })));
 }
+// the choices of a slot in groups, each route with its own heading: free and coins first, then sunny, steep, week wins, pass
+function figGroups(opts) {
+  const kindOf = o => !o.it ? '' : o.it.sun ? 'sun' : o.it.steep ? 'steep' : o.it.weeks ? 'weeks' : o.it.pass ? 'pass' : '';
+  return ['', 'sun', 'steep', 'weeks', 'pass'].map(kind => ({ kind, list: opts.filter(o => kindOf(o) === kind) })).filter(g => g.list.length);
+}
 function figCellHTML(slot, o, cur) {
-  const it = o.it, own = figOwns(it), wear = { ...cur, [slot]: o.val };
-  const big = ['base', 'skin', 'hair', 'hat', 'glasses'].includes(slot) ? Figure.headSVG(wear) : Figure.figureSVG(wear);
+  // the card shows the piece alone on my figure in my clothes, close up, so it is easy to see; the stage above shows all I wear
+  const it = o.it, own = figOwns(it), wear = { ...FIG_DEFAULT, base: cur.base, skin: cur.skin, hair: cur.hair, outfit: cur.outfit, [slot]: o.val };
+  const crop = { base: 'head', skin: 'head', hair: 'head', glasses: 'head', hat: 'hat', pet: 'pet', shoes: 'feet' }[slot] || '';
+  const big = Figure.figureSVG(wear, crop), nmCls = o.name.length >= 14 ? ' xl' : o.name.length >= 11 ? ' long' : '';
+  // not earned yet: the whole card is grey with a lock (owner, 2026-12-17), and says what it takes
+  const locked = !own && !it.price;
   const bit = own ? '' : it.price ? `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span></span>`
     : `<span class="buy"><span class="earn-only">${figHow(it)}</span></span>`;
-  return `<button class="th fig-cell${cur[slot] === o.val ? ' on' : ''}${own || it.price ? '' : ' locked'}" data-fslot="${slot}" data-fval="${o.val}"${it ? ` data-fid="${it.id}"` : ''}>
-    <span class="fig-pv">${big}</span><span class="nm">${esc(o.name)}</span>${bit}</button>`;
+  return `<button class="th fig-cell${cur[slot] === o.val ? ' on' : ''}${locked ? ' locked' : ''}" data-fslot="${slot}" data-fval="${o.val}"${it ? ` data-fid="${it.id}"` : ''}>
+    ${locked ? '<span class="fig-lock">🔒</span>' : ''}<span class="fig-pv">${big}</span><span class="nm${nmCls}">${esc(o.name)}</span>${bit}</button>`;
 }
 function figWardrobeHTML() {
   syncEarnedFig();
@@ -75,7 +84,8 @@ function figWardrobeHTML() {
     <div class="fig-stage">${Figure.figureSVG({ ...cur, face: 'smile' })}
       <button class="fig-use${S.figOn ? ' on' : ''}" data-figuse="1">${S.figOn ? '✓ ' + tx('figInUse') : tx('figUse')}</button></div>
     <div class="fig-tabs">${FIG_TABS.map(t => `<button class="${t.slot === figSlot ? 'on' : ''}" data-ftab="${t.slot}"><span>${t.ico}</span>${tx('figSlot_' + t.slot)}</button>`).join('')}</div>
-    <div class="theme-list av-list fig-list">${figOptions(figSlot).map(o => figCellHTML(figSlot, o, cur)).join('')}</div>`;
+    ${figGroups(figOptions(figSlot)).map(g => `${g.kind ? `<h4 class="fig-grp ${g.kind}"><b>${tx('figGrp_' + g.kind)}</b><span>${tx('figGrpSub_' + g.kind)}</span><i>${g.list.filter(o => figOwns(o.it)).length}/${g.list.length}</i></h4>` : ''}
+    <div class="theme-list av-list fig-list${g.kind ? ' ' + g.kind : ''}">${g.list.map(o => figCellHTML(figSlot, o, cur)).join('')}</div>`).join('')}`;
 }
 // a tap in the wardrobe: put it on (free or mine), buy it (coins), or say how to earn it
 function figTap(el) {
