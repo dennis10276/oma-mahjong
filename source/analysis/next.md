@@ -81,7 +81,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
 - 2026-12-17 | Old Android apps must install the new app: a full screen that stays until it is installed
   (RULES.app.minShell 123), only once omajong.nl/apk.json says the site serves the new APK; never in a level, the test
   app, a Play install, a browser or on an iPhone. The new app is ready for later, all asleep: push messages, share
-  with a picture, omajong.nl links that open the app, Google Play's update screen, Android.caps() |
+  with a picture, omajong.nl links that open the app, Google Play's update screen, the phone's battery list and the
+  app's settings page, Android.caps() |
   claude/project-thread-pike1y | stills OK'd by the owner on 2026-12-17 ("OK, release 1.0 with it") | no rules; NEW
   APK (this is the one); the APK workflow now also writes apk.json
 - 2026-12-17 | The reminder's look on Android: a chat line from the game itself with the player's own avatar as the
