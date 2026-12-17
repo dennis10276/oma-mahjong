@@ -186,16 +186,9 @@ if [ "$API" -ge 30 ]; then
   wait_ok "reminder look: the chat line brings the reminder's own picture, and its small one last" "rlog | grep -q 'shown daily 5 (own look) chat pic own fold'" 240
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
   shot 9i-reminder-chat-fold
-  # a look at it folded (no check: where the arrow is differs per Android)
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
-  fold_xy=$(python3 - "$OUT/ui.xml" <<'PY'
-import re, sys
-d = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
-for m in re.finditer(r'<node [^>]*?resource-id="android:id/expand_button[^"]*"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', d):
-    print((int(m.group(1)) + int(m.group(3))) // 2, (int(m.group(2)) + int(m.group(4))) // 2); break
-PY
-)
-  if [ -n "$fold_xy" ]; then adb shell input tap $fold_xy; sleep 2; shot 9j-reminder-chat-folded; fi
+  # (No look at it folded: a tap on the arrow found in the screen's layout opened the game on Android 15 and 16,
+  # and with the game on screen every later reminder is skipped, so the rest of the check failed. The folded row
+  # is the phone's own layout; the owner's phone showed it.)
   echo "REMIND CHAT api$API: $(adb shell dumpsys notification --noredact 2>/dev/null | grep -m3 -iE 'id=7006|isConversation|shortcut=remind')"
 fi
 remind_look own
