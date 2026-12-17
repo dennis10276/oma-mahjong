@@ -15,7 +15,7 @@
    passSweep    every hour: purchases that only Google told us about, refunds from Play's voided list,
                 old unpaid website orders
    siteHit      HTTPS: https://europe-west1-oma-mahjong.cloudfunctions.net/siteHit, the website's visit counter (counts and
-                anonymous visit trails under ops/site, no cookie and no IP address kept; lib/site.js). The site sends with
+                visit trails under ops/site, no cookie; the address and player link as lib/site.js IP_MODE says). The site sends with
                 navigator.sendBeacon (text/plain), so there is no CORS preflight; it always answers 204.
    billingCap   the hard spending stop: when the Cloud Billing budget (topic budget-alerts) reports costs
                 over the budget, it takes the billing account off the project, which stops everything that
@@ -344,7 +344,7 @@ exports.siteHit = onRequest({ cors: false, memory: '256MiB', maxInstances: 2, co
   res.set('Cache-Control', 'no-store');
   // the work is done before answering (Cloud Run may stop the CPU after the answer); the visitor's beacon never waits
   try {
-    if (req.method === 'POST' && !site.isBot(req.get('user-agent'))) await siteRecord(req.body, Date.now());
+    if (req.method === 'POST' && !site.isBot(req.get('user-agent'))) await siteRecord(req.body, Date.now(), req.get('x-forwarded-for') || req.ip);
   } catch (e) { logger.error('siteHit failed', { err: String(e && e.message || e) }); }
   res.status(204).end();
 });
@@ -360,11 +360,18 @@ const siteDb = {
     old.forEach(d => { gone[d.key] = null; });
     if (Object.keys(gone).length) await rtdb().ref('ops/site/trail').update(gone);
   },
+  // a player's last networks go 30 days after their last visit (one small read a day: one line per linked player)
+  dropPlayerIpsBefore: async before => {
+    const all = (await rtdb().ref('ops/site/playerIp').get()).val() || {};
+    const gone = {};
+    for (const [pid, e] of Object.entries(all)) if (!e || !(Number(e.t) >= before)) gone[pid] = null;
+    if (Object.keys(gone).length) await rtdb().ref('ops/site/playerIp').update(gone);
+  },
 };
-async function siteRecord(body, now) {
+async function siteRecord(body, now, ip) {
   if (Buffer.isBuffer(body)) body = body.toString('utf8');
   if (typeof body === 'string') { try { body = JSON.parse(body.slice(0, 2000)); } catch (e) { return; } }
-  await site.record(siteDb, body, now);
+  await site.record(siteDb, body, now, ip);
 }
 
 // ---------- Google's real-time notices ----------
