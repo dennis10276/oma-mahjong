@@ -1,0 +1,33 @@
+// uses: core/*, rules, lang
+/* Omajong — rewards/gift: the daily gift: the first visit of the day starts with a present. */
+'use strict';
+
+// ---------- the daily gift: the first visit of the day starts with a present ----------
+function maybeDailyGift() {
+  const day = todayKey();
+  if (S.giftDay === day || !S.seenIntro || curScreen !== 'home' || !modalFree()) return;
+  if ($('#heartPop') && $('#heartPop').classList.contains('on')) return;
+  // only coins (owner, 2026-11-30: no stars outside levels)
+  const coins = Math.random() < SHOP_RULES.dailyGift.bigChance ? SHOP_RULES.dailyGift.big : SHOP_RULES.dailyGift.base;
+  openModal(`<div class="gift-box" id="gBox">🎁</div>
+    <h2 id="gTitle">${tx('giftTitle')}</h2>
+    <p id="gText">${tx('giftText', S.name ? esc(S.name) : '')}</p>
+    <button class="big-btn play" id="gOpen"><span class="bb-text"><b>${tx('giftOpen')}</b></span></button>`, false);
+  let opened = false;
+  const open = () => {
+    if (opened || S.giftDay === day) { closeModal(); renderHome(); return; }
+    opened = true;
+    S.giftDay = day;
+    bumpStat('gifts');
+    ShopEconomy.addCoins(S, coins, { src: 'gift' });
+    renderHomeCoins();
+    save();
+    logEvt('gift', { coins });
+    Sound.trophy(); FX.confetti(); buzz([20, 40, 20, 40, 60]);
+    const b = $('#gBox'); b.textContent = '🪙'; b.classList.add('open');
+    $('#gTitle').textContent = tx('giftCoins', coins);
+    $('#gText').textContent = tx('giftEnjoy');
+    $('#gOpen').innerHTML = `<span class="bb-text"><b>${tx('nice')}</b></span>`;
+  };
+  $('#gOpen').onclick = open; $('#gBox').onclick = () => { if (!opened) open(); };
+}
