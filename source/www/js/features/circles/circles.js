@@ -10,7 +10,7 @@
              'extra'   any other circle: open until its free week starts, then it needs the Familiepas.
                        A player's own extra circle becomes 'founder' when they take a seat (freeOnSeat).
        pass  a running Familiepas (any circle but legacy): no ads for anyone in it, the family avatars.
-             Bought before player 500 it is for life (until 9999): life 'big' (room for 20), 'more' or 'credit'
+             Bought before player 500 it is for life (until 9999): life 'big' (room for 24), 'more' or 'credit'
              (room: 8, and a 'more' gives its owner 2 more families: lifeCredits/<pid>/left, passApi /life).
              A yearly pass (after player 500) keeps the family at its own places (owner, 16 Dec 2026: "stay at 8").
        card  = the player's score line ({ name, avatar, level, points, ... } as in scores/) plus
@@ -26,7 +26,7 @@
     cap: 8,               // places in a new circle
     bonus: 2,             // extra places when someone invited from this circle starts their own
     maxCap: 20,           // [guess, the plan names no limit] a ranking must still fit a phone
-    passCap: 20,          // places with a lifetime pass 'big' (one big family, sold until player 500; owner 16 Dec 2026)
+    passCap: 24,          // places with a lifetime pass 'big' (Familiepas+: one family of 24, or 3 of 8; owner 17 Dec 2026, was 20)
     founders: 500,        // the first 500 players get one circle free forever
     seatLevel: 10,        // a place among the 500 counts once level 10 is won (level 11 open)
     trialDays: 7,         // the free week of a circle that needs the pass
@@ -75,7 +75,7 @@
   const members = c => Object.entries((c && c.members) || {}).map(([pid, m]) => ({ pid, ...m }));
   const count = c => (c && typeof c.n === 'number') ? c.n : members(c).length;
   const passRuns = (c, now = Date.now()) => !!c && c.kind !== 'legacy' && Number(c.pass && c.pass.until) > now;
-  // the places: the stored cap (8, plus the invite bonus), or 20 while a Familiepas runs. When the pass ends nobody is
+  // the places: the stored cap (8, plus the invite bonus), or 24 while a Familiepas runs. When the pass ends nobody is
   // removed: the circle is just full until someone leaves or the next year is taken.
   const capOf = (c, now = Date.now()) => !c ? CIRCLES.cap : c.kind === 'legacy' ? Infinity
     : Math.max(Math.min(CIRCLES.maxCap, Number(c.cap) || CIRCLES.cap), passRuns(c, now) && c.pass.life === 'big' ? CIRCLES.passCap : 0);

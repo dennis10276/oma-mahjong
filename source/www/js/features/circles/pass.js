@@ -24,7 +24,7 @@ let passInfo = { ready: false, price: '', soloReady: false, soloPrice: '' }, pas
 
 /* What the pass screen can offer for circle c now:
    'free' (the legacy family ranking), 'ahead' (runs longer than 60 days), 'buy' or 'renew'.
-   A founder or launch family (free for good) can take the pass too: no ads and the family avatars (room for 20 only with a lifetime 'big')
+   A founder or launch family (free for good) can take the pass too: no ads and the family avatars (room for 24 only with a lifetime 'big')
    (the owner, 16 Dec 2026: the buyer puts the pass on the free family, or on another family of their own). */
 function passOption(c, now = Date.now()) {
   if (!c || !['extra', 'founder', 'launch'].includes(c.kind)) return { id: 'free' };
@@ -58,7 +58,7 @@ const familyPass = {
 function passScreen(cid, c, note = '') {
   const opt = passOption(c), way = familyPass.way(), price = familyPass.price();
   const has = opt.id !== 'life' && opt.until > Date.now() ? `<p class="note">${tx('passHas', dateText(opt.until))}</p>` : '';
-  // until player 500 every pass is for life (the owner, 16 Dec 2026); the website lets the buyer choose: room for 20 or 2 more families
+  // until player 500 every pass is for life (the owner, 16 Dec 2026); the website lets the buyer choose: room for 24 or 2 more families
   const lifeNow = opt.id !== 'life' && opt.id !== 'free' && founderCountFresh && Circles.placesLeft(circleData.f) > 0;
   // the countdown (the owner, 17 Dec 2026: "a countdown ... so it's clear and there is urgency"): the real count of the
   // first 500 places, the same founders/count that ends lifetime sales on the server (ledger.lifeOnSale)

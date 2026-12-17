@@ -21,7 +21,7 @@ const or = (...a) => a.map(x => `(${x})`).join(' || ');
 const and = (...a) => a.map(x => `(${x})`).join(' && ');
 const str = (max, min = 0) => `newData.isString() && newData.val().length >= ${min} && newData.val().length <= ${max}`;
 const num = (lo, hi) => `newData.isNumber() && newData.val() >= ${lo} && newData.val() <= ${hi}`;
-const CIRCLE_NAME = 24, CAP = 8, BONUS = 2, MAX_CAP = 20, PASS_CAP = 20, FOUNDERS = 500, SEAT_LEVEL = 10, GIFT_LEVEL = 85;
+const CIRCLE_NAME = 24, CAP = 8, BONUS = 2, MAX_CAP = 20, PASS_CAP = 24, FOUNDERS = 500, SEAT_LEVEL = 10, GIFT_LEVEL = 85;
 
 // inside circles/$cid/<field>: the circle before and after this write
 const OLD = "data.parent()", NEW = "newData.parent()";

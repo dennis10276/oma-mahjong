@@ -145,7 +145,7 @@ module.exports = [
       t.ok((await modal(ann)).buttons.includes('ciPass'), 'a free (founder) family offers the pass too', await modal(ann));
       await click(ann, '#ciPass'); await sleep(200);
       const m = await modal(ann);
-      t.ok(/voor altijd/.test(m.text) && /plek voor 20/.test(m.text) && /drie families van 8/.test(m.text), 'before player 500: for life, room for 20 or 2 more families', m.text);
+      t.ok(/voor altijd/.test(m.text) && /Familiepas\+/.test(m.text) && /familie van 24/.test(m.text) && /drie families van 8/.test(m.text), 'before player 500: for life, Familiepas+, 24 or 3 of 8 families', m.text);
       t.ok(!/na een jaar stopt/.test(m.text), 'no "stops after a year" before player 500', m.text);
       await click(ann, '#psBuy'); await sleep(500);
       t.ok(/^https:\/\/omajong\.nl\/familiepas\/\?c=[A-Z0-9]{8}$/.test((await ann.evaluate(() => window.__opened))[0] || ''), 'the website opens', await ann.evaluate(() => window.__opened));
@@ -157,7 +157,7 @@ module.exports = [
     },
   },
   {
-    name: 'family pass: room for 20 with a lifetime big pass, a lifetime family, and the 2 more families of a lifetime pass',
+    name: 'family pass: room for 24 with a lifetime big pass, a lifetime family, and the 2 more families of a lifetime pass',
     async run(t, { FakeDB, sleep, modal, click }) {
       const LIFE = Date.UTC(9999, 0, 1);
       const eight = Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['test-m' + i, card('M' + i, 10)]));
@@ -170,7 +170,7 @@ module.exports = [
           founderPass: Circles.state({ kind: 'founder', pass: { until: LIFE } }).pass, legacy: Circles.capOf({ kind: 'legacy', pass: { until: LIFE } }),
         };
       }, { eight, LIFE });
-      t.eq(r, { full: true, pass: false, cap: 20, year: 8, lapsed: 8, more: 8, life: true, founderPass: true, legacy: null }, 'places: 20 only with a lifetime big pass; a yearly pass stays at 8 (owner, 16 Dec)');
+      t.eq(r, { full: true, pass: false, cap: 24, year: 8, lapsed: 8, more: 8, life: true, founderPass: true, legacy: null }, 'places: 24 only with a lifetime big pass; a yearly pass stays at 8 (owner, 16 Dec)');
 
       // Ann bought "2 more families": her own second family gets one right away when she makes it
       const db = dbWith(FakeDB, { kind: 'founder', pass: { until: LIFE, life: 'more', room: 8 } });
@@ -187,7 +187,7 @@ module.exports = [
       await ann.evaluate(() => fetchCircleRanking()); await sleep(300);
       await ann.evaluate(() => { DB_AUTH = 'tok-u1-1'; openCircles(); });
       const panel = await modal(ann);
-      t.ok(/Familiepas voor altijd/.test(panel.text) && !panel.buttons.includes('ciPass'), 'the lifetime family says so and offers nothing to buy', panel);
+      t.ok(/Familiepas\+ voor altijd/.test(panel.text) && !panel.buttons.includes('ciPass'), 'the lifetime family says so and offers nothing to buy', panel);
       await click(ann, '#ciNew'); await sleep(200);
       t.ok(/nog 2 families/.test((await modal(ann)).text), 'starting a family: it will be one of her 2', (await modal(ann)).text);
       await ann.fill('#ciName', 'Bridge');
@@ -233,7 +233,7 @@ module.exports = [
       await ann.evaluate(() => { DB_AUTH = 'tok-u1-1'; askInviteCode(); });
       await ann.fill('#ivCode', 'PASS2345'); await click(ann, '#ivGo'); await sleep(500);
       const m = await modal(ann);
-      t.ok(/Je Familiepas/.test(m.title || '') && /plek voor 20/.test(m.text), 'the code is recognised as a Family Pass', m);
+      t.ok(/Je Familiepas/.test(m.title || '') && /plek voor 24/.test(m.text), 'the code is recognised as a Family Pass', m);
       await click(ann, '#vcNew'); await sleep(200);
       t.ok(/De Familiepas gaat er meteen op/.test((await modal(ann)).text), 'make a family for it');
       await ann.fill('#ciName', 'Kleinkinderen');
