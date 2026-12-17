@@ -14,6 +14,9 @@
                 could not hand over, refunds
    passSweep    every hour: purchases that only Google told us about, refunds from Play's voided list,
                 old unpaid website orders
+   siteHit      HTTPS: https://europe-west1-oma-mahjong.cloudfunctions.net/siteHit, the website's visit counter (counts and
+                anonymous visit trails under ops/site, no cookie and no IP address kept; lib/site.js). The site sends with
+                navigator.sendBeacon (text/plain), so there is no CORS preflight; it always answers 204.
    billingCap   the hard spending stop: when the Cloud Billing budget (topic budget-alerts) reports costs
                 over the budget, it takes the billing account off the project, which stops everything that
                 costs money (Google's documented way; a budget alone only sends an e-mail)
@@ -30,13 +33,14 @@ const { defineSecret, defineString } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 // firebase-admin 13+ has only the modular entry points (the old admin.database() / admin.auth() are gone)
 const { initializeApp } = require('firebase-admin/app');
-const { getDatabase } = require('firebase-admin/database');
+const { getDatabase, ServerValue } = require('firebase-admin/database');
 const { getAuth } = require('firebase-admin/auth');
 
 const ledger = require('./lib/ledger');
 const play = require('./lib/play');
 const mollie = require('./lib/mollie');
 const mail = require('./lib/mail');
+const site = require('./lib/site');
 
 // a small cap (a flood can never run up the bill) and an own service account with only what these functions need
 // (README.md: Realtime Database Admin; invited in Play Console for orders; Project Billing Manager for billingCap)
@@ -333,6 +337,35 @@ exports.passApi = onRequest({ secrets: [MOLLIE_API_KEY, SMTP_PASSWORD], cors: fa
     res.status(500).json({ error: 'server' });
   }
 });
+
+// ---------- the website's visit counter (lib/site.js) ----------
+exports.siteHit = onRequest({ cors: false, memory: '256MiB', maxInstances: 2, concurrency: 40 }, async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Cache-Control', 'no-store');
+  // the work is done before answering (Cloud Run may stop the CPU after the answer); the visitor's beacon never waits
+  try {
+    if (req.method === 'POST' && !site.isBot(req.get('user-agent'))) await siteRecord(req.body, Date.now());
+  } catch (e) { logger.error('siteHit failed', { err: String(e && e.message || e) }); }
+  res.status(204).end();
+});
+
+// the database side of lib/site.js record(): firebase-admin calls a transaction first with a guess (often null) and
+// again with the real value when the guess was wrong; returning cur unchanged is a harmless no-op write
+const siteDb = {
+  transaction: (p, fn) => rtdb().ref(p).transaction(cur => { const n = fn(cur); return n === undefined ? cur : n; }),
+  increment: (p, names) => rtdb().ref(p).update(Object.fromEntries(names.map(n => [n, ServerValue.increment(1)]))),
+  dropTrailsUpTo: async upTo => {
+    const old = await rtdb().ref('ops/site/trail').orderByKey().endAt(upTo).limitToFirst(20).get();
+    const gone = {};
+    old.forEach(d => { gone[d.key] = null; });
+    if (Object.keys(gone).length) await rtdb().ref('ops/site/trail').update(gone);
+  },
+};
+async function siteRecord(body, now) {
+  if (Buffer.isBuffer(body)) body = body.toString('utf8');
+  if (typeof body === 'string') { try { body = JSON.parse(body.slice(0, 2000)); } catch (e) { return; } }
+  await site.record(siteDb, body, now);
+}
 
 // ---------- Google's real-time notices ----------
 exports.playNotice = onMessagePublished({ topic: 'play-billing' }, async event => {
