@@ -66,7 +66,8 @@ const POPUPS = {
   'helper question': () => askHelper('undo'),
   'start over': () => document.querySelector('#btnRestart').onclick(),
   'tray full': () => gameOver(),
-  // 2.02 (features/loss/loss.js): the fullest loss pop-up: 5th loss, her best, the Terug she has, both ways out
+  // 2.02 (features/loss/loss.js): the fullest loss pop-ups: on the steep route her best and both ways out, on the sunny
+  // route her best and the Terug she has (the helper at the 5th loss is sunny-only)
   'tray full, fifth loss': () => { S.fails[G.key] = 4; S.undoStock = 2; delete S.lossGift; S.best = { [G.key]: 0.5 }; S.daily = {}; gameOver(); },
   // circles (features/circles/screen.js): a full circle on screen, a long circle name
   'my circles': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie van Elisabeth-Marie', owner: S.pid, kind: 'extra', cap: 10, n: 9, t: 1, trial: { start: Date.now() }, members: { [S.pid]: { name: S.name } } } }, f: { count: 241, of: 0 } }; S.circleCur = 'c1'; openCircles(); },
@@ -104,9 +105,11 @@ const POPUPS = {
   'settings with reminders': () => { window.Android = { remindSupported: () => true }; openSettings(); delete window.Android; },
   'reminder settings': () => { window.Android = { remindSupported: () => true, remindAllowed: () => false, remindSet() {}, remindClear() {} }; S.remind = { asked: true, on: true, daily: true, week: true }; openRemindSettings(); delete window.Android; delete S.remind; },
   'calm clock back': () => { __mj.startLevel(92); S.calm = true; S.calmWins = 12; G.clock.calm = 1; calmNudge(); S.calm = false; S.calmWins = 0; },
+  // (last: it leaves a sunny level on the screen)
+  'tray full, fifth loss on the sunny route': () => { __mj.startSun(1); S.fails[G.key] = 4; S.undoStock = 2; delete S.lossGift; S.best = { [G.key]: 0.5 }; gameOver(); },
 };
-const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full', 'tray full, fifth loss', 'clock start card', 'clock rang', 'clock rang, fifth loss', 'calm clock offer', 'calm clock back'];   // these belong to the game screen
-const WAIT = { climb: 4500, 'tray full': 600, 'tray full, fifth loss': 600 };
+const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full', 'tray full, fifth loss', 'clock start card', 'clock rang', 'clock rang, fifth loss', 'calm clock offer', 'calm clock back', 'tray full, fifth loss on the sunny route'];   // these belong to the game screen
+const WAIT = { climb: 4500, 'tray full': 600, 'tray full, fifth loss': 600, 'tray full, fifth loss on the sunny route': 900 };
 
 // what does not fit: everything that scrolls in the pop-up, and what sticks out of the screen
 const look = p => p.evaluate(() => {
