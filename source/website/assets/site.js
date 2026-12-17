@@ -94,7 +94,8 @@
   'use strict';
   var api = document.documentElement.getAttribute('data-hit');
   window.omajongHit = function () { };
-  if (!api || !navigator.sendBeacon || (navigator.webdriver && !window.__hitTest)) return;
+  // only the real site counts (not a preview channel or a copy opened from disk)
+  if (!api || !navigator.sendBeacon || (navigator.webdriver && !window.__hitTest) || !/(^|\.)omajong\.nl$/.test(location.hostname)) return;
   var html = document.documentElement.classList;
   var dev = html.contains('is-ios') ? 'ios' : html.contains('is-android') ? 'android' : 'desktop';
   var lang = document.documentElement.lang === 'en' ? 'en' : 'nl';
