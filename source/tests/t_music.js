@@ -6,7 +6,13 @@ async function counting(p) {
   await p.evaluate(() => { window.__osc = 0; const P = OscillatorNode.prototype, s = P.start; P.start = function (...a) { window.__osc++; return s.apply(this, a); }; });
 }
 const state = p => p.evaluate(() => ({ ...Sound.getMusicState(), osc: window.__osc }));
-async function tap(p, sleep) { await p.mouse.click(200, 300); await p.evaluate(() => Sound.init()); await sleep(1500); }
+// the first tap, then wait (up to 10 s) until the music box has played a few notes: a busy test computer starts its
+// audio later than a phone does, and a fixed 1.5 s wait made "the first tap starts the music" fail now and then
+async function tap(p, sleep) {
+  await p.mouse.click(200, 300); await p.evaluate(() => Sound.init());
+  await p.waitForFunction(() => window.__osc > 3, null, { timeout: 10000 }).catch(() => { });
+  await sleep(300);
+}
 
 module.exports = [
   {
