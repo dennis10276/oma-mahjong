@@ -1219,12 +1219,12 @@ span.fx { font-size: inherit; }
 .fig-card svg { height: 190px; width: auto; max-width: 100%; display: block; margin: 0 auto -4px; }
 .fig-worn { margin: 0 0 12px; text-align: left; }
 .fig-worn h4 { font-size: 15px; font-weight: 900; margin: 0 2px 6px; color: var(--ink); }
-.fig-worn-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.fig-worn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .fig-wp { background: #fff8e6; border-radius: 12px; padding: 5px 2px 4px; box-shadow: inset 0 0 0 2px #eadfc2; display: flex; flex-direction: column; align-items: center; min-width: 0; color: var(--ink); }
 .fig-wp.steep, .fig-wp.weeks { background: linear-gradient(#fff6d6, #ffe9a6); box-shadow: inset 0 0 0 2px var(--gold); }
 .fig-wp .fig-pv { display: block; height: 46px; width: 100%; }
 .fig-wp .fig-pv svg, .fig-piece .fig-pv svg { height: 100%; width: 100%; }
-.fig-wp .nm { font-size: 10.5px; font-weight: 900; line-height: 1.1; overflow-wrap: anywhere; text-align: center; min-height: 2.2em; display: grid; place-items: center; }
+.fig-wp .nm { font-size: 11.5px; font-weight: 900; line-height: 1.1; overflow-wrap: anywhere; text-align: center; min-height: 2.2em; display: grid; place-items: center; }
 .fig-piece { position: fixed; inset: 0; z-index: 300; background: rgba(40,25,5,.45); display: grid; place-items: center; padding: 24px; }
 .fig-piece-box { background: var(--cream); border-radius: 22px; padding: 16px 16px 8px; width: min(280px, 100%); text-align: center; box-shadow: 0 8px 0 var(--cream2), 0 14px 30px rgba(0,0,0,.35); color: var(--ink); }
 .fig-piece-box.steep { background: linear-gradient(#fff6d6, #ffe9a6); box-shadow: 0 8px 0 var(--gold-d), 0 14px 30px rgba(0,0,0,.35); }
@@ -1240,6 +1240,8 @@ span.fx { font-size: inherit; }
 .fig-vit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 14px; }
 .fig-vit div { background: #fff1c2; border-radius: 14px; padding: 6px 4px; font-size: 14px; font-weight: 900; color: #8a5a00; line-height: 1.15; overflow-wrap: anywhere; box-shadow: inset 0 0 0 2px #e0a800; }
 .fig-vit span { display: block; font-size: 20px; }
+.fig-vit .fig-best .fig-pv { height: 30px; margin: -3px 0 1px; }   /* the best earned piece: its own picture, no icon (owner, 2026-12-17) */
+.fig-vit .fig-best .fig-pv svg { height: 100%; width: 100%; }
 .fig-podium { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 6px; margin: 4px 0 6px; }
 .fp { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .fp b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

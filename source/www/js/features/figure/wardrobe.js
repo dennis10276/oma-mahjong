@@ -106,7 +106,7 @@ function figShowcase(e) {
   const f = figOf(e), best = f ? SHOP_CATALOG.fig.filter(it => (it.steep || it.weeks) && f[it.slot] === it.piece)
     .sort((a, b) => (b.weeks ? 1000 + b.weeks : b.steep) - (a.weeks ? 1000 + a.weeks : a.steep))[0] : null;
   const box = (ico, txt) => `<div><span>${ico}</span>${txt}</div>`;
-  return `<div class="fig-vit">${box(e.sun ? '🌻' : '⛰️', tx('levelWord', e.level))}${box('⭐', fmtN(e.stars || 0))}${best ? box(best.weeks ? '🏆' : '✨', esc(figName(best))) : e.perfect ? box('💯', 'PERFECT') : box('💛', tx('figHeartsBox'))}</div>`;
+  return `<div class="fig-vit">${box(e.sun ? '🌻' : '⛰️', tx('levelWord', e.level))}${box('⭐', fmtN(e.stars || 0))}${best ? `<div class="fig-best"><span class="fig-pv">${figPieceSVG(f, best)}</span>${esc(figName(best))}</div>` : e.perfect ? box('💯', 'PERFECT') : box('💛', tx('figHeartsBox'))}</div>`;
 }
 function figPlayerHTML(e) {
   const f = figOf(e);
