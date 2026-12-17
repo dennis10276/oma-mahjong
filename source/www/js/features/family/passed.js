@@ -26,7 +26,7 @@ function checkPassed() {
 function showPassed() {
   const n = S.passedNews;
   if (!n) return;
-  if (curScreen !== 'home' || !modalFree()) { clearTimeout(showPassed.t); showPassed.t = setTimeout(showPassed, 1500); return; }
+  if (curScreen !== 'home' || !modalFree() || welcomeHolds()) { clearTimeout(showPassed.t); showPassed.t = setTimeout(showPassed, 1500); return; }   // (the welcome card may take it: features/welcome)
   S.passedNews = null; save();
   Sound.pass();
   const latest = new Map(onlineEntries('all').map(e => [e.id, e]));

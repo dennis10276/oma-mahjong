@@ -41,10 +41,13 @@ const SHOP_RULES = Object.freeze({
     petals: 5,
     coins: 15,
   }),
+  // 2.02: the gift follows the daily-puzzle streak (rewards/streak.js): day 1-7 byDay, then `after`, every 7th day `weekly`;
+  // no streak: `base`. Never less than `base`.
   dailyGift: Object.freeze({
     base: 5,
-    big: 8,
-    bigChance: 0.25,
+    byDay: Object.freeze([5, 5, 6, 6, 8, 8, 12]),
+    after: 8,
+    weekly: 12,
   }),
   chest: Object.freeze({
     coins: 15,
@@ -234,6 +237,10 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'ttl_cookie', price: 70, icon: '🍪', nl: 'Koekjesmonster', en: 'Cookie Monster', subNl: 'Voor de gezelligheid', subEn: 'Here for snacks and tiles' },
     { id: 'ttl_tea', price: 75, icon: '🫖', nl: 'Theeleut', en: 'Tea Cozy', subNl: 'Met een koekje erbij', subEn: 'With a biscuit on the side' },
     { id: 'ttl_couch', price: 85, icon: '🛋️', nl: 'Bankkoning', en: 'Couch Royalty', subNl: 'Lekker vanaf de bank', subEn: 'Playing from the sofa' },
+    // 2.02: earned with the daily-puzzle streak (rewards/streak.js STREAK_RULES), never sold or given
+    { id: 'ttl_streak7', price: 0, earnOnly: 'how_streak7', icon: '🔥', nl: 'Volhouder', en: 'Keeps Going', subNl: '7 dagen op rij', subEn: '7 days in a row' },
+    { id: 'ttl_streak30', price: 0, earnOnly: 'how_streak30', icon: '🌟', nl: 'Trouwe Puzzelaar', en: 'Faithful Puzzler', subNl: '30 dagen op rij', subEn: '30 days in a row' },
+    { id: 'ttl_streak100', price: 0, earnOnly: 'how_streak100', icon: '🏅', nl: 'Dagkampioen', en: 'Daily Champion', subNl: '100 dagen op rij', subEn: '100 days in a row' },
   ]),
 
   /* Avatars (a player asked for things to show off with, 2026-12-15; design: project files avatars/design.md).

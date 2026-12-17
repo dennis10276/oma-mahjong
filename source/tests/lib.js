@@ -163,7 +163,7 @@ async function phone(opts = {}) {
     // were open, it could save its own state over ours while reloading
     await page.goto(url.startsWith('file:') ? 'file://' + BLANK : new URL('__blank__', url).href);
     // (sunV: 1 = the one-time move of a grandma's levels to her sunny route is done; tests of that move leave it out)
-    const st = Object.assign({ name: 'Tester', sunV: 1, seenIntro: true, seenTray: true, seenDown: true, toolsSeen: true, ckCards: 99, oma70: false, sfx: false, music: false, vibrate: false, level: 5, since: TODAY, iosTip: true, giftDay: opts.clock === false ? realToday() : TODAY, seenSp: { gold: 1, gift: 1, joker: 1, joker2: 1, ice: 1, lock: 1, clock: 1, clockMoves: 1, trayPair: 1 } }, opts.state || {});
+    const st = Object.assign({ name: 'Tester', sunV: 1, seenIntro: true, seenTray: true, seenDown: true, toolsSeen: true, ckCards: 99, oma70: false, sfx: false, music: false, vibrate: false, level: 5, since: TODAY, iosTip: true, giftDay: opts.clock === false ? realToday() : TODAY, wbDay: opts.clock === false ? realToday() : TODAY, seenSp: { gold: 1, gift: 1, joker: 1, joker2: 1, ice: 1, lock: 1, clock: 1, clockMoves: 1, trayPair: 1 } }, opts.state || {});
     await page.evaluate(([st, lb, today]) => {
       localStorage.clear(); localStorage.setItem('omamj.reset', today);
       localStorage.setItem('omamj.v1', JSON.stringify(st));

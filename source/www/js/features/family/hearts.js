@@ -120,6 +120,7 @@ async function doSendHeart(pid, name, btn, msg, notify = true) {
     const r = await dbSend(`hearts/${pid}/${S.pid}`, { name: me, t });
     if (!r.ok) throw 0;
     S.heartsSent[pid] = todayKey(); bumpStat('heartsSent');
+    taskProgress('heart');   // (rewards/tasks.js: the task "Stuur een hartje")
     S.heartsOut[pid] = { t, seen: 0, name }; save();
     logEvt('heart_out', { to: name, msg: msg ? 1 : undefined });
     Sound.unlock(); buzz(20);
@@ -299,7 +300,8 @@ async function checkHearts() {
 // show new hearts right away: a big pop-up at home, a short heart moment during a level, later otherwise
 function deliverHearts(fresh) {
   const free = modalFree();
-  if (free && curScreen === 'home') showHearts(fresh, () => renderHome());
+  if (curScreen === 'home' && welcomeHolds()) { S.pendingHearts = S.pendingHearts.concat(fresh); save(); }   // the welcome card shows them (features/welcome)
+  else if (free && curScreen === 'home') showHearts(fresh, () => renderHome());
   else if (free) heartPop(fresh);
   else { S.pendingHearts = S.pendingHearts.concat(fresh); save(); }
 }

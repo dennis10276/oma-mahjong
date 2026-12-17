@@ -40,13 +40,14 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `rewards/tasks.js` the three daily tasks and their chip
 - `rewards/chest.js` the chest that the three tasks open
 - `rewards/lucky.js` the lucky moment in a level
-- `rewards/gift.js` the daily gift
+- `rewards/gift.js` the daily gift (`claimDailyGift`; the amount follows the streak)
 - `rewards/grit.js` Grit, Lucky lookahead, Momentum and board-helper logic
-- `rewards/streak.js` days in a row (`streak()`) and levels won in a row (`winStreakStep()`)
+- `rewards/streak.js` days in a row of the daily puzzle (`StreakCalc`: 2-day catch-up, milestones, the gift by streak day; `streak()`); also loads in Node
 - `grandma/grandma.js` Super-omamodus: `careMode`, `part`, `help`, settings from the dashboard; the two routes (⛰️ steep `S.level`, 🌻 sunny `S.sun`): `sunState`, `topLevel`, `sunFirst`, moving grandma's levels to her sunny route, the nudge to the steep route
 - `redo/redo.js` "redo from level n", set on the dashboard
 - `restore/restore.js` take over an existing player on a new phone with a code from the dashboard
 - `account/account.js` Google login on top of the invisible sign-in (Android: Credential Manager via GoogleLogin.java; browsers: a redirect to Google and back); `ACCOUNT` in rules.js says how much it is needed
+- `welcome/welcome.js` the welcome card on the first home visit of the day (gift, hearts, passed you, last week, streak), at most one other start-up pop-up per app open (`otherPopup`), the streak on the daily button, the "Morgen" line; holds part C's texts
 - `move/move.js` the move to omajong.nl (`RULES.move`): "Omajong verhuist" with a handover code on the old web address, taking the progress in on the new one, website links after the move
 
 ## features/family/

@@ -54,6 +54,7 @@ function win() {
     earnedCoins = receipt.total + weekReward.cupCoins;
   }
   const wkAfter = weekReward.weekPts;
+  let streakPaid = [];
   if (sun) {
     const z = sunState();
     z.stars[G.level] = Math.max(prevStars, stars);
@@ -64,8 +65,9 @@ function win() {
     S.stars[starKey] = Math.max(prevStars, stars);
     if (G.level === S.level) { S.level++; notePassedBaseline(false); }
   } else {
+    const firstDaily = !S.daily[G.date];
     S.daily[G.date] = Math.max(S.daily[G.date] || 0, stars);
-    const s = streak(); if (s > S.bestStreak) S.bestStreak = s;
+    streakPaid = streakOnDailyWin(G.date, firstDaily);   // 2.02: the day it was played, milestones (rewards/streak.js)
   }
   if (save()) clearCur();
   const rewards = [];
@@ -97,7 +99,7 @@ function win() {
   Sound.win(); FX.confetti(); buzz([30, 60, 30, 60, 60]);
   const titles = tx('winTitles');
   const title = G.mode === 'daily' ? tx('dailyWon') : titles[Math.floor(Math.random() * titles.length)];
-  const extra = G.mode === 'daily' ? `<p>🔥 ${tx('daysInRow', streak())}!</p>` : stars < 3 ? `<p class="note">${tx(G.clock && G.clock.calm && !G.rescued && !G.usedHint && !G.usedShuffle ? 'calmStars' : G.rescued && !G.usedHint && !G.usedShuffle ? 'noRescueStars' : 'noHelpStars')}</p>` : '';
+  const extra = G.mode === 'daily' ? streakWinHTML(streakPaid) : stars < 3 ? `<p class="note">${tx(G.clock && G.clock.calm && !G.rescued && !G.usedHint && !G.usedShuffle ? 'calmStars' : G.rescued && !G.usedHint && !G.usedShuffle ? 'noRescueStars' : 'noHelpStars')}</p>` : '';
   const nextLevel = daily ? S.level : G.level + 1, nextSun = sun;
   const nextLbl = tx(nextSun ? 'nextSunLevel' : 'nextLevel', nextLevel);
   const cups = weekReward.unlockedCups.map(cup =>
@@ -115,6 +117,7 @@ function win() {
       ${adNoteHTML()}<button class="big-btn play pulse" id="wNext"><span class="bb-text"><b>${nextLbl}</b></span></button>
       <div class="win-links">${daily ? `<button class="link-btn" id="wCalendar">📅 ${tx('dailyCalendar')}</button>` : ''}<button class="link-btn" id="wMenu">${tx('menu')}</button></div>`, false, null, 'compact');
     renderGoal($('#wGoal'));
+    if (streakPaid.length) setTimeout(streakWinFx, 450 + stars * 420 + 300);
     const familyNode = $('#wFamily');
     const bindHearts = () => familyNode.querySelectorAll('.heart-btn').forEach(btn => btn.onclick = () => {
       const height = parseFloat(getComputedStyle($('#modalBox')).height), resume = keepModal();
@@ -177,7 +180,7 @@ function win() {
     $('#wRanking').onclick = () => go('ranking');
     if ($('#wFamPromo')) $('#wFamPromo').onclick = () => go('family');
     $('#wNext').onclick = () => go('next');
-    $('#wMenu').onclick = () => go('menu');
+    $('#wMenu').onclick = () => { noteDayDone(); go('menu'); };   // (features/welcome: "Morgen: ..." on home)
     if (daily) $('#wCalendar').onclick = () => go('calendar');
   }, 700);
 }

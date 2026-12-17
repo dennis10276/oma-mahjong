@@ -83,10 +83,31 @@ function weekTileHTML(list) {
   const g = WeekEconomy.getCupGoalState(S), tiers = SHOP_RULES.cups.tiers, max = tiers[tiers.length - 1].pt;
   const place = list.findIndex(e => e.me) + 1;
   const now = `${g.currentTier ? `${g.currentTier.ico} ${tx('cupHave', cupName(g.currentTier))}` : tx('cupNone')} · ${tx('points', fmtN(g.pts))} · ${tx('rankYouAre', place)}`;
+  // 2.02: the personal record as a flag on the track; when it is nearer than the next cup, it is the goal
+  const best = Math.max(0, Number(S.bestWeekPts) || 0), toRecord = best - g.pts;
+  const recordGoal = g.prMarkPct != null && toRecord > 0 && toRecord < g.ptsToNext && !S.wk?.prPaid;
+  const goal = recordGoal
+    ? `<span class="next">🏁</span><div class="gt"><b>${tx('prToGo', fmtN(toRecord))}</b><small>${tx('prSmall')}</small></div><span class="rew">+${SHOP_RULES.cups.prCoins} 🪙</span>`
+    : `<span class="next">${g.nextTier.ico}</span><div class="gt"><b>${tx('cupToGo', g.ptsToNext)}</b><small>${tx('cupUntil', cupName(g.nextTier))}</small></div><span class="rew">+${g.nextCoins} 🪙</span>`;
+  const flag = g.prMarkPct != null ? `<span class="prmark${g.pts >= best ? ' beaten' : ''}" style="left:${g.prMarkPct}%" aria-label="${tx('prSmall')}">🏁</span>` : '';
   return `<div class="week-tile"><div class="wt-top"><span>${tx('cupWeek')}</span><span class="wt-end">${tx('cupEnds')}</span></div>
-    <div class="wgoal"><span class="next">${g.nextTier.ico}</span><div class="gt"><b>${tx('cupToGo', g.ptsToNext)}</b><small>${tx('cupUntil', cupName(g.nextTier))}</small></div><span class="rew">+${g.nextCoins} 🪙</span></div>
-    <div class="track"><i style="width:${Math.min(100, g.pts / max * 100)}%"></i>${tiers.map(t => `<span class="cupmark${g.pts >= t.pt ? '' : ' not'}" style="left:${t.pt / max * 100}%">${t.ico}</span>`).join('')}</div>
+    <div class="wgoal${recordGoal ? ' pr-goal' : ''}">${goal}</div>
+    <div class="track"><i style="width:${Math.min(100, g.pts / max * 100)}%"></i>${flag}${tiers.map(t => `<span class="cupmark${g.pts >= t.pt ? '' : ' not'}" style="left:${t.pt / max * 100}%">${t.ico}</span>`).join('')}</div>
     <div class="now">${now}</div></div>`;
+}
+/* 2.02: someone to beat when you play alone. When nobody else has points this week, one shadow row of the player:
+   last week's points, or (no last week) the best week so far. Own avatar, greyed, no place, no heart; never a made-up name. */
+function ghostEntry(list) {
+  if (list.some(e => !e.me && !e.bot && e.points > 0)) return null;
+  const last = new Date(); last.setDate(last.getDate() - 7);
+  const pw = S.prevWk, best = Math.max(0, Number(S.bestWeekPts) || 0);
+  const pts = pw && pw.id === weekInfo(last).id && pw.pts > 0 ? pw.pts : 0;
+  if (pts) return { name: tx('ghostLastWeek'), points: pts };
+  return best > 0 ? { name: tx('ghostBest'), points: best } : null;
+}
+function ghostRowHTML(g) {
+  const me = myEntry(undefined, 'week');
+  return `<div class="rrow tight ghost" aria-label="${esc(g.name)}"><span class="rk"></span>${avatarHTML({ ...me, frame: 'none' }, 'ra', false)}<span class="rn"><span class="nm1"><span class="nmt">${esc(g.name)}</span></span><small>&nbsp;</small></span><span class="rp">${fmtN(g.points)}</span><span class="hb"></span></div>`;
 }
 function allTileHTML(list) {
   const blockers = S.level > 1 ? perfectBlockers().length : 1, total = Math.max(1, S.level - 1), done = total - blockers;
@@ -120,7 +141,10 @@ const rankPageHTML = mode => {
   const list = ranking(undefined, mode);
   // someone on the sunny route: a wink at the rest (owner 2026-12-15)
   const salt = list.some(e => e.sun && !e.bot) ? `<p class="rk-salt">${tx('sunSalt')}</p>` : '';
-  return `${mode === 'week' ? weekTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${list.map((e, i) => rankRowHTML(e, i + 1, mode)).join('')}${salt}</div></div>`;
+  const rows = list.map((e, i) => ({ pts: e.points, html: rankRowHTML(e, i + 1, mode) }));
+  const ghost = mode === 'week' && ghostEntry(list);
+  if (ghost) { const at = rows.findIndex(r => r.pts < ghost.points); rows.splice(at < 0 ? rows.length : at, 0, { html: ghostRowHTML(ghost) }); }
+  return `${mode === 'week' ? weekTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${rows.map(r => r.html).join('')}${salt}</div></div>`;
 };
 // the buttons inside a page (hearts, Speel)
 function bindRankPage(root) {
