@@ -553,12 +553,16 @@ The owner uses more than one AI agent on this project. Read this before changing
   players uses in game") makes the game draw the picture itself, with five tiles of the player's own tile set, tile
   colour and background (`remindTilesPic`: the real tile styles in an SVG picture, 784x392 JPEG, handed over as
   `pic`; sent again when the player changes them and puts the game away; the app's built-in sunflower picture
-  stays the fallback). `style: 'bare'` = the plain look without the logo on the right: on a Xiaomi the chat style
+  stays the fallback). With `tiles: true` the game also draws the WHOLE picture of the daily message (owner: "use
+  the dagpuzzle button and picture"): the tiles and under them the home screen's Dagpuzzel button as it is there
+  (`remindChatPic`, handed over as the look's `chat` picture, sized for a message: at most 280 by 126; the words are
+  written on the canvas because a markup picture cannot use Nunito). The app only makes it fit; the bare and plain
+  looks show it as their big picture. `style: 'bare'` = the plain look without the logo on the right: on a Xiaomi the chat style
   shows the app icon twice (the phone draws its own small one on the corner of ours; owner: "remove the small logo
   on the big logo", which an app cannot do), and the bare look leaves only the phone's own. `Android.caps().maker`
   tells the game who made the phone, so a later game update can pick a look per maker. The test app's Seintjes
   pop-up has "Proefseintje" buttons A (card), B (chat), C (bare), D (`chat-bare`: the message with the picture, no
-  chat picture of its own) that plan one reminder 30 seconds ahead.
+  chat picture of its own) that plan one reminder 10 seconds ahead (owner: "Make the different seintjes come within 10s").
   Any look later without a new app (owner: "Lets make to APK so that we can switch to any popup but need no new app
   install. Only live updates"): the look keys above switch live per game update (and per phone maker), and a planned
   reminder may bring its own pictures in its plan item (`art` = closed, `artBig` = opened, base64; cap `remindArt`):

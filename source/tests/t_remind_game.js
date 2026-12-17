@@ -107,7 +107,7 @@ module.exports = [
     },
   },
   {
-    name: 'remind: the test app has a "Proefseintje" button that plans one reminder half a minute ahead; the real app has none',
+    name: 'remind: the test app has a "Proefseintje" button that plans one reminder ten seconds ahead; the real app has none',
     async run(t, { sleep }) {
       const on = { asked: true, on: true, daily: true, week: false, hour: null };
       let p = await t.phone({ state: st({ since: '2026-10-01', remind: on }), init: fakeAndroid, initArg: {} });
@@ -121,14 +121,14 @@ module.exports = [
       await p.evaluate(() => document.querySelector('#remTest').click()); await sleep(500);
       const plan = await p.evaluate(() => window.Android.plan || []);
       t.ok(plan.length >= 1 && plan[0].id === 1 && plan[0].kind === 'daily' && plan[0].open === 'daily', 'a daily reminder is first in the plan', plan[0]);
-      t.ok(plan[0].at - t0 > 20000 && plan[0].at - t0 < 40000, 'about half a minute ahead', plan[0] && plan[0].at - t0);
+      t.ok(plan[0].at - t0 > 5000 && plan[0].at - t0 < 15000, 'about ten seconds ahead', plan[0] && plan[0].at - t0);
       t.ok(/dagpuzzel/i.test(plan[0].text) && plan[0].go === 'Nu spelen', 'with a real reminder\'s words', plan[0]);
       t.eq(new Set(plan.map(x => x.id)).size, plan.length, 'every planned reminder keeps its own number');
       // button B: the same, in the chat style with my avatar
       await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
       await p.evaluate(() => document.querySelector('#remTestB').click()); await sleep(600);
       const lk = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
-      t.ok(lk.length === 1 && lk[0].style === 'chat' && !lk[0].large && lk[0].pic, 'B hands over the chat style with the app logo (no avatar) and my tiles first', lk.map(x => Object.keys(x)));
+      t.ok(lk.length === 1 && lk[0].style === 'chat' && !lk[0].large && lk[0].pic && lk[0].chat, 'B hands over the chat style with the app logo (no avatar) and my tiles first', lk.map(x => Object.keys(x)));
       await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
       await p.evaluate(() => document.querySelector('#remTest').click()); await sleep(700);
       const la = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
@@ -137,7 +137,7 @@ module.exports = [
       await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
       await p.evaluate(() => document.querySelector('#remTestC').click()); await sleep(700);
       const lc = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
-      t.ok(lc.length === 1 && lc[0].style === 'bare' && !lc[0].large && lc[0].pic, 'C hands over the bare look with my tiles first', lc.map(x => Object.keys(x)));
+      t.ok(lc.length === 1 && lc[0].style === 'bare' && !lc[0].large && lc[0].pic && lc[0].chat, 'C hands over the bare look with my tiles first', lc.map(x => Object.keys(x)));
       await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
       await p.evaluate(() => document.querySelector('#remTestD').click()); await sleep(700);
       const ld = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
@@ -191,7 +191,7 @@ module.exports = [
       const looks = async p => (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
       let p = await start(null);
       let l = await looks(p);
-      t.eq(l.map(x => Object.keys(x).sort().join()), ['pic,style'], 'a fresh phone: the chat style with the app logo (no avatar) and a picture of my tiles, said once');
+      t.eq(l.map(x => Object.keys(x).sort().join()), ['chat,pic,style'], 'a fresh phone: the chat style with the app logo (no avatar), a picture of my tiles and the whole message picture, said once');
       t.eq(l[0].style, 'chat', 'the chat style');
       const size = b64 => p.evaluate(b64 => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.onerror = () => r(null); i.src = 'data:image/jpeg;base64,' + b64; }), b64);
       t.eq(await size(l[0].pic), [784, 392], 'the tiles picture is a real picture, twice as wide as high (like the app\'s own)');
@@ -201,14 +201,20 @@ module.exports = [
       const sky = await px(l[0].pic, 60, 20), tile = await px(l[0].pic, 56, 150);
       t.ok(sky[2] > 200 && sky[2] > sky[0] + 40, 'the sunflower field\'s blue sky is the background', sky);
       t.ok(tile[0] > 235 && tile[1] > 225 && tile[2] > 170, 'a tile lies on it', tile);
-      const first = l[0].pic;
+      // the whole picture of the message: my tiles and under them the home screen's Dagpuzzel button, sized for a message
+      const whole = await size(l[0].chat);
+      t.ok(whole && whole[1] === 378 && whole[0] >= 510 && whole[0] <= 840, 'the message picture fits a message (at most 280 by 126, three times as fine)', whole);
+      const orange = await px(l[0].chat, whole[0] - 70, 322), back = await px(l[0].chat, 8, 8);
+      t.ok(orange[0] > 240 && orange[1] > 120 && orange[1] < 190 && orange[2] < 130, 'the Dagpuzzel button\'s orange is in it', orange);
+      t.ok(back[2] > 200 && back[2] > back[0] + 40, 'on my own background', back);
+      const first = l[0].pic, firstChat = l[0].chat;
       await p.reload(); await sleep(1200);
       t.eq(await looks(p), [], 'the next start: not again');
       // other tiles and another background: the picture goes again when the game is put away
       await p.evaluate(() => { __mj.S.theme = 'classic'; __mj.S.bg = 'jade'; applyBg(); applyTheme(); Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
       await sleep(700);
       l = await looks(p);
-      t.ok(l.length === 1 && l[0].pic && l[0].pic !== first, 'my new tiles are handed over when the game is put away', l.map(x => Object.keys(x)));
+      t.ok(l.length === 1 && l[0].pic && l[0].pic !== first && l[0].chat && l[0].chat !== firstChat, 'my new tiles are handed over when the game is put away', l.map(x => Object.keys(x)));
       const green = await px(l[0].pic, 60, 20);
       t.ok(green[1] > green[0] + 40 && green[1] > green[2], 'now on the jade table', green);
       await p.ctx.close();

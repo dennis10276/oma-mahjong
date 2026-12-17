@@ -58,7 +58,8 @@ import java.util.concurrent.TimeUnit;
 
    The look can change later without a new app (owner, same day: "Can always change it later right?"): the game may
    hand over another look (window.Android.remindLook -> look()): { daily: "#RRGGBB", week: "#RRGGBB", small, large, pic,
-   picWeek: pictures as base64 (PNG, JPEG or WebP), style: "plain" (no card: the plain look, also the way out should
+   picWeek, chat, chatWeek: pictures as base64 (PNG, JPEG or WebP; chat = the whole picture of the message, button
+   and all, drawn by the game: owner, "use the dagpuzzle button and picture"), style: "plain" (no card: the plain look, also the way out should
    the card misbehave on some phone), "bare" (the plain look without the logo on the right: on phones that put the
    app's own icon top left themselves, such as Xiaomi, that leaves one logo; owner, 2026-12-17, on the chat style
    on his own phone: "remove the small logo on the big logo", which that phone draws itself), "chat" or "chat-text" }.
@@ -149,7 +150,7 @@ final class Reminders {
         nm.createNotificationChannel(week);
     }
 
-    private static final String[] LOOK_PICS = { "small", "large", "pic", "picWeek" };
+    private static final String[] LOOK_PICS = { "small", "large", "pic", "picWeek", "chat", "chatWeek" };
 
     /* "Art" (owner, 2026-12-17: "Lets make to APK so that we can switch to any popup but need no new app install.
        Only live updates"): a planned reminder may bring its own pictures, drawn by the game: art = the closed
@@ -271,11 +272,13 @@ final class Reminders {
             if (week) own = lookPic(ctx, "picWeek");
             if (own == null) own = lookPic(ctx, "pic");
         }
+        // the whole picture of the message, drawn by the game (the player's tiles and the real button of the home screen)
+        Bitmap whole = lookPic(ctx, week ? "chatWeek" : "chat");
         String style = "";
         try { style = ctx.getSharedPreferences("omajong", Context.MODE_PRIVATE).getString("remindStyle", ""); } catch (Throwable t) { }
         boolean bare = "bare".equals(style);   // (the plain look without the logo on the right)
         boolean plain = "plain".equals(style) || bare;
-        boolean ownLook = !style.isEmpty() || small != null || large != null || own != null || color != (week ? COLOR_WEEK : COLOR_DAILY);
+        boolean ownLook = !style.isEmpty() || small != null || large != null || own != null || whole != null || color != (week ? COLOR_WEEK : COLOR_DAILY);
         // the chat style without a small icon from the game: an empty one (owner, 2026-12-17, on the bell on the corner
         // of the chat picture: "Show no notification icon only the app icon here"). Android demands a small icon and
         // still draws its little circle there, and the status bar then shows nothing for the reminder; phones that put
@@ -315,7 +318,7 @@ final class Reminders {
         boolean chatBare = "chat-bare".equals(style);
         if (!art && ("chat".equals(style) || "chat-text".equals(style) || chatBare)) {
             try {
-                int c = chat(ctx, b, week, title, text, go, logo, !"chat-text".equals(style) ? own != null ? own : picture(ctx) : null, chatBare);
+                int c = chat(ctx, b, week, title, text, go, logo, !"chat-text".equals(style) ? own != null ? own : picture(ctx) : null, chatBare, "chat-text".equals(style) ? null : whole);
                 chat = c > 0;
                 chatPic = c > 1;
             } catch (Throwable t) {
@@ -336,10 +339,13 @@ final class Reminders {
         }
         if (!card && !chat && !art) {
             if (logo != null && !bare) b.setLargeIcon(logo);
-            if (pic != null) b.setStyle(new Notification.BigPictureStyle().bigPicture(pic));
+            // (the game's whole picture has the button drawn in it: then no second word of Android's under it)
+            boolean drawn = whole != null && Build.VERSION.SDK_INT >= 31;
+            if (drawn) b.setStyle(new Notification.BigPictureStyle().bigPicture(whole));
+            else if (pic != null) b.setStyle(new Notification.BigPictureStyle().bigPicture(pic));
             else b.setStyle(new Notification.BigTextStyle().bigText(text));
             // the button does what a tap on the reminder does; its word comes from the game, so it is in the game's language
-            if (go != null && !go.isEmpty()) b.addAction(new Notification.Action.Builder((android.graphics.drawable.Icon) null, go, pi).build());
+            if (!drawn && go != null && !go.isEmpty()) b.addAction(new Notification.Action.Builder((android.graphics.drawable.Icon) null, go, pi).build());
         }
         try {
             // one reminder at a time: an older one that was never opened is out of date, and Android bundles several
@@ -354,7 +360,7 @@ final class Reminders {
 
     // the reminder as a chat line from the game (style "chat", see the top of this file); 0 = not on this phone, 1 = shown,
     // 2 = shown with the Omajong picture in the message. pic = the tiles picture for it (null = none, style "chat-text")
-    private static int chat(Context ctx, Notification.Builder b, boolean week, String title, String text, String go, Bitmap logo, Bitmap pic, boolean bare) {
+    private static int chat(Context ctx, Notification.Builder b, boolean week, String title, String text, String go, Bitmap logo, Bitmap pic, boolean bare, Bitmap whole) {
         if (Build.VERSION.SDK_INT < 30 || logo == null) return 0;
         android.content.pm.ShortcutManager sm = ctx.getSystemService(android.content.pm.ShortcutManager.class);
         if (sm == null) return 0;
@@ -377,7 +383,7 @@ final class Reminders {
         // someone sends. So the tiles and the game's button come as a second line, a picture; a tap anywhere on the
         // reminder opens the game, so the drawn button does what it says. The words stay the first line: that is what
         // a folded reminder, the lock screen and a screen reader show.
-        android.net.Uri u = pic == null ? null : chatPicture(ctx, week, go, pic);
+        android.net.Uri u = pic == null && whole == null ? null : chatPicture(ctx, week, go, pic, whole);
         if (u != null) st.addMessage(new Notification.MessagingStyle.Message(go != null && !go.isEmpty() ? go : title, now, game).setData("image/png", u));
         if (!bare) b.setShortcutId(sid);
         b.setStyle(st);
@@ -386,9 +392,23 @@ final class Reminders {
 
     // the picture in a chat line: the tiles band of the card and under it the game's button with its word, on the
     // card's cream. Written into the app's cache and handed to Android through the app's FileProvider (xml/share_paths).
-    private static android.net.Uri chatPicture(Context ctx, boolean week, String go, Bitmap pic) {
+    private static android.net.Uri chatPicture(Context ctx, boolean week, String go, Bitmap pic, Bitmap whole) {
         try {
             float d = ctx.getResources().getDisplayMetrics().density;
+            if (whole != null) {
+                // the game drew the whole picture itself (the look's "chat" picture: the player's tiles and the real
+                // Dagpuzzel button of the home screen): only made to fit, see below
+                int room = Math.max(170, Math.min(280, ctx.getResources().getConfiguration().screenWidthDp - 144));
+                float k = Math.min(room * d / whole.getWidth(), 128 * d / whole.getHeight());
+                int ww = Math.max(1, Math.round(whole.getWidth() * k)), hh = Math.max(1, Math.round(whole.getHeight() * k));
+                Bitmap fit = Bitmap.createBitmap(ww, hh, Bitmap.Config.ARGB_8888);
+                Canvas cv = new Canvas(fit);
+                android.graphics.Path round = new android.graphics.Path();
+                round.addRoundRect(new android.graphics.RectF(0, 0, ww, hh), 16 * d, 16 * d, android.graphics.Path.Direction.CW);
+                cv.clipPath(round);
+                cv.drawBitmap(Bitmap.createScaledBitmap(whole, ww, hh, true), 0, 0, null);
+                return handOut(ctx, week, fit);
+            }
             // Its size matters: Android shows a picture in a chat line at most 136dp high and as wide as the room
             // beside the chat picture (the screen less about 128dp), and when it has to shrink the picture it drops
             // every line above it, so the words would be gone. So the picture is made to fit as it is.
@@ -412,24 +432,29 @@ final class Reminders {
                 Bitmap word = words(ctx, go, R.font.nunito_900, 17, 0xFFFFFFFF, true, wDp - 2 * padDp - 16);
                 c.drawBitmap(word, (w - word.getWidth()) / 2f, top.getHeight() + pad + (bh - 4 * d - word.getHeight()) / 2f, null);
             }
-            java.io.ByteArrayOutputStream raw = new java.io.ByteArrayOutputStream();
-            out.compress(Bitmap.CompressFormat.PNG, 100, raw);
-            byte[] png = raw.toByteArray();
-            // (the name follows the content: Android keeps a picture it has seen under the address it came from)
-            String kind = week ? "week-" : "daily-";
-            File dir = new File(ctx.getCacheDir(), "remind"), f = new File(dir, kind + Integer.toHexString(java.util.Arrays.hashCode(png)) + ".png");
-            if (!dir.isDirectory() && !dir.mkdirs()) return null;
-            File[] old = dir.listFiles();
-            if (old != null) for (File o : old) if (o.getName().startsWith(kind) && !o.equals(f)) o.delete();
-            if (!f.isFile() || f.length() != png.length) { try (FileOutputStream o = new FileOutputStream(f)) { o.write(png); } }
-            android.net.Uri u = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".share", f);
-            // Android's own screen draws the reminder: it may read this one picture
-            ctx.grantUriPermission("com.android.systemui", u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            return u;
+            return handOut(ctx, week, out);
         } catch (Throwable t) {
             Log.w(TAG, "chat picture: " + t);
             return null;
         }
+    }
+
+    // a picture for a chat line, written into the app's cache and handed to Android through the app's FileProvider
+    private static android.net.Uri handOut(Context ctx, boolean week, Bitmap out) throws java.io.IOException {
+        java.io.ByteArrayOutputStream raw = new java.io.ByteArrayOutputStream();
+        out.compress(Bitmap.CompressFormat.PNG, 100, raw);
+        byte[] png = raw.toByteArray();
+        // (the name follows the content: Android keeps a picture it has seen under the address it came from)
+        String kind = week ? "week-" : "daily-";
+        File dir = new File(ctx.getCacheDir(), "remind"), f = new File(dir, kind + Integer.toHexString(java.util.Arrays.hashCode(png)) + ".png");
+        if (!dir.isDirectory() && !dir.mkdirs()) return null;
+        File[] old = dir.listFiles();
+        if (old != null) for (File o : old) if (o.getName().startsWith(kind) && !o.equals(f)) o.delete();
+        if (!f.isFile() || f.length() != png.length) { try (FileOutputStream o = new FileOutputStream(f)) { o.write(png); } }
+        android.net.Uri u = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".share", f);
+        // Android's own screen draws the reminder: it may read this one picture
+        ctx.grantUriPermission("com.android.systemui", u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        return u;
     }
 
     // the reminder as an Omajong card (Android 12 and up; the layouts say what is where). The title and text set on

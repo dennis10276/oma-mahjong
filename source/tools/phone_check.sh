@@ -157,7 +157,7 @@ shot 9-reminder-shade
 # Android 11, so there the app shows its plain look
 [ "$API" -ge 30 ] && ok "reminder: it wears the look the game handed over (chat style with the picture)" "rlog | grep -q 'shown daily 1 (own look) chat pic'"
 # ... and the picture in it shows the player's own tiles: the game drew it and handed it over (Android 12 and up use it)
-[ "$API" -ge 30 ] && ok "reminder: the game drew the picture with the player's own tiles for it" "adb shell run-as $PKG ls files/remind-look/ 2>/dev/null | grep -qx pic"
+[ "$API" -ge 30 ] && ok "reminder: the game drew the picture with the player's own tiles for it" "adb shell run-as $PKG ls files/remind-look/ 2>/dev/null | tr -d '\r' | grep -c -x -e pic -e chat | grep -qx 2"
 XY=$(remind_xy); echo "REMIND api$API: text at ${XY:-not found}"
 adb logcat -c
 [ -n "$XY" ] && adb shell input tap $XY

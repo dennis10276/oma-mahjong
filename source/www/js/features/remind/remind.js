@@ -196,14 +196,14 @@ function remindFam() {
 const inFamily = () => { try { return onlineEntries('all').some(e => !e.bot); } catch (e) { return false; } };
 function remindPlanNow(now = Date.now()) {
   const plan = Remind.plan({ remind: remState(), lang: isEn() ? 'en' : 'nl', done: S.daily || {}, streak: streak(), fam: remindFam() }, now);
-  if (remindTestOn() && remindTestAt > now) {   // the test app's "Proefseintje": a real reminder's words, half a minute from now
+  if (remindTestOn() && remindTestAt > now) {   // the test app's "Proefseintje": a real reminder's words, ten seconds from now
     const like = Remind.plan({ remind: { on: true, asked: true, daily: true, hour: 12 }, lang: isEn() ? 'en' : 'nl', done: {}, streak: streak(), fam: null }, new Date(now).setHours(8, 0, 0, 0))[0];
     if (like) return [{ ...like, id: 1, at: remindTestAt }, ...plan.slice(0, Remind.REMIND_RULES.max - 1).map((x, i) => ({ ...x, id: i + 2 }))];
   }
   return plan;
 }
 // ---- test app only (owner, 2026-12-17: "Let me test it on the test app on my xiaomi"): a button in the Seintjes pop-up
-// that plans one reminder half a minute ahead, so the look can be seen on a real phone. Never in the real app.
+// that plans one reminder ten seconds ahead (owner: "Make the different seintjes come within 10s"), so the look can be seen on a real phone. Never in the real app.
 let remindTestAt = 0, remindTestLook = null;   // (the look for the test: the card or the chat style, until the app restarts)
 const remindTestOn = () => IS_TEST_APP || !!(typeof window !== 'undefined' && window.__remindTestBtn);
 function remindTestGo(look) {
@@ -211,10 +211,10 @@ function remindTestGo(look) {
     if (!ok) { toast(tx('remBlocked'), 5000); return; }
     remindTestLook = look;
     await remindLookSync();
-    remindTestAt = Date.now() + 30000;
+    remindTestAt = Date.now() + 10000;
     remindSent = null; remindSync();
     closeModal();
-    toast(isEn() ? 'Put the game away now (home button). The test reminder comes in 30 seconds.' : 'Zet het spel nu weg (thuisknop). Het proefseintje komt over 30 seconden.', 9000);
+    toast(isEn() ? 'Put the game away now (home button). The test reminder comes in 10 seconds.' : 'Zet het spel nu weg (thuisknop). Het proefseintje komt over 10 seconden.', 9000);
   });
 }
 // my avatar as a square PNG (base64, no prefix) for the reminders: the head of my figure when that is my picture,
@@ -250,40 +250,98 @@ const REMIND_PIC = { w: 392, h: 196, tw: 66.8, th: 83.2, gap: 3.8, top: 61.5, d:
   // the five faces: a pair in it, as on the board (sunflower: the built-in picture's bee, sunflower, honey, ladybird)
   faces: theme => theme === 'sunflower' ? [1, 0, 32, 0, 2] : theme === 'classic' ? [31, 34, 35, 34, 32] : [0, 4, 8, 4, 12] };
 const remindPicSig = () => [S.theme, ShopEconomy.resolveEquippedItem(S, 'finish'), ShopEconomy.resolveEquippedItem(S, 'bg'),
-  document.body.classList.contains('nonum') ? 'n' : '', S.theme === 'classic' && isEn() ? 'e' : ''].join(',');
-function remindTilesPic() {
+  document.body.classList.contains('nonum') ? 'n' : '', isEn() ? 'e' : '', remindMsgWidth(), SHOP_RULES.week.dailyPt, SHOP_RULES.coins.dailyBase].join(',');
+// the background and a row of five of my tiles, as the markup of an SVG picture (w x h CSS px); L = where the tiles go
+function remindTilesMarkup(w, h, L, field) {
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  // one real tile, off screen, tells how a tile looks right now (set, colour, depth)
+  const probe = document.createElement('div');
+  probe.style.cssText = `position:fixed;left:-999px;top:0;--d:${L.d}px`;
+  probe.innerHTML = `<div class="tile" style="width:${L.tw}px;height:${L.th}px"></div>`;
+  document.body.appendChild(probe);
+  const cs = getComputedStyle(probe.firstChild), face = cs.backgroundImage, color = cs.backgroundColor, shadow = cs.boxShadow;
+  probe.remove();
+  const bgId = ShopEconomy.resolveEquippedItem(S, 'bg'), bg = (findCatalogItem('bg', bgId) || BGS[0]).css;
+  const emo = `font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif`;
+  const x0 = (w - 5 * L.tw - 4 * L.gap) / 2;
+  const tiles = REMIND_PIC.faces(S.theme).map((k, i) => `<div style="position:absolute;left:${(x0 + i * (L.tw + L.gap)).toFixed(1)}px;top:${L.top}px;width:${L.tw}px;height:${L.th}px;border-radius:14%;background:${esc(color)} ${esc(face)};box-shadow:${esc(shadow)}">` +
+    `<div style="position:absolute;left:6%;right:6%;top:5%;bottom:5%;display:flex;align-items:center;justify-content:center">${Tiles.flatFace(S.theme, k)
+      .replace('<span class="emo">', `<span style="font-size:${L.fs}px;line-height:1;${emo}">`)
+      .replace('<svg ', '<svg width="100%" height="100%" ')}</div></div>`).join('');
+  // (the sunflower field has its row of sunflowers along the bottom, as in the game)
+  const row = field && bgId === 'sunfield' ? [0, 1, 2, 3, 4, 5, 6].map(i => `<span style="position:absolute;left:${70 * i - 30}px;bottom:-14px;width:80px;text-align:center;font-size:64px;line-height:1.3;opacity:.85;${emo}">🌻</span>`).join('') : '';
+  return `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${w}px;height:${h}px;overflow:hidden;background:${esc(bg)}">${row}${tiles}</div>`;
+}
+// that markup as a canvas, `scale` times as large (the browser draws it: an SVG picture with the markup in it)
+function remindCanvas(w, h, scale, markup) {
   return new Promise(done => {
     try {
-      const R = REMIND_PIC, esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-      // one real tile, off screen, tells how a tile looks right now (set, colour, depth)
-      const probe = document.createElement('div');
-      probe.style.cssText = `position:fixed;left:-999px;top:0;--d:${R.d}px`;
-      probe.innerHTML = `<div class="tile" style="width:${R.tw}px;height:${R.th}px"></div>`;
-      document.body.appendChild(probe);
-      const cs = getComputedStyle(probe.firstChild), face = cs.backgroundImage, color = cs.backgroundColor, shadow = cs.boxShadow;
-      probe.remove();
-      const bgId = ShopEconomy.resolveEquippedItem(S, 'bg'), bg = (findCatalogItem('bg', bgId) || BGS[0]).css;
-      const x0 = (R.w - 5 * R.tw - 4 * R.gap) / 2;
-      const tiles = R.faces(S.theme).map((k, i) => `<div style="position:absolute;left:${(x0 + i * (R.tw + R.gap)).toFixed(1)}px;top:${R.top}px;width:${R.tw}px;height:${R.th}px;border-radius:14%;background:${esc(color)} ${esc(face)};box-shadow:${esc(shadow)}">` +
-        `<div style="position:absolute;left:6%;right:6%;top:5%;bottom:5%;display:flex;align-items:center;justify-content:center">${Tiles.flatFace(S.theme, k)
-          .replace('<span class="emo">', `<span style="font-size:${R.fs}px;line-height:1;font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif">`)
-          .replace('<svg ', '<svg width="100%" height="100%" ')}</div></div>`).join('');
-      // (the sunflower field has its row of sunflowers along the bottom, as in the game)
-      const field = bgId === 'sunfield' ? [0, 1, 2, 3, 4, 5, 6].map(i => `<span style="position:absolute;left:${70 * i - 30}px;bottom:-14px;width:80px;text-align:center;font-size:64px;line-height:1.3;opacity:.85;font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif">🌻</span>`).join('') : '';
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${R.w * R.scale}" height="${R.h * R.scale}" viewBox="0 0 ${R.w} ${R.h}"><foreignObject x="0" y="0" width="${R.w}" height="${R.h}">` +
-        `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${R.w}px;height:${R.h}px;overflow:hidden;background:${esc(bg)}">${field}${tiles}</div></foreignObject></svg>`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">${markup}</foreignObject></svg>`;
       const img = new Image();
       img.onload = () => {
         try {
-          const c = document.createElement('canvas'); c.width = R.w * R.scale; c.height = R.h * R.scale;
+          const c = document.createElement('canvas'); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          done(c.toDataURL('image/jpeg', 0.92).split(',')[1] || '');
-        } catch (e) { done(''); }
+          done(c);
+        } catch (e) { done(null); }
       };
-      img.onerror = () => done('');
+      img.onerror = () => done(null);
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    } catch (e) { done(''); }
+    } catch (e) { done(null); }
   });
+}
+const remindJpeg = c => { try { return c ? c.toDataURL('image/jpeg', 0.92).split(',')[1] || '' : ''; } catch (e) { return ''; } };
+async function remindTilesPic() {
+  try {
+    const R = REMIND_PIC;
+    return remindJpeg(await remindCanvas(R.w, R.h, R.scale, remindTilesMarkup(R.w, R.h, R, true)));
+  } catch (e) { return ''; }
+}
+// The whole picture of the daily message (owner, 2026-12-17, after trying the looks on his phone: "use the dagpuzzle
+// button and picture"): my tiles on my background, and under them the Dagpuzzel button of the home screen as it is
+// there (its orange, "Dagpuzzel", what it earns, "Nieuwe puzzel wacht!"). Handed over as the look's `chat` picture;
+// the app only makes it fit. Android shows a picture in a message at most about 136dp high and as wide as the screen
+// less about 144dp, so it is drawn for that room (remindMsgWidth) and 126 high. The words are written on the canvas:
+// a picture made of markup cannot use the game's font, the canvas can.
+const remindMsgWidth = () => Math.max(170, Math.min(280, Math.round(Math.min(innerWidth, screen.width || innerWidth)) - 144));
+async function remindChatPic() {
+  try {
+    const W = remindMsgWidth(), H = 126, K = 3, pad = 6;
+    const by = 60, bh = 54, br = 17, lip = 5;
+    // (five tiles in a row, smaller on a narrow picture so all five stay whole)
+    const tw = Math.min(35.3, (W - 2 * pad - 12 - 8) / 5), th = tw * 66 / 53;
+    const L = { tw, th, gap: 3, top: 5 + (44 - th) / 2, d: tw * 0.088, fs: th * 0.545 };
+    const root = getComputedStyle(document.documentElement), orangeD = root.getPropertyValue('--orange-d').trim() || '#d9621a';
+    const probe = document.createElement('button'); probe.className = 'big-btn daily'; probe.style.cssText = 'position:fixed;left:-999px;top:0';
+    document.body.appendChild(probe);
+    const grad = getComputedStyle(probe).backgroundImage;
+    probe.remove();
+    const btn = `<div style="position:absolute;left:${pad}px;top:${by}px;width:${W - 2 * pad}px;height:${bh}px;border-radius:${br}px;background:${grad.replace(/"/g, '&quot;')};box-shadow:0 ${lip}px 0 ${orangeD}, 0 ${lip + 2}px 8px rgba(0,0,0,.3)"></div>`;
+    const c = await remindCanvas(W, H, K, remindTilesMarkup(W, H, L, false).replace(/<\/div>$/, btn + '</div>'));
+    if (!c) return '';
+    try { await Promise.all([document.fonts.load('900 20px Nunito'), document.fonts.load('800 14px Nunito')]); } catch (e) { }
+    const x = c.getContext('2d'); x.scale(K, K); x.textBaseline = 'middle';
+    const font = (wt, px) => `${wt} ${px}px Nunito, 'Segoe UI', Roboto, Arial, sans-serif`;
+    const left = pad + 13, right = W - pad - 10;
+    // "Dagpuzzel" and the line under it, white with the button's soft shadow
+    x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowOffsetY = 2 * K; x.shadowBlur = 0;
+    x.font = font(900, 21); x.fillText(tx('daily'), left, by + 19);
+    const nameW = x.measureText(tx('daily')).width;
+    x.font = font(800, 13.5); x.fillText(tx('dailyWaiting'), left, by + 40, right - left);
+    // what it earns, on its cream chip (left out when the picture is too narrow for it)
+    x.shadowColor = 'transparent'; x.shadowOffsetY = 0;
+    const earn = tx('dailyHomeReward', SHOP_RULES.week.dailyPt, SHOP_RULES.coins.dailyBase);
+    x.font = font(900, 12.5);
+    const ew = x.measureText(earn).width, cw = ew + 12, ch = 21;
+    if (left + nameW + 8 + cw <= right) {
+      const cx = right - cw, cy = by + 19 - ch / 2, r = 8;
+      x.fillStyle = root.getPropertyValue('--cream').trim() || '#fff8e8';
+      x.beginPath(); x.moveTo(cx + r, cy); x.arcTo(cx + cw, cy, cx + cw, cy + ch, r); x.arcTo(cx + cw, cy + ch, cx, cy + ch, r); x.arcTo(cx, cy + ch, cx, cy, r); x.arcTo(cx, cy, cx + cw, cy, r); x.closePath(); x.fill();
+      x.fillStyle = root.getPropertyValue('--ink').trim() || '#3b2a14';
+      x.fillText(earn, cx + 6, by + 19.5);
+    }
+    return remindJpeg(c);
+  } catch (e) { return ''; }
 }
 // the look of the reminders (REMIND_RULES.look): handed to the app once, and again only when it (or my avatar, or
 // my tiles) changed. `me` and `tiles` are the game's own keys: the app gets the pictures they stand for.
@@ -299,6 +357,7 @@ async function remindLookSync() {
     let drawn = true;
     if (me) { const png = await remindAvatarPng(); if (png) look.large = png; else drawn = false; }
     if (tiles && !look.pic) { const pic = await remindTilesPic(); if (pic) look.pic = pic; else drawn = false; }
+    if (tiles && !look.chat) { const pic = await remindChatPic(); if (pic) look.chat = pic; else drawn = false; }
     const want = JSON.stringify(look);
     // (no picture this time: the look goes without it, and is tried again at the next start)
     if (A.remindLook(want === '{}' ? '' : want) !== false && drawn) localStorage.setItem('omamj.rlook', mark);
@@ -440,7 +499,7 @@ function openRemindSettings(back = closeModal) {
     ${any && !remindAllowed() ? `<div class="rem-blocked"><span>${tx('remBlocked')}</span><button class="btn2 small" id="remSys">${tx('remOpenSettings')}</button></div>` : ''}</div>
     ${any && remindAllowed() && remindAutoNeed() ? `<div class="rem-blocked rem-auto"><span>${tx('remAuto')}</span><button class="btn2 small" id="remAuto">${tx('remOpenSettings')}</button></div>` : ''}
     <p class="rem-note">${tx('remSetNote')}</p>
-    ${remindTestOn() ? `<div class="set-row rem-test"><span>🧪 ${isEn() ? 'Test reminder (30 s)' : 'Proefseintje (30 s)'}</span><span class="rem-hbtn"><button class="btn2 small" id="remTest">${isEn() ? 'A card' : 'A kaart'}</button><button class="btn2 small" id="remTestB">${isEn() ? 'B message' : 'B bericht'}</button><button class="btn2 small" id="remTestC">${isEn() ? 'C plain' : 'C gewoon'}</button><button class="btn2 small" id="remTestD">D</button></span></div>` : ''}
+    ${remindTestOn() ? `<div class="set-row rem-test"><span>🧪 ${isEn() ? 'Test reminder (10 s)' : 'Proefseintje (10 s)'}</span><span class="rem-hbtn"><button class="btn2 small" id="remTest">${isEn() ? 'A card' : 'A kaart'}</button><button class="btn2 small" id="remTestB">${isEn() ? 'B message' : 'B bericht'}</button><button class="btn2 small" id="remTestC">${isEn() ? 'C plain' : 'C gewoon'}</button><button class="btn2 small" id="remTestD">D</button></span></div>` : ''}
     <button class="big-btn play" id="remDone"><span class="bb-text"><b>${tx('remDone')}</b></span></button>`);
   const reopen = () => openRemindSettings(back);
   $('#remDone').onclick = () => back();
