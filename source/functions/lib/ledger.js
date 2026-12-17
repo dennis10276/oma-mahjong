@@ -188,15 +188,21 @@ async function useCredit(db, { pid, cid, now = Date.now() }) {
   if (!c || !c.owner) return { state: 'gone' };
   if (c.owner !== pid || !PASS.kinds.includes(c.kind)) return { state: 'not-yours' };   // (a founder family too: a tester's lifetime pass)
   if (isLife(c)) return { state: 'has-life' };
-  let took = false;
+  // big: of the credits left, how many are a whole Familiepas+ "one big family" (room for 24): a tester's (owner,
+  // 17 Dec 2026: "tesplayers should fill a spot but get a lifetime familypass+"; functions/tools/tester-life.js)
+  let took = false, big = false;
   await db.transaction(`lifeCredits/${pid}`, cur => {
     if (!cur || !(Number(cur.left) > 0)) { took = false; return cur; }
-    took = true;
-    return { ...cur, left: Number(cur.left) - 1, used: { ...(cur.used || {}), [cid]: now } };
+    took = true; big = Number(cur.big) > 0;
+    return { ...cur, left: Number(cur.left) - 1, ...(big ? { big: Number(cur.big) - 1 } : {}), used: { ...(cur.used || {}), [cid]: now } };
   });
   if (!took) return { state: 'none' };
-  await db.transaction(`circles/${cid}/pass`, cur => ({ ...(cur || {}), until: PASS.life, life: 'credit', room: PASS.lifeRoom, by: String(pid).slice(0, 40), src: 'credit' }));
-  return { state: 'granted', cid, until: PASS.life };
+  await db.transaction(`circles/${cid}/pass`, cur => {
+    const { room, ...rest } = cur || {};
+    return big ? { ...rest, until: PASS.life, life: 'big', by: String(pid).slice(0, 40), src: 'credit' }
+      : { ...rest, until: PASS.life, life: 'credit', room: PASS.lifeRoom, by: String(pid).slice(0, 40), src: 'credit' };
+  });
+  return { state: 'granted', cid, until: PASS.life, ...(big ? { life: 'big' } : {}) };
 }
 
 module.exports = { PASS, DAY, orderKey, isLife, lifeOnSale, buyable, grant, revoke, findOrder, useCredit, issueVoucher, redeemVoucher };

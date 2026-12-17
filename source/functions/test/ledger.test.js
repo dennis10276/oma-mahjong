@@ -213,3 +213,12 @@ test('a founder family: a bought year starts after its free year; a tester credi
   assert.strictEqual(c.state, 'granted');
   assert.deepStrictEqual([await db2.get('circles/f1/pass/until'), await db2.get('circles/f1/pass/room'), await db2.get('lifeCredits/p1/left')], [L.PASS.life, 8, 0]);
 });
+
+test("a tester's credit is a whole Familiepas+: room for 24 on the first family they make", async () => {
+  const db = fakeDb({ circles: { f1: circle({ kind: 'founder', t: NOW }) }, lifeCredits: { p1: { left: 1, big: 1, tester: NOW } } });
+  const c = await L.useCredit(db, { pid: 'p1', cid: 'f1', now: NOW });
+  assert.strictEqual(c.life, 'big');
+  const p = await db.get('circles/f1/pass');
+  assert.deepStrictEqual([p.until, p.life, p.room], [L.PASS.life, 'big', undefined]);
+  assert.deepStrictEqual([await db.get('lifeCredits/p1/left'), await db.get('lifeCredits/p1/big')], [0, 0]);
+});

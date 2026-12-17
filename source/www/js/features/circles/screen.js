@@ -176,7 +176,7 @@ function startCircle(voucher = '') {   // voucher: a pass code bought on the web
   const free = opt.kind === 'founder';
   if (!free && !voucher && !firstFamilyLater() && !familyPass.available() && !RULES.circles.extraBeforePass) { familyPass.offer(); return; }
   openModal(`<h2>${tx('circleNew')}</h2>
-    <p class="note">${voucher ? tx('passCodeNew') : free ? tx('circleNewFree', opt.seat) : lifeLeft() > 0 ? tx('circleNewLife', lifeLeft())
+    <p class="note">${voucher ? tx('passCodeNew') : lifeLeft() > 0 ? tx('circleNewLife', lifeLeft()) : free ? tx('circleNewFree', opt.seat)
       : firstFamilyLater() ? tx('circleNewFirst', Circles.CIRCLES.seatLevel) : tx('circleNewExtra')}</p>
     <input id="ciName" maxlength="${Circles.CIRCLES.nameMax}" placeholder="${tx('circleNamePh')}" autocomplete="off">
     <div class="heart-error" id="ciErr" role="status" hidden></div>
