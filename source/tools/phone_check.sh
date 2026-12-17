@@ -180,6 +180,22 @@ if [ "$API" -ge 30 ]; then
   wait_ok "reminder look: the next reminder is a chat line from the game" "rlog | grep -q 'shown daily 6 (own look) chat pic'" 240
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
   shot 9d-reminder-chat
+  # the same with the reminder's own small picture ("fold": the game's calendar leaf of that day): the last picture
+  # of the message, which a folded reminder shows beside its words
+  timeout 30 adb shell am broadcast -f 0x01000020 -n $PKG/nl.oma.mahjong.RemindTest --ei in 15 --ei id 5 --ez fold true >/dev/null
+  wait_ok "reminder look: the chat line brings the reminder's own small picture last" "rlog | grep -q 'shown daily 5 (own look) chat pic fold'" 240
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
+  shot 9i-reminder-chat-fold
+  # a look at it folded (no check: where the arrow is differs per Android)
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
+  fold_xy=$(python3 - "$OUT/ui.xml" <<'PY'
+import re, sys
+d = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node [^>]*?resource-id="android:id/expand_button[^"]*"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', d):
+    print((int(m.group(1)) + int(m.group(3))) // 2, (int(m.group(2)) + int(m.group(4))) // 2); break
+PY
+)
+  if [ -n "$fold_xy" ]; then adb shell input tap $fold_xy; sleep 2; shot 9j-reminder-chat-folded; fi
   echo "REMIND CHAT api$API: $(adb shell dumpsys notification --noredact 2>/dev/null | grep -m3 -iE 'id=7006|isConversation|shortcut=remind')"
 fi
 remind_look own

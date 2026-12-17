@@ -189,6 +189,15 @@ module.exports = [
       const w = plan.find(x => x.kind === 'week');
       t.ok(w && new Date(w.at).getDay() === 0 && new Date(w.at).getHours() === 18, 'Sunday 18:00', plan);
       t.ok(w && /stond je \d+ punten achter Henk\./.test(w.text), 'what the app knew', w && w.text);
+      // each daily reminder brings the calendar leaf of its own day (what a folded reminder shows); the family week none
+      const days = plan.filter(x => x.kind !== 'week');
+      t.ok(days.length >= 2 && days.every(x => /^iVBOR/.test(x.fold || '')) && new Set(days.map(x => x.fold)).size === days.length, 'every daily reminder has its own small calendar picture', days.map(x => (x.fold || '').length));
+      t.ok(w && !w.fold, 'the family week has none');
+      const leaf = await p.evaluate(b64 => new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const px = (x, y) => [...g.getImageData(x, y, 1, 1).data]; r({ size: [i.width, i.height], corner: px(2, 2), red: px(64, 44), cream: px(16, 128) }); }; i.onerror = () => r(null); i.src = 'data:image/png;base64,' + b64; }), days[0].fold);
+      t.ok(leaf && leaf.size[0] === 256 && leaf.size[1] === 256 && leaf.corner[3] === 0 && leaf.red[0] > 200 && leaf.red[1] < 110 && leaf.cream[0] > 240 && leaf.cream[1] > 235 && leaf.cream[2] > 210, 'a square cream button with a red-topped leaf, nothing around it', leaf);
+      // the same day again gives the same picture (the plan is not sent twice), and the day is the reminder's own
+      const same = await p.evaluate(at => [remindFoldPng(at) === remindFoldPng(at + 60000), remindFoldPng(at) === remindFoldPng(at + 86400000)], days[0].at);
+      t.eq(same, [true, false], 'one picture per day');
     },
   },
   {
@@ -216,18 +225,17 @@ module.exports = [
       // the picture of the message: one button (the home screen's Dagpuzzel button with a play sign), nothing around it
       const mime = b64 => 'data:image/' + (b64.startsWith('iVBOR') ? 'png' : 'jpeg') + ';base64,' + b64;
       const whole = await p.evaluate(src => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.onerror = () => r(null); i.src = src; }), mime(l[0].chat));
-      t.eq(whole, [904, 352], 'the message picture is one drawing for every phone (226 by 88, four times as fine)');
+      t.eq(whole, [784, 240], 'the message picture is one drawing for every phone (196 by 60, four times as fine)');
       const rgba = (x, y) => p.evaluate(([src, x, y]) => new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); r([...g.getImageData(x, y, 1, 1).data]); }; i.src = src; }), [mime(l[0].chat), x, y]);
       const isOrange = c => c[3] === 255 && c[0] > 240 && c[1] > 110 && c[1] < 190 && c[2] < 130;
-      const orange = await rgba(60, 160), corner = await rgba(2, 2), below = await rgba(4, 348), play = await rgba(458, 112), lip = await rgba(452, 340);
+      const orange = await rgba(740, 110), corner = await rgba(2, 2), below = await rgba(4, 236), lip = await rgba(392, 228);
       t.ok(isOrange(orange), 'it is the Dagpuzzel button\'s orange', orange);
       t.ok(corner[3] === 0 && below[3] === 0, 'with nothing around the button (the phone\'s own message shows through)', [corner, below]);
-      t.ok(play[3] === 255 && play[0] > 245 && play[1] > 245 && play[2] > 245, 'with a white play sign in the middle', play);
       t.ok(lip[3] === 255 && lip[0] > 180 && lip[1] < 130, 'and the button\'s darker edge under it', lip);
-      // a folded reminder shows only the middle square of the picture: the sign and the word are whole inside it
-      const row = await p.evaluate(src => new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
-        let lo = i.width, hi = 0; for (let y = 20; y < 300; y += 2) { const d = g.getImageData(0, y, i.width, 1).data; for (let x = 0; x < i.width; x++) if (d[x * 4] > 250 && d[x * 4 + 1] > 250 && d[x * 4 + 2] > 250) { lo = Math.min(lo, x); hi = Math.max(hi, x); } } r([lo, hi]); }; i.src = src; }), mime(l[0].chat));
-      t.ok(row[0] >= 452 - 176 + 12 && row[1] <= 452 + 176 - 12, 'the play sign and the word stay inside the middle square (nothing cut on a folded reminder)', row);
+      // the words are on it in white ("Dagpuzzel" and the line under it), and stay clear of the right edge
+      const white = await p.evaluate(src => new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+        let lo = i.width, hi = 0, n = 0; for (let y = 20; y < 200; y += 2) { const d = g.getImageData(0, y, i.width, 1).data; for (let x = 0; x < i.width; x++) if (d[x * 4] > 250 && d[x * 4 + 1] > 250 && d[x * 4 + 2] > 250) { lo = Math.min(lo, x); hi = Math.max(hi, x); n++; } } r([lo, hi, n]); }; i.src = src; }), mime(l[0].chat));
+      t.ok(white[2] > 3000 && white[0] >= 50 && white[1] <= 784 - 50, 'with its two lines in white, whole', white);
       const first = l[0].pic, firstChat = l[0].chat;
       await p.reload(); await sleep(1200);
       t.eq(await looks(p), [], 'the next start: not again');

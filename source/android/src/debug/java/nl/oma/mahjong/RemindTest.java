@@ -62,6 +62,8 @@ public class RemindTest extends BroadcastReceiver {
             o.put("go", week ? "Ranglijst bekijken" : "Nu spelen");
             o.put("open", "week".equals(kind) ? "ranking" : "daily");
             // --ez art true: the reminder brings its own pictures, as a later game update could draw them
+            // --ez fold true: the reminder brings its own small picture for the folded row (chat styles)
+            if (intent.getBooleanExtra("fold", false)) o.put("fold", png(256, 256, 0xFFFFF8E8, 0xFFE5483F));
             if (intent.getBooleanExtra("art", false)) { o.put("art", png(720, 110, 0xFFFFE9A8, 0xFFFF7A1A)); o.put("artBig", png(720, 380, 0xFF74C3F2, 0xFFFFD23F)); }
             int n = Reminders.set(ctx, new JSONArray().put(o).toString());
             Log.i(Reminders.TAG, "test plan " + id + " in " + in + " s: " + n);

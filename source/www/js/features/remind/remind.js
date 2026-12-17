@@ -305,19 +305,20 @@ async function remindTilesPic() {
     return remindJpeg(await remindCanvas(R.w, R.h, R.scale, remindTilesMarkup(R.w, R.h, R, true)));
   } catch (e) { return ''; }
 }
-// The picture in the daily message is ONE button (owner, 2026-12-17, on a photo of the reminder on his phone, a ring
-// drawn around the Dagpuzzel button in it: "can you make it as if the picture looks like a button to play it only").
-// Before it was a small scene (my tiles, the Dagpuzzel button and the Kalender button beside it); now only the home
-// screen's orange Dagpuzzel button with the play sign of the Spelen button (never what it earns: "No points or coins
-// on there"). A tap anywhere on a reminder opens the daily puzzle, so the button does what it shows.
-// Everything on it sits in the MIDDLE SQUARE, the play sign with "Dagpuzzel" under it: a phone shows a folded
-// reminder as one row with the middle square of the picture on the right, and a first button with the words beside
-// the sign was cut there to "agpuz" (owner, on his phone: "Its cut off now ... So it shows as a button?"). So folded
-// it is a whole small button, opened it is the wide button under the words.
-// A PNG with nothing around the button, so it lies on the phone's own light or dark message like a real button.
-// Handed over as the look's `chat` picture; the app only makes it fit the room a phone has (always the same
-// proportions). The word is written on the canvas: a picture made of markup cannot use the game's font.
-const REMIND_BTN = { w: 226, h: 88, scale: 4, bh: 81, r: 22, lip: 6, v: 'b3' };
+// The pictures in the daily message (owner, 2026-12-17, trying each on his own phone). First a small scene (my tiles,
+// the Dagpuzzel and Kalender buttons); then "can you make it as if the picture looks like a button to play it only";
+// then, seeing a folded reminder (one row, where the phone itself shows the middle square of the last picture on
+// the right, so a wide button is cut to "agpuz"): "Folded: small daily calendar button (with correct date).
+// Opened: normal orange button from daily puzzle." So there are two pictures:
+// - `chat` in the look: the home screen's orange Dagpuzzel button, "Dagpuzzel" and "Nieuwe puzzel wacht!", never
+//   what it earns ("No points or coins on there"). A PNG with nothing around the button, so it lies on the phone's
+//   own light or dark message like a real button. The app only makes it fit. The words are written on the canvas:
+//   a picture made of markup cannot use the game's font, the canvas can.
+// - `fold` in each daily plan item (remindFoldPng): the Kalender button as a small square with the leaf of THAT
+//   reminder's day. The app adds it as the last picture of the message, and the last picture is the one a folded
+//   reminder shows; opened it lies under the orange button, as the two lie together on the home screen.
+// A tap anywhere on a reminder opens the daily puzzle with its calendar.
+const REMIND_BTN = { w: 196, h: 60, scale: 4, bh: 54, r: 18, lip: 5, v: 'b4' };
 const remindPng = c => { try { return c ? c.toDataURL('image/png').split(',')[1] || '' : ''; } catch (e) { return ''; } };
 async function remindChatPic() {
   try {
@@ -327,23 +328,51 @@ async function remindChatPic() {
     document.body.appendChild(probe);
     const grad = getComputedStyle(probe).backgroundImage;
     probe.remove();
-    const disc = 40, dx = (W - disc) / 2, dy = 8;
     const c = await remindCanvas(W, H, K, `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px">` +
-      `<div style="position:absolute;left:0;top:0;width:${W}px;height:${B.bh}px;border-radius:${B.r}px;background:${grad.replace(/"/g, '&quot;')};box-shadow:0 ${B.lip}px 0 ${v('--orange-d', '#d9621a')}"></div>` +
-      `<div style="position:absolute;left:${dx}px;top:${dy}px;width:${disc}px;height:${disc}px;border-radius:13px;background:rgba(255,255,255,.25)"></div></div>`);
+      `<div style="position:absolute;left:0;top:0;width:${W}px;height:${B.bh}px;border-radius:${B.r}px;background:${grad.replace(/"/g, '&quot;')};box-shadow:0 ${B.lip}px 0 ${v('--orange-d', '#d9621a')}"></div></div>`);
     if (!c) return '';
-    try { await document.fonts.load('900 20px Nunito'); } catch (e) { }
+    try { await Promise.all([document.fonts.load('900 20px Nunito'), document.fonts.load('800 14px Nunito')]); } catch (e) { }
     const x = c.getContext('2d'); x.scale(K, K); x.textBaseline = 'middle';
-    // the play sign (a triangle with soft corners), as on the Spelen button
-    const cx = dx + disc / 2 + 1.5, cy = dy + disc / 2, t = 9.5;
-    const play = (oy, col) => { x.fillStyle = x.strokeStyle = col; x.beginPath(); x.moveTo(cx - t * 0.62, cy - t + oy); x.lineTo(cx + t * 0.86, cy + oy); x.lineTo(cx - t * 0.62, cy + t + oy); x.closePath(); x.fill(); x.stroke(); };
-    x.lineJoin = 'round'; x.lineWidth = 3;
-    play(2, 'rgba(0,0,0,.18)'); play(0, '#fff');
-    // "Dagpuzzel" under it, white with the button's soft shadow, never wider than the middle square
-    x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowOffsetY = 2 * K; x.shadowBlur = 0; x.textAlign = 'center';
-    x.font = `900 15.5px Nunito, 'Segoe UI', Roboto, Arial, sans-serif`; x.fillText(tx('daily'), W / 2, 63.5, H - 12);
+    // "Dagpuzzel" and the line under it, white with the button's soft shadow
+    x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowOffsetY = 2 * K; x.shadowBlur = 0;
+    const font = (wt, px) => `${wt} ${px}px Nunito, 'Segoe UI', Roboto, Arial, sans-serif`;
+    x.font = font(900, 23); x.fillText(tx('daily'), 16, 19.5, W - 30);
+    x.font = font(800, 13.5); x.fillText(tx('dailyWaiting'), 16, 39.5, W - 30);
     return remindPng(c);
   } catch (e) { return ''; }
+}
+// the Kalender button as a small square picture with the leaf of one day (base64 PNG, no prefix; '' when it cannot be
+// drawn). Drawn with the canvas alone, so it is ready at once when the plan is handed over.
+const REMIND_MONTHS = { nl: ['JAN', 'FEB', 'MRT', 'APR', 'MEI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEC'], en: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] };
+const remindFoldMade = {};
+function remindFoldPng(at) {
+  try {
+    const d = new Date(at), lang = isEn() ? 'en' : 'nl', key = [d.getFullYear(), d.getMonth(), d.getDate(), lang].join('-');
+    if (remindFoldMade[key]) return remindFoldMade[key];
+    const N = 64, K = 4, c = document.createElement('canvas'); c.width = c.height = N * K;
+    const x = c.getContext('2d'); x.scale(K, K);
+    const root = getComputedStyle(document.documentElement), v = (n, dflt) => root.getPropertyValue(n).trim() || dflt;
+    const box = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+    // the button: cream with its darker edge under it, as the Kalender button on the home screen
+    x.fillStyle = v('--cream2', '#f6e9c8'); box(0, 5, N, N - 5, 17); x.fill();
+    x.fillStyle = v('--cream', '#fff8e8'); box(0, 0, N, N - 5, 17); x.fill();
+    // the leaf: white with a red top that names the month, the day large under it
+    const lx = 12, ly = 7, lw = 40, lh = 45, top = 15;
+    x.save(); x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowOffsetY = 1.5 * K; x.shadowBlur = 2 * K;
+    x.fillStyle = '#fff'; box(lx, ly, lw, lh, 7); x.fill(); x.restore();
+    x.save(); box(lx, ly, lw, lh, 7); x.clip(); x.fillStyle = '#e5483f'; x.fillRect(lx, ly, lw, top); x.restore();
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    const font = (wt, px) => `${wt} ${px}px Nunito, 'Segoe UI', Roboto, Arial, sans-serif`;
+    x.fillStyle = '#fff'; x.font = font(900, 10.5); x.fillText(REMIND_MONTHS[lang][d.getMonth()], lx + lw / 2, ly + top / 2 + 0.5);
+    x.fillStyle = v('--ink', '#3b2a14'); x.font = font(900, 25); x.fillText(String(d.getDate()), lx + lw / 2, ly + top + (lh - top) / 2 + 1);
+    return remindFoldMade[key] = c.toDataURL('image/png').split(',')[1] || '';
+  } catch (e) { return ''; }
+}
+// the plan as the app gets it: each daily reminder of a look with pictures in a message brings its own calendar leaf
+function remindPlanOut(plan) {
+  const L = remindTestLook || remindLookRule(), st = String(L.style || '');
+  if (!L.tiles || !/^chat/.test(st) || st === 'chat-text') return plan;
+  return plan.map(it => { if (it.kind === 'week') return it; const fold = remindFoldPng(it.at); return fold ? { ...it, fold } : it; });
 }
 // the look for this phone: the rule for its maker when there is one (REMIND_RULES.lookBy), else the general one
 function remindLookRule() {
@@ -380,7 +409,7 @@ async function remindLookSync() {
 let remindSent = null;   // the last plan handed to Android (as text): the same plan is not sent twice
 function remindSync() {
   if (!remindBridge()) return;
-  const plan = remindPlanNow(), json = JSON.stringify(plan);
+  const plan = remindPlanOut(remindPlanNow()), json = JSON.stringify(plan);
   if (json === remindSent) return;
   remindSent = json;
   try { if (plan.length) window.Android.remindSet(json); else window.Android.remindClear(); } catch (e) { }

@@ -103,6 +103,7 @@ final class Reminders {
                 used[id] = true;
                 saveArt(ctx, id, "s", o.optString("art"));
                 saveArt(ctx, id, "b", o.optString("artBig"));
+                saveArt(ctx, id, "f", o.optString("fold"));
                 Data d = new Data.Builder().putInt("id", id).putString("kind", kind).putString("open", open == null ? "" : open)
                     .putString("title", title).putString("text", text).putString("go", go).build();
                 OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(RemindWorker.class)
@@ -113,14 +114,14 @@ final class Reminders {
         } catch (Exception e) {
             Log.w(TAG, "bad plan: " + e);
         }
-        for (int id = 1; id <= SLOTS; id++) if (!used[id]) { wm.cancelUniqueWork("remind-" + id); saveArt(ctx, id, "s", ""); saveArt(ctx, id, "b", ""); }
+        for (int id = 1; id <= SLOTS; id++) if (!used[id]) { wm.cancelUniqueWork("remind-" + id); saveArt(ctx, id, "s", ""); saveArt(ctx, id, "b", ""); saveArt(ctx, id, "f", ""); }
         Log.i(TAG, "plan set: " + n);
         return n;
     }
 
     static void clear(Context ctx) {
         WorkManager wm = WorkManager.getInstance(ctx.getApplicationContext());
-        for (int id = 1; id <= SLOTS; id++) { wm.cancelUniqueWork("remind-" + id); saveArt(ctx, id, "s", ""); saveArt(ctx, id, "b", ""); }
+        for (int id = 1; id <= SLOTS; id++) { wm.cancelUniqueWork("remind-" + id); saveArt(ctx, id, "s", ""); saveArt(ctx, id, "b", ""); saveArt(ctx, id, "f", ""); }
         Log.i(TAG, "plan cleared");
     }
 
@@ -157,7 +158,13 @@ final class Reminders {
        reminder, artBig = the opened one (base64 PNG, JPEG or WebP; one of them is enough). The reminder then IS that
        picture, as wide as the reminder (layout/remind_art.xml), under Android's own header line; the title and text
        still go along for the lock screen, a watch and a screen reader. So any look a later game update can draw
-       needs no new app. Kept per reminder in the app's own files (remind-art/), gone with the plan. */
+       needs no new app. Kept per reminder in the app's own files (remind-art/), gone with the plan.
+       "fold" (same place, per reminder): a small picture for the chat styles, added as the LAST picture of the
+       message. A folded reminder is one row, and there the phone itself shows the middle square of the last picture
+       beside the words (a wide button was cut to "agpuz" there). Owner, on his phone: "Folded: small daily calendar
+       button (with correct date). Opened: normal orange button from daily puzzle." So the game sends the calendar
+       leaf of that reminder's own day as fold (a look's picture cannot know the day); opened, it lies under the
+       orange button. */
     private static File artFile(Context ctx, int id, String which) { return new File(new File(ctx.getFilesDir(), "remind-art"), id + "-" + which); }
     private static void saveArt(Context ctx, int id, String which, String b64) {
         File f = artFile(ctx, id, which);
@@ -274,6 +281,7 @@ final class Reminders {
         }
         // the whole picture of the message, drawn by the game (the player's tiles and the real button of the home screen)
         Bitmap whole = lookPic(ctx, week ? "chatWeek" : "chat");
+        Bitmap fold = planned ? art(ctx, id, "f") : null;
         String style = "";
         try { style = ctx.getSharedPreferences("omajong", Context.MODE_PRIVATE).getString("remindStyle", ""); } catch (Throwable t) { }
         boolean bare = "bare".equals(style);   // (the plain look without the logo on the right)
@@ -315,13 +323,14 @@ final class Reminders {
                 Log.w(TAG, "art: " + t);
             }
         }
-        boolean chat = false, chatPic = false;
+        boolean chat = false, chatPic = false, chatFold = false;
         // "chat-bare": the message with the picture in it, but not as a chat with a picture of its own top left: on
         // phones that put the app's own icon there (Xiaomi) that leaves one logo, and the tiles stay in the message
         boolean chatBare = "chat-bare".equals(style);
         if (!art && ("chat".equals(style) || "chat-text".equals(style) || chatBare)) {
             try {
-                int c = chat(ctx, b, week, title, text, go, logo, !"chat-text".equals(style) ? own != null ? own : picture(ctx) : null, chatBare, "chat-text".equals(style) ? null : whole, large != null);
+                int c = chat(ctx, b, week, title, text, go, logo, !"chat-text".equals(style) ? own != null ? own : picture(ctx) : null, chatBare, "chat-text".equals(style) ? null : whole, large != null, "chat-text".equals(style) ? null : fold);
+                chatFold = c > 2;
                 chat = c > 0;
                 chatPic = c > 1;
             } catch (Throwable t) {
@@ -355,15 +364,16 @@ final class Reminders {
             // into a group that a tap only unfolds
             for (int i = 1; i <= SLOTS; i++) if (i != id) nm.cancel(NOTE_BASE + i);
             nm.notify(NOTE_BASE + id, b.build());
-            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (art ? " art" : chat ? (chatBare ? large != null ? " chat bare me" : " chat bare" : " chat") + (chatPic ? " pic" : "") : card ? " card" : bare ? " bare" : " plain"));
+            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (art ? " art" : chat ? (chatBare ? large != null ? " chat bare me" : " chat bare" : " chat") + (chatPic ? " pic" : "") + (chatFold ? " fold" : "") : card ? " card" : bare ? " bare" : " plain"));
         } catch (SecurityException e) {
             Log.i(TAG, "not shown " + kind + " " + id + ": " + e.getMessage());
         }
     }
 
     // the reminder as a chat line from the game (style "chat", see the top of this file); 0 = not on this phone, 1 = shown,
-    // 2 = shown with the Omajong picture in the message. pic = the tiles picture for it (null = none, style "chat-text")
-    private static int chat(Context ctx, Notification.Builder b, boolean week, String title, String text, String go, Bitmap logo, Bitmap pic, boolean bare, Bitmap whole, boolean sender) {
+    // 2 = shown with the Omajong picture in the message, 3 = and with the reminder's own small picture after it (fold,
+    // see "Art"). pic = the tiles picture for it (null = none, style "chat-text")
+    private static int chat(Context ctx, Notification.Builder b, boolean week, String title, String text, String go, Bitmap logo, Bitmap pic, boolean bare, Bitmap whole, boolean sender, Bitmap fold) {
         if (Build.VERSION.SDK_INT < 30 || logo == null) return 0;
         android.content.pm.ShortcutManager sm = ctx.getSystemService(android.content.pm.ShortcutManager.class);
         if (sm == null) return 0;
@@ -394,10 +404,23 @@ final class Reminders {
         // reminder opens the game, so the drawn button does what it says. The words stay the first line: that is what
         // a folded reminder, the lock screen and a screen reader show.
         android.net.Uri u = pic == null && whole == null ? null : chatPicture(ctx, week, go, pic, whole);
-        if (u != null) st.addMessage(new Notification.MessagingStyle.Message(go != null && !go.isEmpty() ? go : title, now, game).setData("image/png", u));
+        if (u != null) st.addMessage(new Notification.MessagingStyle.Message(go != null && !go.isEmpty() ? go : title, now - 500, game).setData("image/png", u));
+        // the reminder's own small picture last: the one a folded reminder shows beside its words (52dp, a button's size)
+        android.net.Uri uf = null;
+        if (u != null && fold != null) {
+            try {
+                float d = ctx.getResources().getDisplayMetrics().density;
+                int side = Math.round(52 * d);
+                float k = Math.min(side / (float) fold.getWidth(), side / (float) fold.getHeight());
+                uf = handOut(ctx, week ? "fold-week-" : "fold-daily-", Bitmap.createScaledBitmap(fold, Math.max(1, Math.round(fold.getWidth() * k)), Math.max(1, Math.round(fold.getHeight() * k)), true));
+            } catch (Throwable t) {
+                Log.w(TAG, "fold: " + t);
+            }
+            if (uf != null) st.addMessage(new Notification.MessagingStyle.Message(title, now, game).setData("image/png", uf));
+        }
         if (!bare) b.setShortcutId(sid);
         b.setStyle(st);
-        return u != null ? 2 : 1;
+        return uf != null ? 3 : u != null ? 2 : 1;
     }
 
     // the picture in a chat line: the tiles band of the card and under it the game's button with its word, on the
@@ -450,12 +473,12 @@ final class Reminders {
     }
 
     // a picture for a chat line, written into the app's cache and handed to Android through the app's FileProvider
-    private static android.net.Uri handOut(Context ctx, boolean week, Bitmap out) throws java.io.IOException {
+    private static android.net.Uri handOut(Context ctx, boolean week, Bitmap out) throws java.io.IOException { return handOut(ctx, week ? "week-" : "daily-", out); }
+    private static android.net.Uri handOut(Context ctx, String kind, Bitmap out) throws java.io.IOException {
         java.io.ByteArrayOutputStream raw = new java.io.ByteArrayOutputStream();
         out.compress(Bitmap.CompressFormat.PNG, 100, raw);
         byte[] png = raw.toByteArray();
         // (the name follows the content: Android keeps a picture it has seen under the address it came from)
-        String kind = week ? "week-" : "daily-";
         File dir = new File(ctx.getCacheDir(), "remind"), f = new File(dir, kind + Integer.toHexString(java.util.Arrays.hashCode(png)) + ".png");
         if (!dir.isDirectory() && !dir.mkdirs()) return null;
         File[] old = dir.listFiles();

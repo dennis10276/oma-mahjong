@@ -553,18 +553,16 @@ The owner uses more than one AI agent on this project. Read this before changing
   players uses in game") makes the game draw the picture itself, with five tiles of the player's own tile set, tile
   colour and background (`remindTilesPic`: the real tile styles in an SVG picture, 784x392 JPEG, handed over as
   `pic`; sent again when the player changes them and puts the game away; the app's built-in sunflower picture
-  stays the fallback). With `tiles: true` the game also draws the picture of the daily message, and that picture is
-  ONE button (owner, on a photo of the reminder on his phone, a ring around the Dagpuzzel button in it: "can you
-  make it as if the picture looks like a button to play it only"): the home screen's orange Dagpuzzel button with
-  the Spelen button's play sign and "Dagpuzzel" under it, never what it earns ("No points or coins on there"),
-  nothing around it (a PNG, so the phone's own light or dark message shows around the button). Sign and word sit
-  in the MIDDLE SQUARE of the picture: a phone shows a folded reminder as one row with the middle square of the
-  picture on the right (the phone's own layout, no app can put it under the words there), and a button with the
-  words beside the sign was cut to "agpuz" (owner: "Its cut off now"); now it is a whole small button folded and
-  the wide button under the words when opened. Keep any later picture whole inside its middle square
-  (`remindChatPic`, `REMIND_BTN`, handed over as the look's `chat` picture; one drawing for every phone; the words
-  are written on the canvas because a markup picture cannot use Nunito). Earlier tries, not wanted any more: a
-  scene with the tiles, the Dagpuzzel button with its reward chip, then with the Kalender button. The app only makes it fit; the bare and plain
+  stays the fallback). With `tiles: true` the game also draws the pictures of the daily message. A FOLDED reminder
+  is one row, and there the phone itself shows the middle square of the message's LAST picture beside the words (no
+  app can put it under them); opened, every picture lies under the words. The owner, after trying a scene, a play
+  button and a wide button that the folded row cut to "agpuz": "Folded: small daily calendar button (with correct
+  date). Opened: normal orange button from daily puzzle." So: the look's `chat` picture is the home screen's orange
+  Dagpuzzel button ("Dagpuzzel", "Nieuwe puzzel wacht!", never what it earns: "No points or coins on there"; a PNG
+  with nothing around it; `remindChatPic`, `REMIND_BTN`), and every daily plan item carries `fold`, a small square
+  Kalender button with the leaf of that reminder's OWN day (`remindFoldPng`, `remindPlanOut`; cap `remindFold`),
+  which the app adds as the last picture. Folded: the calendar; opened: the orange button with the calendar under
+  it. Words on these pictures are written on the canvas (a markup picture cannot use Nunito). The app only makes them fit; the bare and plain
   looks show it as their big picture. `style: 'bare'` = the plain look without the logo on the right: on a Xiaomi the chat style
   shows the app icon twice (the phone draws its own small one on the corner of ours; owner: "remove the small logo
   on the big logo", which an app cannot do), and the bare look leaves only the phone's own. `Android.caps().maker`
