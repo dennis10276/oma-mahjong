@@ -64,20 +64,22 @@ function passScreen(cid, c, note = '') {
   const lifeNow = opt.id !== 'life' && opt.id !== 'free' && plusOnSale();
   // the countdown (the owner, 17 Dec 2026: "a countdown ... so it's clear and there is urgency"): the real count of the
   // first 250 places, the same founders/count that ends lifetime sales on the server (ledger.lifeOnSale)
-  let action = lifeNow ? `<p class="note"><b>${tx(way === 'play' ? 'passLifeNowPlay' : 'passLifeNow')}</b></p>
-    <p class="pass-count">${tx('passLifeCount', Circles.placesLeft(circleData.f))}</p>` : '';
+  // short and to the core (the owner, 17 Dec 2026: "very unclear and very long"): what you have now, three ticks, the countdown, buy
+  const ticks = lifeNow ? ['passTickNoAds', way === 'play' ? 'passTick24Play' : 'passTick24', 'passTickOnce']
+    : opt.id === 'free' || opt.id === 'life' ? [] : ['passTickYear', 'passTick8', 'passTickPay'];
+  let action = ticks.length ? `<ul class="pass-ticks">${ticks.map(k => `<li>${tx(k)}</li>`).join('')}</ul>` : '';
+  if (lifeNow) action += `<p class="pass-count">${tx('passLifeCount', Circles.placesLeft(circleData.f))}</p>`;
   if (opt.id === 'free') action = `<p class="note">${tx('passFreeCircle')}</p>`;
   else if (opt.id === 'life') action = `<p class="note">${tx('passLifeHas')}</p>`;
-  else if (opt.id === 'ahead') action = `<p class="note">${tx('passNextFrom', dateText(opt.from))}</p>`;
-  else if (!way) action = `<p class="note">${tx(passFromPlay() ? 'passUpdateApp' : 'passSoon')}</p>`;
-  else if (way === 'play' && !passInfo.ready) action = `<p class="note">${tx('passBusy')}</p>`;
-  else action += `${way === 'web' ? `<p class="note small">${tx('passWeb')}</p>` : ''}
-    <button class="big-btn gold" id="psBuy"><span class="bb-text"><b>${tx(lifeNow ? 'passBuyPlusPrice' : opt.id === 'renew' ? 'passRenew' : 'passBuyPrice', price)}</b></span></button>`;
-  const intro = c.kind === 'founder' ? 'passWhatFree' : lifeNow ? '' : 'passWhat';
+  else if (opt.id === 'ahead') action += `<p class="note">${tx('passNextFrom', dateText(opt.from))}</p>`;
+  else if (!way) action += `<p class="note">${tx(passFromPlay() ? 'passUpdateApp' : 'passSoon')}</p>`;
+  else if (way === 'play' && !passInfo.ready) action += `<p class="note">${tx('passBusy')}</p>`;
+  else action += `<button class="big-btn gold" id="psBuy"><span class="bb-text"><b>${tx(lifeNow ? 'passBuyPlusPrice' : opt.id === 'renew' ? 'passRenew' : 'passBuyPrice', String(price).replace(/ /g, '\u00a0'))}</b></span></button>
+    ${way === 'web' ? `<p class="note small">${tx('passWeb')}</p>` : ''}`;
+  const freeEnd = Circles.freeEnd(c);
+  const now = freeEnd > Date.now() ? `<p>${tx('passFreeNow', dateYear(freeEnd))}</p>` : '';
   openModal(`<h2>${tx(lifeNow ? 'passTitlePlus' : 'passTitle')}</h2>
-    ${intro ? `<p>${tx(intro)}</p>` : ''}
-    <p class="note">${tx(lifeNow || opt.id === 'life' ? 'passOnceLife' : 'passOnce')}</p>
-    ${has}${action}
+    ${now}${has}${action}
     <div class="heart-error" id="psMsg" role="status"${note ? '' : ' hidden'}>${esc(note)}</div>
     <button class="link-btn" id="psClose">${tx('close')}</button>`, true, null, 'circles-panel');
   $('#psClose').onclick = () => { passOpen = null; closeModal(); };
