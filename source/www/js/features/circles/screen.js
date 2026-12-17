@@ -152,6 +152,7 @@ function openCircles() {
   openModal(`<h2>${c ? esc(c.name) : tx(familyLaunchOn() ? 'familyLaunchTitle' : 'circlesTitle')}</h2>
     ${c ? `<p class="note">${places} · ${stateLine}</p>` : `<p>${tx(freeFamilyLaunch() ? 'familyLaunchWhat' : 'circlesWhat')}</p>`}
     <p class="note small founders-line">${familyLaunchOn() ? founderPlaceLine() : foundersLine()}</p>
+    ${c && (c.kind === 'legacy' || Circles.isLife(c) && owner) ? testerLine() : ''}
     ${c && c.kind !== 'legacy' ? `<button class="big-btn play" id="ciInvite"><span class="bb-text"><b>${tx('circleInvite')}</b></span></button>` : ''}
     ${c && owner && ['extra', 'launch', 'founder'].includes(c.kind) && !Circles.isLife(c) && lifeLeft() > 0 ? `<button class="big-btn gold" id="ciLife"><span class="bb-text"><b>${tx('passLifeUse')}</b><small>${tx('passLifeLeft', lifeLeft())}</small></span></button>` : ''}
     ${c && familyPass.on() && c.kind !== 'legacy' && !['ahead', 'life'].includes(passOption(c).id) ? `<button class="big-btn gold" id="ciPass"><span class="bb-text"><b>${tx(plusOnSale() ? 'passBuyPlus' : 'passBuy')}</b></span></button>` : ''}
@@ -488,6 +489,25 @@ function showSeatNews(then) {
   $('#stLater').onclick = closeModal;
   // "start one" leaves whatever was to follow (after a win: the next level), so drop it before closing
   $('#stGo').onclick = () => { modalOnClose = null; closeModal(); show('ranking'); startCircle(); };
+}
+
+// testers (the members of the legacy family ranking) get a Familiepas+ for life as a thank-you (the owner, 17 Dec 2026:
+// "show people from the legacy family that they get a familypass+ for free!"). Shown once it is really theirs:
+// on a family of their own (tools/tester-life.js puts it there) or as a lifetime credit for their first family.
+const isTester = () => Object.values(circleData.list).some(c => c && c.kind === 'legacy');
+const testerLifeFamily = () => ownFamilies().find(cid => Circles.isLife(circleData.list[cid])) || '';
+const testerGift = () => isTester() && (!!testerLifeFamily() || lifeLeft() > 0);
+const testerLine = () => testerGift() ? `<p class="note tester-gift">🎁 ${tx(testerLifeFamily() ? 'testerHas' : 'testerMake')}</p>` : '';
+function maybeTesterThanks() {
+  if (S.testerThanks || !circlesOn() || !testerGift() || !modalFree()) return;
+  S.testerThanks = Date.now(); save();
+  const cid = testerLifeFamily();
+  openModal(`<div class="heart-big sm">🎁</div><h2>${tx('testerTitle')}</h2><p>${tx('testerText')}</p>
+    <p class="note">${cid ? tx('testerTextHas', esc(circleData.list[cid].name)) : tx('testerTextMake')}</p>
+    <button class="big-btn play" id="tgGo"><span class="bb-text"><b>${tx(cid ? 'testerSee' : 'circleNew')}</b></span></button>
+    <button class="link-btn" id="tgLater">${tx('notNow')}</button>`, true);
+  $('#tgLater').onclick = closeModal;
+  $('#tgGo').onclick = () => { closeModal(); show('ranking'); if (cid) { S.circleCur = cid; save(); openCircles(); } else startCircle(); };
 }
 
 /* After a win (features/win): while free places among the first 250 are left, a short line that asks to start one, or to
