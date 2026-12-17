@@ -140,6 +140,23 @@ The owner uses more than one AI agent on this project. Read this before changing
   starts at 1. The daily puzzle is one for everyone. Ads, the founders seat, the sunflower frame and level trophies use the
   higher route. Design: project files `grandma-mode/design.md`. Tests: `t_routes.js`, `t_grandma.js`.
 
+- Who shows PERFECT (owner, 2026-12-17: "You only get it if every level on steep route is no helpers and maybe if you beaten
+  level 85 on steep"; chosen: "Yes from steep 85. Grandma's always show it but we need a grandma verification by a age fill in
+  quick not just oma in the name. Maybe if 70+ you get auto oma tag"; from 2.01). Before, one steep level won without a helper
+  was enough, so grandma showed the sign after her first steep win. Now `isPerfect()` (`family/ranking.js`): steep level 85
+  beaten (`RULES.perfect.from`) and 3 stars on every steep level; or the part `perfect` ("Altijd PERFECT" in `PARTS`).
+  That part is on for grandma herself (her pid) and for a player with the oma tag; the family dashboard switches it per
+  player (an explicit switch wins; the family owner's own switch comes with the owner switch on the member card, not built).
+  A name starting with "Oma" does NOT give it (it still makes the sunny route the Spelen button, as before).
+- The oma tag (`features/grandma/grandma.js`): once, on the home screen, a player with a name is asked "Ben je 70 jaar of
+  ouder?" (`askOma`). Yes = `S.oma70 = true` = the tag: always PERFECT, with "Voor ons altijd PERFECT 🌻" on her plaque. Her
+  route stays her own choice. Yes/no, not an age: the game never learns that a player is a child. The answer stays on the
+  phone (never uploaded or logged; do not add it to an event or to `scores/`: the pop-up promises that, and the privacy
+  page does not list it); only the sign is seen. Changed in Settings ("Ik ben 70 of ouder"). A restored or new phone asks
+  again. The dashboard does not know the answer: its "Altijd PERFECT" switch shows Uit for such a player until switched by
+  hand. Other phones show what is in `scores/<pid>/perfect`: a phone on an older version keeps its old sign until it
+  updates. No rule change. Tests: `t_grandma.js` (oma tag), `t_family_ranking.js`, `t_week_win.js`, `t_dash.js`.
+
 ## The alarm clock, taught in the game (owner, 2026-12-16; from 2.01)
 
 - Why: a family player quit at the clock (27 tries on level 80, 27 on 82, never won 82; 40 of her 54 tries ended with the

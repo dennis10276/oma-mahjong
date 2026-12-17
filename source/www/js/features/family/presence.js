@@ -68,7 +68,7 @@ async function pushScore() {
   const base = { name: S.name.slice(0, 24), avatar: (S.avatar || '😊').slice(0, 8), points: myPoints(), level: topLevel(), t };
   const v177 = { ...base, frame: (S.frame || 'none').slice(0, 12), wk: ensureWeek().id, wkPts: S.wk.pts, online: document.hidden ? 0 : t };
   const today = todayKey();
-  const current = { ...v177, wkV: S.wk.v, title: (S.title || '').slice(0, 16), perfect: !perfectBlockers().length && S.level > 1 };
+  const current = { ...v177, wkV: S.wk.v, title: (S.title || '').slice(0, 16), perfect: isPerfect() };
   const full = {
     ...current, frame: (S.frame || 'none').slice(0, 16), stars: Math.min(100000, mainStars()),
     daily: S.daily[today] ? today : '', prevWk: S.prevWk?.id || '', prevWkPts: Math.min(100000, S.prevWk?.pts || 0),
