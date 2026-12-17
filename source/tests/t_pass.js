@@ -37,7 +37,7 @@ module.exports = [
       await click(ann, '#ciPass'); await sleep(200);
       const m = await modal(ann);
       t.eq(m.title, 'Familiepas+', 'the pass screen: the Familiepas+ while places among the first 500 are left');
-      t.ok(/€ 19,99/.test(m.text) && /iDEAL/.test(m.text) && /Geen abonnement/.test(m.text), 'price, website payment, not a subscription', m.text);
+      t.ok(/€\s19,99/.test(m.text) && /iDEAL/.test(m.text) && /Geen abonnement/.test(m.text), 'price, website payment, not a subscription', m.text);
       await click(ann, '#psBuy'); await sleep(500);
       const opened = await ann.evaluate(() => window.__opened);
       const code = await ann.evaluate(() => S.circleCodes && S.circleCodes.cbridge);
@@ -65,7 +65,7 @@ module.exports = [
       await ann.evaluate(() => { DB_AUTH = 'tok-u1-1'; openCircles(); });
       await click(ann, '#ciPass'); await sleep(300);
       const m = await modal(ann);
-      t.ok(/€ 21,49/.test(m.text), 'Play\'s own price', m.text);
+      t.ok(/€\s21,49/.test(m.text), 'Play\'s own price', m.text);
       t.ok(!/iDEAL|website|omajong\.nl\/familiepas|Mollie|iPhone/i.test(m.text), 'no other way to pay is mentioned in the app', m.text);
       await click(ann, '#psBuy'); await sleep(900);
       const calls = await ann.evaluate(() => window.Android.calls.filter(c => c[0] === 'buy'));
