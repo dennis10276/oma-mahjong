@@ -222,6 +222,11 @@ The owner uses more than one AI agent on this project. Read this before changing
   inside because a circle card's `t` is its join time; a line without it shows nothing), "▲ 1 plek" since my last look
   (`S.rkSeen`), "📈 Stijger" Thursday to Sunday (largest gain over their own last week, last week played, 30+ points, ties share).
   Monday: last week's Stijger is named in the welcome card / podium and gets 10 coins once (`src: 'riser'`, event `riser`).
+- A row is one glance (2.02 H, `designs/H-cards-and-oma-mark.md`, the owner OK'd it 2026-12-17): place, picture, name + PERFECT
+  (the name keeps at least 8 letters), ONE line under it (week: `raceRowLine`, first of "📈 Stijger · +55 vandaag", "+40 vandaag
+  [· ▲ 1 plek]", "vandaag nog niet gespeeld", nothing; all-time: nickname, else prize avatar, else last seen), the points (a small
+  🌻 before them = sunny route), the heart. Last seen, heart seen, prize avatar and route words are on the card behind a tap.
+  A hint "👆 Tik op iemand voor de hele kaart" shows under the list on one visit only (`S.rkSeen.card`: 1 shown, 2 done).
 - One line of family news on top of the list (replaces the sunny wink there), worked out on the phone from `S.rkSnap`: daily puzzle
   won, new level, cup, passing someone, Stijger. Never about the player, never bad news. "meer ›" opens a sheet of 5 with one-tap hearts.
 - `dPts` is a new field in `scores/` and circle cards: rules.json carries it; until the owner publishes the new rules the phone sends

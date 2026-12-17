@@ -113,14 +113,16 @@ const avTagOf = e => {
   const it = !e.title && typeof avatarItemByIcon === 'function' && avatarItemByIcon(e.avatar);
   return it && it.earnOnly ? `🏆 ${isEn() ? it.en : it.nl}` : '';
 };
-// a ranking row: place · photo · name (jij) PERFECT / shop title · presence · points or level · heart
-// week page (2.02 part F, family/race.js): first what this person did today, a Stijger badge beside the name
+// a ranking row (2.02 H): place · photo · name PERFECT · ONE line under it · points · heart. The rest is on the card behind a tap.
+// week page: the line is about today (family/race.js raceRowLine); a small 🌻 before the points = the sunny route.
+// all-time page: the first of nickname, prize avatar, online / last seen.
 function rankRowHTML(e, rank, mode, risers = []) {
-  const presence = presenceOf(e), title = titleOf(e);
-  const sub = [...(mode === 'week' ? raceRowBits(e, rank) : []), e.sun && mode === 'week' ? `🌻 ${tx('routeSun').toLowerCase()}` : '', avTagOf(e), title, presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '', isFam(e) ? heartSeenShort(e.id) : ''].filter(Boolean).join(' · ');
-  const val = mode === 'week' ? `<span class="rp">${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>${e.sun ? '🌻 ' : ''}level</small>${e.level}</span>`;
+  const presence = presenceOf(e), week = mode === 'week';
+  const sub = week ? raceRowLine(e, rank, risers)
+    : titleOf(e) || avTagOf(e) || (presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '');
+  const val = week ? `<span class="rp">${e.sun ? '<small class="rsun">🌻</small>' : ''}${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>${e.sun ? '🌻 ' : ''}level</small>${e.level}</span>`;
   const badge = e.perfect ? `<button class="pf-button" data-perfect="${esc(e.id)}" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
-  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) ? ` data-pid="${esc(e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${badge}${risers.includes(e.me ? S.pid : e.id) ? riserBadge() : ''}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
+  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) ? ` data-pid="${esc(e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
 }
 const rankPageHTML = mode => {
   const list = ranking(undefined, mode), week = mode === 'week';
@@ -130,7 +132,7 @@ const rankPageHTML = mode => {
   const rows = list.map((e, i) => ({ pts: e.points, html: rankRowHTML(e, i + 1, mode, risers) }));
   const ghost = week && ghostEntry(list);
   if (ghost) { const at = rows.findIndex(r => r.pts < ghost.points); rows.splice(at < 0 ? rows.length : at, 0, { html: ghostRowHTML(ghost) }); }
-  return `${week ? raceTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${week ? raceNewsHTML() : ''}${rows.map(r => r.html).join('')}${salt}</div></div>`;
+  return `${week ? raceTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${week ? raceNewsHTML() : ''}${rows.map(r => r.html).join('')}${salt}${raceHintHTML(list)}</div></div>`;
 };
 // the buttons inside a page (hearts, Speel)
 function bindRankPage(root) {

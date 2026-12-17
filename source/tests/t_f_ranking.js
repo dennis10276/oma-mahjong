@@ -100,13 +100,47 @@ module.exports = [
     },
   },
   {
-    name: 'race F: the Stijger (largest gain over last week) from Thursday only, beside the name',
+    name: 'race F: the Stijger (largest gain over last week) from Thursday only, as the line under the name (2.02 H)',
     async run(t, { FakeDB, sleep }) {
       const wed = await open(t, FakeDB, sleep);
-      t.eq(await wed.evaluate(() => document.querySelectorAll('#rankList .riser').length), 0, 'Wednesday: not yet');
-      const thu = await open(t, FakeDB, sleep, { day: THU });
-      const who = await thu.evaluate(() => [...document.querySelectorAll('#rankList .rrow')].filter(r => r.querySelector('.riser')).map(r => r.querySelector('.nmt').textContent));
+      t.eq(await wed.evaluate(() => document.querySelectorAll('#rankList .rris, #rankList .riser').length), 0, 'Wednesday: not yet');
+      const thu = await open(t, FakeDB, sleep, { day: THU, scores: { ...FAMILY, pMarjan: { ...FAMILY.pMarjan, dPts: THU + ':20' } } });
+      const who = await thu.evaluate(() => [...document.querySelectorAll('#rankList .rrow')].filter(r => r.querySelector('.rris')).map(r => r.querySelector('.nmt').textContent));
       t.eq(who, ['Oma Riet'], 'Thursday: Oma Riet (+55 on her 40), not Marjan (fewer than last week) nor me (+15)');
+      t.eq(await rowSub(thu, 'Oma Riet'), '📈 Stijger', 'she played yesterday: the Stijger alone, no "not played yet" beside it');
+      t.eq(await thu.evaluate(() => document.querySelectorAll('#rankList .nm1 .riser').length), 0, 'no badge beside the name any more');
+      await thu.evaluate(() => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.find(e => e.id === 'pRiet').dPts = '2026-10-08:55'; localStorage.setItem('omamj.lb', JSON.stringify(lb)); renderRanking(); });
+      t.eq(await rowSub(thu, 'Oma Riet'), '📈 Stijger · +55 vandaag', 'and with points today: both, in that order');
+    },
+  },
+  {
+    name: 'cards H: a row is one glance: name + PERFECT, one line, a small sunflower before the points, a long name keeps 8 letters',
+    async run(t, { FakeDB, sleep }) {
+      const long = { ...FAMILY, pRiet: { ...FAMILY.pRiet, name: 'Oma Riet van Bergen-Hoogstraten', title: 'ttl_cookie' } };
+      for (const size of [[360, 740], [392, 800]]) {
+        const p = await open(t, FakeDB, sleep, { scores: long, size });
+        const riet = await p.evaluate(() => { const r = [...document.querySelectorAll('#rankList .rrow')].find(x => x.dataset.pid === 'pRiet');
+          const n = r.querySelector('.nmt'), c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(n).font;
+          return { shown: n.clientWidth, eight: c.measureText('Oma Riet').width, sub: r.querySelector('.rn small').textContent, pts: r.querySelector('.rp').textContent, sun: !!r.querySelector('.rp .rsun') }; });
+        t.ok(riet.shown >= riet.eight - 1, `${size[0]} px: the name shows at least 8 letters`, riet);
+        t.eq([riet.sub, riet.sun, riet.pts], ['+55 vandaag', true, '🌻95'], `${size[0]} px: one line about today, the sunny route as a small 🌻 before the points`);
+        const words = await p.evaluate(() => document.querySelector('#rankList').innerText);
+        t.ok(!/zonnige route|gezien|Koekjesmonster/i.test(words), `${size[0]} px: presence, nickname, heart seen and route words live on the card now`, words.slice(0, 300));
+      }
+    },
+  },
+  {
+    name: 'cards H: the all-time page keeps one line (nickname first); the "tap someone" hint shows on one visit only',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pTom: { ...FAMILY.pTom, title: 'ttl_cookie' } } });
+      t.ok(/Tik op iemand voor de hele kaart/.test(await p.evaluate(() => document.querySelector('#rankList .rk-hint')?.textContent || '')), 'first visit: the hint under the list');
+      await p.evaluate(() => renderRanking()); await sleep(100);
+      t.ok(await p.evaluate(() => !!document.querySelector('#rankList .rk-hint')), 'a redraw in the same visit keeps it');
+      await p.evaluate(() => { rankMode = 'all'; renderRanking(); }); await sleep(100);
+      const tom = await rowSub(p, 'Tom');
+      t.eq(tom, '🍪 Koekjesmonster', 'all-time: one thing under the name (the nickname), not the day line');
+      await p.evaluate(() => { rankMode = 'week'; __mj.show('home'); }); await p.evaluate(() => __mj.show('ranking')); await sleep(200);
+      t.eq(await p.evaluate(() => [!!document.querySelector('#rankList .rk-hint'), S.rkSeen.card]), [false, 2], 'the next visit: gone for good');
     },
   },
   {
