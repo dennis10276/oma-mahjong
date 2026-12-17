@@ -238,6 +238,7 @@ module.exports = [
       await p.locator('#rankList .rrow[data-pid="pRiet"] .nmt').click(); await sleep(300);
       const c = await cardText(p);
       t.ok(/👵 Oma/.test(c) && /Voor ons altijd PERFECT/.test(c), 'the card: the pill and the reason of her PERFECT', c);
+      t.eq(await p.evaluate(() => [document.querySelectorAll('#modalBox .rc-hero .rc-pfon .pf').length, document.querySelectorAll('#modalBox .pf').length]), [1, 1], 'PERFECT sits on her picture on top, nowhere else on the card (owner 17 Dec)');
       await p.evaluate(() => closeModal()); await sleep(200);
       await p.locator('#rankList .rrow[data-pid="pTom"] .nmt').click(); await sleep(300);
       t.ok(!/Oma|Opa|altijd PERFECT/.test(await cardText(p)), 'no mark, no pill');

@@ -55,8 +55,10 @@ function cardHeadHTML(e, rank, week) {
   // the whole dressed figure, large, on a patch of the sunflower field (2b); no figure yet: the picture large and one grey line
   const f = typeof figOf === 'function' && figOf(e);
   const worn = f && typeof figWornHTML === 'function' ? figWornHTML(e, !!e.me) : '';
-  const pic = f ? `<div class="rc-hero${worn ? ' with-worn' : ''}"><span class="rc-fig">${Figure.figureSVG({ ...f, face: 'smile' })}</span></div>`
-    : `<div class="rc-hero none">${avatarHTML(e, 'ra rc-av')}</div><small class="rc-nofig">${tx('cardNoFig')}</small>`;
+  // PERFECT sits on the picture on top, as on the rows (owner, 2026-12-17: "move to avatar on top"); its reason stays under the name
+  const onPic = e.perfect ? `<span class="rc-pfon">${perfectSticker()}</span>` : '';
+  const pic = f ? `<div class="rc-hero${worn ? ' with-worn' : ''}${onPic ? ' with-pf' : ''}"><span class="rc-fig">${Figure.figureSVG({ ...f, face: 'smile' })}</span>${onPic}</div>`
+    : `<div class="rc-hero none${onPic ? ' with-pf' : ''}">${avatarHTML(e, 'ra rc-av')}${onPic}</div><small class="rc-nofig">${tx('cardNoFig')}</small>`;
   const g = gpOf(e), pills = [
     g ? `<span class="rc-pill">${GP[g]} ${tx('gp_' + g)}</span>` : '',
     raceRisers(week).includes(e.me ? S.pid : e.id) ? `<span class="rc-pill green">${tx('raceRiser')}</span>` : '',
@@ -65,7 +67,7 @@ function cardHeadHTML(e, rank, week) {
     cardPrize(e) ? `<span class="rc-pill gold">${cardPrize(e)}</span>` : '',
   ].filter(Boolean).join('');
   const why = (e.me ? perfectGift() : g) ? 'cardPfGift' : 'cardPfSteep';   // the oma/opa mark comes with "always PERFECT"
-  const pf = e.perfect ? `<div class="rc-pf">${perfectSticker()}<small>${tx(why)}</small></div>` : '';
+  const pf = e.perfect ? `<div class="rc-pf"><small>${tx(why)}</small></div>` : '';
   // what the figure wears, each piece with why (figure/wardrobe.js figWornHTML, the avatars work; this card works without it;
   // its taps are its own document listener on [data-figpiece], the piece pop-up opens over this card)
   return `${pic}<div class="rc-who"><h2>${esc(e.name)}</h2>${pills ? `<span class="rc-pills">${pills}</span>` : ''}</div>${pf}${worn}`;

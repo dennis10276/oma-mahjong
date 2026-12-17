@@ -1572,3 +1572,10 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rank-card .rc-more { font-size: 14px; font-weight: 800; color: #9b8758; margin: 2px 0 0; }
 .rank-card .rc-goal .ra.rg { width: 42px; height: 42px; font-size: 28px; background: #fff; flex: none; box-shadow: 0 3px 0 rgba(90,58,0,.3); }
 .rank-card .rc-goal .next { display: grid; place-items: center; }
+/* PERFECT on the big picture of the card, on the grass under the feet (owner, 2026-12-17: "move to avatar on top") */
+.rank-card .rc-hero .rc-pfon { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); z-index: 2; }
+.rank-card .rc-hero .rc-pfon .pf { font-size: 15px; }
+.rank-card .rc-hero.with-pf .rc-fig { height: 84%; align-self: start; margin-top: 3%; }
+.rank-card .rc-hero.none.with-pf .rc-av { margin-bottom: 22px; }
+.rank-card .rc-pf { margin: -2px 0 4px; }
+.rank-card .rc-pf small { margin-top: 0; }
