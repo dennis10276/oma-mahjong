@@ -22,9 +22,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle            # Gradle's downloads kept between runs (fewer Maven Central 429s)
       - name: Unsigned APK (build check for the website APK) and the phone test APK
         working-directory: source/android
-        run: ./gradlew --no-daemon assembleRelease assembleDebug
+        run: bash ../tools/gradle_retry.sh assembleRelease assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: phone-test-apk
@@ -46,7 +47,7 @@ jobs:
       - name: Bundle (Android 16 / API 36)
         working-directory: source/android
         run: |
-          ./gradlew --no-daemon bundleRelease
+          bash ../tools/gradle_retry.sh bundleRelease
           rm -f "$RUNNER_TEMP/upload.jks"
           m=src/main/AndroidManifest.xml
           v=$(grep -o 'android:versionName="[^"]*"' $m | cut -d'"' -f2)

@@ -87,6 +87,10 @@ const POPUPS = {
   'calm clock offer': () => { __mj.startLevel(92); calmOffer(null); },
   'oma question': () => { S.oma70 = undefined; askOma(); S.oma70 = false; },
   'oma tag': () => omaTagShow(),
+  // reminders (features/remind/remind.js, 2.02): the question after a daily win, Settings with every reminder row (a fake Android bridge)
+  'reminder question': () => { window.Android = { remindSupported: () => true }; askRemind(() => {}); delete window.Android; },
+  'settings with reminders': () => { window.Android = { remindSupported: () => true }; openSettings(); delete window.Android; },
+  'reminder settings': () => { window.Android = { remindSupported: () => true, remindAllowed: () => false, remindSet() {}, remindClear() {} }; S.remind = { asked: true, on: true, daily: true, week: true }; openRemindSettings(); delete window.Android; delete S.remind; },
   'calm clock back': () => { __mj.startLevel(92); S.calm = true; S.calmWins = 12; G.clock.calm = 1; calmNudge(); S.calm = false; S.calmWins = 0; },
 };
 const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full', 'tray full, fifth loss', 'clock start card', 'clock rang', 'clock rang, fifth loss', 'calm clock offer', 'calm clock back'];   // these belong to the game screen

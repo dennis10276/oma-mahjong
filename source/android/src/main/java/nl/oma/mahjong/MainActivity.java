@@ -13,6 +13,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.os.VibrationEffect;
+import android.provider.Settings;
+import org.json.JSONObject;
+import com.google.android.play.core.review.ReviewManager;
+import com.google.android.play.core.review.ReviewManagerFactory;
 import android.os.Vibrator;
 import android.view.View;
 import android.view.WindowInsets;
@@ -35,6 +39,8 @@ public class MainActivity extends Activity {
     private static final String GAME = "file:///android_asset/www/index.html";
     private boolean clipPending;   // the very first start: look for an invite on the clipboard once the window has focus
     private boolean gameLoaded;    // (only used on that first start)
+    static volatile boolean inFront;   // the game is on screen: a reminder that comes due now is not shown (Reminders.java)
+    private static final int ASK_NOTIFY = 7100;   // the permission question for reminders (Android 13+)
 
     @Override
     protected void onCreate(Bundle state) {
@@ -93,10 +99,13 @@ public class MainActivity extends Activity {
         }
         TestChannel.attach(this, web);   // the test app only: looks for new test builds (src/debug); the real app: nothing
         String code = inviteCode(getIntent()), door = familyDoor(getIntent());
+        String[] remind = Reminders.fromIntent(getIntent());   // a tap on a reminder (used once: a recreated window must not count it again)
+        if (remind != null) { getIntent().removeExtra("remindKind"); Log.i(Reminders.TAG, "opened from reminder: " + remind[0] + " (cold)"); }
         if (door != null) Log.i("OmajongInvite", "family link from cold: " + door);   // (Phone check reads this)
-        if (state != null) { web.restoreState(state); if (code != null) passInvite(code); else if (door != null) passDoor(door); }
+        if (state != null) { web.restoreState(state); if (code != null) passInvite(code); else if (door != null) passDoor(door); else if (remind != null) passRemind(remind); }
         else if (code != null) web.loadUrl(GAME + "?kring=" + code);
         else if (door != null) web.loadUrl(GAME + "?familie=" + door);
+        else if (remind != null) web.loadUrl(GAME + "?remind=" + remind[0] + "&open=" + remind[1]);
         else if (!prefs().getBoolean("clipChecked", false)) {
             // Installed from the website's invite page (the APK, no Play): the page put the invite link on the
             // clipboard. Android only lets an app read it once its window has focus, so the first start waits
@@ -180,10 +189,22 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.familyDoor && window.familyDoor('" + door + "')", null);
     }
 
+    // a tap on a reminder while the game is in memory: the game counts it and opens the screen (features/remind)
+    private void passRemind(String[] r) {
+        web.evaluateJavascript("window.remindOpen && window.remindOpen('" + r[0] + "', '" + r[1] + "')", null);
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {   // singleTask: an invite while the game is already open
         super.onNewIntent(intent);
         setIntent(intent);
+        String[] remind = Reminders.fromIntent(intent);
+        if (remind != null) {
+            intent.removeExtra("remindKind");
+            Log.i(Reminders.TAG, "opened from reminder: " + remind[0] + " (while open)");
+            if (web != null) passRemind(remind);
+            return;
+        }
         String code = inviteCode(intent);
         Log.i("OmajongInvite", "link while open: " + (code == null ? "none" : code));
         if (code != null && web != null) passInvite(code);
@@ -253,6 +274,77 @@ public class MainActivity extends Activity {
         // Google login (GoogleLogin.java): the answer comes back as window.googleEvent(json)
         @JavascriptInterface
         public void googleSignIn(String clientId, String mode) { runOnUiThread(() -> google.signIn(clientId, mode)); }
+
+        // Reminders (Reminders.java, the game's features/remind): the game plans, Android shows them at their time.
+        // Answers come back as window.remindEvent(json): { type: 'perm', granted } and { type: 'review' }.
+        @JavascriptInterface
+        public boolean remindSupported() { return true; }
+
+        @JavascriptInterface
+        public boolean remindAllowed() { return Reminders.allowed(MainActivity.this); }
+
+        @JavascriptInterface
+        public void remindAsk() { runOnUiThread(() -> askNotify()); }
+
+        @JavascriptInterface
+        public void remindSet(String json) { Reminders.set(MainActivity.this, json); }
+
+        @JavascriptInterface
+        public void remindClear() { Reminders.clear(MainActivity.this); }
+
+        @JavascriptInterface
+        public void remindSettings() { runOnUiThread(() -> openNotifySettings()); }
+
+        // Google's own in-app review box (Play only; the game asks once, after a PERFECT level past 10).
+        // Google decides whether it really shows; the game hears back either way.
+        @JavascriptInterface
+        public void reviewAsk() { runOnUiThread(() -> askReview()); }
+    }
+
+    // the notification permission: Android 13+ asks the player; older phones have it already (unless switched off)
+    private void askNotify() {
+        if (Build.VERSION.SDK_INT < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            remindEvent("perm", Reminders.allowed(this));
+            return;
+        }
+        requestPermissions(new String[] { android.Manifest.permission.POST_NOTIFICATIONS }, ASK_NOTIFY);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code != ASK_NOTIFY) return;
+        boolean ok = res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        Log.i(Reminders.TAG, "permission " + (ok ? "granted" : "denied"));
+        remindEvent("perm", ok);
+    }
+
+    private void openNotifySettings() {
+        try {
+            Intent i = Build.VERSION.SDK_INT >= 26
+                ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())
+                : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception e) { }
+    }
+
+    private void askReview() {
+        try {
+            final ReviewManager rm = ReviewManagerFactory.create(this);
+            rm.requestReviewFlow().addOnCompleteListener(t -> {
+                if (!t.isSuccessful()) { remindEvent("review", false); return; }
+                rm.launchReviewFlow(this, t.getResult()).addOnCompleteListener(f -> remindEvent("review", true));
+            });
+        } catch (Exception e) { remindEvent("review", false); }
+    }
+
+    private void remindEvent(String type, boolean ok) {
+        try {
+            JSONObject j = new JSONObject();
+            j.put("type", type); j.put("perm".equals(type) ? "granted" : "ok", ok);
+            final String js = "window.remindEvent && window.remindEvent(" + JSONObject.quote(j.toString()) + ")";
+            runOnUiThread(() -> web.evaluateJavascript(js, null));
+        } catch (Exception e) { }
     }
 
     private AdsBridge adsBridge() {
@@ -282,6 +374,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        inFront = false;
         super.onPause();
         web.onPause();
         web.pauseTimers();
@@ -290,6 +383,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        inFront = true;
+        Reminders.clearShown(this);   // the player is here: reminders in the shade have done their job
         web.onResume();
         web.resumeTimers();
     }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="remind_channel_daily">Dagpuzzel</string>
+    <string name="remind_channel_daily_info">Een seintje als de nieuwe dagpuzzel klaarstaat. Hooguit één per dag.</string>
+    <string name="remind_channel_week">Familieweek</string>
+    <string name="remind_channel_week_info">Op zondagavond, als de familieweek bijna afloopt.</string>
+</resources>

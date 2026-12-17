@@ -1,0 +1,190 @@
+/* Reminders in the game (2.02 part E, features/remind/remind.js) with a fake window.Android that answers like
+   MainActivity / Reminders.java: the question appears after a daily win from the second day only, "Nee" is final,
+   "Ja" asks Android for the permission and hands over the plan, the Settings section switches call remindSet /
+   remindClear, a tap on a reminder opens the daily screen, Google's review box after a PERFECT level comes once and
+   only in a Play install. Without the bridge (web, iPhone, an older app) nothing of it shows. */
+'use strict';
+
+const PID = 'test-rem';
+// the fake bridge: o = { installer, allowed, grant }
+function fakeAndroid(o) {
+  window.Android = {
+    calls: [], allowed: o.allowed !== false,
+    vibrate() { },
+    installer() { return o.installer || ''; },
+    remindSupported() { return true; },
+    remindAllowed() { return this.allowed; },
+    remindAsk() { this.calls.push('ask'); setTimeout(() => window.remindEvent(JSON.stringify({ type: 'perm', granted: o.grant !== false })), 20); },
+    remindSet(json) { this.calls.push('set'); this.plan = JSON.parse(json); },
+    remindClear() { this.calls.push('clear'); this.plan = []; },
+    remindSettings() { this.calls.push('settings'); },
+    reviewAsk() { this.calls.push('review'); setTimeout(() => window.remindEvent(JSON.stringify({ type: 'review' })), 20); },
+  };
+}
+const calls = p => p.evaluate(() => window.Android.calls.slice());
+const events = async p => {
+  const queued = await p.evaluate(() => JSON.parse(localStorage.getItem('omamj.logq') || '[]'));
+  return [...(p.db.plays(PID) || []), ...queued].filter(e => e.k === 'remind');
+};
+const st = (extra = {}) => ({ pid: PID, name: 'Rianne', level: 30, ...extra });
+// win the daily puzzle of a day, then leave the win screen by "Menu" and wait for the next pop-up (or none)
+async function winDaily(p, sleep, date = '2026-10-07') {
+  await p.evaluate(d => __mj.startDaily(d), date);
+  await p.waitForFunction(() => __mj.G && __mj.G.mode === 'daily' && !document.querySelector('#buildMsg'), null, { timeout: 30000 });
+  await sleep(600);
+  await p.evaluate(() => { const m = document.querySelector('#mGo'); if (m) m.click(); });
+  await p.evaluate(() => win());
+  await p.waitForSelector('#wMenu', { timeout: 8000 });
+  await sleep(300);
+  await p.evaluate(() => document.querySelector('#wMenu').click());
+  await sleep(3000);   // (the win screen waits up to 2.5 s for hearts before the rewards)
+  await through(p, sleep);
+}
+// past the game's own reward pop-ups (new trophies, the helpers) until ours shows or none is left
+async function through(p, sleep) {
+  for (let i = 0; i < 8; i++) {
+    const id = await p.evaluate(() => document.querySelector('#modal:not(.hidden) #remYes') ? 'remYes' : (document.querySelector('#modal:not(.hidden) #trOk, #modal:not(.hidden) #tlOk') || {}).id || '');
+    if (!id || id === 'remYes') return;
+    await p.evaluate(id => document.getElementById(id).click(), id);
+    await sleep(400);
+  }
+}
+const asked = p => p.evaluate(() => !!document.querySelector('#modal:not(.hidden) #remYes'));
+
+module.exports = [
+  {
+    name: 'remind: no bridge (web, iPhone, older app): no question, no settings section',
+    async run(t, { sleep }) {
+      const p = await t.phone({ state: st({ since: '2026-10-01' }) });
+      await winDaily(p, sleep);
+      t.ok(!(await asked(p)), 'no question after a daily win');
+      await p.evaluate(() => { closeModal(); openSettings(); }); await sleep(300);
+      t.ok(!(await p.evaluate(() => !!document.querySelector('#mRemind'))), 'no Seintjes in Settings');
+      t.eq(await p.evaluate(() => __mj.S.remind), undefined, 'nothing saved');
+    },
+  },
+  {
+    name: 'remind: never asked on the first day; on day two once; "Nee" is final',
+    async run(t, { sleep }) {
+      let p = await t.phone({ state: st({ since: '2026-10-07' }), init: fakeAndroid, initArg: {} });
+      t.eq(await calls(p), ['clear'], 'at start the plan is emptied (nothing switched on)');
+      await winDaily(p, sleep);
+      t.ok(!(await asked(p)), 'first day: no question');
+      p = await t.phone({ state: st({ since: '2026-10-01' }), init: fakeAndroid, initArg: {} });
+      await winDaily(p, sleep);
+      t.ok(await asked(p), 'day two: the question after the daily win');
+      const text = await p.evaluate(() => document.querySelector('#modalBox').innerText);
+      t.ok(/Zal ik je een seintje geven als de nieuwe dagpuzzel klaarstaat\?/.test(text) && /Hooguit één per dag/.test(text), 'the calm text', text);
+      await p.evaluate(() => document.querySelector('#remNo').click()); await sleep(400);
+      t.ok(!(await calls(p)).includes('ask'), '"Nee": no Android permission question');
+      t.eq(await p.evaluate(() => [__mj.S.remind.asked, __mj.S.remind.on]), [true, false], 'asked, not on');
+      t.ok((await events(p)).some(e => e.a === 'ask') && (await events(p)).some(e => e.a === 'no' && e.rk === 'daily'), 'ask and no logged');
+      await winDaily(p, sleep, '2026-10-06');
+      t.ok(!(await asked(p)), 'never asked again');
+      t.ok(!(await calls(p)).includes('set'), 'nothing planned');
+    },
+  },
+  {
+    name: 'remind: "Ja, graag" asks Android, then plans 3 daily and 3 weekly reminders',
+    async run(t, { sleep }) {
+      const p = await t.phone({ state: st({ since: '2026-10-01' }), init: fakeAndroid, initArg: {} });
+      await winDaily(p, sleep);
+      await p.evaluate(() => document.querySelector('#remYes').click()); await sleep(600);
+      const c = await calls(p);
+      t.ok(c.indexOf('ask') >= 0 && c.indexOf('set') > c.indexOf('ask'), 'permission first, then the plan', c);
+      const plan = await p.evaluate(() => window.Android.plan);
+      t.eq(plan.map(x => x.kind), ['daily', 'daily', 'daily', 'weekly', 'weekly', 'weekly'], 'the chain');
+      t.eq(new Date(plan[0].at).getDate(), 8, 'today is done: tomorrow first');
+      t.ok(plan.every(x => new Date(x.at).getHours() === 15 || new Date(x.at).getHours() === 10), 'at the usual hour', plan.map(x => new Date(x.at).getHours()));
+      t.eq(await p.evaluate(() => [__mj.S.remind.on, __mj.S.remind.daily]), [true, true], 'on');
+      t.ok((await events(p)).some(e => e.a === 'yes'), 'yes logged');
+      t.ok((await events(p)).some(e => e.a === 'sched' && e.n === 6), 'sched logged with the count');
+      t.ok(!(await asked(p)), 'the card is gone');
+    },
+  },
+  {
+    name: 'remind: Settings section switches call remindSet / remindClear; family week only in a family; the hour',
+    async run(t, { sleep, FakeDB }) {
+      const lb = [{ id: 'pfamhenk01', name: 'Henk', avatar: '🙂', points: 900, level: 40, wk: '2026-10-05', wkV: 2, wkPts: 40 }];
+      const on = { asked: true, on: true, daily: true, week: false, hour: null };
+      let p = await t.phone({ state: st({ since: '2026-10-01', remind: on }), init: fakeAndroid, initArg: {} });
+      await p.evaluate(() => openSettings()); await sleep(300);
+      t.eq(await p.evaluate(() => document.querySelector('#mRemind').innerText.trim()), '🔔 Seintjes: aan', 'one line in Settings');
+      await p.evaluate(() => document.querySelector('#mRemind').click()); await sleep(300);
+      t.ok(await p.evaluate(() => !!document.querySelector('.rem-set [data-rk="remDaily"].on')), 'Dagpuzzel shown, on');
+      t.ok(!(await p.evaluate(() => !!document.querySelector('[data-rk="remWeek"]'))), 'no Familieweek without a family');
+      t.ok(/Rond 15 uur/.test(await p.evaluate(() => document.querySelector('.rem-hour').innerText)), 'the hour of this open (15:00)');
+      await p.evaluate(() => document.querySelector('#remLate').click()); await sleep(200);
+      t.eq(await p.evaluate(() => new Date(window.Android.plan[0].at).getHours()), 16, 'Later: one hour later');
+      t.eq(await p.evaluate(() => __mj.S.remind.hour), 16, 'kept');
+      await p.evaluate(() => document.querySelector('[data-rk="remDaily"]').click()); await sleep(300);
+      t.eq((await calls(p)).pop(), 'clear', 'off: everything planned is cleared');
+      t.ok((await events(p)).some(e => e.a === 'off'), 'off logged');
+      t.ok(!(await p.evaluate(() => !!document.querySelector('.rem-hour'))), 'no hour row while off');
+      await p.evaluate(() => document.querySelector('#remDone').click()); await sleep(300);
+      t.eq(await p.evaluate(() => document.querySelector('#mRemind') && document.querySelector('#mRemind').innerText.trim()), '🔔 Seintjes: uit', 'Klaar: back to Settings, now off');
+      // a family: Familieweek can be switched on
+      const db = new FakeDB({ scores: { pfamhenk01: { name: 'Henk', avatar: '🙂', points: 900, level: 40, wk: '2026-10-05', wkV: 2, wkPts: 40, t: Date.parse('2026-10-07T10:00:00') } } });
+      p = await t.phone({ state: st({ since: '2026-10-01', remind: on }), lb, db, init: fakeAndroid, initArg: {} });
+      await sleep(500);
+      await p.evaluate(() => openRemindSettings()); await sleep(300);
+      t.ok(await p.evaluate(() => !!document.querySelector('[data-rk="remWeek"]:not(.on)')), 'Familieweek shown in a family, off');
+      await p.evaluate(() => document.querySelector('[data-rk="remWeek"]').click()); await sleep(500);
+      const plan = await p.evaluate(() => window.Android.plan);
+      const w = plan.find(x => x.kind === 'week');
+      t.ok(w && new Date(w.at).getDay() === 0 && new Date(w.at).getHours() === 18, 'Sunday 18:00', plan);
+      t.ok(w && /stond je \d+ punten achter Henk\./.test(w.text), 'what the app knew', w && w.text);
+    },
+  },
+  {
+    name: 'remind: switched off in Android: one line with a button to the phone settings',
+    async run(t, { sleep }) {
+      const p = await t.phone({ state: st({ remind: { asked: true, on: true, daily: true } }), init: fakeAndroid, initArg: { allowed: false } });
+      await p.evaluate(() => openRemindSettings()); await sleep(300);
+      t.ok(/Seintjes staan uit/.test(await p.evaluate(() => document.querySelector('.rem-set').innerText)), 'the line');
+      await p.evaluate(() => document.querySelector('#remSys').click());
+      t.eq((await calls(p)).pop(), 'settings', 'opens the system setting');
+    },
+  },
+  {
+    name: 'remind: a tap on a reminder opens the daily screen and is counted; never out of a level',
+    async run(t, { sleep, server }) {
+      let p = await t.phone({ state: st({ remind: { asked: true, on: true, daily: true } }), init: fakeAndroid, initArg: {}, url: server.url + '?remind=daily&open=daily' });
+      await sleep(400);
+      t.eq(await p.evaluate(() => curScreen), 'daily', 'cold start: the daily screen');
+      t.ok(!/remind=/.test(await p.evaluate(() => location.search)), 'the address is cleaned');
+      t.ok((await events(p)).some(e => e.a === 'open' && e.rk === 'daily'), 'open logged');
+      await p.evaluate(() => { show('home'); window.remindOpen('week', 'ranking'); }); await sleep(400);
+      t.eq(await p.evaluate(() => curScreen), 'ranking', 'the family week one opens the ranking');
+      p = await t.phone({ state: st(), init: fakeAndroid, initArg: {} });
+      await p.evaluate(() => __mj.startLevel(12));
+      await p.waitForFunction(() => __mj.G && __mj.G.key === 'L12', null, { timeout: 30000 });
+      await p.evaluate(() => window.remindOpen('daily', 'daily')); await sleep(300);
+      t.eq(await p.evaluate(() => curScreen), 'game', 'a level in play stays');
+    },
+  },
+  {
+    name: 'remind: Google review box once after a PERFECT level past 10, only from Play',
+    async run(t, { sleep }) {
+      const perfectWin = async (p, L) => {
+        await p.evaluate(L => { localStorage.removeItem('omamj.cur'); __mj.startLevel(L); }, L);
+        await p.waitForFunction(L => __mj.G && __mj.G.key === 'L' + L && !document.querySelector('#buildMsg'), L, { timeout: 30000 });
+        await sleep(600);
+        await p.evaluate(() => { const m = document.querySelector('#mGo'); if (m) m.click(); win(); });
+        await p.waitForSelector('#wMenu', { timeout: 8000 }); await sleep(300);
+        await p.evaluate(() => document.querySelector('#wMenu').click()); await sleep(3000);
+        await through(p, sleep); await sleep(200);
+      };
+      let p = await t.phone({ state: st({ level: 30 }), init: fakeAndroid, initArg: { installer: 'com.android.vending' } });
+      await perfectWin(p, 9);
+      t.ok(!(await calls(p)).includes('review'), 'not on level 9');
+      await perfectWin(p, 12);
+      t.eq((await calls(p)).filter(c => c === 'review').length, 1, 'asked after a PERFECT 12');
+      await perfectWin(p, 13);
+      t.eq((await calls(p)).filter(c => c === 'review').length, 1, 'once ever');
+      p = await t.phone({ state: st({ level: 30 }), init: fakeAndroid, initArg: { installer: '' } });
+      await perfectWin(p, 12);
+      t.ok(!(await calls(p)).includes('review'), 'never in a sideloaded app');
+    },
+  },
+];
