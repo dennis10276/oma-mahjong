@@ -246,6 +246,9 @@ module.exports = [
         const whole = [[s.left + 2, s.top + s.height / 2], [s.left + s.width / 2, s.top + 2], [s.right - 2, s.top + s.height / 2]].every(([x, y]) => { const el = document.elementFromPoint(x, y); return !!el && !!el.closest('.rc-pfon'); });
         return [document.querySelectorAll('#modalBox .pf').length, s.left >= h.left && s.top >= h.top && s.right < h.left + h.width / 2 && s.bottom < h.top + h.height / 2, whole]; });
       t.eq(at, [1, true, true], 'PERFECT sits in the top left corner of her picture, nowhere else on the card, and the round corner cuts nothing off it (owner 17 Dec: "lop left preferably")');
+      const shine = await p.evaluate(() => { const h = document.querySelector('#modalBox .rc-hero'), s = document.querySelector('#modalBox .rc-pfon').getBoundingClientRect();
+        return [getComputedStyle(h, '::before').animationName, s.width >= 100]; });
+      t.eq(shine, ['rcGlow', true], 'owner 17 Dec "much bigger and shining": a big sticker, and her picture glows');
       await p.click('#rcPerfect'); await sleep(300);
       t.ok(/Voor ons altijd PERFECT/.test(await p.evaluate(() => document.querySelector('#modalBox .perfect-plaque')?.innerText || '')), 'a tap on it: the plaque says why');
       await p.evaluate(() => closeModal()); await sleep(200);

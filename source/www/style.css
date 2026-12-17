@@ -1574,6 +1574,19 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rank-card .rc-goal .next { display: grid; place-items: center; }
 /* PERFECT in the top left corner of the card's picture (owner, 2026-12-17: "lop left preferably"); a tap opens the plaque */
 .rank-card .rc-hero .rc-pfon { position: absolute; left: 2px; top: 4px; z-index: 2; }   /* on the corner, like a sticker on a photo: whole, never cut by the round corner */
-.rank-card .rc-hero .rc-pfon .pf { font-size: 14px; }
+.rank-card .rc-hero .rc-pfon .pf { font-size: 21px; }   /* owner 17 Dec: "much bigger" */
+/* a PERFECT player's picture shines (owner 17 Dec): a warm glow breathes behind the figure and a glint of light sweeps over it */
+.rank-card .rc-hero.with-pf::before { content: ''; position: absolute; left: 18%; right: 18%; top: 6%; bottom: 10%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255,246,190,.95), rgba(255,214,80,.55) 55%, rgba(255,200,40,0)); animation: rcGlow 2.6s ease-in-out infinite; }
+.rank-card .rc-hero.with-pf .rc-fig, .rank-card .rc-hero.with-pf .rc-av { position: relative; z-index: 1; }
+.rank-card .rc-hero.with-pf .rc-fig { position: absolute; }
+.rank-card .rc-hero.with-pf .rc-fig svg, .rank-card .rc-hero.with-pf .rc-av { animation: rcGold 2.6s ease-in-out infinite; }   /* a gold rim that follows the figure's own outline */
+.rank-card .rc-hero.with-pf .rc-fig::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: -50%; width: 28%; pointer-events: none; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.7) 40%, #fff 50%, rgba(255,255,255,.7) 60%, transparent); mix-blend-mode: overlay;
+  animation: rcGlint 3.6s ease-in-out 1s infinite; }
+@keyframes rcGlow { 0%, 100% { opacity: .6; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes rcGold { 0%, 100% { filter: drop-shadow(0 0 2px rgba(255,190,30,.5)); } 50% { filter: drop-shadow(0 0 7px rgba(255,196,30,.95)) brightness(1.06); } }
+@keyframes rcGlint { 0%, 55% { left: -50%; } 85%, 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .rank-card .rc-hero.with-pf::before, .rank-card .rc-hero.with-pf .rc-fig::after, .rank-card .rc-hero.with-pf .rc-fig svg, .rank-card .rc-hero.with-pf .rc-av { animation: none; } .rank-card .rc-hero.with-pf .rc-fig::after { display: none; } }
 /* 2.02 F: on a narrow phone the Stijger mark in a row is only 📈 (the card still says Stijger), so the day line is not cut */
 @media (max-width: 380px) { #ranking .rrow.tight .rn small .rris .rw { display: none; } }
