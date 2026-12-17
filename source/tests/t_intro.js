@@ -454,15 +454,15 @@ module.exports = [
     const p = await t.phone({ size: [360, 640], state: { name: 'Daan', level: 80, sunSeen: true, seenSp: { ice: 1, clock: 1, gold: 1, joker2: 1 } } });
     await p.evaluate(() => startLevel(80));
     await p.evaluate(() => showLessonMenu());
-    t.eq(await p.evaluate(() => [...document.querySelectorAll('.lesson-pick')].map(b => b.dataset.kind)), ['ice', 'clock'], 'only the met mechanics');
+    t.eq(await p.evaluate(() => [...document.querySelectorAll('.lesson-pick')].map(b => b.dataset.kind)), ['start', 'ice', 'clock'], 'only the met mechanics (and the first lesson, always: 2.02)');
     await click(p, '.lesson-pick[data-kind="ice"]');
     t.eq(await p.evaluate(() => [$('#introPanel').dataset.kind, $('#ntGo').disabled]), ['ice', false], 'the ice film opens, closable at once');
     await click(p, '#ntGo');
-    await p.waitForFunction(() => !G.film && document.querySelectorAll('.lesson-pick').length === 2);
+    await p.waitForFunction(() => !G.film && document.querySelectorAll('.lesson-pick').length === 3);
     await click(p, '.lesson-pick[data-kind="clock"]');
     t.eq(await p.evaluate(() => [$('#introPanel').dataset.kind, $('#introPanel').classList.contains('lesson'), !!G.film.lesson]), ['clock', true, true], 'the clock opens its played lessons');
     await click(p, '#lessonClose');
-    await p.waitForFunction(() => !G.film && document.querySelectorAll('.lesson-pick').length === 2);
+    await p.waitForFunction(() => !G.film && document.querySelectorAll('.lesson-pick').length === 3);
     t.eq(p.errors, [], 'no browser errors');
   }},
 ];

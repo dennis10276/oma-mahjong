@@ -54,6 +54,7 @@ function renderHome() {
   else if (sunNudgeDue()) setTimeout(() => otherPopup('sun'), 700);
   else if (omaAskDue()) setTimeout(() => otherPopup('oma'), 700);     // (once: "70 or older?", features/grandma/grandma.js)
   else if (S.pendingHearts.length) setTimeout(() => { if (curScreen === 'home' && modalFree() && !welcomeHolds() && S.pendingHearts.length) { const h = S.pendingHearts; S.pendingHearts = []; save(); showHearts(h, () => renderHome()); } }, 400);
+  homeGrow();   // the buttons a new player has reached (features/start/grow.js, 2.02)
   fitTexts($('#home'));
 }
 /* The two routes on the home screen (grandma/grandma.js): Spelen starts the steep route, the tile beside it the
@@ -299,6 +300,7 @@ function keepModal() {
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && modalClosable) closeModal(); });
 
 function showIntro(after) {
+  if (firstLessonDue()) return playLesson('start', { required: true, after });   // a new player plays it instead (features/lessons.js, 2.02)
   const f = Tiles.faceHTML(S.theme, 31), g = Tiles.faceHTML(S.theme, 4);
   openModal(`<h2>${fx('introTitle')}</h2>
     <p>${fx('intro1')}</p>

@@ -1407,3 +1407,20 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .win-heart { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; font-weight: 700; margin: 2px 0 6px; }
 .win-family .fam-title.go { cursor: pointer; }
 .win-family .fam-title.go::after { content: ' ›'; }
+/* ===== 2.02 D ===== */
+/* the first lesson (features/lessons.js LESSONS.start): "skip" and the language switch side by side under the button */
+#introPanel.lesson .lesson-links { flex: none; display: flex; justify-content: center; flex-wrap: wrap; column-gap: 14px; }
+#introPanel.lesson .lesson-links .link-btn { width: auto; font-size: 17px; padding: 8px 8px; }
+#introPanel.lesson #lessonLang { flex: none; margin: 6px 0 0; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+/* the home screen that grows (features/start/grow.js): a button not reached yet is not there; a lone one spans its row */
+#home .grow-off { display: none !important; }
+#home .play-row.grow-one, #home .daily-shortcuts.grow-one { grid-template-columns: minmax(0, 1fr); }
+#home .row2 > .grow-wide { grid-column: 1 / -1; }
+#home .home-top.grow-few { justify-content: flex-end; }
+@media (min-height: 741px) { #home.grow-nogoal .home-buttons { margin-bottom: auto; } }   /* (the goal bar's auto margin keeps the buttons in the middle; without it these do) */
+#home .grow-new { position: absolute; top: -9px; left: -4px; z-index: 2; padding: 2px 9px; border-radius: 12px; background: #e8590c; color: #fff;
+  font-size: 14px; font-weight: 900; font-style: normal; line-height: 1.35; letter-spacing: .02em; box-shadow: 0 2px 0 rgba(0,0,0,.22); pointer-events: none;
+  animation: growNew 2.4s ease-in-out infinite; }
+#home #btnDaily, #home #btnCalendar, #home #btnTasks, #home #btnRoute, #home .row2 .mid-btn { position: relative; }
+@keyframes growNew { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { #home .grow-new { animation: none; } }

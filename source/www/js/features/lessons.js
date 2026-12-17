@@ -13,8 +13,13 @@
             only shows she found it, the tile stays.
      free:  no steps, she plays alone: every tap is the game's own. route: the order the hand shows, one tile at a
             time, when she waits LESSON_IDLE_MS (and at once after a lost try). say/sub: the sentence while she plays.
-     done:  the sentence when the lesson is finished (the clock tile and its twin are a pair).
-   A lesson that is lost (the alarm goes off, 4 slots full) starts again, without counting anything. */
+     done:  the sentence when the lesson is finished (the clock tile and its twin are a pair; without a clock: the board
+            and the slots are empty).
+     steps and free together: first the steps with the hand, then she plays the rest alone (the first lesson, 2.02).
+   A lesson that is lost (the alarm goes off, 4 slots full) starts again, without counting anything.
+   The first lesson (LESSONS.start, 2.02 part D): a new player's first level opens it instead of the text explanation
+   (core/screens.js showIntro); "skip" and the language switch are there from the first card. Finished or skipped, it
+   sets S.seenIntro and S.seenTray and logs intro { step, skip }. Settings > How to play > tile tips plays it again. */
 'use strict';
 
 const LESSON_NEXT_MS = 560;      // the hand moves on when the tile has landed (board.js FLY_MS)
@@ -23,6 +28,42 @@ const LESSON_MAX_TW = 92;        // the lesson's tiles: big, whatever the level 
 const LESSON_SKIP_LOST = 2;      // "skip the lesson" shows after this many lost tries or LESSON_SKIP_WRONG wrong taps
 const LESSON_SKIP_WRONG = 8;
 const LESSONS = {
+  /* The first lesson (2.02): how to play, before level 1. Tiles in rows of two or three, so the side rule shows by itself
+     (a tile between two others cannot be taken); every board fits comfortably in the 4 slots. */
+  start: [{
+    // 1: six free tiles, three pairs, with room between them (each one is free). The hand shows one pair (the first waits in a slot, its twin takes both away),
+    // she takes the other two alone.
+    tiles: [['a1', 4, 0, 0, 0], ['b1', 8, 3, 0, 0], ['c1', 20, 6, 0, 0], ['b2', 8, 0, 2, 0], ['c2', 20, 3, 2, 0], ['a2', 4, 6, 2, 0]],
+    steps: [
+      { on: 'a1', say: 'ls_st_tap', sub: 'ls_st_tapSub' },
+      { on: 'a2', say: 'ls_st_same', sub: 'ls_st_sameSub' },
+    ],
+    free: true, route: ['b1', 'b2', 'c1', 'c2'],
+    say: 'ls_st_alone1', sub: 'ls_st_pairs',
+    done: 'ls_st_done1',
+  }, {
+    // 2: a tile lies on two others (they cannot be taken yet): the top one first. It waits in a slot; so does the next,
+    // until its twin comes. Then the rest alone (v sits between two tiles: free once q has gone).
+    tiles: [['q', 12, 0, 0, 0], ['v', 8, 2, 0, 0], ['r', 31, 4, 0, 0], ['u', 20, 0, 2, 0], ['r2', 31, 2, 2, 0], ['w', 20, 4, 2, 0],
+      ['s', 12, 7, 1, 0], ['t', 8, 1, 3, 1]],
+    steps: [
+      { on: 't', say: 'ls_st_onTop', sub: 'ls_st_top' },
+      { on: 'u', say: 'ls_st_wait', sub: 'ls_st_slots' },
+      { on: 'w', say: 'ls_st_twin', sub: 'ls_twin' },
+    ],
+    free: true, route: ['q', 'v', 'r', 'r2', 's'],
+    say: 'ls_st_alone2', sub: 'ls_st_free',
+    done: 'ls_st_done2',
+  }, {
+    // 3: alone, ten tiles, one of them face down (one tap turns it over, the next takes it; one open at a time). Four
+    // different tiles in the slots lose it, as in the game.
+    tiles: [['a', 4, 0, 0, 0], ['b', 8, 2, 0, 0], ['c', 12, 4, 0, 0], ['h', 27, 7, 0, 0], ['j', 4, 9, 0, 0], ['d', 20, 0, 3, 0],
+      ['e', 27, 2, 3, 0], ['f', 8, 4, 3, 0], ['i', 20, 7, 3, 0], ['g', 12, 1, 1, 1]],
+    down: ['d'],
+    free: true, route: ['g', 'c', 'a', 'j', 'b', 'f', 'd', 'i', 'e', 'h'],
+    say: 'ls_st_alone3', sub: 'tp_one',
+    done: 'ls_st_done3', cheer: true,
+  }],
   clock: [{
     // 1: the clock tile lies free. Every tile taken counts 1; take the clock tile in time.
     tiles: [['a1', 4, 0, 0, 0], ['b1', 8, 2, 0, 0], ['c1', 20, 4, 0, 0], ['a2', 4, 6, 0, 0],
@@ -59,6 +100,33 @@ const LESSONS = {
   }],
 };
 
+Object.assign(TEXT, {
+  ls_start_title: [(n, of) => `Les ${n} van ${of}`, (n, of) => `Lesson ${n} of ${of}`],
+  nt_start: ['Zo speel je', 'How to play'],
+  ls_st_tap: ['<b>Tik op een steen.</b>', '<b>Tap a tile.</b>'],
+  ls_st_tapSub: ['Hij schuift naar een vakje bovenaan', 'It moves into a slot at the top'],
+  ls_st_same: ['Tik nu op <b>dezelfde</b> steen.', 'Now tap <b>the same</b> tile.'],
+  ls_st_sameSub: ['Twee dezelfde verdwijnen samen', 'Two of the same disappear together'],
+  ls_st_alone1: ['<b>Mooi!</b> Haal nu zelf de andere paren weg.', '<b>Lovely!</b> Now clear the other pairs yourself.'],
+  ls_st_pairs: ['Zoek steeds twee dezelfde', 'Look for two of the same'],
+  ls_st_done1: ['<b>Goed zo!</b> Zo werkt het.', '<b>Well done!</b> That is how it works.'],
+  ls_st_onTop: ['Er ligt <b>een steen bovenop</b>. De stenen eronder kun je nog niet pakken.', 'A tile <b>lies on top</b>. The tiles under it cannot be taken yet.'],
+  ls_st_top: ['Pak eerst de bovenste', 'Take the top one first'],
+  ls_st_wait: ['Stenen wachten in de <b>vakjes</b> op hun tweeling. Pak deze ook.', 'Tiles wait in the <b>slots</b> for their twin. Take this one too.'],
+  ls_st_slots: ['Er zijn 4 vakjes: vol zonder paar is opnieuw proberen', 'There are 4 slots: full without a pair means try again'],
+  ls_st_twin: ['Daar is <b>de tweeling</b>!', 'There is <b>its twin</b>!'],
+  ls_st_alone2: ['<b>Knap!</b> Maak het nu zelf af.', '<b>Clever!</b> Now finish it yourself.'],
+  ls_st_free: ['Vrij = niets erop, en links of rechts open', 'Free = nothing on top, and left or right open'],
+  ls_st_done2: ['<b>Prima!</b> Nog één les.', '<b>Great!</b> One more lesson.'],
+  ls_st_alone3: ['Nu helemaal zelf! Eén steen ligt <b>omgedraaid</b>: tik om te kijken, nog eens om hem te pakken.', 'All by yourself now! One tile lies <b>face down</b>: tap to look, tap again to take it.'],
+  ls_st_done3: ['<b>Geweldig!</b> Nu het echte spel!', '<b>Wonderful!</b> Now the real game!'],
+  ls_st_go: ['Spelen ▶', 'Play ▶'],
+});
+
+// a new player's first level (core/screens.js showIntro): the first lesson instead of the text. Never for a player who
+// has seen the explanation before (S.seenIntro), and only over a level that is on the screen.
+const firstLessonDue = () => !S.seenIntro && !!G && !G.film && curScreen === 'game' && !introRun && !introFailed.has('start');
+
 // a lesson was lost (board.js checkClock): it starts again
 function lessonLost(key) { if (introRun && introRun.lesson) introRun.lesson.lost(key); }
 
@@ -68,13 +136,14 @@ function playLesson(kind, opts = {}) {
   stopIntroFilm();
   if (G && G.flights) { setTimeout(() => playLesson(kind, opts), 40); return; }   // a tile in the air lands first
   const list = LESSONS[kind], required = !!opts.required, after = opts.after || null, why = opts.why || (required ? 'intro' : 'manual');
+  const first = kind === 'start' && required;   // the first lesson of a new player: skip and the language from the start
   openModal(`<div id="introPanel" class="lesson" data-kind="${kind}">
     <div class="lesson-top"><h2 id="lessonTitle"></h2>${required ? '' : '<button class="icon-btn" id="lessonClose" aria-label="✕">✕</button>'}</div>
     <div class="intro-stage lesson-stage"><div class="title-wrap intro-bar"><div id="gameMsg"></div></div><div id="tray">${'<div class="slot"></div>'.repeat(SLOTS)}</div><div id="boardWrap"><div id="board"></div></div>
       <div hidden><div id="progressBar"></div><div id="toast"></div></div></div>
     <div class="lesson-coach"><div class="ico">🌻</div><div class="txt"><p id="lessonSay"></p><small id="lessonSub"></small></div></div>
     <button class="big-btn play" id="ntGo" hidden><span class="bb-text"><b></b></span></button>
-    <button class="link-btn" id="lessonSkip" hidden>${tx('lessonSkip')}</button></div>`, false, null, 'intro-help lesson-full');
+    <div class="lesson-links"><button class="link-btn" id="lessonSkip"${first ? '' : ' hidden'}>${tx('lessonSkip')}</button>${first ? `<button class="link-btn" id="lessonLang">${tx('introLang')}</button>` : ''}</div></div>`, false, null, 'intro-help lesson-full');
   const panel = $('#introPanel'), stage = panel.querySelector('.intro-stage'), go = $('#ntGo'), skip = $('#lessonSkip');
   panel.style.background = (BGS.find(b => b.id === S.bg && !bgLocked(b)) || BGS[0]).css;
   // the player's own level waits: its clock stops (G.introducing), its board stays as it is behind the lesson
@@ -84,7 +153,9 @@ function playLesson(kind, opts = {}) {
   const calm = () => { run.timers.forEach(clearTimeout); run.timers = []; };
   const spec = () => list[L.n], ix = id => spec().tiles.findIndex(t => t[0] === id);
   const text = (key, n) => { const v = tx(key, n); return typeof v === 'function' ? v(n) : v; };
-  const say = (key, sub) => { $('#lessonSay').innerHTML = text(key, clockLeft()); $('#lessonSub').textContent = sub ? text(sub, clockLeft()) : ''; };
+  const say = (key, sub) => { L.said = [key, sub]; $('#lessonSay').innerHTML = text(key, clockLeft()); $('#lessonSub').textContent = sub ? text(sub, clockLeft()) : ''; };
+  // the steps with the hand (a lesson may have none, or go on alone after them: free)
+  const stepping = () => { const st = spec().steps; return !!st && L.step < st.length; };
   const handOff = () => stage.querySelectorAll('.lesson-hand').forEach(h => h.remove());
   const hand = i => {
     handOff(); L.at = i;
@@ -94,14 +165,14 @@ function playLesson(kind, opts = {}) {
     $('#board').appendChild(h);
   };
   const offerSkip = () => { if (required && (L.lostN >= LESSON_SKIP_LOST || L.wrong >= LESSON_SKIP_WRONG)) skip.hidden = false; };
-  const button = (label, fn) => { go.querySelector('b').textContent = label; go.hidden = false; go.onclick = fn; };
+  const button = (key, fn) => { L.goKey = key; go.querySelector('b').textContent = tx(key); go.hidden = false; go.onclick = fn; };
   // the free lesson: the next tile of its route that can be taken now
   const hint = () => { L.hint = true; hand(spec().route.map(ix).find(i => G.alive[i] && canTake(i)) ?? -1); };
   const show = () => {
     const s = spec();
-    if (!s.free) { const st = s.steps[L.step]; say(st.say, st.sub); hand(ix(st.on)); return; }
+    if (stepping()) { const st = s.steps[L.step]; say(st.say, st.sub); hand(ix(st.on)); return; }
     handOff();
-    if (L.saved) say('ls_ck_stopped', 'ls_twin'); else say(s.say, s.sub);
+    if (L.saved && s.clock) say('ls_ck_stopped', 'ls_twin'); else say(s.say, s.sub);
     if (L.hint) hint(); else later(LESSON_IDLE_MS, hint);
   };
   const begin = (hinted = false) => {
@@ -112,23 +183,28 @@ function playLesson(kind, opts = {}) {
     go.hidden = true; run.plays++;
     show();
   };
-  const end = () => {
+  const end = (skipped = false) => {
     // remembered only once the player has played (or skipped) it
     S.seenSp[kind] = true; if (kind === 'clock') S.seenSp.clockMoves = true;    // (the clock's old note: clockIntro)
+    if (kind === 'start') { S.seenIntro = true; S.seenTray = true; }            // (the first lesson replaces the text: showIntro)
+    if (first && skipped) logEvt('intro', { step: L.n + 1, skip: 1 });
     save(); message('ack');
     stopIntroFilm(after);
   };
   const finish = () => {
     calm(); handOff(); L.over = true;
-    say(spec().done); Sound.star(2);
+    const s = spec();
+    say(s.done); Sound.star(2);
+    if (s.cheer) FX.confetti();
+    if (first) logEvt('intro', { step: L.n + 1 });
     const last = L.n === list.length - 1;
-    button(tx(last ? (required ? 'lessonContinue' : 'gotIt') : 'lessonNext'), () => { if (last) end(); else { L.n++; L.lostN = 0; begin(); } });
+    button(last ? (first ? 'ls_st_go' : required ? 'lessonContinue' : 'gotIt') : 'lessonNext', () => { if (last) end(); else { L.n++; L.lostN = 0; begin(); } });
   };
   L.lost = key => {
     if (introRun !== run || L.over) return;
     calm(); handOff(); L.over = true; L.lostN++;
     say(key); offerSkip();
-    button(tx('lessonAgain'), () => begin(true));
+    button('lessonAgain', () => begin(true));
   };
   // her own tap: in a step only the tile under the hand answers, in a free lesson the game does
   stage.querySelector('#boardWrap').addEventListener('pointerdown', e => {
@@ -136,12 +212,14 @@ function playLesson(kind, opts = {}) {
     const i = pickTile(e.clientX, e.clientY); if (i < 0) return;
     e.preventDefault();
     const s = spec();
-    if (s.free) {
+    if (!stepping()) {
       if (G.busy) return;
       calm(); handOff(); onTap(i, true); run.log.push([s.tiles[i][0], !G.alive[i]]);
       if (G.tray.length >= SLOTS) { later(LESSON_NEXT_MS, () => L.lost('ls_trayFull')); return; }
       later(LESSON_NEXT_MS, () => {
         if (L.over) return;
+        // done: the clock tile and its twin are a pair; without a clock, the board and the slots are empty
+        if (!G.clock) { if (!G.alive.some(Boolean) && !G.tray.length) return finish(); return show(); }
         const ck = G.clock.i;
         if (!G.alive[ck] && !G.tray.includes(ck)) return finish();
         L.saved = !G.alive[ck]; show();
@@ -158,16 +236,25 @@ function playLesson(kind, opts = {}) {
     if (st.look) { replay(G.tiles[i].el, 'ls-ok'); Sound.land(0); }
     else { onTap(i, true); run.log.push([st.on, !G.alive[i]]); }
     L.step++;
-    later(st.look ? 380 : LESSON_NEXT_MS, () => L.step < s.steps.length ? show() : finish());
+    later(st.look ? 380 : LESSON_NEXT_MS, () => stepping() || s.free ? show() : finish());
   });
   if (!required) $('#lessonClose').onclick = () => stopIntroFilm(after);
-  skip.onclick = end;
+  skip.onclick = () => end(true);
+  // the first lesson: the language switches right here, the lesson stays where it is
+  if (first) $('#lessonLang').onclick = () => {
+    S.lang = isEn() ? 'nl' : 'en'; save(); applyLang();
+    $('#lessonLang').textContent = tx('introLang'); skip.textContent = tx('lessonSkip');
+    $('#lessonTitle').textContent = tx('ls_' + kind + '_title', L.n + 1, list.length);
+    if (L.said) say(...L.said);
+    if (!go.hidden) go.querySelector('b').textContent = tx(L.goKey);
+  };
   let message = () => { };
   try {
     if (real) { syncClock(); real.tStart = 0; real.introducing = true; }
     clearGameMsg();                  // (a text of the level waiting to be shown does not come up in the lesson)
     filmRoot = stage;
     begin();
+    if (first) later(400, clearGameMsg);   // (the level's own greeting, "Level 1", comes 150 ms after it starts: not in the lesson)
     message = recordHelpMessage(kind, why);
   } catch (e) { logErr(e, 'lesson'); introFailed.add(kind); stopIntroFilm(after); }   // a lesson that fails to start gives the level back
 }

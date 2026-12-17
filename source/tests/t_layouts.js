@@ -16,9 +16,9 @@ module.exports = [
       for (let L = 1; L <= 40; L++) {
         const r = solvable(Layouts.forLevel(L, 1.5));
         t.ok(r.ok, `level ${L} solvable`, r);
-        t.ok(r.n % 2 === 0 && r.n >= 50, `level ${L} has an even, big pile`, r.n);
+        t.ok(r.n % 2 === 0 && r.n >= (L <= 3 ? 20 : 50), `level ${L} has an even, big pile (1-3: small, from 2.02)`, r.n);
       }
-      t.eq(Layouts.forLevel(1, 1.5).tiles.length, 56, 'level 1 starts with 56 tiles');
+      t.eq(Layouts.forLevel(1, 1.6).tiles.length, 24, 'level 1 starts with 24 tiles (2.02; t_d_levels.js)');
     },
   },
   {
@@ -130,7 +130,7 @@ module.exports = [
         winRates.push(w);
         if (w < 0.72) bad.push(`L${lv}: only ${Math.round(w * 100)}% first try`);
         const normal = Layouts.forLevel(lv, 1.5, 1);
-        if (Math.abs(spec.ptsScale * spec.tiles.length - normal.tiles.length) > 6) bad.push(`L${lv}: points not like a normal level`);
+        if (Math.abs(spec.ptsScale * spec.tiles.length - normal.tiles.length * (normal.ptsScale || 1)) > 6) bad.push(`L${lv}: points not like a normal level`);   // (levels 1-3 are scaled too: 2.02)
       }
       t.eq(bad, [], 'every sampled level');
       const avg = winRates.reduce((a, b) => a + b, 0) / winRates.length;

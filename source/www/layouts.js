@@ -192,7 +192,15 @@ const Layouts = (() => {
   // ---------- difficulty ramp ----------
   /* Like Vita Mahjong: even level 1 is a big, full board, it is just easy to match
      (few different pictures, so almost every free tile has a free twin). */
+  /* 2.02 (owner approved the 2.02 package, 2026-12-17): the first win must come within about two minutes, so levels 1-3
+     are small piles (FIRST_TARGETS; they were 56, 58, 60). Points stay what they were (oldTarget, ptsScale); level 4 and
+     up are exactly as before. The only exception to "levels 1-91 stay fixed" (AGENTS.md). */
+  const FIRST_TARGETS = Object.freeze({ 1: 24, 2: 36, 3: 48 });
   function targetFor(level) {
+    return FIRST_TARGETS[level] || oldTarget(level);
+  }
+  // the size rule before 2.02 (and still from level 4 on)
+  function oldTarget(level) {
     if (level <= 10) return 56 + Math.round((level - 1) * 2 / 2) * 2;     // 56 .. 74
     if (level <= 26) return 74 + Math.round((level - 10) / 2) * 2;        // .. 90
     if (level % 10 === 0) return 96;                                      // a big "party" board every 10 levels
@@ -236,7 +244,9 @@ const Layouts = (() => {
     target -= target % 2;
     const res = buildPiles(level * 7919 + 13, target, layersFor(e), aspect, level);
     const diff = difficultyFor(e);
-    return { ...res, kinds: kindsFor(res.tiles.length / 2, e, diff), seed: level * 104729 + 1, diff };
+    // a small first level (FIRST_TARGETS) gives the points of the pile it had before 2.02
+    const first = FIRST_TARGETS[level] ? { ptsScale: oldSize(level, scale) / res.tiles.length } : {};
+    return { ...res, kinds: kindsFor(res.tiles.length / 2, e, diff), seed: level * 104729 + 1, diff, ...first };
   }
   /* ---------- grandma mode has its own levels (track 'care') ----------
      The difficulty climbs at a quarter of the normal speed (her level 35 plays like a normal level
@@ -282,9 +292,10 @@ const Layouts = (() => {
     return Math.max(0, Math.min(R.span, level - R.from + adj));
   }
   const familyDiff = level => difficultyFor(effLevel(level));
-  function normalTarget(level, scale) {
+  // the steep route's pile before 2.02 (points are measured against it, so the small first levels keep their points)
+  function oldSize(level, scale) {
     const e = effLevel(level);
-    let t = targetFor(Math.round(e)); if (e > 26) t = targetFor(level);
+    let t = oldTarget(Math.round(e)); if (e > 26) t = oldTarget(level);
     t = Math.max(8, Math.round(t * scale)); return t - t % 2;
   }
   function forCare(level, aspect, scale, careAt) {
@@ -300,7 +311,7 @@ const Layouts = (() => {
     const diff = c == null ? { ...d, down: 0, downN: careDownN(level), target: Math.max(d.target, careRate(level)) }
       : { ...d, down: mix(base.down0, fam.down), target: mix(base.rate0, fam.target) };
     return { ...res, kinds: kindsFor(res.tiles.length / 2, e, diff), seed: level * 104729 + 333, diff, track: 'care',
-      ptsScale: normalTarget(level, scale) / res.tiles.length, ...(fresh ? { careAt: at } : {}) };
+      ptsScale: oldSize(level, scale) / res.tiles.length, ...(fresh ? { careAt: at } : {}) };
   }
   function forDate(ymd, aspect, scale = 1, track = '') {
     const r0 = rng(ymd);
