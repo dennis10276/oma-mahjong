@@ -117,9 +117,12 @@ echo "CRASHES api$API (invites):"; adb logcat -d | grep -E "FATAL EXCEPTION|Andr
 # RemindTest (test app only) plans one reminder through the same path the game uses (Reminders.set). WorkManager may
 # run it a little late, so the waits are generous. Same counter as the invites (FAILS).
 rlog() { adb logcat -d -s OmajongRemind:I; }
-note() { adb shell dumpsys notification --noredact 2>/dev/null | grep -E "pkg=$PKG .*id=700[1-6]" | head -1; }
-# remind_in <seconds> <id>: one reminder planned that far ahead (RemindTest runs in its own task: the game stays where it was)
-remind_in() { timeout 30 adb shell am start -W -n $PKG/nl.oma.mahjong.RemindTest --ei in "$1" --ei id "$2" >/dev/null; }
+# our reminder in the shade now (only the live list: dumpsys also keeps an archive of removed ones)
+note() { adb shell dumpsys notification --noredact 2>/dev/null | awk '/[Aa]rchive|Snoozed|Enqueued/{f=0;next} /Notification List:/{f=1;next} f' | grep -E "pkg=$PKG .*id=700[1-6]" | head -1; }
+# remind_in <seconds> <id>: one reminder planned that far ahead. A broadcast, so the game is not paused and resumed:
+# the game plans afresh whenever it comes back (opening the game cancels what was planned), which would drop it.
+# (flags: include a stopped app, deliver at once)
+remind_in() { timeout 30 adb shell am broadcast -f 0x01000020 -n $PKG/nl.oma.mahjong.RemindTest --ei in "$1" --ei id "$2" >/dev/null; }
 # where the reminder's text is on the screen (the notification shade open): "x y" for adb input tap
 remind_xy() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
@@ -135,7 +138,7 @@ adb shell am force-stop $PKG; adb logcat -c
 timeout 60 adb shell am start -W -n $PKG/nl.oma.mahjong.MainActivity >/dev/null
 game "reminder: the game talks to the reminder bridge at start" "rlog | grep -qE 'plan (cleared|set)'" 60
 adb shell input keyevent KEYCODE_HOME; sleep 2
-remind_in 30 1; adb shell input keyevent KEYCODE_HOME
+remind_in 30 1
 wait_ok "reminder: one planned (the plan path)" "rlog | grep -q 'test plan 1 in 30 s: 1'" 20
 wait_ok "reminder: it shows at its time (dumpsys notification)" "rlog | grep -q 'OmajongRemind: shown daily 1' && [ -n \"\$(note)\" ]" 240
 echo "REMIND api$API: $(note)"
@@ -161,7 +164,7 @@ ok "reminder: and nothing in the shade" "[ -z \"\$(note)\" ]"
 if [ "$API" -ge 33 ]; then
   adb shell input keyevent KEYCODE_HOME; sleep 1
   adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS; sleep 2
-  remind_in 15 3; adb shell input keyevent KEYCODE_HOME
+  remind_in 15 3
   wait_ok "reminder: without the permission nothing is shown" "rlog | grep -q 'not shown daily 3: notifications are off'" 200
   ok "reminder: and nothing in the shade" "[ -z \"\$(note)\" ]"
   shot 11-reminder-denied
