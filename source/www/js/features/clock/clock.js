@@ -37,12 +37,21 @@ const clockLine = () => { const st = clockState(); return `${tx('clk_' + st, onC
 // (at the bottom; at the top when it would lie over the tile it talks about)
 function openSheet(html, closable, onClose, cls, keep = -1) {
   openModal(html, closable, onClose, 'sheet ' + cls);
+  return sheetPlace(keep);
+}
+// at the bottom, or at the top when it would cover tile `keep` there. false: it covers the tile either way
+function sheetPlace(keep) {
   const box = $('#modalBox'), el = keep >= 0 && G.tiles[keep] && G.tiles[keep].el;
-  if (!el) return;
+  if (!el) return true;
+  box.classList.remove('top');
   box.style.animation = 'none';                    // (measured where it comes to rest, not where it slides in from)
-  const b = box.getBoundingClientRect(), t = el.getBoundingClientRect();
+  // where the tile comes to rest (while the board is still being dealt its own rectangle is on the way there)
+  const r = G.tiles[keep].r, br = $('#board').getBoundingClientRect(), now = el.getBoundingClientRect();
+  const t = r ? { top: br.top + r.t, bottom: br.top + r.t + r.h } : now;
+  let ok = t.bottom <= box.getBoundingClientRect().top + 6;
+  if (!ok) { box.classList.add('top'); ok = t.top >= box.getBoundingClientRect().bottom - 6; }
   box.style.animation = '';
-  if (t.bottom > b.top + 6) box.classList.add('top');
+  return ok;
 }
 
 // ---------- the start card ----------
@@ -58,18 +67,26 @@ function clockCard(start, after = null) {
   let done = false;
   const close = () => { if (done) return; done = true; $('#modal').removeEventListener('pointerdown', outside); boardHandOff(); };
   const outside = e => { if (!start && e.target.id === 'modal') { e.preventDefault(); closeModal(); } };   // (a tap beside it: play on)
-  openSheet(`<h2>⏰ ${tx('clk_cardTitle')}</h2><p>${clockLine()}</p>
+  // "show me where to start", before a single lost try (owner, 2026-12-17: what worked for the player this was made for
+  // was someone showing it on her own board; it did not carry over to the next board, so every board can show it)
+  const route = G.mv === 0 && !G.guide && clockRoute();
+  const fits = openSheet(`<h2>⏰ ${tx('clk_cardTitle')}</h2><p>${clockLine()}</p>
     <button class="big-btn play" id="ckGo"><span class="bb-text"><b>${tx(start ? 'clk_cardGo' : 'clk_cardOk')}</b></span></button>
+    ${route ? `<button class="btn2 ck-show" id="ckShow">👆 ${tx('clk_show')}</button>` : ''}
     ${canCalm ? `<button class="link-btn" id="ckCalm">${tx(S.calm ? 'calmOff' : 'calmOn', RULES.clockHelp.calmExtra)}</button>` : ''}`,
     !start, close, 'clock-sheet', G.clock.i);
+  if (!fits && route) { $('#ckShow').remove(); sheetPlace(G.clock.i); }   // (no room for the second button beside the clock tile on this screen: the sheet stays small)
   boardHand(G.clock.i);
   $('#modal').addEventListener('pointerdown', outside);
   recordHelpMessage('clockCard', start ? 'start' : 'tap');
-  $('#ckGo').onclick = () => {
+  const go = guide => {
     closeModal(); close();
     if (start) { S.ckCards = (S.ckCards || 0) + 1; S.ckCardKey = G.key; save(); }
     if (after) after();
+    if (guide) clockGuide();
   };
+  $('#ckGo').onclick = () => go(false);
+  if ($('#ckShow')) $('#ckShow').onclick = () => go(true);
   if (canCalm) $('#ckCalm').onclick = () => { closeModal(); close(); setCalm(!S.calm, 'card'); toast(tx(S.calm ? 'calmIsOn' : calmNow ? 'calmIsOffNext' : 'calmIsOff', RULES.clockHelp.calmExtra), 3200); };
 }
 // a tap on a clock tile that cannot be taken yet (board.js tapTile)

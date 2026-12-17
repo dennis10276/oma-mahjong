@@ -20,8 +20,12 @@ future, and a look at a route between the sunny route (no clock) and the steep r
 
 - On level 80 she did not dig for the clock tile for 18 tries: 10 ordinary taps, the clock rang within a minute,
   usually still 4 moves from the clock tile.
-- On try 18 she saw a film of her own board with the better move (the old game tips, removed in the refactor).
-  On the next try she dug straight to the clock tile for the first time.
+- Around try 18 the owner played on her phone and showed her the way to the clock tile on her own board, then
+  started the level again so she could try; she finished level 80 herself and said she understood (owner,
+  2026-12-17, correcting an earlier reading that the game's film of her own board had taught her). On level 82 she
+  was back at the same problem: being shown on one board did not carry over to the next. So the game must be able
+  to show the way on every board, when she asks ("Laat zien waar ik begin": at the start of a clock level and
+  after every ring), and the first clock levels must not ask for more than the lesson showed.
 - On level 82 she dug for the clock and was usually 1-3 moves short (pairs are needed on the way).
 - The same wall shows for every recorded player: level 80 cost 5, 13, 16 and 27 tries, level 82 cost 7, 7, 27
   (never won) and 102, where 76-79 cost 1-4 (one 9). Ice (35), thick ice (42), locks (45) and the tray pair
