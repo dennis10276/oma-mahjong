@@ -1,0 +1,84 @@
+# Tests: the whole offline test suite (source/tests/run.js) on every push that changes the game, in 4 parts side by
+# side (about 5 minutes instead of 15). Copied to .github/workflows/ by release.py.
+#  - The branch's mark on GitHub (green tick / red cross) is this suite: a feature branch is ready to merge into the
+#    next release when it is green (AGENTS.md, "Branches and releases").
+#  - A test that fails gets one second try alone (run.js); if it passes then, the run stays green and the test is
+#    listed under FLAKY in the summary and as a warning, so its wait can be fixed. Twice red is a real failure.
+#  - The test browser cannot reach the internet (only the local test server), like on the owner's PC with the fake
+#    database: no test can touch the real database or depend on a website being up.
+name: Tests
+on:
+  push:
+    paths: ['source/**', '!source/analysis/**', '!source/android/**', '.github/workflows/tests.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  part:
+    name: Tests part ${{ matrix.part }} of 4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    env:
+      TZ: Europe/Amsterdam
+      JOBS: '3'
+      SHARD: ${{ matrix.part }}/4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: source/tests/package-lock.json
+      - name: Browser cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('source/tests/package-lock.json') }}
+      - name: Install the test tools (Playwright and its Chromium, retried on a network hiccup)
+        working-directory: source/tests
+        run: |
+          for try in 1 2 3; do npm ci && break; [ $try = 3 ] && exit 1; echo "::warning::npm ci failed, again in 20 s"; sleep 20; done
+          for try in 1 2 3; do npx playwright install --with-deps chromium && break; [ $try = 3 ] && exit 1; echo "::warning::browser install failed, again in 20 s"; sleep 20; done
+      - name: Keep the test browser off the internet
+        run: |
+          REAL_CHROME="$(cd source/tests && node -p "require('playwright').chromium.executablePath()")"
+          test -x "$REAL_CHROME"
+          echo "REAL_CHROME=$REAL_CHROME" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/offline-chrome" <<'SH'
+          #!/usr/bin/env bash
+          exec "$REAL_CHROME" --no-proxy-server --disable-background-networking '--host-resolver-rules=EXCLUDE 127.0.0.1, EXCLUDE localhost, MAP * ~NOTFOUND' "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/offline-chrome"
+          echo "CHROME=$RUNNER_TEMP/offline-chrome" >> "$GITHUB_ENV"
+      - name: Run part ${{ matrix.part }} of 4
+        run: |
+          set -o pipefail
+          TIMINGS_OUT="$RUNNER_TEMP/timings-${{ matrix.part }}.json" node source/tests/run.js 2>&1 | tee "$RUNNER_TEMP/tests-${{ matrix.part }}.txt"
+      - name: Summary
+        if: always()
+        run: |
+          f="$RUNNER_TEMP/tests-${{ matrix.part }}.txt"
+          [ -f "$f" ] || exit 0
+          {
+            echo "### Part ${{ matrix.part }} of 4: $(grep -E '^[0-9]+/[0-9]+ tests passed' "$f" || echo 'no result')"
+            if grep -q '^FLAKY' "$f"; then echo; echo '**Flaky (passed only alone, please fix):**'; echo '```'; sed -n '/^FLAKY/,/^$/p' "$f" | tail -n +2; echo '```'; fi
+            if grep -q '^Failed:' "$f"; then echo; echo '**Failed:**'; echo '```'; sed -n '/^Failed:/,/^$/p' "$f" | tail -n +2; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tests-part-${{ matrix.part }}
+          path: |
+            ${{ runner.temp }}/tests-${{ matrix.part }}.txt
+            ${{ runner.temp }}/timings-${{ matrix.part }}.json
+          if-no-files-found: ignore
+          retention-days: 14

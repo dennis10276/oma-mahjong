@@ -28,6 +28,17 @@ The owner uses more than one AI agent on this project. Read this before changing
 2. Small commits with a clear message. Never force-push `main`.
 3. Release: `python3 source/release.py <version> --deploy` from the checkout. The full test suite
    must pass (`node source/tests/run.js`).
+   Tests (2026-12-17): every push that changes `source/` runs the whole suite on GitHub in 4 parts side by side (workflow
+   "Tests", `source/tools/tests.yml`, about 5 minutes): the green tick on a branch is that suite. A test that fails gets one
+   second try alone at the end of `run.js`; passing alone counts as passed but is listed as FLAKY (fix its wait: wait for
+   the state with `waitForFunction`, not a fixed `sleep`). Never make a test weaker to get it green. `SHARD=i/n` runs one
+   part (split by `tests/timings.json`; refresh it with `TIMINGS_OUT=tests/timings.json node source/tests/run.js` when tests
+   are added), `RETRY=0` turns the second try off. A test that keeps a browser tab busy for minutes is `heavy: true` (run a
+   few at a time before the others); `cpu: true` is only for tests that compute in the Node process itself.
+   Android workflows: Gradle runs through `source/tools/gradle_retry.sh` (tries again only on a download error such as
+   Maven Central's 429) and fetches Maven Central from Google's mirror first (`source/android/settings.gradle.kts`). The
+   Phone check retries its emulator only when `phone_check.sh` never started (its `started` marker); a check that ran and
+   failed is a real failure. In `phone_check.sh` wait for a state (`wait_ok`), not a fixed sleep.
 4. The APK signing key (`source/android/keystore/`) is never committed. Keep the same key, or installed
    apps cannot update. The Android shell is a Gradle project (`source/android/`, since December 2026).
    `release.py` raises the version in `source/android/src/main/AndroidManifest.xml`; with the key and
