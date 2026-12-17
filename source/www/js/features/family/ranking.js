@@ -178,6 +178,7 @@ function bindRankingNavigation() {
     if (next.dataset.mode === mode) return;
     next.innerHTML = rankPageHTML(mode);
     bindRankPage(next);
+    fitRankBlock(next);   // the same whole rows as it will have when shown, so the height does not jump on arrival
     next.dataset.mode = mode;
   }
   RankNav.stale = () => {
@@ -203,9 +204,9 @@ function bindRankingNavigation() {
     if (idle) { idleStop(idle); idle = 0; }
     fill();
     const origin = position(rankMode);
-    motion = { mode: other(), stride: viewport.clientWidth + 8, settling: false, side: 0 };
+    motion = { mode: other(), stride: viewport.clientWidth + 8, settling: false, side: 0, pad: viewport.offsetHeight - cur().offsetHeight };   // pad: the room the viewport keeps under a page
     motion.side = origin === 0 ? motion.stride : -motion.stride;
-    viewport.style.height = Math.max(cur().offsetHeight, nxt().offsetHeight) + 'px';   // neither page is cut off while both show
+    viewport.style.height = Math.max(cur().offsetHeight, nxt().offsetHeight) + motion.pad + 'px';   // neither page is cut off while both show
     nxt().hidden = false;
     viewport.classList.add('rank-moving');
     paint(origin);
@@ -253,7 +254,7 @@ function bindRankingNavigation() {
     viewport.classList.add('rank-settling');
     tabs.classList.add('rank-settling');
     paint(target);
-    viewport.style.height = (mode === rankMode ? cur() : nxt()).offsetHeight + 'px';
+    viewport.style.height = (mode === rankMode ? cur() : nxt()).offsetHeight + motion.pad + 'px';   // ends exactly at the height it has at rest (no jump)
     motion.done = () => finish(mode);
     motion.timer = setTimeout(motion.done, ms + 80);
   }
@@ -332,7 +333,7 @@ function renderRanking(newVisit = false) {
   rankList.innerHTML = rankPageHTML(rankMode);
   bindRankPage(rankList);
   const rows = rankList.querySelector('.rl-scroll');
-  fitRankBlock();
+  fitRankBlock(rankList);
   if (rows) rows.scrollTop = keep;
   RankNav.stale();   // the other page is drawn again ahead, while the phone is idle
   const online = !!DB_URL;
@@ -349,8 +350,9 @@ function renderRanking(newVisit = false) {
    tile, so its rounded bottom always shows above the phone's bottom edge (2.01.3 on the owner's phone: the family
    buttons above it pushed it under the edge, and the last rows could not be reached without scrolling the page). */
 const RL_MAX = 390, RL_ROW = 66, RL_GAP = 6;
-function fitRankBlock() {
-  const page = $('#ranking > .scroll'), block = page && page.querySelector('.rank-block'), rows = block && block.querySelector('.rl-scroll');
+function fitRankBlock(root) {   // root: the page to fit (#rankList, or the other page drawn ahead for the swipe); without it, both
+  if (!root) { for (const id of ['#rankList', '#rankNext']) if ($(id)) fitRankBlock($(id)); return; }
+  const page = $('#ranking > .scroll'), block = page && root.querySelector('.rank-block'), rows = block && block.querySelector('.rl-scroll');
   if (!rows || !page.clientHeight) return;
   const top = block.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop;
   const room = page.clientHeight - top - 16 - 14;   // 16: the block's padding and border, 14: its 3D edge and some air

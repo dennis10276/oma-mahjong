@@ -256,7 +256,10 @@ module.exports = [
       await sleep(400);
       heights.push(...await p.evaluate(() => window.__h));
       const steps = heights.slice(1).map((h, i) => Math.abs(h - heights[i])), total = Math.abs(heights[heights.length - 1] - heights[0]);
-      t.ok(total < 2 || Math.max(...steps) < total * .6, 'the height glides from one page to the other (no jump)', { total, steps: steps.filter(Boolean).map(Math.round) });
+      // a taller page coming in gets its room at once when the finger starts (neither page may be cut off while both show);
+      // after that first step the height only glides, and it ends exactly at the height it has at rest
+      const moves = steps.filter(x => x > 0.5), grew = (heights.find(h => Math.abs(h - heights[0]) > 0.5) ?? heights[0]) > heights[0], rest = grew ? moves.slice(1) : moves;
+      t.ok(total < 2 || !rest.length || Math.max(...rest) < total * .6, 'the height glides from one page to the other (no jump on arrival)', { total, grew, steps: moves.map(Math.round) });
       await p.locator('#rankList .rrow[data-pid]').first().click();
       t.ok(await p.evaluate(() => !!document.querySelector('#modalBox .rank-card')), 'a row on the page that slid in still opens its card');
       await p.evaluate(() => closeModal()); await sleep(200);
@@ -272,7 +275,7 @@ module.exports = [
     },
   },
   {
-    name: 'family ranking: the block shows 6 whole rows, scrolls by whole rows and long names fit',
+    name: 'family ranking: the block shows whole rows (5 or 6, what fits the screen), scrolls by whole rows and long names fit',
     async run(t, { FakeDB }) {
       const scores = Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['pFam' + i, score('Speler ' + i, 30 + i, 1000 + i, NOW)]));
       scores.pLong = { ...score('Elisabeth-Marie', 31, 195, NOW - 26 * HOUR), avatar: '🧑‍🦳', title: 'ttl_cookie', perfect: true, dPts: '2026-10-07:20' };
@@ -284,8 +287,17 @@ module.exports = [
         return { block: document.querySelector('#rankList .rank-block').clientHeight + 6, inner: b.height,
           inside: [...document.querySelectorAll('#rankList .rrow')].filter(r => { const q = r.getBoundingClientRect(); return q.top >= b.top - 0.5 && q.bottom <= b.bottom + 0.5; }).length };
       });
+      // the week tile of 2.02 (goal, Speel, track) is taller: on 392x785 five whole rows fit above the bottom edge, on a taller phone six
       const r = await rows();
-      t.eq([r.block, r.inner, r.inside], [412, 390, 6], 'top 6 rows are fully inside the block at 392x785', r);
+      t.eq([r.block, r.inner, r.inside], [346, 324, 5], 'the top 5 rows are fully inside the block at 392x785', r);
+      t.ok(await p.evaluate(() => document.querySelector('#rankList .rank-block').getBoundingClientRect().bottom <= innerHeight), 'and the block ends above the bottom edge of the screen');
+      const tall = await t.phone({ db: new FakeDB({ scores }), size: [392, 860], state: me });
+      await tall.locator('#btnRanking').click();
+      await tall.evaluate(() => document.fonts.ready);
+      const r6 = await tall.evaluate(() => { const b = document.querySelector('#rankList .rl-scroll').getBoundingClientRect();
+        return [document.querySelector('#rankList .rank-block').clientHeight + 6, b.height, [...document.querySelectorAll('#rankList .rrow')].filter(r => { const q = r.getBoundingClientRect(); return q.top >= b.top - 0.5 && q.bottom <= b.bottom + 0.5; }).length, document.querySelector('#rankList .rank-block').getBoundingClientRect().bottom <= innerHeight]; });
+      t.eq(r6, [412, 390, 6, true], 'on a taller phone (392x860) the top 6 rows are fully inside the block, above the bottom edge', r6);
+      await tall.ctx.close();
       await p.locator('#rankList .rl-scroll').evaluate(el => { el.scrollTo({ top: 140, behavior: 'instant' }); });
       await p.waitForFunction(() => { const el = document.querySelector('#rankList .rl-scroll'); return el.scrollTop % 66 === 0 && el.scrollTop > 0; }, null, { timeout: 3000 }).catch(() => {});
       const top = await p.locator('#rankList .rl-scroll').evaluate(el => el.scrollTop);
