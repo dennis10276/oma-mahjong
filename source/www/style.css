@@ -1516,10 +1516,10 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rank-card { flex: 1; display: flex; flex-direction: column; }
 .rank-card .rc-foot { margin-top: auto; }
 .rank-card .rc-hero { position: relative; display: grid; place-items: center; height: clamp(150px, 30vh, 270px); margin: -6px -4px 4px; border-radius: 50% 50% 22px 22px / 34% 34% 22px 22px;
-  background: radial-gradient(ellipse 70% 30% at 50% 92%, #7cc35a 0 60%, transparent 62%), radial-gradient(circle at 50% 40%, #fff4c4, #ffe7a0 55%, #ffd76a); overflow: hidden; }
-.rank-card .rc-fig { display: block; height: 94%; }
-.rank-card .rc-fig { max-width: 100%; }
-.rank-card .rc-fig svg { height: 100%; width: auto; max-width: 100%; display: block; }   /* the avatars work sizes the viewBox to what is worn: fixed height, width follows */
+  background: radial-gradient(ellipse 70% 30% at 50% 92%, #7cc35a 0 60%, transparent 62%), radial-gradient(circle at 50% 40%, #fff4c4, #ffe7a0 55%, #ffd76a); }
+/* the figure is cut to the patch's round shape by its own layer, so the PERFECT sticker in the corner is not cut with it */
+.rank-card .rc-fig { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; overflow: hidden; }
+.rank-card .rc-fig svg { height: 94%; width: auto; max-width: 100%; display: block; }   /* the avatars work sizes the viewBox to what is worn: fixed height, width follows */
 .rank-card .rc-hero.none { height: clamp(120px, 22vh, 190px); }
 .rank-card .rc-av { width: 110px; height: 110px; font-size: 76px; margin-bottom: 10px; }
 .rank-card .rc-nofig { display: block; margin: -2px 0 2px; font-size: 15px; font-weight: 800; color: #9b8758; }
@@ -1573,5 +1573,5 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rank-card .rc-goal .ra.rg { width: 42px; height: 42px; font-size: 28px; background: #fff; flex: none; box-shadow: 0 3px 0 rgba(90,58,0,.3); }
 .rank-card .rc-goal .next { display: grid; place-items: center; }
 /* PERFECT in the top left corner of the card's picture (owner, 2026-12-17: "lop left preferably"); a tap opens the plaque */
-.rank-card .rc-hero .rc-pfon { position: absolute; left: 12px; top: 14px; z-index: 2; }
+.rank-card .rc-hero .rc-pfon { position: absolute; left: 2px; top: 4px; z-index: 2; }   /* on the corner, like a sticker on a photo: whole, never cut by the round corner */
 .rank-card .rc-hero .rc-pfon .pf { font-size: 14px; }
