@@ -279,13 +279,15 @@ module.exports = [
       await p.evaluate(() => { S.level = 3; S.stars = { L1: 2 }; renderRanking(); });
       t.eq(await p.evaluate(() => [isPerfect(), part('levels')]), [false, true], 'called Oma, not asked yet: no sign (her name still gives her the sunny route as before)');
       await p.evaluate(() => { S.oma70 = true; renderRanking(); });
+      t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'the tag without the oma/opa mark (a yes from before 2.02): no gift yet');
+      await p.evaluate(() => { S.gp = 'oma'; renderRanking(); });
       const gift = await p.locator('#rankList .week-tile').innerText();
       t.ok(/Jij bent/.test(gift) && /voor ons altijd/.test(gift) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'a grandma-mode player always shows PERFECT', gift);
       await p.locator('#rankList .rrow.me .pf-button').click(); await settled(p);
       t.ok(/Voor ons altijd PERFECT/.test(await p.locator('#modalBox').innerText()), 'and her plaque says so, without a count of levels');
       await p.evaluate(() => { closeModal(); S.cfg = { ...(S.cfg || {}), perfect: false }; renderRanking(); });
       t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'switched off for her on the family dashboard: she earns it like everyone');
-      await p.evaluate(() => { delete S.cfg.perfect; S.oma70 = false; });
+      await p.evaluate(() => { delete S.cfg.perfect; S.oma70 = false; delete S.gp; });
       await p.evaluate(() => { S.level = 86; for (let l = 1; l <= 85; l++) S.stars['L' + l] = 3; renderRanking(); });
       await p.locator('#rkPlay').click();
       t.eq(await p.evaluate(() => curScreen), 'levels', 'Speel opens the levels');

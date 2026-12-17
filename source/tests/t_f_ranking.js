@@ -222,6 +222,25 @@ module.exports = [
     },
   },
   {
+    name: 'cards H: the oma/opa mark beside the name (rows, climb, family box), as a pill on the card with "always PERFECT", on the plaque',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pRiet: { ...FAMILY.pRiet, gp: 'oma', perfect: true }, pKees: { ...FAMILY.pKees, gp: 'opa', perfect: true }, pTom: { ...FAMILY.pTom, gp: 'baby' } } });
+      const marks = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#rankList .rrow')].map(r => [r.querySelector('.nmt').textContent, r.querySelector('.nm1 .gp-mark')?.textContent || ''])));
+      t.eq([marks['Oma Riet'], marks.Kees, marks.Tom, marks.Daan], ['👵', '👴', '', ''], 'a mark only from oma or opa');
+      t.ok(await p.evaluate(() => { const n = document.querySelector('#rankList .rrow[data-pid="pRiet"] .nm1'); return [...n.children].map(c => c.className).join(' ').startsWith('nmt gp-mark pf-button'); }), 'name, mark, PERFECT in that order');
+      await p.locator('#rankList .rrow[data-pid="pRiet"] .nmt').click(); await sleep(300);
+      const c = await cardText(p);
+      t.ok(/👵 Oma/.test(c) && /Voor ons altijd PERFECT/.test(c), 'the card: the pill and the reason of her PERFECT', c);
+      await p.evaluate(() => closeModal()); await sleep(200);
+      await p.locator('#rankList .rrow[data-pid="pTom"] .nmt').click(); await sleep(300);
+      t.ok(!/Oma|Opa|altijd PERFECT/.test(await cardText(p)), 'no mark, no pill');
+      await p.evaluate(() => { closeModal(); showPerfectPlaque(ranking(undefined, 'week').find(e => e.id === 'pKees')); }); await sleep(200);
+      t.ok(await p.evaluate(() => /👴/.test(document.querySelector('#modalBox h2').innerHTML) && /altijd PERFECT/.test(document.querySelector('#modalBox').innerText)), 'the plaque: the mark by the name, always PERFECT');
+      const boxes = await p.evaluate(() => { closeModal(); return [famHTML('week', undefined, 'x', true, true), (() => { const d = document.createElement('div'); d.innerHTML = rowHTML(ranking(undefined, 'week').find(e => e.id === 'pRiet'), 3, 'week'); return d.innerHTML; })()]; });
+      t.ok(boxes.every(h => /gp-mark[^>]*>👵/.test(h)), 'the win screen family box and the climb rows have it too');
+    },
+  },
+  {
     name: 'cards H: in a family with circles the card keeps Blokkeren and Melden; a blocked player gets only the small card',
     async run(t, { FakeDB, sleep }) {
       const p = await open(t, FakeDB, sleep);
@@ -262,33 +281,38 @@ module.exports = [
       const rec = db.get('scores/test-race');
       t.eq(rec && rec.dPts, T + ':40', 'today and the week points of today');
       t.eq(refused(rec), [], 'the new rules (rules.json) accept every field');
+      t.ok(!('gp' in rec), 'no oma/opa mark unless she said so');
+      await p.evaluate(() => { S.oma70 = true; S.gp = 'opa'; return pushScore(); }); await sleep(300);
+      const gp = db.get('scores/test-race');
+      t.eq([gp.gp, refused(gp), refused({ ...gp, gp: 'baby' })], ['opa', [], ['gp']], '2.02 H: the mark goes along; the rules take only oma or opa');
+      await p.evaluate(() => { S.oma70 = false; delete S.gp; });
       // a win adds to today's points; the next day starts at 0
       const day = await p.evaluate(() => { WeekEconomy.awardWin(S, { mode: 'level', fresh: true, date: '' }); const a = S.wk.dayPts; WeekEconomy.ensureWeek(S, new Date(2026, 9, 8, 9)); return [a, S.wk.dayPts]; });
       t.eq(day, [55, 0], '+15 today, a new day from 0');
       // the published rules of today do not know dPts yet
-      const q = await t.phone({ db: new FakeDB({ scores: {} }), state: { ...ME, pid: 'test-race2' } });
+      const q = await t.phone({ db: new FakeDB({ scores: {} }), state: { ...ME, pid: 'test-race2', oma70: true, gp: 'oma' } });
       await q.ctx.route(/\/scores\/test-race2\.json$/, route => {
         const body = route.request().postData() || '';
-        if (route.request().method() === 'PUT' && body.includes('"dPts"')) return route.fulfill({ status: 401, body: '{"error":"Permission denied"}', headers: { 'Access-Control-Allow-Origin': '*' } });
+        if (route.request().method() === 'PUT' && (body.includes('"dPts"') || body.includes('"gp"'))) return route.fulfill({ status: 401, body: '{"error":"Permission denied"}', headers: { 'Access-Control-Allow-Origin': '*' } });
         return route.fallback();
       });
       await q.evaluate(() => pushScore()); await sleep(400);
       const old = q.db.get('scores/test-race2');
-      t.ok(old && old.wkV === 2 && old.prevWk === LAST && !('dPts' in old), 'everything else stored', old);
+      t.ok(old && old.wkV === 2 && old.prevWk === LAST && !('dPts' in old) && !('gp' in old) && old.perfect === true, 'everything else stored (the mark waits for the rules; her sign stays)', old);
       // a circle card: the same field; a refused multi-path write goes again without it
       const r = await q.evaluate(async () => {
         RULES.circles.on = true;
         circleData = { list: { c1: { name: 'Fam', members: { 'test-race2': { name: 'Daan', j: 1, t: 1 } } } }, f: {}, at: Date.now() };
-        return [circleScore().dPts, Circles.entries({ members: { a: { name: 'A', dPts: '2026-10-07:5', j: 1 } } })[0].dPts];
+        return [circleScore().dPts, Circles.entries({ members: { a: { name: 'A', dPts: '2026-10-07:5', j: 1 } } })[0].dPts, circleScore().gp, Circles.entries({ members: { a: { name: 'A', gp: 'opa', j: 1 }, b: { name: 'B', gp: 'x', j: 2 } } }).map(e => e.gp)];
       });
-      t.eq(r, [T + ':40', '2026-10-07:5'], 'circleScore sends it, a circle card is read with it');
+      t.eq(r, [T + ':40', '2026-10-07:5', 'oma', ['opa', undefined]], 'circleScore sends them, a circle card is read with them (only oma or opa)');
       await q.ctx.route(/firebasedatabase\.app\/\.json/, route => {
         const body = route.request().postData() || '';
-        if (route.request().method() === 'PATCH' && body.includes('dPts')) return route.fulfill({ status: 401, body: '{"error":"Permission denied"}', headers: { 'Access-Control-Allow-Origin': '*' } });
+        if (route.request().method() === 'PATCH' && (body.includes('dPts') || body.includes('"gp"') || body.includes('/gp"'))) return route.fulfill({ status: 401, body: '{"error":"Permission denied"}', headers: { 'Access-Control-Allow-Origin': '*' } });
         return route.fallback();
       });
       t.eq(await q.evaluate(() => pushCircleCards()), true, 'the card is written without it');
-      t.eq([q.db.get('circles/c1/members/test-race2/wkPts'), q.db.get('circles/c1/members/test-race2/dPts')], [125, null], 'the rest of the card arrived');
+      t.eq([q.db.get('circles/c1/members/test-race2/wkPts'), q.db.get('circles/c1/members/test-race2/dPts'), q.db.get('circles/c1/members/test-race2/gp')], [125, null, null], 'the rest of the card arrived');
     },
   },
   {

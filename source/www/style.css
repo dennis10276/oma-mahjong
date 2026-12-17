@@ -1538,3 +1538,12 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rank-card .rc-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
 .rank-card .rc-links .link-btn { margin: 0; padding: 6px 2px; }
 .rank-card #rcDress b { font-size: 20px; }
+/* 2.02 H: the oma/opa mark beside a name (grandma/grandma.js gpMark), in its own white ring so it reads as a sign, not a letter */
+.gp-mark { flex: none; display: inline-block; font-style: normal; width: 22px; height: 22px; margin: 0 2px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #ff9cc0; font-size: 15px; line-height: 22px; text-align: center; vertical-align: 2px; color: #000; }
+#ranking .rrow.tight .nm1 .gp-mark { font-size: 15px; color: #000; }
+.perfect-plaque h2 .gp-mark { width: 30px; height: 30px; font-size: 21px; line-height: 30px; margin-left: 6px; vertical-align: 4px; }
+/* the label above its three buttons, in every language, so Dutch and English rows are as high */
+.set-row.set-gp { flex-wrap: wrap; row-gap: 8px; }
+.set-row.set-gp > .fx { flex: 1 0 100%; }
+.set-gp .gp-pick { flex: 1; }
+.set-gp .gp-pick .lp { flex: 1; padding-left: 6px; padding-right: 6px; white-space: nowrap; }

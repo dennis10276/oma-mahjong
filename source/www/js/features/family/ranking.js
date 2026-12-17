@@ -43,14 +43,14 @@ function famHTML(mode, list, title = tx('family'), withHearts = false, activity 
   return `<div class="fam-box${activity ? ' win-family' : ''}"><div class="fam-title">${title}</div>${visible.map(({ e, r }) => {
     const presence = presenceOf(e), heart = withHearts && !e.me ? heartBtn(e) : '';
     const avatar = avatarHTML(e, 'ra', presence?.online);
-    return `<div class="fam-row${e.me ? ' me' : ''}" data-r="${r}"><span class="fr-rank">${medal(r)}</span>${avatar}<span class="fr-name">${esc(e.name)}<small class="fr-sub">${mode === 'week' ? (e.sun ? levelText(e) : `🧩 ${tx('levelWord', e.level)}`) : tx('points', fmtN(e.points))}${presenceSubHTML(presence)}</small>${!e.me && !activity ? heartState(e.id) : ''}</span><span class="fr-val">${activity ? `${heart}<span class="points">${rowVal(e, mode)}</span>` : `${rowVal(e, mode)}${heart}`}</span></div>`;
+    return `<div class="fam-row${e.me ? ' me' : ''}" data-r="${r}"><span class="fr-rank">${medal(r)}</span>${avatar}<span class="fr-name">${esc(e.name)}${gpMark(e)}<small class="fr-sub">${mode === 'week' ? (e.sun ? levelText(e) : `🧩 ${tx('levelWord', e.level)}`) : tx('points', fmtN(e.points))}${presenceSubHTML(presence)}</small>${!e.me && !activity ? heartState(e.id) : ''}</span><span class="fr-val">${activity ? `${heart}<span class="points">${rowVal(e, mode)}</span>` : `${rowVal(e, mode)}${heart}`}</span></div>`;
   }).join('')}</div>`;
 }
 
 function rowHTML(e, rank, mode) {
   const presence = presenceOf(e);
   const sub = mode === 'week' ? levelText(e) : tx('points', fmtN(e.points));
-  const name = esc(e.name) + (e.me ? '' : ' <i class="fam-tag">👪</i>'); // your row is yellow: no "(you)" tag
+  const name = esc(e.name) + gpMark(e) + (e.me ? '' : ' <i class="fam-tag">👪</i>'); // your row is yellow: no "(you)" tag
   return `<span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn">${name}<small>${sub + presenceSubHTML(presence, !!sub)}</small></span><span class="rp">${rowVal(e, mode)}</span>`;
 }
 let rankMode = 'week';
@@ -69,8 +69,8 @@ const isPerfect = () => perfectGift() || (S.level > RULES.perfect.from && !perfe
 const perfectSticker = (cls = '') => `<span class="pf${cls ? ' ' + cls : ''}"><span class="pf-in">PERFECT</span></span>`;
 function showPerfectPlaque(entry) {
   const blockers = perfectBlockers().length, nudge = blockers > 0 && blockers <= 5;
-  openModal(`<div class="perfect-plaque"><div class="plaque-stars">⭐⭐⭐</div>${perfectSticker('pf-hero')}<h2>${esc(entry.name)}</h2>
-    <p>${entry.sun || (entry.me && perfectGift()) ? tx('perfectPlaqueGift') : tx('perfectPlaqueText', entry.level - 1)}</p>
+  openModal(`<div class="perfect-plaque"><div class="plaque-stars">⭐⭐⭐</div>${perfectSticker('pf-hero')}<h2>${esc(entry.name)}${gpMark(entry)}</h2>
+    <p>${entry.sun || gpOf(entry) || (entry.me && perfectGift()) ? tx('perfectPlaqueGift') : tx('perfectPlaqueText', entry.level - 1)}</p>
     ${nudge ? `<p class="plaque-nudge"><span>${tx('perfectPlaqueNudge', blockers)}</span>${perfectSticker('pf-nudge')}</p>
       <button class="big-btn play" id="pfReplay"><span class="bb-text"><b>${fx('perfectPlaquePlay', blockers)}</b></span></button>` : ''}
     <button class="link-btn" id="pfClose">${tx('close')}</button></div>`);
@@ -113,7 +113,7 @@ const avTagOf = e => {
   const it = !e.title && typeof avatarItemByIcon === 'function' && avatarItemByIcon(e.avatar);
   return it && it.earnOnly ? `🏆 ${isEn() ? it.en : it.nl}` : '';
 };
-// a ranking row (2.02 H): place · photo · name PERFECT · ONE line under it · points · heart. The rest is on the card behind a tap.
+// a ranking row (2.02 H): place · photo · name 👵/👴 PERFECT · ONE line under it · points · heart. The rest is on the card behind a tap.
 // week page: the line is about today (family/race.js raceRowLine); a small 🌻 before the points = the sunny route.
 // all-time page: the first of nickname, prize avatar, online / last seen.
 function rankRowHTML(e, rank, mode, risers = []) {
@@ -122,7 +122,7 @@ function rankRowHTML(e, rank, mode, risers = []) {
     : titleOf(e) || avTagOf(e) || (presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '');
   const val = week ? `<span class="rp">${e.sun ? '<small class="rsun">🌻</small>' : ''}${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>${e.sun ? '🌻 ' : ''}level</small>${e.level}</span>`;
   const badge = e.perfect ? `<button class="pf-button" data-perfect="${esc(e.id)}" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
-  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) || e.me ? ` data-pid="${esc(e.me ? S.pid : e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
+  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) || e.me ? ` data-pid="${esc(e.me ? S.pid : e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${gpMark(e)}${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
 }
 const rankPageHTML = mode => {
   const list = ranking(undefined, mode), week = mode === 'week';

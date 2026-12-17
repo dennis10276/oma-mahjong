@@ -96,6 +96,8 @@ const POPUPS = {
   'clock rang, fifth loss': () => { __mj.startLevel(92); S.fails.L92 = 5; S.undoStock = 0; delete S.lossGift; S.daily = {}; G.loss = { pct: 74, prev: 81, record: false, n: 5 }; ringSheet({ petals: 3 }); },
   'calm clock offer': () => { __mj.startLevel(92); calmOffer(null); },
   'oma question': () => { S.oma70 = undefined; askOma(); S.oma70 = false; },
+  'oma or opa again': () => { S.oma70 = true; delete S.gp; askOma(); S.oma70 = false; },
+  'settings with oma': () => { S.oma70 = true; S.gp = 'oma'; openSettings(); S.oma70 = false; delete S.gp; },
   'oma tag': () => omaTagShow(),
   // reminders (features/remind/remind.js, 2.02): the question after a daily win, Settings with every reminder row (a fake Android bridge)
   'reminder question': () => { window.Android = { remindSupported: () => true }; askRemind(() => {}); delete window.Android; },

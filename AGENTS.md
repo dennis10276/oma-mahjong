@@ -187,9 +187,15 @@ The owner uses more than one AI agent on this project. Read this before changing
   A name starting with "Oma" does NOT give it (it still makes the sunny route the Spelen button, as before).
 - The oma tag (`features/grandma/grandma.js`): once, on the home screen, a player with a name is asked "Ben je 70 jaar of
   ouder?" (`askOma`). Yes = `S.oma70 = true` = the tag: always PERFECT, with "Voor ons altijd PERFECT 🌻" on her plaque. Her
-  route stays her own choice. Yes/no, not an age: the game never learns that a player is a child. The answer stays on the
-  phone (never uploaded or logged; do not add it to an event or to `scores/`: the pop-up promises that, and the privacy
-  page does not list it); only the sign is seen. Changed in Settings ("Ik ben 70 of ouder"). A restored or new phone asks
+  route stays her own choice. Yes/no, not an age: the game never learns that a player is a child. Since 2.02 (design H, the
+  owner: "should also give a grandma mark or something ... so that players dont just do that to get a perfect sticker") the
+  answers are "👵 Ja, ik ben oma" / "👴 Ja, ik ben opa" / "Nee": `S.gp = 'oma' | 'opa'`, and the mark 👵 / 👴 (`gpMark`)
+  shows beside the name on rows, the climb, the family box, the card (pill) and the plaque. No mark, no gift: the always-PERFECT
+  counts only with `S.gp`; a yes from before 2.02 is asked once "Oma of opa?" / "Toch niet". The mark is no longer
+  phone-only: whether you are an oma or opa (only when you say so yourself) is visible to your family, through the field
+  `gp` in `scores/` and circle cards (rules: 'oma' or 'opa'; sent with the `dPts` fall-back, so ONE publish of rules.json
+  covers both; until then the mark shows only on her own phone). The privacy page lists it. Never logged in events; the
+  "70" answer itself is never uploaded. Settings: "Ik ben 70 of ouder" 👵 Oma / 👴 Opa / uit. A restored or new phone asks
   again. The dashboard does not know the answer: its "Altijd PERFECT" switch shows Uit for such a player until switched by
   hand. Other phones show what is in `scores/<pid>/perfect`: a phone on an older version keeps its old sign until it
   updates. No rule change. Tests: `t_grandma.js` (oma tag), `t_family_ranking.js`, `t_week_win.js`, `t_dash.js`.
@@ -236,8 +242,8 @@ The owner uses more than one AI agent on this project. Read this before changing
   `race_go {g: 'card'}`. A blocked player gets only the old small card (`openPlayer`) to unblock or report.
 - One line of family news on top of the list (replaces the sunny wink there), worked out on the phone from `S.rkSnap`: daily puzzle
   won, new level, cup, passing someone, Stijger. Never about the player, never bad news. "meer ›" opens a sheet of 5 with one-tap hearts.
-- `dPts` is a new field in `scores/` and circle cards: rules.json carries it; until the owner publishes the new rules the phone sends
-  without it (one extra request) and nobody shows the day line. Tests: `t_f_race.js` (Node), `t_f_ranking.js`.
+- `dPts` (and since 2.02 H `gp`, the oma/opa mark) are new fields in `scores/` and circle cards: rules.json carries them; until the
+  owner publishes the new rules the phone sends without them (one extra request) and nobody shows the day line or the mark. Tests: `t_f_race.js` (Node), `t_f_ranking.js`.
 
 ## The alarm clock, taught in the game (owner, 2026-12-16; from 2.01)
 
