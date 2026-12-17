@@ -18,7 +18,7 @@ function show(id, { missingStars = false } = {}) {
   if (id === 'daily') renderDaily();
   if (id === 'shop') { renderShop(); shopVisitStart(from); if (navigator.onLine && ShopEconomy.hasPendingGiftSpend(S)) resumeShopGift(); }   // a gift left unsent is finished now, not only on boot
   if (id === 'trophies') renderTrophies();
-  if (id === 'ranking') renderRanking();
+  if (id === 'ranking') renderRanking(from !== 'ranking');   // (a new look: family/race.js compares with the last one)
   fitTexts(document.getElementById(id));
 }
 

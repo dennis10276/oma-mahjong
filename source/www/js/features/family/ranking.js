@@ -79,22 +79,6 @@ function showPerfectPlaque(entry) {
 }
 const titleOf = e => { const it = e.title && SHOP_CATALOG.title.find(x => x.id === e.title); return it ? `${it.icon} ${isEn() ? it.en : it.nl}` : ''; };
 const cupName = c => ['bronze', 'silver', 'gold', 'diamond'].includes(c.id) ? tx('cup_' + c.id) : tx('cup_extra');
-function weekTileHTML(list) {
-  const g = WeekEconomy.getCupGoalState(S), tiers = SHOP_RULES.cups.tiers, max = tiers[tiers.length - 1].pt;
-  const place = list.findIndex(e => e.me) + 1;
-  const now = `${g.currentTier ? `${g.currentTier.ico} ${tx('cupHave', cupName(g.currentTier))}` : tx('cupNone')} · ${tx('points', fmtN(g.pts))} · ${tx('rankYouAre', place)}`;
-  // 2.02: the personal record as a flag on the track; when it is nearer than the next cup, it is the goal
-  const best = Math.max(0, Number(S.bestWeekPts) || 0), toRecord = best - g.pts;
-  const recordGoal = g.prMarkPct != null && toRecord > 0 && toRecord < g.ptsToNext && !S.wk?.prPaid;
-  const goal = recordGoal
-    ? `<span class="next">🏁</span><div class="gt"><b>${tx('prToGo', fmtN(toRecord))}</b><small>${tx('prSmall')}</small></div><span class="rew">+${SHOP_RULES.cups.prCoins} 🪙</span>`
-    : `<span class="next">${g.nextTier.ico}</span><div class="gt"><b>${tx('cupToGo', g.ptsToNext)}</b><small>${tx('cupUntil', cupName(g.nextTier))}</small></div><span class="rew">+${g.nextCoins} 🪙</span>`;
-  const flag = g.prMarkPct != null ? `<span class="prmark${g.pts >= best ? ' beaten' : ''}" style="left:${g.prMarkPct}%" aria-label="${tx('prSmall')}">🏁</span>` : '';
-  return `<div class="week-tile"><div class="wt-top"><span>${tx('cupWeek')}</span><span class="wt-end">${tx('cupEnds')}</span></div>
-    <div class="wgoal${recordGoal ? ' pr-goal' : ''}">${goal}</div>
-    <div class="track"><i style="width:${Math.min(100, g.pts / max * 100)}%"></i>${flag}${tiers.map(t => `<span class="cupmark${g.pts >= t.pt ? '' : ' not'}" style="left:${t.pt / max * 100}%">${t.ico}</span>`).join('')}</div>
-    <div class="now">${now}</div></div>`;
-}
 /* 2.02: someone to beat when you play alone. When nobody else has points this week, one shadow row of the player:
    last week's points, or (no last week) the best week so far. Own avatar, greyed, no place, no heart; never a made-up name. */
 function ghostEntry(list) {
@@ -130,21 +114,23 @@ const avTagOf = e => {
   return it && it.earnOnly ? `🏆 ${isEn() ? it.en : it.nl}` : '';
 };
 // a ranking row: place · photo · name (jij) PERFECT / shop title · presence · points or level · heart
-function rankRowHTML(e, rank, mode) {
+// week page (2.02 part F, family/race.js): first what this person did today, a Stijger badge beside the name
+function rankRowHTML(e, rank, mode, risers = []) {
   const presence = presenceOf(e), title = titleOf(e);
-  const sub = [e.sun && mode === 'week' ? `🌻 ${tx('routeSun').toLowerCase()}` : '', avTagOf(e), title, presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '', isFam(e) ? heartSeenShort(e.id) : ''].filter(Boolean).join(' · ');
+  const sub = [...(mode === 'week' ? raceRowBits(e, rank) : []), e.sun && mode === 'week' ? `🌻 ${tx('routeSun').toLowerCase()}` : '', avTagOf(e), title, presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '', isFam(e) ? heartSeenShort(e.id) : ''].filter(Boolean).join(' · ');
   const val = mode === 'week' ? `<span class="rp">${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>${e.sun ? '🌻 ' : ''}level</small>${e.level}</span>`;
   const badge = e.perfect ? `<button class="pf-button" data-perfect="${esc(e.id)}" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
-  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) ? ` data-pid="${esc(e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
+  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) ? ` data-pid="${esc(e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${badge}${risers.includes(e.me ? S.pid : e.id) ? riserBadge() : ''}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
 }
 const rankPageHTML = mode => {
-  const list = ranking(undefined, mode);
-  // someone on the sunny route: a wink at the rest (owner 2026-12-15)
-  const salt = list.some(e => e.sun && !e.bot) ? `<p class="rk-salt">${tx('sunSalt')}</p>` : '';
-  const rows = list.map((e, i) => ({ pts: e.points, html: rankRowHTML(e, i + 1, mode) }));
-  const ghost = mode === 'week' && ghostEntry(list);
+  const list = ranking(undefined, mode), week = mode === 'week';
+  // someone on the sunny route: a wink at the rest (owner 2026-12-15); on the week page the family news takes its place
+  const salt = !week && list.some(e => e.sun && !e.bot) ? `<p class="rk-salt">${tx('sunSalt')}</p>` : '';
+  const risers = week ? raceRisers(list) : [];
+  const rows = list.map((e, i) => ({ pts: e.points, html: rankRowHTML(e, i + 1, mode, risers) }));
+  const ghost = week && ghostEntry(list);
   if (ghost) { const at = rows.findIndex(r => r.pts < ghost.points); rows.splice(at < 0 ? rows.length : at, 0, { html: ghostRowHTML(ghost) }); }
-  return `${mode === 'week' ? weekTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${rows.map(r => r.html).join('')}${salt}</div></div>`;
+  return `${week ? raceTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${week ? raceNewsHTML() : ''}${rows.map(r => r.html).join('')}${salt}</div></div>`;
 };
 // the buttons inside a page (hearts, Speel)
 function bindRankPage(root) {
@@ -157,6 +143,7 @@ function bindRankPage(root) {
   root.querySelectorAll('.rrow[data-pid]').forEach(r => r.onclick = ev => { if (!ev.target.closest('button')) (circlesOn() ? openPlayer : openFigCard)(r.dataset.pid); });
   const play = root.querySelector('#rkPlay');
   if (play) play.onclick = () => show('levels', { missingStars: perfectBlockers().length > 0 });
+  bindRace(root);   // the week page: Speel, the figures on the track, the news (family/race.js)
 }
 
 function bindRankingNavigation() {
@@ -255,9 +242,11 @@ function bindRankingNavigation() {
   }, { passive: false });
 }
 
-function renderRanking() {
+// newVisit: the screen was just opened (show), not redrawn
+function renderRanking(newVisit = false) {
   if ($('#rankViewport').classList.contains('rank-moving')) return;
   ensureId(); ensureWeek();
+  raceNote(newVisit);   // news since the last look, my place, the week history (family/race.js)
   const tabs = $('#ranking .rk-tabs');
   tabs.dataset.mode = tabs.dataset.spot = rankMode;
   for (const [id, mode] of [['#rkWeek', 'week'], ['#rkAll', 'all']]) {
