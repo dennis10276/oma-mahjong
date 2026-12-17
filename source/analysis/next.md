@@ -32,10 +32,20 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   claude/project-thread-dm1c4e | owner: "No stills needed", 2026-12-17 | NEW rules.json (PASS_CAP 24, FOUNDERS 250),
   functions redeploy, then tester-life.js
 
-## Since 2.01.3
+## Since 2.01.3 (released as 2.01.4 on 2026-12-17)
 - 2026-12-17 | Figures v3: named after their look (no ages), 101 pieces (was 41) with a new Rug slot, sunny pieces small
   and sweet, steep pieces big and bold (golden wings past 300, the dragon set 335-349), week wins 5 mantle and 10 lion;
   not earned yet = a grey card with a lock, earned = a green "how" tag; every box fits what is worn; "Zo zie ik eruit" +
   Veranderen; `figWornHTML`/`openPiece` (what a player wears, a pop-up per piece with my own distance) for the 2.02
   ranking card | claude/project-thread-xdb86a | stills OK'd by the owner on 2026-12-17 | no rules (the `fig` code got
   an 11th character, still <= 24), no new APK
+- 2026-12-17 | Test app follows `next` only: the workflow "Test app" publishes on pushes to next (release `test-next`), no
+  longer on every branch push (the last pushed branch won, so the phone fell behind); each build also goes on the old
+  `test-app` release as an app to install, which moves an installed test app over | claude/project-thread-rbqg05 |
+  nothing to see (test app only) | no rules, no new APK for players (test app: one install)
+- 2026-12-17 | 2.01.4 hotfix: the ranking's pink list fits the space under the tile (whole rows, rounded bottom always on
+  screen, other rows scroll inside); the Familie buttons had pushed it under the bottom edge. Regression tests for it and
+  for the 2.01.3 fixes (home family bar gap, a broken picture shows no load-error bar) | claude/project-thread-ksavrh |
+  still OK'd by the owner on 2026-12-17 | no rules, no new APK
+
+## Since 2.01.4

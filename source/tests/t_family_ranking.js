@@ -256,7 +256,10 @@ module.exports = [
       await sleep(400);
       heights.push(...await p.evaluate(() => window.__h));
       const steps = heights.slice(1).map((h, i) => Math.abs(h - heights[i])), total = Math.abs(heights[heights.length - 1] - heights[0]);
-      t.ok(total < 2 || Math.max(...steps) < total * .6, 'the height glides from one page to the other (no jump)', { total, steps: steps.filter(Boolean).map(Math.round) });
+      // a taller page coming in gets its room at once when the finger starts (neither page may be cut off while both show);
+      // after that first step the height only glides, and it ends exactly at the height it has at rest
+      const moves = steps.filter(x => x > 0.5), grew = (heights.find(h => Math.abs(h - heights[0]) > 0.5) ?? heights[0]) > heights[0], rest = grew ? moves.slice(1) : moves;
+      t.ok(total < 2 || !rest.length || Math.max(...rest) < total * .6, 'the height glides from one page to the other (no jump on arrival)', { total, grew, steps: moves.map(Math.round) });
       await p.locator('#rankList .rrow[data-pid]').first().click();
       t.ok(await p.evaluate(() => !!document.querySelector('#modalBox .rank-card')), 'a row on the page that slid in still opens its card');
       await p.evaluate(() => closeModal()); await sleep(200);
@@ -272,7 +275,7 @@ module.exports = [
     },
   },
   {
-    name: 'family ranking: the block shows 6 whole rows, scrolls by whole rows and long names fit',
+    name: 'family ranking: the block shows whole rows (5 or 6, what fits the screen), scrolls by whole rows and long names fit',
     async run(t, { FakeDB }) {
       const scores = Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['pFam' + i, score('Speler ' + i, 30 + i, 1000 + i, NOW)]));
       scores.pLong = { ...score('Elisabeth-Marie', 31, 195, NOW - 26 * HOUR), avatar: '🧑‍🦳', title: 'ttl_cookie', perfect: true, dPts: '2026-10-07:20' };
@@ -284,8 +287,17 @@ module.exports = [
         return { block: document.querySelector('#rankList .rank-block').clientHeight + 6, inner: b.height,
           inside: [...document.querySelectorAll('#rankList .rrow')].filter(r => { const q = r.getBoundingClientRect(); return q.top >= b.top - 0.5 && q.bottom <= b.bottom + 0.5; }).length };
       });
+      // the week tile of 2.02 (goal, Speel, track) is taller: on 392x785 five whole rows fit above the bottom edge, on a taller phone six
       const r = await rows();
-      t.eq([r.block, r.inner, r.inside], [412, 390, 6], 'top 6 rows are fully inside the block at 392x785', r);
+      t.eq([r.block, r.inner, r.inside], [346, 324, 5], 'the top 5 rows are fully inside the block at 392x785', r);
+      t.ok(await p.evaluate(() => document.querySelector('#rankList .rank-block').getBoundingClientRect().bottom <= innerHeight), 'and the block ends above the bottom edge of the screen');
+      const tall = await t.phone({ db: new FakeDB({ scores }), size: [392, 860], state: me });
+      await tall.locator('#btnRanking').click();
+      await tall.evaluate(() => document.fonts.ready);
+      const r6 = await tall.evaluate(() => { const b = document.querySelector('#rankList .rl-scroll').getBoundingClientRect();
+        return [document.querySelector('#rankList .rank-block').clientHeight + 6, b.height, [...document.querySelectorAll('#rankList .rrow')].filter(r => { const q = r.getBoundingClientRect(); return q.top >= b.top - 0.5 && q.bottom <= b.bottom + 0.5; }).length, document.querySelector('#rankList .rank-block').getBoundingClientRect().bottom <= innerHeight]; });
+      t.eq(r6, [412, 390, 6, true], 'on a taller phone (392x860) the top 6 rows are fully inside the block, above the bottom edge', r6);
+      await tall.ctx.close();
       await p.locator('#rankList .rl-scroll').evaluate(el => { el.scrollTo({ top: 140, behavior: 'instant' }); });
       await p.waitForFunction(() => { const el = document.querySelector('#rankList .rl-scroll'); return el.scrollTop % 66 === 0 && el.scrollTop > 0; }, null, { timeout: 3000 }).catch(() => {});
       const top = await p.locator('#rankList .rl-scroll').evaluate(el => el.scrollTop);
@@ -418,6 +430,23 @@ module.exports = [
       t.ok(ids.includes('frm_velvet') && ids.includes('rainbow'), 'old and shop frames are checked', ids);
       for (const id of ids) t.eq(await look(id), { tight: 0, button: id === 'none', size: 44 }, 'frame ' + id);
       t.eq((await look('none')).button, true, 'without a frame the button comes back');
+    },
+  },
+  {
+    name: 'family ranking: on a short screen with the family buttons the pink block ends above the bottom edge, its rows scroll inside',
+    async run(t, { FakeDB, sleep }) {
+      const now = Date.now(), scores = {}, members = {};
+      for (let i = 0; i < 14; i++) { const id = i ? 'p' + i : 'pOma'; scores[id] = score(i ? 'Speler ' + i : 'Oma', 300 - i * 9, 100, now); members[id] = { ...scores[id], j: 1 }; }
+      const db = new FakeDB({ scores, circles: { cfamily: { name: 'Familie', owner: 'pOma', kind: 'legacy', n: 14, t: 1, members } }, myCircles: { pOma: { cfamily: 1 } } });
+      const routes = [[/\/js\/rules\.js/, async route => { const res = await route.fetch(); route.fulfill({ response: res, body: (await res.text()) + '\nRULES.circles.on = true;\n' }); }]];
+      const p = await t.phone({ db, routes, size: [411, 700], state: { ...me, level: 300 } });
+      await p.evaluate(() => { try { closeModal(); } catch (e) { } show('ranking'); }); await sleep(1200);
+      await p.evaluate(() => document.querySelector('#rkAll').click()); await sleep(700);
+      const m = await p.evaluate(() => { const b = document.querySelector('.rank-block').getBoundingClientRect(), r = document.querySelector('.rl-scroll'); return { bottom: b.bottom, vh: innerHeight, bar: !!document.querySelector('#circleBar .cb-chip'), inner: r.scrollHeight > r.clientHeight }; });
+      t.ok(m.bar, 'the family buttons are there');
+      t.ok(m.bottom + 5 <= m.vh, 'the block (and its 3D edge) ends on the screen', m);
+      t.ok(m.inner, 'the other rows scroll inside the block', m);
+      t.eq(p.errors, [], 'no page errors');
     },
   },
 ];
