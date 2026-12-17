@@ -310,6 +310,8 @@ module.exports = [
       await p.locator('#rkAll').click(); await settled(p);
       const tile = await p.locator('#rankList .week-tile').innerText();
       t.ok(/Nog 1 level/.test(tile) && /10 van 11 levels/.test(tile), 'one level without 3 stars', tile);
+      t.eq(await p.evaluate(() => [!!$('#rankList .all-tile .at-me .ra'), !!$('#rankList .all-tile .at-pf.ghost .pf'), !!$('#rkMyPerfect'), $('#rankList .all-tile .at-bar i').style.width]),
+        [true, true, false, '91%'], 'the tile shows my own picture with a grey PERFECT on it (not mine yet) and a bar of 10/11');
       const mine = p.locator('#rankList .rrow.me');
       t.ok(!(await mine.locator('.pf').count()) && /Koffiepauze/.test(await mine.innerText()), 'not Perfect yet, shows my nickname');
       t.eq(await mine.locator('.ra').evaluate(el => el.className.includes('fr-frm_sky') && getComputedStyle(el).boxShadow !== 'none'), true, 'my bought frame is drawn');
@@ -321,7 +323,11 @@ module.exports = [
       await p.evaluate(() => { for (let l = 1; l <= 85; l++) S.stars['L' + l] = 3; S.level = 85; renderRanking(); });
       t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'on level 85, not beaten yet: no sign');
       await p.evaluate(() => { S.level = 86; renderRanking(); });
-      t.ok(/Jij bent/.test(await p.locator('#rankList .week-tile').innerText()) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'level 85 beaten, all levels 3 stars: PERFECT tile and sticker');
+      t.ok(/Jij bent PERFECT/.test(await p.locator('#rankList .week-tile').innerText()) && await p.locator('#rankList .rrow.me .pf').count() === 1, 'level 85 beaten, all levels 3 stars: PERFECT tile and sticker');
+      t.eq(await p.evaluate(() => [!!$('#rankList .all-tile .at-me.on #rkMyPerfect .pf'), !!$('#rankList .all-tile .at-pf.ghost')]), [true, false], 'the tile: PERFECT on my own picture, in colour, with a glow');
+      await p.locator('#rkMyPerfect').click();
+      t.ok(/PERFECT/.test(await p.locator('#modalBox .perfect-plaque').innerText()), 'a tap on it opens my plaque');
+      await p.evaluate(() => closeModal());
       await p.evaluate(() => { S.stars.L80 = 2; renderRanking(); });
       t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'one level with a helper: the sign is gone');
       // the oma tag: always PERFECT. A name that starts with "Oma" is not enough (this player is called Oma): her own "70 or older" is

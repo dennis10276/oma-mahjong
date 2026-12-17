@@ -93,18 +93,23 @@ function ghostRowHTML(g) {
   const me = myEntry(undefined, 'week');
   return `<div class="rrow tight ghost" aria-label="${esc(g.name)}"><span class="rk"></span>${avatarHTML({ ...me, frame: 'none' }, 'ra', false)}<span class="rn"><span class="nm1"><span class="nmt">${esc(g.name)}</span></span><small>&nbsp;</small></span><span class="rp">${fmtN(g.points)}</span><span class="hb"></span></div>`;
 }
+/* The All-time tile (owner, 2026-12-17: "This should show your avatar with a perfect over it and the card can use updating"):
+   your own picture with the PERFECT sticker on it (grey and see-through until it is yours), one headline, one line,
+   a thin bar of levels with 3 stars, Speel. */
 function allTileHTML(list) {
   const blockers = S.level > 1 ? perfectBlockers().length : 1, total = Math.max(1, S.level - 1), done = total - blockers;
-  const place = list.findIndex(e => e.me) + 1;
-  const dots = Array.from({ length: 10 }, (_, i) => `<i class="${i < Math.round(done / total * 10) ? '' : 'not'}"></i>`).join('');
-  const from = RULES.perfect.from, gift = perfectGift();
-  const goal = gift ? `<b>${tx('tileYouAre')}</b><small>${tx('tileGift')}</small>`
+  const place = list.findIndex(e => e.me) + 1, me = list.find(e => e.me) || myEntry(0);
+  const from = RULES.perfect.from, gift = perfectGift(), mine = isPerfect();
+  const goal = gift ? `<b>${tx('tilePerfectYou')}</b><small>${tx('tileGift')}</small>`
     : blockers ? `<b>${tx('tileToGo', blockers)}</b><small>${tx('tileWith3')}</small>`
     : S.level <= from ? `<b>${tx('tileBeat', from)}</b><small>${tx('tileUntil', from + 1 - S.level)}</small>`    // (all 3 stars so far: the sign comes once level 85 is beaten)
-    : `<b>${tx('tileYouAre')}</b><small>${tx('tileAll3')}</small>`;
-  return `<div class="week-tile"><div class="wt-top"><span>${tx('tileTitle')}</span><span class="wt-end">${tx('rankYouAre', place)}</span></div>
-    <div class="wgoal"><div class="gt">${goal}</div><span class="medrew plain">${perfectSticker()}</span></div>
-    <div class="dots">${dots}</div>
+    : `<b>${tx('tilePerfectYou')}</b><small>${tx('tileAll3')}</small>`;
+  const sticker = mine ? `<button class="pf-button at-pf" id="rkMyPerfect" aria-label="PERFECT">${perfectSticker()}</button>`
+    : `<span class="at-pf ghost" aria-hidden="true">${perfectSticker()}</span>`;
+  const pct = Math.max(0, Math.min(100, Math.round(done / total * 100)));
+  return `<div class="week-tile all-tile"><div class="wt-top"><span class="at-title">${tx('tileTitle')}</span><span class="wt-end">${tx('rankYouAre', place)}</span></div>
+    <div class="at-main"><span class="at-me${mine ? ' on' : ''}">${avatarHTML({ ...me, frame: 'none' }, 'ra at-av', false)}${sticker}</span><div class="gt">${goal}</div></div>
+    <div class="at-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="width:${pct}%"></i></div>
     <div class="foot"><span class="now">${tx('tileDone', done, total)}</span><button class="go" id="rkPlay">${tx('tilePlay')}</button></div></div>`;
 }
 // an earned avatar (never sold) says so under the name, in the same quiet line as a nickname. A nickname wins:
@@ -144,6 +149,8 @@ function bindRankPage(root) {
   });
   // a tap on someone (or on my own row): the card with everything (family/card.js; heart, block and report on it)
   root.querySelectorAll('.rrow[data-pid]').forEach(r => r.onclick = ev => { if (!ev.target.closest('button')) openRankCard(r.dataset.pid); });
+  const mine = root.querySelector('#rkMyPerfect');
+  if (mine) mine.onclick = () => showPerfectPlaque(myEntry(0));
   const play = root.querySelector('#rkPlay');
   if (play) play.onclick = () => show('levels', { missingStars: perfectBlockers().length > 0 });
   bindRace(root);   // the week page: Speel, the figures on the track, the news (family/race.js)

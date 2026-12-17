@@ -1631,3 +1631,28 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 @media (prefers-reduced-motion: reduce) { .rank-card .rc-hero.with-pf::before, .rank-card .rc-hero.with-pf .rc-fig::after, .rank-card .rc-hero.with-pf .rc-fig svg, .rank-card .rc-hero.with-pf .rc-av { animation: none; } .rank-card .rc-hero.with-pf .rc-fig::after { display: none; } }
 /* 2.02 F: on a narrow phone the Stijger mark in a row is only 📈 (the card still says Stijger), so the day line is not cut */
 @media (max-width: 380px) { #ranking .rrow.tight .rn small .rris .rw { display: none; } }
+/* 2.02: the All-time tile (owner 17 Dec: "your avatar with a perfect over it ... updating with letter spacing and all").
+   Your picture on the left with PERFECT across its lower edge (the same place as on a row); a calm label, one headline,
+   one line; a thin bar instead of ten pills; the count and Speel at the bottom. */
+.all-tile { display: flex; flex-direction: column; padding: 12px 16px 12px; }
+.all-tile .wt-top { font-size: 14px; letter-spacing: .01em; }
+.all-tile .at-title { color: #7a5200; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.all-tile .wt-end { flex: none; font-size: 13px; padding: 3px 10px; letter-spacing: .01em; }
+.all-tile .at-main { display: flex; align-items: center; gap: 14px; margin-top: 8px; min-height: 0; }
+.all-tile .at-me { position: relative; flex: none; display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #fffbe6, #fff0b8 70%); box-shadow: 0 3px 0 rgba(122,82,0,.28), inset 0 0 0 3px rgba(255,255,255,.75); }
+.all-tile .at-me.on { box-shadow: 0 3px 0 rgba(122,82,0,.28), inset 0 0 0 3px #fff, 0 0 0 3px #ffb21f, 0 0 10px 2px rgba(255,190,40,.6); animation: atGlow 2.6s ease-in-out infinite; }   /* yours: a gold ring that glows, like the card */
+@keyframes atGlow { 50% { box-shadow: 0 3px 0 rgba(122,82,0,.28), inset 0 0 0 3px #fff, 0 0 0 3px #ffc53d, 0 0 20px 5px rgba(255,200,40,.95); } }
+.all-tile .at-me .ra.at-av { width: 58px; height: 58px; font-size: 40px; background: none; box-shadow: none; filter: none; }
+.all-tile .at-pf { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); z-index: 1; }
+.all-tile .at-pf .pf { font-size: 10.5px; }
+.all-tile .at-pf.ghost { filter: grayscale(1); opacity: .5; }
+.all-tile .at-pf.ghost .pf-in::after, .all-tile .at-pf.ghost .pf::before, .all-tile .at-pf.ghost .pf::after { animation: none; display: none; }
+.all-tile .gt { flex: 1; min-width: 0; }
+.all-tile .gt b { display: block; font-size: 23px; font-weight: 900; line-height: 1.1; letter-spacing: -.005em; color: #4a2f00; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.all-tile .gt small { display: block; margin-top: 3px; font-size: 15px; font-weight: 800; line-height: 1.2; letter-spacing: .005em; color: #7a5200; }
+.all-tile .at-bar { height: 10px; margin: auto 2px 9px; border-radius: 6px; background: rgba(90,58,0,.16); overflow: hidden; }
+.all-tile .at-bar > i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(#fff, #fff6d6); box-shadow: inset 0 -2px 0 rgba(255,190,40,.45); }
+.all-tile .foot .now { font-size: 14px; font-weight: 800; letter-spacing: .005em; color: #6a4600; opacity: 1; }
+.all-tile .foot .go { padding: 6px 16px; font-size: 17px; letter-spacing: .01em; }
+@media (prefers-reduced-motion: reduce) { .all-tile .at-me.on { animation: none; } }
