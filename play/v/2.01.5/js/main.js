@@ -79,6 +79,20 @@ Sound.setSfx(S.sfx); Sound.setMusic(S.music); Sound.applyAudio({ musicTrack: S.m
 applyLang();
 applyTheme();
 applyBg();
+/* A visit from omajong.nl in this same tab (the site keeps an anonymous visit number in sessionStorage, no cookie):
+   when this start makes a brand-new player, the site's visit trail gets "new player" with the new player id, so the
+   admin sees which player the visit became (the owner, 17 Dec 2026). Not for a moved player (?overzetten=) or the test app. */
+function siteNewPlayer() {
+  try {
+    if (IS_TEST_APP || /[?&]overzetten=/.test(location.search) || !navigator.sendBeacon) return;
+    const v = JSON.parse(sessionStorage.getItem('oj.visit') || 'null');
+    if (!v || !/^[a-z0-9]{8,16}$/.test(v.v || '') || !(Date.now() - (v.last || 0) < 30 * 60000)) return;
+    v.last = Date.now(); sessionStorage.setItem('oj.visit', JSON.stringify(v));
+    const ua = navigator.userAgent || '', d = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop';
+    navigator.sendBeacon(SITE_HIT, JSON.stringify({ v: v.v, a: Date.now() - (v.t0 || Date.now()), k: 'e', w: 'newplayer', l: S.lang === 'en' ? 'en' : 'nl', d, pid: S.pid }));
+  } catch (e) { }
+}
+if (!S.pid) { ensureId(); siteNewPlayer(); }
 ensureId();
 /* A family link: ?kring=CODE (an invite or a Familiepas code) or ?familie=nieuw|code|open (the website's family buttons).
    On an iPhone the home-screen game starts empty (it does not share Safari's storage), so there the link stays in the
@@ -97,7 +111,7 @@ ensureId();
     save();
   } }
 // (window.__mjBoot: tests wait for it, so a stuck gift is settled before they look at the wallet)
-window.__mjBoot = fetchOnline().then(async ok => { if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } maybeOfferInvite(); if (S.seatNews && curScreen === 'home' && modalFree()) showSeatNews(); setTimeout(maybeOfferGoogle, 1800); });
+window.__mjBoot = fetchOnline().then(async ok => { if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } maybeOfferInvite(); if (S.seatNews && curScreen === 'home' && modalFree()) showSeatNews(); else if (curScreen === 'home') maybeTesterThanks(); setTimeout(maybeOfferGoogle, 1800); });
 // back to the app after a while (phones keep it in memory): the same as opening it again
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
@@ -124,6 +138,8 @@ setInterval(() => {
 document.body.classList.add('nonum');   // the classic tiles never show corner numbers (owner, 2026-11-26)
 show('home');
 Move.boot();   // the move to omajong.nl: the old address points on, the new one takes the progress in (features/move)
+// an Android app from before 2.01: ask to install the new app over it (core/update.js appNudge), once the home screen is free
+if (appNudgeDue()) { let tries = 0; const tryNudge = () => { if (!appNudge() && ++tries < 40) setTimeout(tryNudge, 1500); }; setTimeout(tryNudge, 2500); }
 window.__mjReady = true;   // the boot script and the load-error banner look at this
 // dashboard: app opened, and how long it stays on screen
 let fgStart = Date.now();
