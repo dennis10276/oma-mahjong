@@ -50,6 +50,7 @@ function buildRestoredSave(pid, score, events, cfg = {}, keep = {}, now = new Da
     ...keep,
     pid, name: String(s.name || '').slice(0, 24), avatar: String(s.avatar || '😊').slice(0, 8), frame: String(s.frame || 'none').slice(0, 16),
     title: String(s.title || '').slice(0, 16),
+    ...(typeof Figure !== 'undefined' && Figure.decodeFig(s.fig) ? { fig: Figure.decodeFig(s.fig), figOn: true } : {}),   // the dressed figure (pieces not owned are taken off when worn)
     level: steep.level, stars: steep.stars, lvlPts: steep.pts, sun, sunV: 1, daily, dayPts, att, bonusStars,
     bonusPts: Math.max(0, (Number(s.points) || 0) - known),   // gifts, chests and tasks: the rest of the points on the leaderboard
     seenIntro: true, sunSeen: level > RULES.sunflower.level,

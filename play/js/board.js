@@ -39,7 +39,7 @@ function resumeClock() { if (G && !G.tStart && !G.done && !G.introducing && curS
 // levels follow the phone's screen
 const sameShape = tr => tr ? null : RULES.levels.aspect;
 function startLevel(level) {
-  if (needsName()) return askName(() => startLevel(level));   // no level 2 without a name (Dennis 2026-11-27)
+  if (needsName()) return askName(() => startLevel(level));   // no level 2 without a name (owner, 2026-11-27)
   const hard = Hard.applies(level, ''), early = !hard && Hard.appliesEarly(level, '');
   begin({ mode: 'level', level, key: 'L' + level, track: '', title: tx('levelN', level), fixedAspect: early ? sameShape('') : null,
     // (ready-made levels, the same for everyone on any screen: 51 and 53-69 in levels-early.js, from 70 the designed ones)
@@ -148,7 +148,7 @@ function begin(o, restart = false) {
     G.gold = new Set(o.gold || []);
     (o.down || []).forEach(i => G.down[i] = 1);
     addObstacles(o, spec); setObstacles(o.obst);
-    G.clock = o.clock ? { ...o.clock } : null;
+    G.clock = o.clock ? { ...o.clock } : null; calmApply();   // (the calm clock: features/clock/clock.js)
     if (o.mode === 'level' && !o.sun && S.momentumLevel === o.level && freshBoardRewards()) {
       const rng = Layouts.rng(spec.seed + 7351);
       const open = G.alive.map((_, i) => Number(free(i)));
@@ -192,6 +192,7 @@ function begin(o, restart = false) {
   const introductions = () => {
     if (clockIntro(introductions) || newTileIntro(introductions)) return;
     if (!S.seenDown && G.down.some(Boolean)) { showDownTip(introductions); return; }
+    if (calmNudge(introductions) || clockStartCard(introductions)) return;   // (where the clock lies: features/clock/clock.js)
     G.introducing = false; resumeClock();
     ready();
   };
@@ -233,7 +234,7 @@ const trayHas = face => G.tray.some(t => faceOf(t) === face);
 const centerOf = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 const clearHint = () => G.tiles.forEach(t => t.el.classList.remove('hint'));
 // a tile leaves the board (the caller animates it)
-function takeOff(i) { G.alive[i] = 0; G.down[i] = 0; if (G.peek === i) G.peek = -1; G.tiles[i].el.classList.add('hidden'); G.mv++; clockMove(i); }
+function takeOff(i) { G.alive[i] = 0; G.down[i] = 0; if (G.peek === i) G.peek = -1; G.tiles[i].el.classList.add('hidden'); G.mv++; clockMove(i); guideStep(); }
 /* After a tile left the board, it flies for ms; then fn runs and the level carries on.
    Taps never wait for this: the game state has changed already, the animation just catches up. */
 function afterFlight(ms, fn) {
@@ -280,17 +281,21 @@ function clockBadge() {
   let ck = $('#clockBadge');
   const on = clockOn(), el = on && G.tiles[G.clock.i].el;
   G.tiles.forEach((t, k) => t.el && t.el.classList.toggle('clocked', on && k === G.clock.i));
-  if (!on || !el || !G.tiles[G.clock.i].r) { if (ck) ck.remove(); return; }
+  if (!on || !el || !G.tiles[G.clock.i].r) { if (ck) ck.remove(); G.tiles.forEach(t => t.el && t.el.classList.remove('on-clock')); return; }
   if (!ck) { ck = document.createElement('div'); ck.id = 'clockBadge'; ck.className = 'ck'; $('#board').appendChild(ck); }
-  const r = G.tiles[G.clock.i].r, left = clockLeft();
-  ck.innerHTML = `<span>⏰</span><b>${left}</b>`;
+  const r = G.tiles[G.clock.i].r, left = clockLeft(), over = new Set(onClock());
+  // the tiles lying on the clock tile keep an orange rim: they have to go first (2.01)
+  G.tiles.forEach((t, k) => t.el && t.el.classList.toggle('on-clock', over.has(k)));
+  ck.innerHTML = `<span>${G.clock.calm ? '🌤️' : '⏰'}</span><b>${left}</b><i>${tx('clockCount', left)}</i>`;
+  ck.classList.toggle('calm', !!G.clock.calm);   // (the calm clock: green, features/clock/clock.js)
   // one move used: the number gives a little hop, so you see every tile counts (1.58)
   if (+ck.dataset.n > left) try { ck.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.4)', offset: .35 }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' }); } catch (e) { }
   ck.dataset.n = left;
   ck.style.fontSize = (G.tw * 0.24).toFixed(1) + 'px';
   // the timer stays whole: a clock in the top row or at the right edge used to push it out of the board, where it was cut off
   const bd = $('#board'), bw = bd.clientWidth, bh = bd.clientHeight, cw = ck.offsetWidth, ch = ck.offsetHeight;
-  let x = r.l + r.w * 0.55, y = r.t - r.h * 0.16;
+  // (a covered clock: the number sits on the clock tile's lower edge, so it does not hide the tile lying on it)
+  let x = over.size ? r.l + r.w / 2 - cw / 2 : r.l + r.w * 0.55, y = over.size ? r.t + r.h - ch * 0.5 : r.t - r.h * 0.16;
   if (bw && cw) x = Math.max(2, Math.min(x, bw - cw - 2));
   if (bh && ch) y = Math.max(2, Math.min(y, bh - ch - 2));
   ck.style.left = x.toFixed(1) + 'px'; ck.style.top = y.toFixed(1) + 'px';
@@ -330,7 +335,7 @@ function renderBoard(enter) {
     if (enter) { ly.classList.add('enter'); ly.style.animationDelay = Math.min(700, n * 130) + 'ms'; }
   });
   if (enter) { const g = G; setTimeout(() => { if (G === g) board.querySelectorAll('.lyr.enter').forEach(ly => { ly.classList.remove('enter'); ly.style.animationDelay = ''; }); }, 1400); }
-  clockBadge(); refreshParked();
+  clockBadge(); refreshParked(); boardHandSync();
   afterPaint(replayView);
 }
 /* A glowing tile (the lucky moment, the helper's pair) must show above the whole pile. It leaves
@@ -553,6 +558,7 @@ function tapTile(i) {
     replay(el, 'shake');
     // a special tile that cannot be taken shows what it needs, not what lies on it (the owner 2026-11-14): the tiles that thaw it, or the keys
     if (frozen(i)) showThaw(i); else if (lockedT(i)) showKeys(); else showBlockers(i);
+    if (G.clock && i === G.clock.i) clockTapped();   // (the clock tile: a sheet says what it needs, features/clock/clock.js)
     Sound.blocked(); buzz(30);
     if (++blockedTaps === 3) toast(tx('stillStuck'), 3000);
     return;
@@ -1025,6 +1031,13 @@ function solveNow(limit = 30000) {
    there, the level is over. */
 const clockOn = () => !!(G && G.clock && G.alive[G.clock.i]);
 const clockLeft = () => G && G.clock ? Math.max(0, G.clock.n - G.mv) : 0;
+// the tiles lying on the clock tile, and those lying on them: all of them have to go before the clock is free
+function onClock() {
+  if (!clockOn()) return [];
+  const seen = new Set(), todo = [G.clock.i];
+  while (todo.length) for (const j of G.nb.above[todo.pop()]) if (G.alive[j] && !seen.has(j)) { seen.add(j); todo.push(j); }
+  return [...seen];
+}
 function clockMove(i) {
   if (!G.clock) return;
   if (i === G.clock.i) {
@@ -1034,25 +1047,21 @@ function clockMove(i) {
     praise(tx('clockSaved'));
     logLvl('clock', { ml: clockLeft() });
     clockBadge();
-  } else if (G.alive[G.clock.i]) { decorate(G.clock.i); if (clockLeft() === 5) toast(tx('clockHurry'), 2400); }
+  } else if (G.alive[G.clock.i]) { decorate(G.clock.i); if (clockLeft() === 5 && !(G.film && G.film.lesson)) toast(tx('clockHurry'), 2400); }   // (not in a played lesson: its own sentence says the number)
 }
 function checkClock() {
   if (!G || G.done || G.overShown || !clockOn() || clockLeft() > 0) return;
   const g = G; G.busy = true; G.overShown = true;
   let grit;
-  if (!G.film) { syncClock(); grit = failTry({ ck: 1 }); }   // (the intro film: nothing is counted, saved or logged)
+  if (!G.film) { syncClock(); grit = failTry({ ck: 1, cm: G.clock.calm ? 1 : undefined, on: onClock().length }); clockRang(); }   // (the intro film: nothing is counted, saved or logged)
   setTimeout(() => {
     if (G !== g) return;
     Sound.stuck(); buzz([40, 80, 40]);
     replay(G.tiles[G.clock.i].el, 'shake');
     const over = `<div class="nt-ico">⏰</div><h2>${tx('clockTitle')}</h2><p>${tx('clockText', G.clock.n)}</p>`;
     // (in the intro film the same message shows on its board, without the buttons: the film's pop-up stays)
+    if (G.film && G.film.lesson) { lessonLost('ls_ck_rang'); return; }   // (a played lesson, features/lessons.js: it starts again)
     if (G.film) { $('#board').insertAdjacentHTML('beforeend', `<div class="film-over clock-help">${over}</div>`); return; }
-    openModal(`${over}
-      ${retryFlower(grit)}
-      <button class="big-btn play" id="sRetry"><span class="bb-text"><b>${tx('tryAgain')}</b></span></button>
-      <button class="link-btn" id="sMenu">${tx('menu')}</button>`, false, null, 'clock-help');
-    $('#sRetry').onclick = () => { closeModal(); restart(); };
-    $('#sMenu').onclick = () => { closeModal(); clearCur(); G.done = true; show('home'); };
+    clockRing(grit);   // (what lay on the clock, 'show me where to begin', the calm clock: features/clock/clock.js)
   }, 600);
 }

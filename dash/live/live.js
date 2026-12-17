@@ -5,7 +5,8 @@
    admin-only, so a visitor who is not the admin sees only the sign-in button. tests/dash_rules_emulator.js checks that.
 
    Downloads (the free plan allows 10 GB a month, AGENTS.md "Firebase"): never all of plays/. Per player only the
-   newest event (players seen in the last 7 days) and the last 24 hours (players seen today). Refreshes every 10
+   newest event (players seen in the last 7 days), the last 24 hours (players seen today) and the last 10 events of the
+   newest 40 players who went quiet 1-6 weeks ago (once per visit: did they stop on a wall?). Refreshes every 10
    minutes while the tab is visible, or with the button. */
 'use strict';
 
@@ -15,6 +16,7 @@ const Live = (() => {
   const PASS_API = (typeof RULES !== 'undefined' && RULES.circles && RULES.circles.passApi) || 'https://europe-west1-oma-mahjong.cloudfunctions.net/passApi';
   const ABC = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
   const DAY = 864e5, REFRESH = 10 * 60e3;
+  const QUIET_MAX = 45 * DAY, QUIET_N = 40, quietSeen = new Map();   // players who went quiet 1-6 weeks ago: their last events, read once per visit (pid -> { at, evs })
   const LAST_N = 10;   // the newest events per player this week: enough to find their last app or level start (what they have on)
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -67,9 +69,9 @@ const Live = (() => {
   async function load() {
     refused = [];
     const now = Date.now();
-    const [liveV, scores, owners, count, circles, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, runs] = await Promise.all([
+    const [liveV, scores, owners, count, circles, invites, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, runs] = await Promise.all([
       fetch('../../play/version.json?t=' + now, { cache: 'no-store' }).then(r => r.json()).then(j => j.v).catch(() => ''),
-      soft('scores'), soft('owners'), soft('founders/count'), soft('circles'), soft('reports'), soft('blocks'), soft('deletions'),
+      soft('scores'), soft('owners'), soft('founders/count'), soft('circles'), soft('invites'), soft('reports'), soft('blocks'), soft('deletions'),
       soft('passOrders'), soft('passPending'), soft('passCheckout'), soft('ops'),
       RULES.circles && RULES.circles.pass ? pingPassApi() : Promise.resolve({ up: null }),
       workflowRuns(),
@@ -83,16 +85,25 @@ const Live = (() => {
       pool(week, 4, pid => read('plays/' + encodeURIComponent(pid), `orderBy=${order}&limitToLast=${LAST_N}`)),
       pool(day, 4, pid => read('plays/' + encodeURIComponent(pid), `orderBy=${order}&startAt=${encodeURIComponent(JSON.stringify(timeKey(now - DAY)))}`)),
     ]);
-    // per player the newest event, and the newest one that says what they have on (app and level starts carry it)
-    const last = {}, look = {};
+    // who went quiet one to six weeks ago (the newest 40): only their last few events, to see whether they stopped on a wall
+    const quiet = seen.filter(([, t]) => now - t >= 7 * DAY && now - t < QUIET_MAX).sort((a, b) => b[1] - a[1]).slice(0, QUIET_N);
+    const ask = quiet.filter(([pid, t]) => !(quietSeen.has(pid) && quietSeen.get(pid).at === t));
+    const quietRaw = await pool(ask.map(([pid]) => pid), 4, pid => read('plays/' + encodeURIComponent(pid), `orderBy=${order}&limitToLast=${LAST_N}`));
+    const sorted = o => Object.entries(o || {}).sort(([a], [b]) => a < b ? -1 : 1).map(([, e]) => e).filter(e => e && typeof e === 'object');
+    for (const [pid, t] of ask) if (pid in quietRaw) quietSeen.set(pid, { at: t, evs: sorted(quietRaw[pid]) });
+    // per player the newest event, the newest one that says what they have on (app and level starts carry it), and how their last levels ended
+    const last = {}, look = {}, ends = {};
+    const levelEnds = evs => evs.filter(e => e.k === 'end' && e.m !== 'd').slice(-LAST_N).map(e => ({ lv: e.lv, z: e.z ? 1 : 0, at: e.at, r: e.r, ck: e.ck ? 1 : 0, t: e.t }));
     for (const pid of week) {
-      const evs = Object.entries({ ...(lastRaw[pid] || {}), ...(recent[pid] || {}) }).sort(([a], [b]) => a < b ? -1 : 1).map(([, e]) => e).filter(e => e && typeof e === 'object');
+      const evs = sorted({ ...(lastRaw[pid] || {}), ...(recent[pid] || {}) });
       if (evs.length) last[pid] = evs[evs.length - 1];
       const l = [...evs].reverse().find(e => e.bg || e.th);
       if (l) look[pid] = l;
+      ends[pid] = levelEnds(evs);
     }
+    for (const [pid] of quiet) if (quietSeen.has(pid)) ends[pid] = levelEnds(quietSeen.get(pid).evs);
     return {
-      data: { liveV, scores, owners, founders: { count }, circles, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, last, look, recent },
+      data: { liveV, scores, owners, founders: { count }, circles, invites, reports, blocks, deletions, passOrders, passPending, passCheckout, ops, passApi, last, look, recent, ends },
       runs, now,
     };
   }
@@ -145,7 +156,27 @@ const Live = (() => {
         ${P.unsignedWeek.length ? `<p class="muted">Nog niet: ${P.unsignedWeek.map(esc).join(', ')}. De strenge regels pas publiceren als deze lijst leeg is.</p>` : '<p class="muted">Iedereen van deze week is aangemeld.</p>'}
       </div><div>
         <h3>Laatst gezien</h3><table>${P.recent.map(p => `<tr><td>${esc(p.name)}</td><td class="num">lv ${p.level}</td><td class="muted">${now - p.at < 90e3 ? '<span class="pill good">online</span>' : ago(p.at, now)}</td></tr>`).join('')}</table>
+        <h3>Vastgelopen</h3>${S.stuck.length ? `<table><tr><th>Speler</th><th class="num">Level</th><th class="num">Pogingen</th><th>Wekker</th><th></th></tr>${S.stuck.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${r.sun ? '🌻 ' : ''}${r.level}</td><td class="num">${r.tries}</td><td>${r.clock ? `⏰ ${r.clock} van ${r.of}` : '<span class="muted">–</span>'}</td><td>${r.gone ? `<span class="pill bad">gestopt, ${r.quiet} dagen stil</span>` : '<span class="muted">speelt nog</span>'}</td></tr>`).join('')}</table>
+          <p class="muted">Wie ${LiveStats.STUCK_TRIES} of meer pogingen op één level heeft en het nog niet haalde. Wekker: hoeveel van de laatste verloren pogingen op dat level door de wekker kwamen.</p>` : `<p class="muted">Niemand zit op ${LiveStats.STUCK_TRIES} of meer pogingen op één level.</p>`}
       </div></div>`;
+
+    // who brought whom, and whose circle is whose
+    const N = S.network, kindShort = { founder: 'gratis', extra: 'extra' };
+    const nodeHTML = n => `<li><b>${esc(n.name)}</b> <span class="muted">lv ${n.level}${n.family ? ' · familie' : ''}</span>${n.owns.map(c => ` <span class="pill">${esc(c.name)} ${c.n}</span>`).join('')}${n.kids.length ? `<ul>${n.kids.map(nodeHTML).join('')}</ul>` : ''}</li>`;
+    $('network').innerHTML = N.fresh || N.circles.length ? `<div class="tiles">
+        ${tile('Nieuwe spelers in kringen', N.fresh, `${N.invited} via een uitnodiging`)}
+        ${tile('Met een eigen kring', `${N.ownCircle} <small>${pct(N.ownShare)}</small>`, 'van de nieuwe spelers')}
+        ${tile('Nodigden zelf iemand uit', `${N.inviter} <small>${pct(N.inviteShare)}</small>`, 'van de nieuwe spelers')}
+        ${tile('Nieuwe spelers per uitgenodigde', N.k === null ? '–' : N.k.toFixed(2), 'boven 1 groeit het vanzelf', N.k !== null && N.k < 1 ? 'warn' : '')}
+      </div>
+      <div class="cols"><div>
+        <h3>Generaties</h3><table>${N.gens.map(g => `<tr><td>${g.g === 1 ? '1e: uitgenodigd door familie of oprichter' : `${g.g}e: uitgenodigd door een ${g.g - 1}e`}</td><td class="num">${g.n}</td><td class="w">${bar(g.n, Math.max(...N.gens.map(x => x.n)))}</td></tr>`).join('') || '<tr><td class="muted">Nog niemand uitgenodigd</td></tr>'}</table>
+        <h3>Wie brengt de meeste spelers</h3><table><tr><th>Speler</th><th class="num">Bracht</th><th class="num">Die verder uitnodigden</th></tr>${N.top.map(r => `<tr><td>${esc(r.name)}${r.family ? ' <span class="muted">familie</span>' : ''}</td><td class="num">${r.n}</td><td class="num">${r.further}</td></tr>`).join('')}</table>
+      </div><div>
+        <h3>Wie bracht wie (met hun eigen kringen)</h3>${N.tree.length ? `<ul class="tree">${N.tree.map(nodeHTML).join('')}</ul>` : '<p class="muted">Nog geen uitnodigingen gebruikt.</p>'}
+      </div></div>
+      <h3>Wie zit in wiens kring</h3><div class="scroll"><table><tr><th>Kring</th><th>Eigenaar</th><th>Leden (gebracht door)</th></tr>${N.circles.map(c => `<tr><td><b>${esc(c.name)}</b><br><small class="muted">${kindShort[c.kind] || esc(c.kind)}${c.from ? ` · gestart vanuit ${esc(c.from)}` : ''}</small></td><td>${esc(c.ownerName)}</td><td>${c.members.map(m => `${esc(m.name)}${m.owner ? '' : m.by ? ` <small class="muted">← ${esc(m.by)}</small>` : ''}`).join(', ')}</td></tr>`).join('')}</table></div>`
+      : '<p class="muted">Nog geen kringen buiten de familiekring. Dit vult zich zodra kringen aan staan in de app.</p>';
 
     // what the players have on (open and start events carry it, from the version after 1.98)
     const L = S.looks, item = (cat, id) => {

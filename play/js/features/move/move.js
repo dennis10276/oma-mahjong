@@ -170,16 +170,24 @@ const Move = (() => {
       <button class="big-btn play" id="mvOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`, true, null, 'move-panel');
     $('#mvOk').onclick = closeModal;
   }
-  // a brand-new home-screen app on the new address: ask once whether the player comes from the old address
+  // A fresh player on the new address (a home-screen app, Safari or any browser): ask once whether they played
+  // before. In a browser one tap opens the old address, which sends the progress here (?overzetten=CODE);
+  // a home-screen app cannot reach the old icon's storage, so it says where the code is shown.
+  // (freshDue: that question is still to come in this start; a waiting invite or family link lets it go first)
+  const freshDue = () => web() && atHome() && !played(S) && !S.moveAsked && performance.now() < 1500;
   function askFresh() {
-    if (!iosApp() || played(S) || S.moveAsked) return;
+    if (played(S) || S.moveAsked) return;
     S.moveAsked = true; save();
     openModal(`<div class="sun-big">🏡</div><h2>${tx('mvAskTitle')}</h2>
       <p>${tx('mvAskText')}</p>
-      <button class="big-btn play" id="mvHave"><span class="bb-text"><b>${tx('mvHave')}</b></span></button>
+      ${iosApp() ? '' : `<button class="big-btn play" id="mvOld"><span class="bb-text"><b>${tx('mvOpenOld')}</b></span></button>`}
+      ${IS_IOS ? `<p class="note small" style="text-align:left">${tx('mvAskIos')}</p>` : ''}
+      <button class="${iosApp() ? 'big-btn play' : 'btn2'}" id="mvHave">${iosApp() ? `<span class="bb-text"><b>${tx('mvHave')}</b></span>` : tx('mvHave')}</button>
+      <p class="note small">${tx('mvAskCodes')}</p>
       <button class="link-btn" id="mvNew">${tx('mvNew')}</button>`, true);
     $('#mvNew').onclick = closeModal;
     $('#mvHave').onclick = () => askRestore();
+    if ($('#mvOld')) $('#mvOld').onclick = () => { closeModal(); setTimeout(() => location.assign(M.old), 150); };
   }
 
   async function boot() {
@@ -212,5 +220,5 @@ const Move = (() => {
     setTimeout(() => { if (curScreen === 'home' && modalFree()) askFresh(); }, 900);
   }
 
-  return { boot, oldScreen, isOld, atHome, isHandover, typed, claim, makeCode, inviteLink, siteUrl, newCode };
+  return { boot, oldScreen, isOld, atHome, isHandover, typed, claim, makeCode, inviteLink, siteUrl, newCode, iosSafari, iosApp, freshDue };
 })();
