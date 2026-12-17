@@ -156,6 +156,10 @@ module.exports = [
         t.ok(!/Moeilijkheid/.test(kpi), 'no difficulty step tile any more', kpi);
         t.ok(await p.evaluate(() => document.querySelectorAll('#chClose .bar').length) === 2, 'closeness chart has both failed tries');
         const tbl = await txt('#tbl'), feed = await txt('#feed');
+        // a sunny-route level (z: 1, its own numbers from 1) is named apart from the steep level with the same number
+        const sun = await p.evaluate(() => ({ z: lvlName({ lv: 3, z: 1 }), l: lvlName({ lv: 3 }), same: lvlKey({ lv: 3, z: 1 }) === lvlKey({ lv: 3 }) }));
+        t.ok(sun.z === '🌻 Zonnige level 3' && sun.l === 'Level 3' && !sun.same, 'sunny levels are marked on the dashboard', sun);
+        t.ok(await p.evaluate(() => !document.querySelector('#circlesAdmin').hidden), 'the families panel shows without ?kringen=1');
         const when = await p.evaluate(() => { const l = analyse(events('pDen')).levels; return { order: l.sort((a, b) => b.last - a.last).map(x => x.lv), ago: Math.round((Date.now() - l.find(x => x.lv === 27).last) / 60e3) }; });
         t.ok(when.order[0] === 27 && when.ago >= 29 && when.ago <= 32, 'a level continued later shows when it was last played (not when it was first started)', when);
         t.ok(/↩/.test(tbl) && /6 over/.test(tbl), 'table shows the rescue and the closest try', tbl.slice(0, 300));
