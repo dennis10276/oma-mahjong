@@ -131,7 +131,7 @@ remind_xy() {
 import re, sys
 d = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
 for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', d):
-    if 'Nieuwe dagpuzzel' in m.group(1):
+    if 'Nieuwe dagpuzzel' in m.group(1) or 'Verlies je reeks' in m.group(1):   # (title or line: the card draws its title)
         print((int(m.group(2)) + int(m.group(4))) // 2, (int(m.group(3)) + int(m.group(5))) // 2); break
 PY
 }
@@ -180,10 +180,10 @@ if [ "$API" -ge 30 ]; then
   wait_ok "reminder look: the next reminder is a chat line from the game" "rlog | grep -q 'shown daily 6 (own look) chat pic'" 240
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
   shot 9d-reminder-chat
-  # the same with the reminder's own small picture ("fold": the game's calendar leaf of that day): the last picture
-  # of the message, which a folded reminder shows beside its words
-  timeout 30 adb shell am broadcast -f 0x01000020 -n $PKG/nl.oma.mahjong.RemindTest --ei in 15 --ei id 5 --ez fold true >/dev/null
-  wait_ok "reminder look: the chat line brings the reminder's own small picture last" "rlog | grep -q 'shown daily 5 (own look) chat pic fold'" 240
+  # the same with the reminder's own pictures: "chat" in place of the look's picture (the game's button with the
+  # calendar leaf of that day) and "fold", a small one last, which a folded reminder shows beside its words
+  timeout 30 adb shell am broadcast -f 0x01000020 -n $PKG/nl.oma.mahjong.RemindTest --ei in 15 --ei id 5 --ez fold true --ez own true >/dev/null
+  wait_ok "reminder look: the chat line brings the reminder's own picture, and its small one last" "rlog | grep -q 'shown daily 5 (own look) chat pic own fold'" 240
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
   shot 9i-reminder-chat-fold
   # a look at it folded (no check: where the arrow is differs per Android)

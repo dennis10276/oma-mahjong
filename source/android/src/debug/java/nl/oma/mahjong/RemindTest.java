@@ -56,14 +56,16 @@ public class RemindTest extends BroadcastReceiver {
             // the words of a real one (features/remind/remind.js), the longest daily text, so the Phone check's picture
             // of the notification shade shows what a player gets
             boolean week = "week".equals(kind);
-            o.put("title", week ? "Familieweek 🏆" : "Dagpuzzel 🌻");
+            o.put("title", week ? "Familieweek 🏆" : "Nieuwe dagpuzzel 🌻");
             o.put("text", week ? "Vanavond eindigt de week. Bij je laatste bezoek stond je bovenaan."
-                : "Nieuwe dagpuzzel. Verlies je reeks van 5 dagen niet!");
+                : "Verlies je reeks niet! 🔥5");
             o.put("go", week ? "Ranglijst bekijken" : "Nu spelen");
             o.put("open", "week".equals(kind) ? "ranking" : "daily");
             // --ez art true: the reminder brings its own pictures, as a later game update could draw them
             // --ez fold true: the reminder brings its own small picture for the folded row (chat styles)
             if (intent.getBooleanExtra("fold", false)) o.put("fold", png(256, 256, 0xFFFFF8E8, 0xFFE5483F));
+            // --ez own true: the reminder brings its own picture for the message (in place of the look's)
+            if (intent.getBooleanExtra("own", false)) o.put("chat", png(900, 186, 0xFFFF9A4D, 0xFFFFFFFF));
             if (intent.getBooleanExtra("art", false)) { o.put("art", png(720, 110, 0xFFFFE9A8, 0xFFFF7A1A)); o.put("artBig", png(720, 380, 0xFF74C3F2, 0xFFFFD23F)); }
             int n = Reminders.set(ctx, new JSONArray().put(o).toString());
             Log.i(Reminders.TAG, "test plan " + id + " in " + in + " s: " + n);

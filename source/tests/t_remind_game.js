@@ -124,7 +124,7 @@ module.exports = [
       const plan = await p.evaluate(() => window.Android.plan || []);
       t.ok(plan.length >= 1 && plan[0].id === 1 && plan[0].kind === 'daily' && plan[0].open === 'daily', 'a daily reminder is first in the plan', plan[0]);
       t.ok(plan[0].at - t0 > 5000 && plan[0].at - t0 < 15000, 'about ten seconds ahead', plan[0] && plan[0].at - t0);
-      t.ok(/dagpuzzel/i.test(plan[0].text) && plan[0].go === 'Nu spelen', 'with a real reminder\'s words', plan[0]);
+      t.ok(/dagpuzzel/i.test(plan[0].title) && plan[0].text === 'Hij staat voor je klaar.' && plan[0].go === 'Nu spelen', 'with a real reminder\'s words', plan[0]);
       t.eq(new Set(plan.map(x => x.id)).size, plan.length, 'every planned reminder keeps its own number');
       // button B: the same, in the chat style with my avatar
       await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
@@ -189,14 +189,23 @@ module.exports = [
       const w = plan.find(x => x.kind === 'week');
       t.ok(w && new Date(w.at).getDay() === 0 && new Date(w.at).getHours() === 18, 'Sunday 18:00', plan);
       t.ok(w && /stond je \d+ punten achter Henk\./.test(w.text), 'what the app knew', w && w.text);
-      // each daily reminder brings the calendar leaf of its own day (what a folded reminder shows); the family week none
+      // each daily reminder brings its own picture: the orange button with the calendar leaf of ITS day in the middle
+      // (the middle is what a folded reminder shows); the family week none
       const days = plan.filter(x => x.kind !== 'week');
-      t.ok(days.length >= 2 && days.every(x => /^iVBOR/.test(x.fold || '')) && new Set(days.map(x => x.fold)).size === days.length, 'every daily reminder has its own small calendar picture', days.map(x => (x.fold || '').length));
-      t.ok(w && !w.fold, 'the family week has none');
-      const leaf = await p.evaluate(b64 => new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const px = (x, y) => [...g.getImageData(x, y, 1, 1).data]; r({ size: [i.width, i.height], corner: px(2, 2), red: px(64, 44), cream: px(16, 128) }); }; i.onerror = () => r(null); i.src = 'data:image/png;base64,' + b64; }), days[0].fold);
-      t.ok(leaf && leaf.size[0] === 256 && leaf.size[1] === 256 && leaf.corner[3] === 0 && leaf.red[0] > 200 && leaf.red[1] < 110 && leaf.cream[0] > 240 && leaf.cream[1] > 235 && leaf.cream[2] > 210, 'a square cream button with a red-topped leaf, nothing around it', leaf);
+      t.ok(days.length >= 2 && days.every(x => /^iVBOR/.test(x.chat || '') && !x.fold) && new Set(days.map(x => x.chat)).size === days.length, 'every daily reminder has its own picture', days.map(x => (x.chat || '').length));
+      t.ok(w && !w.chat && !w.fold, 'the family week has none');
+      const pic = await p.evaluate(b64 => new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const px = (x, y) => [...g.getImageData(x, y, 1, 1).data];
+        // white (the words) outside the leaf: where it starts on the left and ends on the right
+        const d = g.getImageData(0, 84, i.width, 1).data; let leftEnd = 0, rightStart = i.width; for (let x = 0; x < i.width; x++) if (d[x * 4] > 250 && d[x * 4 + 1] > 250 && d[x * 4 + 2] > 250) { if (x < 380) leftEnd = x; if (x > 520) rightStart = Math.min(rightStart, x); }
+        r({ size: [i.width, i.height], corner: px(2, 2), red: px(450, 26), leaf: px(400, 120), orange: px(20, 84), lip: px(450, 180), leftEnd, rightStart }); }; i.onerror = () => r(null); i.src = 'data:image/png;base64,' + b64; }), days[0].chat);
+      t.ok(pic && pic.size[0] === 900 && pic.size[1] === 186 && pic.corner[3] === 0, 'a wide button with nothing around it', pic);
+      t.ok(pic && pic.orange[0] > 240 && pic.orange[1] > 110 && pic.orange[1] < 190 && pic.orange[2] < 130 && pic.lip[0] > 180 && pic.lip[1] < 130, 'in the Dagpuzzel button\'s orange, with its darker edge', pic);
+      t.ok(pic && pic.red[0] > 200 && pic.red[1] < 110 && pic.leaf[0] > 250 && pic.leaf[1] > 250 && pic.leaf[2] > 250, 'the calendar leaf (red top, white under it) in the middle', pic);
+      // a folded reminder shows the middle of the picture, a little wider than a square: only the leaf is in it
+      const half = Math.round(186 * 0.58);
+      t.ok(pic && pic.leftEnd > 100 && pic.leftEnd < 450 - half && pic.rightStart < 800 && pic.rightStart > 450 + half, 'the words left and right stay out of the middle (nothing cut on a folded reminder)', pic);
       // the same day again gives the same picture (the plan is not sent twice), and the day is the reminder's own
-      const same = await p.evaluate(at => [remindFoldPng(at) === remindFoldPng(at + 60000), remindFoldPng(at) === remindFoldPng(at + 86400000)], days[0].at);
+      const same = await p.evaluate(at => [remindDayPng(at, 'Nu spelen') === remindDayPng(at + 60000, 'Nu spelen'), remindDayPng(at, 'Nu spelen') === remindDayPng(at + 86400000, 'Nu spelen')], days[0].at);
       t.eq(same, [true, false], 'one picture per day');
     },
   },

@@ -545,8 +545,8 @@ The owner uses more than one AI agent on this project. Read this before changing
   `{ style: 'chat', tiles: true }`, the owner's choice after seeing both ("Show no notification icon only the app icon here no
   avatar"): the app logo top left, no sign of our own on its corner (`ic_remind_none`, an empty small icon; Android
   still draws its little circle, and phones like Xiaomi and Samsung put the app's own icon there themselves), the
-  tiles and button as a picture in the message. The daily words are the owner's too: "Nieuwe dagpuzzel. Verlies je
-  reeks van N dagen niet!" (without a streak: "Nieuwe dagpuzzel. Hij staat voor je klaar."). `me: true` (owner: "The small icon should show the apps icon. The bigger one can be your avatar") makes the game draw
+  tiles and button as a picture in the message. The first daily words were the owner's too: "Nieuwe dagpuzzel. Verlies je
+  reeks van N dagen niet!" (shortened later, see below, to fit the folded row). `me: true` (owner: "The small icon should show the apps icon. The bigger one can be your avatar") makes the game draw
   the player's own avatar (emoji, or the head of the figure) as `large`: on the card it is the round picture with the
   app logo in colour as a badge on its corner, in chat style it is the picture top left (Android's own badge there is
   always one colour). `tiles: true` (in the default; owner, after trying it on his own phone: "use the tiles the
@@ -557,12 +557,20 @@ The owner uses more than one AI agent on this project. Read this before changing
   is one row, and there the phone itself shows the middle square of the message's LAST picture beside the words (no
   app can put it under them); opened, every picture lies under the words. The owner, after trying a scene, a play
   button and a wide button that the folded row cut to "agpuz": "Folded: small daily calendar button (with correct
-  date). Opened: normal orange button from daily puzzle." So: the look's `chat` picture is the home screen's orange
-  Dagpuzzel button ("Dagpuzzel", "Nieuwe puzzel wacht!", never what it earns: "No points or coins on there"; a PNG
-  with nothing around it; `remindChatPic`, `REMIND_BTN`), and every daily plan item carries `fold`, a small square
-  Kalender button with the leaf of that reminder's OWN day (`remindFoldPng`, `remindPlanOut`; cap `remindFold`),
-  which the app adds as the last picture. Folded: the calendar; opened: the orange button with the calendar under
-  it. Words on these pictures are written on the canvas (a markup picture cannot use Nunito). The app only makes them fit; the bare and plain
+  date). Opened: normal orange button from daily puzzle." and, after trying that on his phone: "when opened the
+  calendar goes under the button. It can go in the button or next to it but under looks weird." So every daily plan
+  item carries ONE picture of its own, `chat` (`remindDayPng`, `REMIND_DAY`, `remindPlanOut`; cap `remindOwnPic`; the
+  app keeps it as `remind-art/<id>-c` and shows it in place of the look's picture): the orange Dagpuzzel button with
+  the calendar leaf of that reminder's OWN day in the MIDDLE, "Dagpuzzel" on its left and the play sign with the
+  button word on its right, a PNG with nothing around it. Folded, the phone's middle square is the leaf on orange;
+  opened, it is one whole button with nothing under it. Keep the words outside the middle. The look's `chat` picture
+  (`remindChatPic`, `REMIND_BTN`: the plain orange button, never what it earns: "No points or coins on there") is
+  only the fallback for a reminder without a picture of its own. The app can also add a second, last picture per
+  item (`fold`, cap `remindFold`); the game does not use it. The folded row is ONE line and holds about 25 letters
+  beside the picture (owner: "the message is cut off at hij sta... Make sure to fit a full message there"), so the
+  title is "Nieuwe dagpuzzel 🌻" and the line only "Hij staat voor je klaar." or "Verlies je reeks niet! 🔥N" (his
+  first, longer sentences did not fit); `t_remind_plan` keeps them short.
+  Words on these pictures are written on the canvas (a markup picture cannot use Nunito). The app only makes them fit; the bare and plain
   looks show it as their big picture. `style: 'bare'` = the plain look without the logo on the right: on a Xiaomi the chat style
   shows the app icon twice (the phone draws its own small one on the corner of ours; owner: "remove the small logo
   on the big logo", which an app cannot do), and the bare look leaves only the phone's own. `Android.caps().maker`

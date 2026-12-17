@@ -104,6 +104,7 @@ final class Reminders {
                 saveArt(ctx, id, "s", o.optString("art"));
                 saveArt(ctx, id, "b", o.optString("artBig"));
                 saveArt(ctx, id, "f", o.optString("fold"));
+                saveArt(ctx, id, "c", o.optString("chat"));
                 Data d = new Data.Builder().putInt("id", id).putString("kind", kind).putString("open", open == null ? "" : open)
                     .putString("title", title).putString("text", text).putString("go", go).build();
                 OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(RemindWorker.class)
@@ -114,14 +115,14 @@ final class Reminders {
         } catch (Exception e) {
             Log.w(TAG, "bad plan: " + e);
         }
-        for (int id = 1; id <= SLOTS; id++) if (!used[id]) { wm.cancelUniqueWork("remind-" + id); saveArt(ctx, id, "s", ""); saveArt(ctx, id, "b", ""); saveArt(ctx, id, "f", ""); }
+        for (int id = 1; id <= SLOTS; id++) if (!used[id]) { wm.cancelUniqueWork("remind-" + id); saveArt(ctx, id, "s", ""); saveArt(ctx, id, "b", ""); saveArt(ctx, id, "f", ""); saveArt(ctx, id, "c", ""); }
         Log.i(TAG, "plan set: " + n);
         return n;
     }
 
     static void clear(Context ctx) {
         WorkManager wm = WorkManager.getInstance(ctx.getApplicationContext());
-        for (int id = 1; id <= SLOTS; id++) { wm.cancelUniqueWork("remind-" + id); saveArt(ctx, id, "s", ""); saveArt(ctx, id, "b", ""); saveArt(ctx, id, "f", ""); }
+        for (int id = 1; id <= SLOTS; id++) { wm.cancelUniqueWork("remind-" + id); saveArt(ctx, id, "s", ""); saveArt(ctx, id, "b", ""); saveArt(ctx, id, "f", ""); saveArt(ctx, id, "c", ""); }
         Log.i(TAG, "plan cleared");
     }
 
@@ -164,7 +165,11 @@ final class Reminders {
        beside the words (a wide button was cut to "agpuz" there). Owner, on his phone: "Folded: small daily calendar
        button (with correct date). Opened: normal orange button from daily puzzle." So the game sends the calendar
        leaf of that reminder's own day as fold (a look's picture cannot know the day); opened, it lies under the
-       orange button. */
+       orange button.
+       "chat" (same place, per reminder): that reminder's own picture for the message, in place of the look's "chat"
+       picture. The owner again, seeing the calendar under the button: "It can go in the button or next to it but
+       under looks weird." So the game now sends ONE picture per reminder as chat, the orange button with the leaf
+       of that day in its middle (the middle is what the folded row shows), and no fold. */
     private static File artFile(Context ctx, int id, String which) { return new File(new File(ctx.getFilesDir(), "remind-art"), id + "-" + which); }
     private static void saveArt(Context ctx, int id, String which, String b64) {
         File f = artFile(ctx, id, which);
@@ -282,11 +287,13 @@ final class Reminders {
         // the whole picture of the message, drawn by the game (the player's tiles and the real button of the home screen)
         Bitmap whole = lookPic(ctx, week ? "chatWeek" : "chat");
         Bitmap fold = planned ? art(ctx, id, "f") : null;
+        Bitmap itsOwn = planned ? art(ctx, id, "c") : null;
+        if (itsOwn != null) whole = itsOwn;
         String style = "";
         try { style = ctx.getSharedPreferences("omajong", Context.MODE_PRIVATE).getString("remindStyle", ""); } catch (Throwable t) { }
         boolean bare = "bare".equals(style);   // (the plain look without the logo on the right)
         boolean plain = "plain".equals(style) || bare;
-        boolean ownLook = !style.isEmpty() || small != null || large != null || own != null || whole != null || color != (week ? COLOR_WEEK : COLOR_DAILY);
+        boolean ownLook = !style.isEmpty() || small != null || large != null || own != null || whole != null || fold != null || color != (week ? COLOR_WEEK : COLOR_DAILY);
         // the chat style without a small icon from the game: an empty one (owner, 2026-12-17, on the bell on the corner
         // of the chat picture: "Show no notification icon only the app icon here"). Android demands a small icon and
         // still draws its little circle there, and the status bar then shows nothing for the reminder; phones that put
@@ -364,7 +371,7 @@ final class Reminders {
             // into a group that a tap only unfolds
             for (int i = 1; i <= SLOTS; i++) if (i != id) nm.cancel(NOTE_BASE + i);
             nm.notify(NOTE_BASE + id, b.build());
-            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (art ? " art" : chat ? (chatBare ? large != null ? " chat bare me" : " chat bare" : " chat") + (chatPic ? " pic" : "") + (chatFold ? " fold" : "") : card ? " card" : bare ? " bare" : " plain"));
+            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (art ? " art" : chat ? (chatBare ? large != null ? " chat bare me" : " chat bare" : " chat") + (chatPic ? itsOwn != null ? " pic own" : " pic" : "") + (chatFold ? " fold" : "") : card ? " card" : bare ? " bare" : " plain"));
         } catch (SecurityException e) {
             Log.i(TAG, "not shown " + kind + " " + id + ": " + e.getMessage());
         }
