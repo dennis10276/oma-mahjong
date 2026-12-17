@@ -25,7 +25,7 @@ const LiveStats = (() => {
   const MIN = 60e3, HOUR = 36e5, DAY = 864e5;
   const PRICE = 19.99;            // the Familiepas, incl. btw (website config.json passPriceNl; Play shows its own price per country)
   const ONLINE_MS = 90e3;         // the game's own "online" (features/family/presence.js)
-  const FOUNDERS = 500;
+  const FOUNDERS = 250;   // the first 250 get the gifts (owner, 17 Dec 2026); seats count on past it
   const ARCHIVE_LATE = 36 * HOUR; // the archive runs every night at 03:41 UTC
   const PENDING_LATE = DAY;       // a Play purchase not given to a circle within a day needs a look (Google refunds it after 3)
 

@@ -165,7 +165,7 @@ module.exports = [
       const p = await t.phone({ db, init: launch, state: { level: 5, pid: 'test-top', name: 'Famke' } });
       await p.evaluate(() => window.__mjBoot); await sleep(300);
       const read = () => p.evaluate(() => [document.querySelector('#homeFamily').dataset.state, document.querySelector('#homeFamilyTitle').textContent, document.querySelector('#homeFamilyCount').textContent, !document.querySelector('#btnHomeInvite').hidden]);
-      t.eq(await read(), ['none', 'Speel met je familie', 'Nog 380 plekken!', false], 'no family yet: Speel met je familie with the places left');
+      t.eq(await read(), ['none', 'Speel met je familie', 'Nog 130 plekken bij de eerste 250', false], 'no family yet: Speel met je familie with the places left');
       await click(p, '#btnHomeFamily');
       t.ok(await p.$('#ciNew') && await p.$('#ciCode'), 'one tap: Nieuwe familie or Code invullen');
       await click(p, '#ciNew'); await p.fill('#ciName', 'De Zonnebloemen'); await click(p, '#ciMake');

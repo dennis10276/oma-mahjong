@@ -16,7 +16,7 @@ const WELCOME = Object.freeze({
   tomorrowMs: 5 * 60000,   // how long the "Tomorrow: ..." line stays after the day's last thing
 });
 // the other start-up pop-ups, most important first: at most one per app open
-const OTHER_ORDER = ['seat', 'sun', 'oma', 'google', 'ios'];
+const OTHER_ORDER = ['seat', 'tester', 'sun', 'oma', 'google', 'ios'];
 
 Object.assign(TEXT, {
   wbHi: [(h, name) => (h < 6 ? 'Goedenacht' : h < 12 ? 'Goedemorgen' : h < 18 ? 'Goedemiddag' : 'Goedenavond') + (name ? ', ' + name : '') + '!',
@@ -83,6 +83,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // ---------- at most one other pop-up per app open ----------
 const OTHER_FNS = {
   seat: () => { if (!S.seatNews || curScreen !== 'home' || !modalFree()) return false; showSeatNews(); return true; },
+  tester: () => { if (curScreen !== 'home' || !modalFree()) return false; maybeTesterThanks(); return !modalFree(); },   // (the testers' free Familiepas+, circles/screen.js)
   sun: () => maybeSunNudge(),
   oma: () => { if (!omaAskDue() || curScreen !== 'home' || !modalFree()) return false; askOma(); return !modalFree(); },
   google: () => maybeOfferGoogle(),
