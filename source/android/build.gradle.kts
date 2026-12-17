@@ -109,6 +109,11 @@ dependencies {
     implementation("androidx.work:work-runtime:2.12.0")
     // Google's own in-app review box (MainActivity.askReview; only in an app installed from Google Play)
     implementation("com.google.android.play:review:2.0.2")
+    // Asleep until the game switches them on (Extras.java; the owner, 2026-12-17: an app that is ready for later, so new
+    // things need no new install): push messages, Google Play's own update screen, and a FileProvider to share a picture.
+    implementation("com.google.firebase:firebase-messaging:24.1.0")
+    implementation("com.google.android.play:app-update:2.1.0")
+    implementation("androidx.core:core:1.15.0")
 }
 configurations.configureEach {
     exclude(group = "com.google.android.gms", module = "play-services-ads")

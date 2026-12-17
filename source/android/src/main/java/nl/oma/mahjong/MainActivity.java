@@ -102,10 +102,13 @@ public class MainActivity extends Activity {
         String[] remind = Reminders.fromIntent(getIntent());   // a tap on a reminder (used once: a recreated window must not count it again)
         if (remind != null) { getIntent().removeExtra("remindKind"); Log.i(Reminders.TAG, "opened from reminder: " + remind[0] + " (cold)"); }
         if (door != null) Log.i("OmajongInvite", "family link from cold: " + door);   // (Phone check reads this)
-        if (state != null) { web.restoreState(state); if (code != null) passInvite(code); else if (door != null) passDoor(door); else if (remind != null) passRemind(remind); }
+        String push = Extras.pushOpen(getIntent());
+        if (push != null) getIntent().removeExtra("omaOpen");
+        if (state != null) { web.restoreState(state); if (code != null) passInvite(code); else if (door != null) passDoor(door); else if (remind != null) passRemind(remind); else if (push != null) passPush(push); }
         else if (code != null) web.loadUrl(GAME + "?kring=" + code);
         else if (door != null) web.loadUrl(GAME + "?familie=" + door);
         else if (remind != null) web.loadUrl(GAME + "?remind=" + remind[0] + "&open=" + remind[1]);
+        else if (push != null) web.loadUrl(GAME + "?push=" + push);
         else if (!prefs().getBoolean("clipChecked", false)) {
             // Installed from the website's invite page (the APK, no Play): the page put the invite link on the
             // clipboard. Android only lets an app read it once its window has focus, so the first start waits
@@ -165,8 +168,11 @@ public class MainActivity extends Activity {
     // omajong://join?kring=CODE (the website's invite page): only letters and digits get through
     static String inviteCode(Intent i) {
         Uri u = i == null ? null : i.getData();
-        if (u == null || !"omajong".equals(u.getScheme())) return null;
-        String c = u.getQueryParameter("kring");
+        if (u == null) return null;
+        String c;
+        if ("omajong".equals(u.getScheme())) c = u.getQueryParameter("kring");
+        else if (siteLink(u) && u.getPath() != null && u.getPath().matches("/(uitnodiging|en/invite)/?")) c = u.getQueryParameter("c");   // (.WebLinks, off for now)
+        else return null;
         if (c == null) return null;
         c = c.toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z0-9]", "");
         return c.length() == 8 ? c : null;   // Circles.CIRCLES.codeLen
@@ -178,15 +184,26 @@ public class MainActivity extends Activity {
 
     // omajong://family?do=nieuw|code|open (the website's family buttons): make a family, type a code, or my families.
     // Only these three words get through.
+    // a link on the website itself that Android hands to the app (the .WebLinks alias in the manifest, off for now)
+    static boolean siteLink(Uri u) {
+        return u != null && "https".equals(u.getScheme()) && "omajong.nl".equals(u.getHost());
+    }
+
     static String familyDoor(Intent i) {
         Uri u = i == null ? null : i.getData();
-        if (u == null || !"omajong".equals(u.getScheme()) || !"family".equals(u.getHost())) return null;
+        boolean site = siteLink(u) && u.getPath() != null && u.getPath().matches("/open/?");   // omajong.nl/open?do=nieuw|code|open
+        if (u == null || !(site || ("omajong".equals(u.getScheme()) && "family".equals(u.getHost())))) return null;
         String d = u.getQueryParameter("do");
         return "nieuw".equals(d) || "code".equals(d) || "open".equals(d) ? d : null;
     }
 
     private void passDoor(String door) {
         web.evaluateJavascript("window.familyDoor && window.familyDoor('" + door + "')", null);
+    }
+
+    // a tap on a push message that says where to go (Extras.pushOpen; push sleeps until the game switches it on)
+    private void passPush(String open) {
+        web.evaluateJavascript("window.pushOpen && window.pushOpen('" + open + "')", null);
     }
 
     // a tap on a reminder while the game is in memory: the game counts it and opens the screen (features/remind)
@@ -211,6 +228,8 @@ public class MainActivity extends Activity {
         String door = familyDoor(intent);
         if (door != null) Log.i("OmajongInvite", "family link while open: " + door);
         if (door != null && code == null && web != null) passDoor(door);
+        String push = Extras.pushOpen(intent);
+        if (push != null) { intent.removeExtra("omaOpen"); if (code == null && door == null && web != null) passPush(push); }
     }
 
     class Bridge {
@@ -299,6 +318,41 @@ public class MainActivity extends Activity {
         // Google decides whether it really shows; the game hears back either way.
         @JavascriptInterface
         public void reviewAsk() { runOnUiThread(() -> askReview()); }
+
+        // The app's own number (android:versionCode). The game asks for a newer app when this is too low
+        // (www/js/core/update.js, the must-update screen); an app from before 1.0 has no shellCode at all.
+        @JavascriptInterface
+        public int shellCode() { return BuildConfig.VERSION_CODE; }
+
+        // What this app can do, for the game to look at before it uses something: {"code":123,"caps":["share",...]}
+        @JavascriptInterface
+        public String caps() {
+            try {
+                JSONObject j = new JSONObject();
+                j.put("code", BuildConfig.VERSION_CODE);
+                j.put("caps", new org.json.JSONArray(java.util.Arrays.asList(Extras.CAPS)));
+                return j.toString();
+            } catch (Exception e) { return "{}"; }
+        }
+
+        // ---- asleep until the game uses them (Extras.java): ready for later, so new things need no new app ----
+        @JavascriptInterface
+        public void share(String text) { runOnUiThread(() -> Extras.shareText(MainActivity.this, text)); }
+
+        @JavascriptInterface
+        public void shareImage(String pngBase64, String text) { runOnUiThread(() -> Extras.shareImage(MainActivity.this, pngBase64, text)); }
+
+        @JavascriptInterface
+        public void webLinks(boolean on) { Extras.webLinks(MainActivity.this, on); }
+
+        @JavascriptInterface
+        public void pushOn(String appId, String apiKey, String projectId, String senderId) { runOnUiThread(() -> Extras.pushOn(MainActivity.this, web, appId, apiKey, projectId, senderId)); }
+
+        @JavascriptInterface
+        public void pushOff() { Extras.pushOff(MainActivity.this); }
+
+        @JavascriptInterface
+        public void playUpdate() { runOnUiThread(() -> Extras.playUpdate(MainActivity.this, web)); }
     }
 
     // the notification permission: Android 13+ asks the player; older phones have it already (unless switched off)
