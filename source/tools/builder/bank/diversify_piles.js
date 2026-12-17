@@ -7,6 +7,7 @@ const { closeTwins } = require('./separate');
 const { outline, rng } = require('./remix');
 const { RULES } = require('./ledger');
 const { shelfLayouts, fitOutline } = require('./shelf_layouts');
+const { openingSpecials } = require('./harden');
 
 const brief = { targets: { ordinaryTileFloor: true, bigTileFloor: true, requireSupportedLayout: true } };
 const gameOf = board => E.game(board, { reserveCuts: false });
@@ -28,7 +29,7 @@ function prepareBoard(board, witnesses) {
   if (new Set(parts.map(part => `${part.index}:${part.key}`)).size !== parts.length) throw new Error('Duplicate trap checkpoint and choice');
   const protectedTiles = new Set([board.clock.i, ...game.keys, ...game.keys2, ...parts.flatMap(({ piece }) => piece.source)]);
   const freeze = [...protectedTiles].filter(i => game.iceH[i]);
-  return { board, game, route, parts, freeze, protectedTiles, twins: closeTwins(board),
+  return { board, game, route, parts, freeze, protectedTiles, twins: closeTwins(board), opening: openingSpecials(board, game),
     minimumPx: Math.min(floorMinimum(board.tiles), rendered(board.tiles)) };
 }
 
@@ -39,6 +40,8 @@ function verifyShape(base, tiles) {
   const tilePx = rendered(tiles);
   if (!footprint.ok || tilePx + 0.00001 < base.minimumPx || F.layoutFailure(board, brief) || P.seen(tiles, board.clock.i) < 2) return null;
   const game = gameOf(board);
+  const opening = openingSpecials(board, game);
+  if ((!base.opening.clockFree && opening.clockFree) || opening.freeKeys.some(id => !base.opening.freeKeys.includes(id))) return null;
   if (game.nb.above[board.clock.i].join() !== base.game.nb.above[board.clock.i].join()) return null;
   if (base.freeze.some(id => game.iceNb[id].join() !== base.game.iceNb[id].join())) return null;
   if (base.parts.some(({ piece }) => !P.fits(tiles, piece, piece.source, game))) return null;
@@ -280,7 +283,7 @@ function taper(tiles, order, protectedTiles, random, count, corner) {
   return normalize(next);
 }
 
-function variants(board, witnesses, { seed = 1217, templates = [] } = {}) {
+function variants(board, witnesses, { seed = 1217, templates = [], history = [] } = {}) {
   const base = prepareBoard(board, witnesses);
   const original = outline(board);
   const sizePenalty = tiles => Math.max(0, floorMinimum(tiles) - rendered(tiles));
@@ -323,18 +326,25 @@ function variants(board, witnesses, { seed = 1217, templates = [] } = {}) {
   }
 
   prove(16);
+  // Earlier versions offer different starting shelves for a crowded part of
+  // the range. They still have to pass the current deal's proof and size gates.
+  for (const tiles of history) {
+    offer(tiles);
+    for (const candidate of sections(tiles)) offer(candidate);
+  }
+  prove(32);
   // A second seam lets the builder keep a useful first move while shaping a
   // different edge around it. Nothing is selected without replaying both traps.
   for (const option of options.slice(1, 4)) for (const candidate of sections(option.tiles)) offer(candidate);
-  prove(26);
+  prove(42);
 
   for (const candidate of turnedSections(board.tiles)) offer(candidate);
-  prove(38);
+  prove(54);
 
   for (const foundation of [board, ...options.slice(1, 4)]) {
     for (const candidate of shelfLayouts(foundation.tiles)) offer(candidate, 'recomposed shelves');
   }
-  prove(54);
+  prove(70);
 
   const order = [];
   board.solution.forEach((id, i) => { order[id] = i; });
@@ -346,20 +356,20 @@ function variants(board, witnesses, { seed = 1217, templates = [] } = {}) {
       for (const candidate of fitOutline(base, { tiles }, rng(board.level ?? seed))) offer(candidate, template.name);
     }
   }
-  prove(64);
+  prove(80);
 
   const foundations = [board, ...options.slice(1, 5), ...options.slice(13, 16)];
   for (const foundation of foundations) for (let i = 0; i < 240; i++) {
     const tiles = moveShelf(foundation.tiles, order, random, 1 + (i % 3));
     if (tiles) offer(tiles);
   }
-  prove(74);
+  prove(90);
 
   for (const foundation of foundations.slice(0, 4)) for (let i = 0; i < 160; i++) {
     const tiles = taper(foundation.tiles, order, base.protectedTiles, random, 2 + i % 5, i % 4);
     if (tiles) offer(tiles);
   }
-  prove(90);
+  prove(106);
   return options;
 }
 
@@ -382,19 +392,20 @@ function bitCount(bits) {
   return Math.imul((bits + (bits >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
 }
 
-function areaMatch(a, b) {
-  if (!a.masks || !b.masks) return floorResemblance(a.tiles, b.tiles) > 0.80;
-  const minimum = (a.tiles.length + b.tiles.length) * 4 * (0.8 / 1.8);
+function maskedResemblance(a, b) {
+  if (!a.masks || !b.masks) return floorResemblance(a.tiles, b.tiles);
+  const total = (a.tiles.length + b.tiles.length) * 4;
   const first = a.masks[0];
+  let best = 0;
   for (const second of b.masks) for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) {
     let shared = 0;
     for (let y = 0; y < first.length; y++) {
       const bits = second[y + dy] ?? 0;
       shared += bitCount(first[y] & (dx < 0 ? bits >>> 1 : bits << dx));
     }
-    if (shared > minimum) return true;
+    best = Math.max(best, shared);
   }
-  return false;
+  return best / (total - best);
 }
 
 function pickShapes(rows, { rounds = 220000, seed = 1217 } = {}) {
@@ -415,7 +426,7 @@ function pickShapes(rows, { rounds = 220000, seed = 1217 } = {}) {
   for (const { floor } of selected) total.set(floor, (total.get(floor) ?? 0) + 1);
 
   function nearby(a, b) {
-    if (a === b) return { byTile: true, byArea: true };
+    if (a === b) return { byTile: true, area: 1 };
     const first = cells.get(a), second = cells.get(b);
     const key = Math.min(first.id, second.id) * cells.size + Math.max(first.id, second.id);
     if (!comparisons.has(key)) {
@@ -423,7 +434,7 @@ function pickShapes(rows, { rounds = 220000, seed = 1217 } = {}) {
       for (const cell of first.points) shared += Number(second.points.has(cell));
       comparisons.set(key, {
         byTile: shared / Math.min(first.points.size, second.points.size) > RULES.overlap,
-        byArea: areaMatch(first, second),
+        area: maskedResemblance(first, second),
       });
     }
     return comparisons.get(key);
@@ -440,23 +451,24 @@ function pickShapes(rows, { rounds = 220000, seed = 1217 } = {}) {
       if (distance <= RULES.layoutWindow) {
         const match = nearby(floor, other);
         if (match.byTile) score += distance <= 2 ? 10 : 4;
-        if (match.byArea) score += distance === 1 ? 220 : distance === 2 ? 42 : 10;
+        if (match.area > 0.9) score += 2400;
+        if (match.area > 0.8) score += distance === 1 ? 220 : distance === 2 ? 42 : 10;
       }
     }
     return score;
   }
 
   const areaCounts = selected.map((shape, i) => selected.slice(Math.max(0, i - RULES.layoutWindow), i)
-    .filter(other => nearby(shape.floor, other.floor).byArea).length);
+    .filter(other => nearby(shape.floor, other.floor).area > 0.8).length);
   function areaUpdate(index, candidate) {
     let earlier = 0, penalty = 0;
     const later = [];
     for (let j = Math.max(0, index - RULES.layoutWindow); j <= Math.min(rows.length - 1, index + RULES.layoutWindow); j++) {
       if (j === index) continue;
-      const next = Number(nearby(candidate.floor, selected[j].floor).byArea);
+      const next = Number(nearby(candidate.floor, selected[j].floor).area > 0.8);
       if (j < index) earlier += next;
       else {
-        const now = Number(nearby(selected[index].floor, selected[j].floor).byArea);
+        const now = Number(nearby(selected[index].floor, selected[j].floor).area > 0.8);
         if (now === next) continue;
         const count = areaCounts[j] + next - now;
         later.push([j, count]);
@@ -476,7 +488,7 @@ function pickShapes(rows, { rounds = 220000, seed = 1217 } = {}) {
     if (candidate === previous) continue;
     const area = areaUpdate(index, candidate);
     const delta = cost(index, candidate) - cost(index, previous) + 230 * area.penalty;
-    const temperature = 75 * (1 - step / rounds);
+    const temperature = 150 * (1 - step / rounds);
     if (delta > 0 && random() >= Math.exp(-delta / temperature)) continue;
     selected[index] = candidate;
     areaCounts[index] = area.earlier;

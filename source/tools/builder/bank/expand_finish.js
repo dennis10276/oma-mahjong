@@ -50,6 +50,31 @@ function extension(design,a,b,face) {
     obst:{...design.obst,ice:{...design.obst?.ice,[start]:a.ice,[start+1]:b.ice}}};
 }
 
+// Small, supported additions for the ordinary-board median. The old action
+// order stays intact and both new tiles are removed together in the finish.
+function* finishPairs(design, seed) {
+  const game = E.game(design, { reserveCuts: false });
+  const route = E.trace(game, design.solution);
+  if (!route.ok) return;
+  const clockIndex = route.states.findIndex(state => state.clockTaken);
+  const prefix = E.flatten(route.acts.slice(0, clockIndex));
+  const choices = spots(design, prefix, rng(seed));
+  const earlyFaces = new Set(prefix.map(i => design.faces[i]));
+  const groups = Array.from({ length: faces }, () => []);
+  design.faces.forEach((face, i) => groups[face]?.push(design.tiles[i]));
+  const palette = groups.flatMap((copies, face) => earlyFaces.has(face) || copies.length >= 4 ? [] : [{ copies, face }])
+    .sort((a, b) => a.copies.length - b.copies.length);
+  for (const [i, a] of choices.slice(0, 40).entries()) {
+    for (const b of choices.slice(i + 1).filter(spot => picturesApart(a.tile, spot.tile)).slice(0, 16)) {
+      const picture = palette.find(({ copies }) => copies.every(tile => picturesApart(tile, a.tile) && picturesApart(tile, b.tile)));
+      if (!picture) continue;
+      const grown = extension(design, a, b, picture.face);
+      const size = design.tiles.length;
+      yield { ...grown, solution: [...design.solution, size, size + 1] };
+    }
+  }
+}
+
 function proveForks(design,forks,until) {
   if(!forks.length) return [];
   const choices=P.decisions(design,forks.map(f=>f.wrong),{budget:search,until});
@@ -111,4 +136,4 @@ function expandFinish(input,{target=96,seed=1,wallMs=25000,forks=[]}={}) {
   if(!earliest||earliest.unsure||earliest.k!==route.clockStart) return {fail:'clockChanged'};
   return {design:current,evidence,clock:{min:earliest.k,n:current.clock.n}};
 }
-module.exports={expandFinish};
+module.exports={expandFinish,finishPairs};

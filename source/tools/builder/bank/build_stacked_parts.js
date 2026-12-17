@@ -14,6 +14,8 @@ const { sourceTotals } = require('./stacked_parts_plan');
 const { jokerReservation } = require('./range');
 
 const targets = { ordinaryTileFloor: true, bigTileFloor: true, requireSupportedLayout: true };
+// Approved trials 385 and 386 reached a winning clock in 23 and 21 moves.
+const APPROVED_CLOCK_FLOOR = 21;
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 function creditComposition(evidence, donors, players, clockTake) {
@@ -32,7 +34,7 @@ function attempt(recipe, base, donors, players, { seed, wallMs }) {
   if (jokerReservation(recipe.level) || recipe.status !== 'geometryFit') return { reason: 'unavailableRecipe' };
   const layout = { ...base, level: recipe.base };
   const built = build({ layout, parts: donors.map(row => row.part), placements: recipe.placements,
-    minClock: 10, maxClock: 25, spare: recipe.spare, seed, wallMs, iters: 24, multipleDecisions: true });
+    minClock: APPROVED_CLOCK_FLOOR, maxClock: 25, spare: recipe.spare, seed, wallMs, iters: 24, multipleDecisions: true });
   if (built.fail) return { reason: built.fail };
   const design = built.design;
   const route = E.trace(E.game(design), design.solution);
@@ -62,7 +64,7 @@ function run({ jobs, evidenceFile, baseFile, output, seed, wallMs }) {
   }
 }
 
-module.exports = { creditComposition };
+module.exports = { creditComposition, APPROVED_CLOCK_FLOOR };
 if (require.main === module && !isMainThread) run(workerData);
 else if (require.main === module) {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {

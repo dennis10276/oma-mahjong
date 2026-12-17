@@ -64,6 +64,21 @@ test('the range selector avoids repeating an available distinct floor', () => {
   assert.deepEqual(pickShapes(rows), [a, b, a]);
 });
 
+test('the range selector prioritizes the 90 percent cap over a cluster of broad overlaps', () => {
+  const { pickShapes } = require(modulePath);
+  const row = y => [0, 2, 4, 6, 8, 10].map(x => [x, y]);
+  const footprint = (...rows) => rows.flat().map(cell => cell.join(',')).join(';');
+  const a = footprint(row(0), row(2), row(4));
+  const b = footprint(row(0), row(2), [[0, 4], [2, 4], [4, 4], [6, 4], [8, 4]]);
+  const transpose = floor => floor.split(';').map(cell => cell.split(',').reverse().join(','));
+  const d = transpose(a);
+  const c = d.slice(0, -2).join(';');
+  const fixed = floor => ({ options: [{ floor, resemblance: 1 }] });
+  const preferred = { floor: a, resemblance: 1 };
+  const belowCap = { floor: d.join(';'), resemblance: 0.9 };
+  assert.equal(pickShapes([fixed(b), fixed(c), fixed(c), fixed(c), { options: [preferred, belowCap] }])[4], belowCap);
+});
+
 test('a clock shortcut is rejected even when the stored route keeps its clock move', () => {
   const { provedClock, canWinBefore } = require(modulePath);
   const board = { tiles: [[0, 0, 0], [2, 0, 0], [4, 0, 0], [6, 0, 0]], faces: [1, 1, 2, 2],
@@ -73,6 +88,44 @@ test('a clock shortcut is rejected even when the stored route keeps its clock mo
   assert.ok(E.trace(E.game({ ...board, tiles: newTiles }), board.solution).ok);
   assert.equal(canWinBefore(board, board.tiles, 2), 'lose');
   assert.equal(canWinBefore(board, newTiles, 2), 'win');
+});
+
+test('the opening audit finds a free clock and a free key even on a board with a valid solution', () => {
+  const { openingSpecials } = require('../tools/builder/bank/harden');
+  const { canWinBefore } = require(modulePath);
+  const { APPROVED_CLOCK_FLOOR } = require('../tools/builder/bank/build_stacked_parts');
+  const file = path.join(path.dirname(input), 'levels-hard.silhouettes.draft.js');
+  const silhouettes = vm.runInNewContext(fs.readFileSync(file, 'utf8') + ';HARD_LEVELS');
+  const short = Hard.unpack(364, silhouettes.levels[364 - silhouettes.from]);
+  const longer = Hard.unpack(373, silhouettes.levels[373 - silhouettes.from]);
+  assert.ok(E.trace(E.game(short), short.solution).ok);
+  assert.deepEqual(openingSpecials(short), { clockFree: true, freeKeys: [28] });
+  assert.deepEqual(openingSpecials(longer), { clockFree: false, freeKeys: [64] });
+  assert.equal(canWinBefore(short, short.tiles, APPROVED_CLOCK_FLOOR), 'win');
+  assert.equal(canWinBefore(longer, longer.tiles, APPROVED_CLOCK_FLOOR), 'lose');
+});
+
+test('an appended finish pair can keep both original losing decisions and the clock on 397', () => {
+  const { finishPairs } = require('../tools/builder/bank/expand_finish');
+  const { prepareBoard, verifyShape, provedClock, canWinBefore } = require(modulePath);
+  const file = path.join(path.dirname(input), 'levels-hard.silhouettes.draft.js');
+  const silhouettes = vm.runInNewContext(fs.readFileSync(file, 'utf8') + ';HARD_LEVELS');
+  const board = Hard.unpack(397, silhouettes.levels[397 - silhouettes.from]);
+  const witnesses = [
+    { at: 3, wrong: [75], runway: 5, afterClock: false },
+    { at: 56, wrong: [47], runway: 4, afterClock: true },
+  ];
+  const base = E.trace(E.game(board), board.solution);
+  const before = provedClock(board);
+  const fit = [...finishPairs(board, 397)].find(candidate => {
+    const route = E.trace(E.game(candidate), candidate.solution);
+    if (!route.ok || route.clockStart !== base.clockStart) return false;
+    return E.flatten(route.acts.slice(0, -2)).join() === board.solution.join() &&
+      verifyShape(prepareBoard(candidate, witnesses), candidate.tiles) &&
+      canWinBefore(candidate, candidate.tiles, before) === 'lose';
+  });
+  assert.ok(fit);
+  assert.equal(fit.tiles.length, 84);
 });
 
 test('whole-shelf layouts can move a wide end to the middle while leaving its tile stack intact', () => {

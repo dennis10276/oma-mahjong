@@ -23,9 +23,14 @@ function edited(design, e, n) {
   return d;
 }
 
+function openingSpecials(d, g = E.game(d, { reserveCuts: false })) {
+  const free = new Set(E.legal(g, E.start(g)).filter(Number.isInteger));
+  return { clockFree: free.has(d.clock.i), freeKeys: [...g.keys, ...g.keys2].filter(k => free.has(k)) };
+}
+
 function freeAtStart(d) {
-  const g = E.game(clone(d)), free = new Set(E.legal(g, E.start(g)).filter(a => typeof a !== 'object'));
-  return { clock: free.has(d.clock.i) ? 1 : 0, keys: (d.obst?.keys || []).filter(k => free.has(k)).length };
+  const { clockFree, freeKeys } = openingSpecials(d);
+  return { clock: Number(clockFree), keys: freeKeys.length };
 }
 
 // Every tile can take one or two more ice (a clock check costs ~15 ms), up to MAX_ICE; with a gold key pair on the
@@ -89,4 +94,4 @@ function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 6, noF
   return { design: { ...cur, solution }, clock: { min: k, n: k + spare }, added, failures };
 }
 
-module.exports = { harden, candidates };
+module.exports = { harden, candidates, openingSpecials };
