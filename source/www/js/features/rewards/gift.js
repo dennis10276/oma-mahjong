@@ -26,6 +26,7 @@ function maybeDailyGift() {
   if (!giftDue() || !S.seenIntro || curScreen !== 'home' || !modalFree()) return;
   if ($('#heartPop') && $('#heartPop').classList.contains('on')) return;
   if (typeof welcomeHolds === 'function' && welcomeHolds()) return;   // the welcome card carries the gift (features/welcome)
+  if (topLevel() < 2) return;   // nothing won yet: the growing home has no coins chip (features/start/grow.js); the gift comes with the welcome card after the first win
   // only coins (owner, 2026-11-30: no stars outside levels)
   const label = giftDayLabel();
   openModal(`<div class="gift-box" id="gBox">🎁</div>
