@@ -122,7 +122,7 @@ function rankRowHTML(e, rank, mode, risers = []) {
     : titleOf(e) || avTagOf(e) || (presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '');
   const val = week ? `<span class="rp">${e.sun ? '<small class="rsun">🌻</small>' : ''}${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>${e.sun ? '🌻 ' : ''}level</small>${e.level}</span>`;
   const badge = e.perfect ? `<button class="pf-button" data-perfect="${esc(e.id)}" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
-  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) || e.me ? ` data-pid="${esc(e.me ? S.pid : e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${gpMark(e)}${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
+  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) || e.me ? ` data-pid="${esc(e.me ? S.pid : e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt${[...String(e.name)].length > 8 ? ' lg' : ''}">${esc(e.name)}</span>${gpMark(e)}${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
 }
 const rankPageHTML = mode => {
   const list = ranking(undefined, mode), week = mode === 'week';

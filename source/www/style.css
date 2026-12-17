@@ -1501,7 +1501,8 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .news-sheet .nw-heart { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #ffe3a0; box-shadow: 0 2px 0 #dfb85c; font-size: 22px; }
 .news-sheet .nw-heart.sent { background: #e9f7df; box-shadow: none; }
 /* 2.02 H: the row is one glance (name + PERFECT, one line, points), the rest is on the card behind a tap */
-#ranking .rrow.tight .nm1 .nmt { flex: 0 1 auto; min-width: min(8.6ch, 100%); }
+#ranking .rrow.tight .nm1 .nmt { flex: 0 1 auto; min-width: 0; }
+#ranking .rrow.tight .nm1 .nmt.lg { min-width: min(7.6ch, 100%); }   /* a long name keeps its first 8 letters; the mark and PERFECT get smaller below 380 px instead */
 #ranking .rrow.tight .rn small .rris { color: #1d6b3f; font-weight: 900; }
 #ranking .rrow.tight .rp .rsun { font-size: 13px; margin-right: 2px; vertical-align: 2px; }
 .rk-hint { margin: 10px 0 4px; text-align: center; color: #ad4870; font-size: 15px; font-weight: 900; }
@@ -1547,3 +1548,8 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .set-row.set-gp > .fx { flex: 1 0 100%; }
 .set-gp .gp-pick { flex: 1; }
 .set-gp .gp-pick .lp { flex: 1; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+@media (max-width: 380px) {
+  #ranking .rrow.tight .pf { font-size: 7.5px; margin-left: 1px; }
+  #ranking .rrow.tight .nm1 { gap: 3px; }
+  #ranking .rrow.tight .nm1 .gp-mark { width: 18px; height: 18px; font-size: 12px; line-height: 18px; margin: 0 1px; }
+}
