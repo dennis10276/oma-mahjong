@@ -1244,6 +1244,7 @@ span.fx { font-size: inherit; }
 .circles-panel input { width: 100%; font-size: 20px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--cream2); margin: 8px 0; box-sizing: border-box; }
 .circles-panel .ra.big { width: 64px; height: 64px; font-size: 40px; margin: 0 auto 4px; display: grid; }
 .circles-panel .founders-line { margin: 6px 0 10px; }
+.pass-count { display: inline-block; margin: 4px 0 10px; padding: 6px 14px; border-radius: 999px; background: #fff6d6; box-shadow: inset 0 0 0 2px #f2c94c; font-weight: 800; }
 .invite-link { word-break: break-all; font-size: 16px; }
 .msg-report { font-size: 14px; padding: 0 4px; opacity: .7; }
 .link-btn.small { font-size: 15px; margin-top: 6px; }

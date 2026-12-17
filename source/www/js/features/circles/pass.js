@@ -60,7 +60,10 @@ function passScreen(cid, c, note = '') {
   const has = opt.id !== 'life' && opt.until > Date.now() ? `<p class="note">${tx('passHas', dateText(opt.until))}</p>` : '';
   // until player 500 every pass is for life (Dennis, 16 Dec 2026); the website lets the buyer choose: room for 20 or 2 more families
   const lifeNow = opt.id !== 'life' && opt.id !== 'free' && founderCountFresh && Circles.placesLeft(circleData.f) > 0;
-  let action = lifeNow ? `<p class="note"><b>${tx(way === 'play' ? 'passLifeNowPlay' : 'passLifeNow')}</b></p>` : '';
+  // the countdown (Dennis, 17 Dec 2026: "a countdown ... so it's clear and there is urgency"): the real count of the
+  // first 500 places, the same founders/count that ends lifetime sales on the server (ledger.lifeOnSale)
+  let action = lifeNow ? `<p class="note"><b>${tx(way === 'play' ? 'passLifeNowPlay' : 'passLifeNow')}</b></p>
+    <p class="pass-count">${tx('passLifeCount', Circles.placesLeft(circleData.f))}</p>` : '';
   if (opt.id === 'free') action = `<p class="note">${tx('passFreeCircle')}</p>`;
   else if (opt.id === 'life') action = `<p class="note">${tx('passLifeHas')}</p>`;
   else if (opt.id === 'ahead') action = `<p class="note">${tx('passNextFrom', dateText(opt.from))}</p>`;
