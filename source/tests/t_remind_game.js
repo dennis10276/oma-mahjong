@@ -8,6 +8,7 @@
 const PID = 'test-rem';
 // the fake bridge: o = { installer, allowed, grant }
 function fakeAndroid(o) {
+  if (o.by) window.__remindLookBy = o.by;   // a look per phone maker (REMIND_RULES.lookBy)
   if (o.rules) window.__remindLook = o.rules;   // another look in the game's rules (REMIND_RULES.look)
   window.Android = {
     calls: [], allowed: o.allowed !== false,
@@ -129,7 +130,7 @@ module.exports = [
       await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
       await p.evaluate(() => document.querySelector('#remTestB').click()); await sleep(600);
       const lk = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
-      t.ok(lk.length === 1 && lk[0].style === 'chat' && !lk[0].large && lk[0].pic && lk[0].chat, 'B hands over the chat style with the app logo (no avatar) and my tiles first', lk.map(x => Object.keys(x)));
+      t.ok(lk.length === 1 && lk[0].style === 'chat' && lk[0].large && lk[0].pic && lk[0].chat, 'B hands over the chat style with my avatar and my tiles first', lk.map(x => Object.keys(x)));
       await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
       await p.evaluate(() => document.querySelector('#remTest').click()); await sleep(700);
       const la = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
@@ -192,7 +193,7 @@ module.exports = [
       const looks = async p => (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
       let p = await start(null);
       let l = await looks(p);
-      t.eq(l.map(x => Object.keys(x).sort().join()), ['chat,pic,style'], 'a fresh phone: the chat style with the app logo (no avatar), a picture of my tiles and the whole message picture, said once');
+      t.eq(l.map(x => Object.keys(x).sort().join()), ['chat,large,pic,style'], 'a fresh phone: the chat style with my avatar, a picture of my tiles and the whole message picture, said once');
       t.eq(l[0].style, 'chat', 'the chat style');
       const size = b64 => p.evaluate(b64 => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.onerror = () => r(null); i.src = 'data:image/jpeg;base64,' + b64; }), b64);
       t.eq(await size(l[0].pic), [784, 392], 'the tiles picture is a real picture, twice as wide as high (like the app\'s own)');
@@ -240,12 +241,12 @@ module.exports = [
       l = await looks(p);
       t.ok(l.length === 1 && l[0].large && l[0].large.length > 2000, 'the head of my figure is the picture', l.map(x => (x.large || '').length));
       await p.ctx.close();
-      // a phone that shows the app's own icon at the top itself (Xiaomi): the message without a chat picture of its own
-      p = await t.phone({ state: st({ theme: 'sunflower', bg: 'sunfield' }), init: fakeAndroid, initArg: { look: true, maker: 'xiaomi' } });
+      // a look for the phones of one maker (REMIND_RULES.lookBy; none in the rules now)
+      p = await t.phone({ state: st({ theme: 'sunflower', bg: 'sunfield' }), init: fakeAndroid, initArg: { look: true, maker: 'xiaomi', by: { xiaomi: { style: 'chat-bare', tiles: true } } } });
       await p.waitForFunction(() => typeof Remind !== 'undefined' && !!window.Android.calls.length, null, { timeout: 15000 });
       await sleep(400);
       l = await looks(p);
-      t.ok(l.length === 1 && l[0].style === 'chat-bare' && l[0].pic && l[0].chat && !l[0].large, 'a Xiaomi gets the message without a chat picture', l.map(x => [x.style, Object.keys(x)]));
+      t.ok(l.length === 1 && l[0].style === 'chat-bare' && l[0].pic && l[0].chat && !l[0].large, 'a rule for one maker: a Xiaomi gets that look', l.map(x => [x.style, Object.keys(x)]));
       await p.ctx.close();
       p = await start({ style: 'chat', daily: '#14804B' });
       t.eq((await calls(p)).filter(c => c.startsWith('look:')), ['look:{"style":"chat","daily":"#14804B"}'], 'another look in the rules: handed over as it is');

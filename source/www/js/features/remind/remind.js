@@ -49,12 +49,15 @@ const Remind = (() => {
     // Any other look, later (owner: "Lets make to APK so that we can switch to any popup but need no new app
     // install. Only live updates"): an app with cap "remindArt" shows a planned reminder as the game's own pictures
     // when its plan item carries `art` (closed) and/or `artBig` (opened), base64 pictures drawn here. Not used yet.
-    look: Object.freeze(typeof window !== 'undefined' && window.__remindLook || { style: 'chat', tiles: true }),
-    // ... and on phones that put the app's own icon at the top of every reminder themselves, the chat style would show
-    // the logo twice (the phone draws its small one on the corner of ours, and no app can take that away). The owner
-    // on his own Xiaomi, after trying them: "B looks okay but The small icon in the big icon should go away" and
-    // "D looked okay ... just the icon on top is nice". So there: the same message without a chat picture of its own.
-    lookBy: Object.freeze({ xiaomi: { style: 'chat-bare', tiles: true }, redmi: { style: 'chat-bare', tiles: true }, poco: { style: 'chat-bare', tiles: true } }),
+    // Then, on his own phone, where the phone itself draws the app's icon small on the corner of the big picture
+    // ("The small icon in the big icon should go away": no app can do that): "Then in B make the big icon your own
+    // avatar and the small the app icon." So the DEFAULT: the chat style, the player's own avatar as the big picture
+    // (me), the tiles and the home screen's Dagpuzzel row as the picture in the message (tiles). The small one is the
+    // phone's: the app icon in colour on phones that draw it there, the bell on the others.
+    look: Object.freeze(typeof window !== 'undefined' && window.__remindLook || { style: 'chat', me: true, tiles: true }),
+    // another look for the phones of one maker (Android.caps().maker, e.g. { xiaomi: { style: 'chat-bare', tiles: true } }:
+    // the message without a chat picture of its own, the test app's button D). None now: one look everywhere.
+    lookBy: Object.freeze(typeof window !== 'undefined' && window.__remindLookBy || {}),
   });
   const R = REMIND_RULES;
   // texts are fixed at planning time, in the player's language (nl, en)
@@ -534,7 +537,7 @@ function openRemindSettings(back = closeModal) {
   if ($('#remEarly')) $('#remEarly').onclick = hour(-1);
   if ($('#remLate')) $('#remLate').onclick = hour(1);
   if ($('#remTest')) $('#remTest').onclick = () => remindTestGo({ me: true, tiles: true });
-  if ($('#remTestB')) $('#remTestB').onclick = () => remindTestGo({ style: 'chat', tiles: true });
+  if ($('#remTestB')) $('#remTestB').onclick = () => remindTestGo({ style: 'chat', me: true, tiles: true });
   if ($('#remTestC')) $('#remTestC').onclick = () => remindTestGo({ style: 'bare', tiles: true });
   if ($('#remTestD')) $('#remTestD').onclick = () => remindTestGo({ style: 'chat-bare', tiles: true });
   // (back from the phone's screen the pop-up is drawn again: on a Xiaomi the line is then gone when the switch is on)

@@ -284,7 +284,10 @@ final class Reminders {
         // still draws its little circle there, and the status bar then shows nothing for the reminder; phones that put
         // the app's own icon in that spot (Xiaomi, Samsung) are not touched by this. The game can bring a sign back
         // with the look's "small".
-        boolean chatStyle = ("chat".equals(style) || "chat-text".equals(style)) && Build.VERSION.SDK_INT >= 30;
+        // With a large picture from the game (the player's own avatar; owner, later that evening: "Then in B make the
+        // big icon your own avatar and the small the app icon") nothing of the app is in the big picture, so the small
+        // one is the bell again; those phones draw the app's icon there instead.
+        boolean chatStyle = ("chat".equals(style) || "chat-text".equals(style)) && Build.VERSION.SDK_INT >= 30 && large == null;
         if (small != null) b.setSmallIcon(Icon.createWithBitmap(small)); else b.setSmallIcon(chatStyle ? R.drawable.ic_remind_none : R.drawable.ic_remind);
         b.setColor(color)
             .setContentTitle(title)

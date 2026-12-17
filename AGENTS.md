@@ -541,7 +541,7 @@ The owner uses more than one AI agent on this project. Read this before changing
   whatsapp") shows the reminder as a chat line from the game itself, the only way Android puts a picture in colour in
   the top left corner, in Android's own colours; the tiles and the game's button come inside the message as a picture
   (owner: "cant we use these colors ... In this message"; `chat-text` = without it). The game sets the look with `REMIND_RULES.look` in `remind.js`
-  (`remindLookSync`, handed over once and again when it changed; `{}` = the card with the logo). The DEFAULT is
+  (`remindLookSync`, handed over once and again when it changed; `{}` = the card with the logo). An earlier default was
   `{ style: 'chat', tiles: true }`, the owner's choice after seeing both ("Show no notification icon only the app icon here no
   avatar"): the app logo top left, no sign of our own on its corner (`ic_remind_none`, an empty small icon; Android
   still draws its little circle, and phones like Xiaomi and Samsung put the app's own icon there themselves), the
@@ -564,9 +564,12 @@ The owner uses more than one AI agent on this project. Read this before changing
   tells the game who made the phone, so a later game update can pick a look per maker. The test app's Seintjes
   pop-up has "Proefseintje" buttons A (card), B (chat), C (bare), D (`chat-bare`: the message with the picture, no
   chat picture of its own) that plan one reminder 10 seconds ahead (owner: "Make the different seintjes come within 10s").
-  Per maker: `REMIND_RULES.lookBy` gives Xiaomi, Redmi and Poco phones `chat-bare` (owner on his Xiaomi: "B looks
-  okay but The small icon in the big icon should go away", which no app can do there; "D looked okay ... just the
-  icon on top is nice"; chat-bare has no sender picture at all, not even the letter circle Android would draw).
+  FINAL DEFAULT (owner, on his own Xiaomi, which draws the app's icon small on the corner of the big picture; "The
+  small icon in the big icon should go away" is something no app can do there): "Then in B make the big icon your
+  own avatar and the small the app icon." = `{ style: 'chat', me: true, tiles: true }`: the chat style, the player's
+  avatar as the big picture, the small one the phone's own (the app icon on such phones, the bell on stock Android).
+  `REMIND_RULES.lookBy` can give the phones of one maker another look (e.g. `chat-bare`, the test app's button D:
+  the message without any sender picture, not even Android's letter circle); empty now.
   Any look later without a new app (owner: "Lets make to APK so that we can switch to any popup but need no new app
   install. Only live updates"): the look keys above switch live per game update (and per phone maker), and a planned
   reminder may bring its own pictures in its plan item (`art` = closed, `artBig` = opened, base64; cap `remindArt`):
