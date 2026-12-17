@@ -75,7 +75,11 @@ const POPUPS = {
   // the pass screen (features/circles/pass.js): a long circle name, a pass that runs out soon, the website note (browser)
   'family pass': () => { RULES.circles.on = true; RULES.circles.pass = true; const c = { name: 'Familie van Elisabeth-Marie', owner: S.pid, kind: 'extra', cap: 10, n: 9, t: 1, pass: { until: Date.now() + 20 * 864e5 }, members: { [S.pid]: { name: S.name } } }; circleData = { list: { c1: c }, f: {} }; familyPass.offer('c1', c); },
   'enter a code': () => askInviteCode(),
-  'a figure card': () => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.forEach(e => { e.fig = '1491234524'; e.perfect = true; }); localStorage.setItem('omamj.lb', JSON.stringify(lb)); openFigCard('pfam1'); },
+  // 2.02 H the card behind a tap on a ranking row (family/card.js): a long name, a figure, PERFECT, everything in "Alles van"
+  'a ranking card': () => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.forEach(e => { e.fig = '1491234524'; e.perfect = true; e.title = 'ttl_cookie'; e.avatar = '🦄'; e.daily = todayKey(); e.dPts = todayKey() + ':55'; e.online = Date.now(); }); localStorage.setItem('omamj.lb', JSON.stringify(lb)); S.heartsOut = { pfam1: { t: Date.now(), seen: Date.now() } }; openRankCard('pfam1'); },
+  'a ranking card of someone above': () => { S.wk = { ...S.wk, pts: 10 }; openRankCard('pfam0'); },
+  'my own card': () => { S.daily = { [todayKey()]: 3 }; S.dailyAt = {}; S.figOn = true; S.fig = { base: 'w30', hat: 'curlers' }; openRankCard(S.pid); },
+  'a ranking card in a circle': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openRankCard('pfam1'); },
   'a figure in a circle': () => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.forEach(e => { e.fig = '1000000000'; }); localStorage.setItem('omamj.lb', JSON.stringify(lb)); RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openPlayer('pfam1'); },
   'a player in a circle': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openPlayer('pfam1'); },
   'block a player': () => confirmBlock('pfam1', 'Elisabeth-Marie'),

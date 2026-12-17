@@ -107,8 +107,8 @@ module.exports = [
       t.ok(await p.evaluate(() => !!document.querySelector('#rankList .rrow[data-pid="pRiet"] .ra.has-fig svg')), 'Riet\'s ring shows her figure\'s head');
       t.ok(await p.evaluate(() => !document.querySelector('#rankList .rrow[data-pid="pEls"] .ra svg')), 'Els keeps her emoji');
       await p.evaluate(() => document.querySelector('#rankList .rrow[data-pid="pRiet"] .rn').click()); await sleep(300);
-      const card = await p.evaluate(() => [!!document.querySelector('#modalBox .fig-card svg'), document.querySelector('#modalBox h2')?.textContent, document.querySelectorAll('#modalBox .fig-vit > div').length, !!document.querySelector('#fcHeart')]);
-      t.eq(card, [true, 'Oma Riet', 3, true], 'her card: the whole figure, name, three boxes, a heart');
+      const card = await p.evaluate(() => [!!document.querySelector('#modalBox .rc-fig svg'), document.querySelector('#modalBox h2')?.textContent, document.querySelectorAll('#modalBox .rc-grid > div').length, !!document.querySelector('#rcHeart')]);
+      t.eq(card, [true, 'Oma Riet', 3, true], 'her card (2.02 H, family/card.js): the whole figure, name, three figures, a heart');
     },
   },
 ];

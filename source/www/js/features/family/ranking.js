@@ -122,7 +122,7 @@ function rankRowHTML(e, rank, mode, risers = []) {
     : titleOf(e) || avTagOf(e) || (presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '');
   const val = week ? `<span class="rp">${e.sun ? '<small class="rsun">🌻</small>' : ''}${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>${e.sun ? '🌻 ' : ''}level</small>${e.level}</span>`;
   const badge = e.perfect ? `<button class="pf-button" data-perfect="${esc(e.id)}" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
-  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) ? ` data-pid="${esc(e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
+  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) || e.me ? ` data-pid="${esc(e.me ? S.pid : e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt">${esc(e.name)}</span>${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
 }
 const rankPageHTML = mode => {
   const list = ranking(undefined, mode), week = mode === 'week';
@@ -141,8 +141,8 @@ function bindRankPage(root) {
     const player = ranking(undefined, rankMode).find(entry => entry.id === b.dataset.perfect);
     if (player?.perfect) showPerfectPlaque(player);
   });
-  // a tap on someone: with circles their card with heart, block and report; without, their figure card (figure/wardrobe.js)
-  root.querySelectorAll('.rrow[data-pid]').forEach(r => r.onclick = ev => { if (!ev.target.closest('button')) (circlesOn() ? openPlayer : openFigCard)(r.dataset.pid); });
+  // a tap on someone (or on my own row): the card with everything (family/card.js; heart, block and report on it)
+  root.querySelectorAll('.rrow[data-pid]').forEach(r => r.onclick = ev => { if (!ev.target.closest('button')) openRankCard(r.dataset.pid); });
   const play = root.querySelector('#rkPlay');
   if (play) play.onclick = () => show('levels', { missingStars: perfectBlockers().length > 0 });
   bindRace(root);   // the week page: Speel, the figures on the track, the news (family/race.js)

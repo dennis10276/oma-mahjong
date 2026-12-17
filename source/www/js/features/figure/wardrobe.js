@@ -101,17 +101,6 @@ function figPlayerHTML(e) {
   const f = figOf(e);
   return `${f ? `<div class="fig-card">${Figure.figureSVG({ ...f, face: 'smug' })}</div>` : avatarHTML(e, 'ra big')}<h2>${esc(e.name)}</h2>${figShowcase(e)}`;
 }
-// the family ranking without circles: a tap on someone opens their card
-function openFigCard(pid) {
-  const e = onlineEntries('all').find(x => x.id === pid);
-  if (!e) return;
-  openModal(`${figPlayerHTML(e)}
-    ${isBlocked(pid) ? '' : `<button class="big-btn play" id="fcHeart"><span class="bb-text"><b>${tx('sendHeartLbl')} 💛</b></span></button>`}
-    <button class="link-btn" id="fcClose">${tx('close')}</button>`, true);
-  $('#fcClose').onclick = closeModal;
-  if ($('#fcHeart')) $('#fcHeart').onclick = () => { closeModal(); sendHeart(pid, e.name, null); };
-}
-
 // ---------- the week podium: the top three figures on blocks, the winner smug ----------
 function figPodiumHTML(roster) {
   const top = roster.slice(0, 3);

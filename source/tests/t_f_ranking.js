@@ -26,6 +26,9 @@ async function open(t, FakeDB, sleep, { state = {}, scores = FAMILY, size = [392
   return p;
 }
 const tileText = p => p.evaluate(() => document.querySelector('#rankList .race-tile').innerText.replace(/\s+/g, ' '));
+// what was logged so far: sent to the database or still waiting on the phone
+const evts = async (p, k) => [...Object.values(p.db.get('plays/test-race') || {}), ...await p.evaluate(() => readQ())].filter(e => e.k === k);
+const cardText = p => p.evaluate(() => document.querySelector('#modalBox .rank-card')?.innerText.replace(/\s+/g, ' ') || '');
 const rowSub = (p, name) => p.evaluate(n => [...document.querySelectorAll('#rankList .rrow')].find(r => r.querySelector('.nmt')?.textContent === n)?.querySelector('.rn small').textContent, name);
 
 module.exports = [
@@ -177,6 +180,55 @@ module.exports = [
       await p.locator('#rankList .rrow[data-pid="pMarjan"] .nmt').click(); await sleep(400);
       const fromRow = await p.evaluate(() => document.querySelector('#modalBox').innerText);
       t.ok(/Marjan/.test(fromFig) && fromFig === fromRow, 'the same card', [fromFig.slice(0, 60), fromRow.slice(0, 60)]);
+    },
+  },
+  {
+    name: 'cards H: a tap on someone above me: the gap, the honest line and Speel, three figures, "Alles van"',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pMarjan: { ...FAMILY.pMarjan, points: 9120, stars: 39 } } });
+      await p.locator('#rankList .rrow[data-pid="pMarjan"] .nmt').click(); await sleep(300);
+      const c = await cardText(p);
+      t.ok(/Marjan staat 15 pt voor je/.test(c) && /Eén winst is genoeg \(\+15 punten\)/.test(c), 'the gap and the honest line of the tile', c);
+      t.eq(await p.evaluate(() => [...document.querySelectorAll('#modalBox .rc-grid b')].map(b => b.textContent)), ['140', '+20', '180'], 'this week, today, last week');
+      t.ok(/Alles van Marjan/i.test(c) && /Steile route · level 14/.test(c) && /39 sterren · 9\.120 punten in totaal/.test(c) && /Dagpuzzel van vandaag: nog niet/.test(c), 'everything else', c);
+      t.ok(/#1 deze week/.test(c) && !/Stijger/.test(c), 'first this week: the pill; Wednesday: no Stijger', c);
+      t.ok(!/Blokkeren|Melden/.test(c) && await p.locator('#rcHeart').count() === 1, 'without circles: a heart and Sluiten');
+      t.eq((await evts(p, 'card')).map(e => e.w), ['up'], 'logged card {w: up}');
+      t.eq(await p.evaluate(() => S.rkSeen.card), 2, 'the tap hint has done its job');
+      await p.click('#rcGo');
+      t.ok(await p.waitForFunction(() => __mj.G && __mj.G.key === 'L12', null, { timeout: 8000 }).then(() => true, () => false), 'Speel starts what the tile\'s Speel starts');
+      t.eq((await evts(p, 'race_go')).map(e => e.g), ['card'], 'logged race_go {g: card}');
+    },
+  },
+  {
+    name: 'cards H: a tap on someone below me: my lead and what they did today, no Speel; my own card: goal, streak, dress-up',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep, { state: { daily: { '2026-10-06': 3, '2026-10-05': 3 }, dailyAt: {} } });
+      await p.locator('#rankList .rrow[data-pid="pRiet"] .nmt').click(); await sleep(300);
+      const c = await cardText(p);
+      t.ok(/Je staat 30 pt voor op Oma Riet/.test(c) && /Vandaag al \+55 gehaald/.test(c), 'my lead, her day', c);
+      t.ok(/Zonnige route · level 9/.test(c) && /Dagpuzzel van vandaag: ✔ gedaan/.test(c), 'her route and her daily', c);
+      t.eq(await p.locator('#rcGo').count(), 0, 'no Speel, no alarm words below me');
+      t.ok(!/kwijt|verlies|haalt je in|nog \d+ dag/i.test(c), 'nothing unkind', c);
+      await p.evaluate(() => closeModal()); await sleep(200);
+      await p.locator('#rankList .rrow.me .nmt').click(); await sleep(300);
+      const m = await cardText(p);
+      t.ok(/Daan/.test(m) && /Nog 15 pt/.test(m) && /tot Marjan/.test(m) && await p.locator('#rcGo').count() === 1, 'my own card: the tile\'s goal with Speel', m);
+      t.ok(/2 dagen op rij/.test(m) && /Alles van jou/i.test(m) && /Poppetje aankleden/.test(m), 'my streak, all about me, dress-up', m);
+      t.ok(!/Laatst gezien|hartje is gezien/.test(m) && await p.locator('#rcHeart').count() === 0, 'no last seen or heart for myself', m);
+      t.eq((await evts(p, 'card')).map(e => e.w), ['down', 'me'], 'logged card {w: down} and {w: me}');
+      await p.click('#rcDress'); await sleep(300);
+      t.eq(await p.evaluate(() => [curScreen, shopTab]), ['shop', 'avatars'], 'dress-up opens the avatars in the shop');
+    },
+  },
+  {
+    name: 'cards H: in a family with circles the card keeps Blokkeren and Melden; a blocked player gets only the small card',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep);
+      await p.evaluate(() => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: 'pOther', kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openRankCard('pTom'); }); await sleep(300);
+      t.ok(await p.locator('#rcBlock').count() === 1 && await p.locator('#rcReport').count() === 1 && await p.locator('#rcRemove').count() === 0, 'block and report, no remove for a member');
+      await p.evaluate(() => { closeModal(); S.blocked = { pTom: 1 }; openRankCard('pTom'); }); await sleep(300);
+      t.ok(await p.evaluate(() => !document.querySelector('#modalBox .rank-card') && /Deblokkeren/.test(document.querySelector('#modalBox').innerText)), 'blocked: no card, only the way to unblock');
     },
   },
   {

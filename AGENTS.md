@@ -227,6 +227,13 @@ The owner uses more than one AI agent on this project. Read this before changing
   [· ▲ 1 plek]", "vandaag nog niet gespeeld", nothing; all-time: nickname, else prize avatar, else last seen), the points (a small
   🌻 before them = sunny route), the heart. Last seen, heart seen, prize avatar and route words are on the card behind a tap.
   A hint "👆 Tik op iemand voor de hele kaart" shows under the list on one visit only (`S.rkSeen.card`: 1 shown, 2 done).
+- The card behind a tap on a row or a track figure (2.02 H, `www/js/features/family/card.js`, `openRankCard(pid)`; it replaced
+  the figure card and the circles player card): picture, name, pills (Stijger, #1 deze week), PERFECT with its reason; between
+  you and them (above: "X staat 15 pt voor je" + the tile's honest line + Speel; below: the lead + "Vandaag al +55 gehaald",
+  no Speel); this week / today / last week; "Alles van X" (route and level, stars and all-time points, today's daily puzzle,
+  nickname, prize avatar, last seen, heart seen); a heart, then Sluiten (+ Blokkeren · Melden · Verwijderen with circles).
+  My own card: the tile's goal with Speel, my day streak, "Poppetje aankleden". No new reads. Events `card {w: me|up|down}`,
+  `race_go {g: 'card'}`. A blocked player gets only the old small card (`openPlayer`) to unblock or report.
 - One line of family news on top of the list (replaces the sunny wink there), worked out on the phone from `S.rkSnap`: daily puzzle
   won, new level, cup, passing someone, Stijger. Never about the player, never bad news. "meer ›" opens a sheet of 5 with one-tap hearts.
 - `dPts` is a new field in `scores/` and circle cards: rules.json carries it; until the owner publishes the new rules the phone sends

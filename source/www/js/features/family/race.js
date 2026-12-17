@@ -228,9 +228,9 @@ function raceRisers(list) {
   })));
 }
 
-/* The tile: the goal with a Speel button, one honest line, the track with the cups and the family. */
-function raceTileHTML(list) {
-  const v = raceView(list), g = WeekEconomy.getCupGoalState(S), today = raceToday(), me = v.me;
+/* The goal as the tile and my own card show it: what I chase, its picture, "tot X", and the one honest line. */
+function raceGoalBits(list) {
+  const v = raceView(list), g = WeekEconomy.getCupGoalState(S), me = v.me;
   const best = Math.max(0, Number(S.bestWeekPts) || 0);
   const recordNeed = g.prMarkPct != null && !S.wk?.prPaid && best >= g.pts ? best - g.pts + 1 : 0;
   const goal = RaceCalc.goal({ me, above: v.above, below: v.below, cupNeed: g.ptsToNext, recordNeed, ghost: v.ghost });
@@ -240,13 +240,20 @@ function raceTileHTML(list) {
     : goal.k === 'record' ? ['🏁', tx('raceRecord')]
     : [g.nextTier.ico, tx('cupUntil', cupName(g.nextTier))];
   // the one line under it: the lead when first, otherwise how little it takes today (only when true)
-  let line = '';
-  if (goal.lead) line = tx('raceLead', fmtN(goal.lead.by), esc(goal.lead.who));
-  else {
-    const daily = !S.daily?.[today] && WeekEconomy.dailyCounts(S.wk || {}, today) ? SHOP_RULES.week.dailyPt : 0;
-    const e = RaceCalc.enough(goal.need, RaceCalc.winSteps(S.wk, today, SHOP_RULES.week), daily);
-    line = !e ? '' : e.k === 'one' ? tx('raceOne', e.n) : e.k === 'daily' ? tx('raceDaily', e.n) : tx(e.k === 'two' ? 'raceTwo' : 'raceThree');
-  }
+  const line = goal.lead ? tx('raceLead', fmtN(goal.lead.by), esc(goal.lead.who)) : raceEnoughLine(goal.need);
+  return { v, g, me, best, goal, ico, until, line, shadow };
+}
+// "✔ Eén winst is genoeg (+15 punten)", the daily puzzle, two or three wins; '' when today cannot close the gap
+function raceEnoughLine(need) {
+  const today = raceToday();
+  const daily = !S.daily?.[today] && WeekEconomy.dailyCounts(S.wk || {}, today) ? SHOP_RULES.week.dailyPt : 0;
+  const e = RaceCalc.enough(need, RaceCalc.winSteps(S.wk, today, SHOP_RULES.week), daily);
+  return !e ? '' : e.k === 'one' ? tx('raceOne', e.n) : e.k === 'daily' ? tx('raceDaily', e.n) : tx(e.k === 'two' ? 'raceTwo' : 'raceThree');
+}
+
+/* The tile: the goal with a Speel button, one honest line, the track with the cups and the family. */
+function raceTileHTML(list) {
+  const { v, g, me, best, goal, ico, until, line, shadow } = raceGoalBits(list);
   // the track: from 0 to the first cup above me and the one I chase
   const top = Math.max(me.points, v.above ? v.above.points : 0, v.ghost ? v.ghost.points : 0);
   const scale = RaceCalc.cupScale(top, SHOP_RULES.cups);
@@ -343,7 +350,7 @@ function raceRemember(lines) { S.rkHist = RaceCalc.remember(S.rkHist, lines); }
 function bindRace(root) {
   const go = root.querySelector('#rkGo');
   if (go) go.onclick = () => { logEvt('race_go', { g: (root.querySelector('.race-goal')?.className.match(/goal-(\w+)/) || [])[1] }); startRoute(playSun()); };
-  root.querySelectorAll('.rfig[data-pid]').forEach(b => b.onclick = () => (circlesOn() ? openPlayer : openFigCard)(b.dataset.pid));
+  root.querySelectorAll('.rfig[data-pid]').forEach(b => b.onclick = () => openRankCard(b.dataset.pid));   // family/card.js
   const more = root.querySelector('#rkNewsMore');
   if (more) more.onclick = openRaceNews;
 }
