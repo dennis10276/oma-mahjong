@@ -17,7 +17,7 @@ const ledger=require('./ledger');
 const {jokerReservation}=require('./range');
 
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-const ranges=[{from:350,to:500},{from:501,to:650},{from:651,to:800},{from:801,to:1000}];
+const ranges=[{from:350,to:387},{from:388,to:424},{from:425,to:462},{from:463,to:500}];
 const target={targets:{ordinaryTileFloor:true,bigTileFloor:true,requireSupportedLayout:true}};
 const budget={nodes:250000,ms:6000};
 
@@ -166,7 +166,7 @@ function inspect(record,model) {
   return out;
 }
 
-function audit(records,{from=350,to=1000,model=null}={}) {
+function audit(records,{from=350,to=500,model=null}={}) {
   const levels=coverage(records,from,to);
   const players=Object.keys(model?.samples||{});
   const timingValidation=Object.fromEntries(players.map(name=>[name,validateFiveMinutes(model.validation?.[name]?.tests)]));
@@ -240,7 +240,7 @@ function loadDrafts(input) {
 module.exports={canonicalBody,coverage,curve,validateFiveMinutes,fiveMinuteTarget,inspect,audit,loadDrafts};
 if(require.main===module) {
   const {values}=parseArgs({options:{input:{type:'string',multiple:true},output:{type:'string'},model:{type:'string'},
-    from:{type:'string',default:'350'},to:{type:'string',default:'1000'}}});
+    from:{type:'string',default:'350'},to:{type:'string',default:'500'}}});
   if(!values.input||!values.output)throw Error('Use --input draft-directory-or-array --output report.json');
   const model=values.model?JSON.parse(fs.readFileSync(values.model,'utf8')):null;
   const result=audit(values.input.flatMap(loadDrafts),{from:+values.from,to:+values.to,model});

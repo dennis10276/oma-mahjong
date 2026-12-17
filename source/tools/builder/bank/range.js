@@ -8,19 +8,31 @@ const fs = require('node:fs'), path = require('node:path');
 const USES = 2, APART = 40, TOP = 10, RECENT = 8;
 const spareFor = level => (level - 350) % 3 === 0 ? 1 : 0;
 const PERMANENT = new Set(['clockOver25', 'sourceClockUnproven']);
-const JOKER_DRAFTS = new Map([
+const LEGACY_JOKER_DRAFTS = new Map([
   [399, { jokerDraft: 1001, jokerTiles: 77 }],
   [450, { jokerDraft: 1002, jokerTiles: 85 }],
   [500, { jokerDraft: 1003, jokerTiles: 77 }],
   [549, { jokerDraft: 1004, jokerTiles: 77 }],
 ]);
 
-function jokerReservation(level) {
-  const draft = JOKER_DRAFTS.get(level);
+const JOKER_DRAFTS = new Map([
+  [350, { jokerDraft: 1005, jokerTiles: 96 }],
+  [375, LEGACY_JOKER_DRAFTS.get(399)],
+  [400, { jokerDraft: 1006, jokerTiles: 96 }],
+  [425, { jokerDraft: 1007, jokerTiles: 77 }],
+  [450, LEGACY_JOKER_DRAFTS.get(450)],
+  [475, LEGACY_JOKER_DRAFTS.get(549)],
+  [500, LEGACY_JOKER_DRAFTS.get(500)],
+]);
+
+function reservationAt(level, drafts) {
+  const draft = drafts.get(level);
   if (!draft) return null;
   return { level, jokerRequired: true, ...draft, tenth: level % 10 === 0, spare: spareFor(level),
     shortage: 'qualified Joker draft pending' };
 }
+const jokerReservation = level => reservationAt(level, JOKER_DRAFTS);
+const legacyJokerReservation = level => reservationAt(level, LEGACY_JOKER_DRAFTS);
 
 function fill({ from, to, ranked, remix, harden, wallMs }) {
   const usable = ranked.filter(r => r.score !== null && r.design?.clock).sort((a, b) => b.score - a.score);
@@ -53,7 +65,7 @@ function fill({ from, to, ranked, remix, harden, wallMs }) {
   return rows;
 }
 
-module.exports = { fill, spareFor, jokerReservation };
+module.exports = { fill, spareFor, jokerReservation, legacyJokerReservation };
 
 if (require.main === module) {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };

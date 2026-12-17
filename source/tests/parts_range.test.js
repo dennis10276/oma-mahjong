@@ -17,8 +17,8 @@ test('range jobs cover both endpoints and change donors on retry while preservin
   assert.equal(a.length,651); assert.equal(b.length,151);
   assert.deepEqual(a.slice(0,151),range.recipes(catalog,350,500));
   const jokers=a.filter(r=>r.jokerRequired);
-  assert.deepEqual(jokers.map(r=>[r.level,r.jokerDraft]),[[399,1001],[450,1002],[500,1003],[549,1004]]);
-  assert.equal(jokers.filter(r=>r.tenth).length,2);
+  assert.deepEqual(jokers.map(r=>[r.level,r.jokerDraft]),[[350,1005],[375,1001],[400,1006],[425,1007],[450,1002],[475,1004],[500,1003]]);
+  assert.equal(jokers.filter(r=>r.tenth).length,4);
   assert.ok(jokers.every(r=>r.shortage==='qualified Joker draft pending'&&!r.layout));
   assert.ok(a.filter(r=>!r.jokerRequired).every(r=>!r.shortage));
   assert.deepEqual(a.slice(0,151).map(r=>[r.layout,r.spare]),b.map(r=>[r.layout,r.spare]));

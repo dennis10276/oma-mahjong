@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
-const { fill, spareFor } = require('../tools/builder/bank/range.js');
+const { fill, spareFor, jokerReservation } = require('../tools/builder/bank/range.js');
 
 const src = (lv, score, tiles = 80) => ({ lv, score, design: { tiles: Array(tiles).fill([0, 0, 0]), clock: { i: 0, n: 9 } }, fatal: [] });
 const fake = calls => (source, opts) => {
@@ -25,6 +25,13 @@ test('Joker prototypes are excluded from the ordinary donor rotation', () => {
   joker.design.faces = [101];
   const [row] = fill({ from: 351, to: 351, ranked: [joker], remix: fake([]) });
   assert.equal(row.shortage, 'no trap left');
+});
+
+test('350 through 500 reserves each multiple of 25, including both endpoints', () => {
+  const rows = Array.from({ length: 151 }, (_, index) => jokerReservation(index + 350)).filter(Boolean);
+  assert.deepEqual(rows.map(row => row.level), [350, 375, 400, 425, 450, 475, 500]);
+  assert.deepEqual(rows.map(row => row.jokerTiles), [96, 77, 96, 77, 85, 77, 77]);
+  assert.equal(jokerReservation(549), null);
 });
 
 test('a trap is used at most twice, at least 40 levels apart', () => {
@@ -52,7 +59,7 @@ test('the remix is told to avoid the outlines of the 8 levels before', () => {
 test('a slot without a usable trap is reported as a shortage, not thrown', () => {
   const rows = fill({ from: 350, to: 352, ranked: [src(251, 9)], remix: fake([]) });
   assert.equal(rows.filter(r => r.shortage).length, 2);
-  assert.equal(rows[0].shortage, 'no 96-tile trap left');
+  assert.equal(rows[0].shortage, 'qualified Joker draft pending');
   const [reservation] = fill({ from: 450, to: 450, ranked: [], remix: fake([]) });
   assert.equal(reservation.shortage, 'qualified Joker draft pending');
   assert.equal(reservation.jokerRequired, true);

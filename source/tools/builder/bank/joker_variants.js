@@ -139,8 +139,9 @@ function routeWithJoker(design, route, { kind, target, joker }, waitUntil) {
   return { route: [...prefix.acts, ...extra, joker, ...done.path], useAt: before.moves, waiting: before.tray.length, clock };
 }
 
-function buildJokerVariant(base, kind, { wallMs = 16000, cap = 28 } = {}) {
-  if (!kinds.has(kind) || !base.solution || !base.clock || base.faces.includes(JOKER)) return null;
+function buildJokerVariant(base, kind, { wallMs = 16000, cap = 28, minClock = 1 } = {}) {
+  if (!kinds.has(kind) || !base.solution || !base.clock || base.faces.includes(JOKER) ||
+      !Number.isInteger(minClock) || minClock < 1 || minClock > cap) return null;
   const original = gameOf(base);
   const positions = new Map(base.solution.map((i, at) => [i, at]));
   const joker = base.tiles.length;
@@ -180,7 +181,7 @@ function buildJokerVariant(base, kind, { wallMs = 16000, cap = 28 } = {}) {
       }
       if (kind === 'late') {
         for (const alarm of new Set([base.clock.i, ...original.iceNb[mate], ...original.nb.above[mate]])) {
-          if (!taken.has(alarm) || alarm === mate || positions.get(alarm) > cap-1) continue;
+          if (!taken.has(alarm) || alarm === mate || positions.get(alarm) > cap-1 || positions.get(alarm) < minClock-1) continue;
           if (original.nb.above[mate].includes(alarm)) placements.push({ alarm });
           else if (original.iceNb[mate].every(i => taken.has(i))) placements.push({ alarm, frozenMate: original.iceNb[mate].length });
         }
@@ -201,7 +202,7 @@ function buildJokerVariant(base, kind, { wallMs = 16000, cap = 28 } = {}) {
             const proof = verifyVariant(design, gate);
             if (!proof) continue;
             const win = routeWithJoker(design, base.solution, gate, at);
-            if (!win || win.clock > cap || (kind === 'late' && win.useAt < win.clock)) continue;
+            if (!win || win.clock < minClock || win.clock > cap || (kind === 'late' && win.useAt < win.clock)) continue;
             const final = { ...design, clock: { ...design.clock, n: win.clock } };
             delete final.solution;
             const replay = routeWithJoker(final, base.solution, gate, at);

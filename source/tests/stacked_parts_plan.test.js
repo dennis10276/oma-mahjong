@@ -1,0 +1,39 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const subject = '../tools/builder/bank/stacked_parts_plan';
+
+test('credits attributed minutes once and keeps two player totals', () => {
+  const { sourceTotals } = require(subject);
+  const a = { level: 260, decision: 2, minutes: { first: 3.85, second: 0.68 } };
+  const b = { level: 267, decision: 1, minutes: { second: 3.13 } };
+  assert.deepEqual(sourceTotals([a, a, b], ['first', 'second']), { first: 3.85, second: 3.81 });
+});
+
+test('the geometry pass chooses disjoint placements and rejects an occupied fit', () => {
+  const { disjointPlacements } = require(subject);
+  assert.deepEqual(disjointPlacements([[[1, 2], [4, 5]], [[2, 3]], [[5, 6], [7, 8]]]),
+    [[4, 5], [2, 3], [7, 8]]);
+  assert.equal(disjointPlacements([[[1, 2]], [[2, 3]]]), null);
+});
+
+test('creates reproducible recipes with higher source totals per player and preserves the reserved slots', () => {
+  const { plan } = require(subject);
+  const archive = Array.from({ length: 60 }, (_, i) => ({
+    level: 250 + i, decision: 0, minutes: { first: i / 7 + 0.1, second: (i * 19 % 61) / 8 + 0.1 },
+    part: { source: [1, 2, 3] },
+  }));
+  const bases = Array.from({ length: 10 }, (_, i) => ({
+    trial: i + 350, design: { tiles: Array.from({ length: i < 2 ? 96 : 76 }, (_, j) => [j * (i + 2), 0, 0]) },
+  }));
+  const result = plan(archive, bases, ['first', 'second']);
+  assert.equal(result.rows.length, 151);
+  assert.deepEqual(result.rows.filter(row => row.jokerDraft).map(row => row.level), [350, 375, 400, 425, 450, 475, 500]);
+  const planned = result.rows.filter(row => row.parts);
+  assert.equal(planned.length, 144);
+  assert.equal(new Set(planned.map(row => row.parts.map(p => p.level + '/' + p.decision).sort().join(','))).size, 144);
+  assert.ok(planned.every(row => new Set(row.parts.map(p => p.level)).size === row.parts.length));
+  assert.ok(planned.every(row => (row.level % 10 === 0) === (row.base === 350 || row.base === 351)));
+  assert.ok(['first', 'second'].every(player => result.bands.slice(1).every((band, i) =>
+    band.medians[player] > result.bands[i].medians[player])));
+});

@@ -75,3 +75,15 @@ test('a direct-clock audit detects a three-move opening and rules it out behind 
   assert.equal(auditDirectClock(locked,gate,4).status,'ruledOut');
   assert.equal(auditDirectClock(locked,gate,5,{nodes:0}).status,'unknown');
 });
+
+test('a late Joker builder can skip clocks that are too early for the slot',()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+  const {buildJokerVariant}=require('../tools/builder/bank/joker_variants');
+  const file=path.join(__dirname,'../analysis/builder/bank/range-350-1000/levels-hard.draft.js');
+  const table=vm.runInNewContext(fs.readFileSync(file,'utf8')+';HARD_LEVELS');
+  const source=Hard.unpack(351,table.levels[351-table.from]);
+  const first=buildJokerVariant(source,'late',{cap:26,wallMs:2500});
+  assert.ok(first&&first.clock<10,'expected the original easy opening');
+  const later=buildJokerVariant(source,'late',{minClock:10,cap:26,wallMs:2500});
+  assert.ok(!later||later.clock>=10);
+});

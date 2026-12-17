@@ -9,7 +9,7 @@ const Hard = require('../../../www/hard');
 const E = require('../engine');
 const { outline, rng } = require('./remix');
 const { overlap, RULES } = require('./ledger');
-const { jokerReservation, spareFor } = require('./range');
+const { legacyJokerReservation: jokerReservation, spareFor } = require('./range');
 
 const bands = [[350, 500], [501, 650], [651, 800], [801, 1000]];
 const anchors = new Set([351, 501, 751, 999]);

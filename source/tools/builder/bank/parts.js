@@ -81,7 +81,7 @@ function fits(tiles, part, map, g = geometry(tiles), w = want(part)) {
   return true;
 }
 
-function places(tiles, part, limit = 100, seed = 1, occupied = new Set()) {
+function places(tiles, part, limit = 100, seed = 1, occupied = new Set(), maxVisits = 200000) {
   const g = geometry(tiles), w = want(part), n = part.source.length, out = [];
   let s = seed >>> 0 || 1;
   const r = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
@@ -89,7 +89,7 @@ function places(tiles, part, limit = 100, seed = 1, occupied = new Set()) {
   const slots = [...Array(tiles.length).keys()].filter(i=>!occupied.has(i)), map = new Array(n).fill(-1), used = new Set();
   let steps = 0;
   (function go(d) {
-    if (out.length >= limit || ++steps > 200000) return;
+    if (out.length >= limit || ++steps > maxVisits) return;
     if (d === n) { out.push(map.slice()); return; }
     const k = order[d], cand = slots.slice().sort(() => r() - 0.5);
     for (const x of cand) {
@@ -98,7 +98,7 @@ function places(tiles, part, limit = 100, seed = 1, occupied = new Set()) {
       for (let e = 0; e < d && ok; e++) { const j = order[e]; ok = rel(g, x, map[j]) === w[k][j] && rel(g, map[j], x) === w[j][k]; }
       if (!ok) continue;
       map[k] = x; used.add(x); go(d + 1); used.delete(x); map[k] = -1;
-      if (out.length >= limit || steps > 200000) return;
+      if (out.length >= limit || steps >= maxVisits) return;
     }
   })(0);
   return out;
