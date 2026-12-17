@@ -83,6 +83,8 @@ The owner uses more than one AI agent on this project. Read this before changing
    is shown by `PushService` as one of the game's own reminders, same look and channels: that is how "someone passed
    you" can come later without a new app, cap `pushRemind`),
    `autostart()` / `autostartOpen()` (is the phone's "Autostart" switch on: 1, 0, -1 unknown; and its screen: see Reminders),
+   `remindCanAsk()` (will Android still show its own notification question: 1, or 0 when allowed already, refused
+   for good or Android 12 and older) and `remindChannelOn(kind)` (is that kind of reminder on in the phone's settings),
    `battery()` / `batteryOpen()` / `appSettingsOpen()` (is the app left out of battery saving: 1, 0, -1; the phone's
    own list for it; the app's page in the phone's settings. Never the direct "leave out of battery saving" question
    and no exact alarms: Google Play allows those only to chat, safety, alarm and calendar apps),

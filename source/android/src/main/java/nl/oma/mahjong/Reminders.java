@@ -140,6 +140,17 @@ final class Reminders {
         return nm != null && nm.areNotificationsEnabled();
     }
 
+    static boolean channelOn(Context ctx, String kind) {
+        try {
+            if (!allowed(ctx)) return false;
+            if (Build.VERSION.SDK_INT < 26) return true;
+            channels(ctx);
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            NotificationChannel ch = nm == null ? null : nm.getNotificationChannel("week".equals(kind) ? "week" : "daily");
+            return ch == null || ch.getImportance() != NotificationManager.IMPORTANCE_NONE;
+        } catch (Throwable t) { return true; }
+    }
+
     static void channels(Context ctx) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);

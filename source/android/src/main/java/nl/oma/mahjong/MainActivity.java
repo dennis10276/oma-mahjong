@@ -301,6 +301,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean remindAllowed() { return Reminders.allowed(MainActivity.this); }
+        @JavascriptInterface
+        public int remindCanAsk() { return notifyCanAsk(); }
+        // is this kind of reminder ("daily", "week") switched on in the phone's settings for the app (a player can
+        // switch one kind off there while notifications as a whole stay allowed)
+        @JavascriptInterface
+        public boolean remindChannelOn(String kind) { return Reminders.channelOn(MainActivity.this, kind); }
 
         @JavascriptInterface
         public void remindAsk() { runOnUiThread(() -> askNotify()); }
@@ -384,7 +390,23 @@ public class MainActivity extends Activity {
             remindEvent("perm", Reminders.allowed(this));
             return;
         }
+        try { getSharedPreferences("omajong", MODE_PRIVATE).edit().putBoolean("notifyAsked", true).apply(); } catch (Throwable t) { }
         requestPermissions(new String[] { android.Manifest.permission.POST_NOTIFICATIONS }, ASK_NOTIFY);
+    }
+
+    /* Will Android still show its own question for notifications? 1 = yes; 0 = no: they are allowed already, or this
+       Android has no such question (12 and older), or the player refused it for good (Android shows it at most twice).
+       Then only the phone's settings can switch them on (openNotifySettings). The game asks more than once now (owner,
+       2026-12-17: "Can we softforce to turn on permissions as much as possible?") and uses this to pick between asking
+       and showing the way to the settings. (An app that asked before this version existed answers 1 once more; the
+       question then comes back refused at once and the game shows the settings button.) */
+    private int notifyCanAsk() {
+        try {
+            if (Build.VERSION.SDK_INT < 33) return 0;
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) return 0;
+            boolean asked = getSharedPreferences("omajong", MODE_PRIVATE).getBoolean("notifyAsked", false);
+            return !asked || shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS) ? 1 : 0;
+        } catch (Throwable t) { return 0; }
     }
 
     @Override
