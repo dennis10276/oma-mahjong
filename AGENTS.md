@@ -537,8 +537,12 @@ The owner uses more than one AI agent on this project. Read this before changing
   whatsapp") shows the reminder as a chat line from the game itself, the only way Android puts a picture in colour in
   the top left corner, in Android's own colours; the tiles and the game's button come inside the message as a picture
   (owner: "cant we use these colors ... In this message"; `chat-text` = without it). The game sets the look with `REMIND_RULES.look` in `remind.js`
-  (`remindLookSync`, handed over once and again when it changed; `{}` = the card with the logo). `me: true` (the
-  default; owner: "The small icon should show the apps icon. The bigger one can be your avatar") makes the game draw
+  (`remindLookSync`, handed over once and again when it changed; `{}` = the card with the logo). The DEFAULT is
+  `{ style: 'chat' }`, the owner's choice after seeing both ("Show no notification icon only the app icon here no
+  avatar"): the app logo top left, no sign of our own on its corner (`ic_remind_none`, an empty small icon; Android
+  still draws its little circle, and phones like Xiaomi and Samsung put the app's own icon there themselves), the
+  tiles and button as a picture in the message. The daily words are the owner's too: "Nieuwe dagpuzzel. Verlies je
+  reeks van N dagen niet!" (without a streak: "Nieuwe dagpuzzel. Hij staat voor je klaar."). `me: true` (owner: "The small icon should show the apps icon. The bigger one can be your avatar") makes the game draw
   the player's own avatar (emoji, or the head of the figure) as `large`: on the card it is the round picture with the
   app logo in colour as a badge on its corner, in chat style it is the picture top left (Android's own badge there is
   always one colour).

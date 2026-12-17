@@ -229,7 +229,13 @@ final class Reminders {
         try { style = ctx.getSharedPreferences("omajong", Context.MODE_PRIVATE).getString("remindStyle", ""); } catch (Throwable t) { }
         boolean plain = "plain".equals(style);
         boolean ownLook = !style.isEmpty() || small != null || large != null || own != null || color != (week ? COLOR_WEEK : COLOR_DAILY);
-        if (small != null) b.setSmallIcon(Icon.createWithBitmap(small)); else b.setSmallIcon(R.drawable.ic_remind);
+        // the chat style without a small icon from the game: an empty one (owner, 2026-12-17, on the bell on the corner
+        // of the chat picture: "Show no notification icon only the app icon here"). Android demands a small icon and
+        // still draws its little circle there, and the status bar then shows nothing for the reminder; phones that put
+        // the app's own icon in that spot (Xiaomi, Samsung) are not touched by this. The game can bring a sign back
+        // with the look's "small".
+        boolean chatStyle = ("chat".equals(style) || "chat-text".equals(style)) && Build.VERSION.SDK_INT >= 30;
+        if (small != null) b.setSmallIcon(Icon.createWithBitmap(small)); else b.setSmallIcon(chatStyle ? R.drawable.ic_remind_none : R.drawable.ic_remind);
         b.setColor(color)
             .setContentTitle(title)
             .setContentText(text)
@@ -250,6 +256,7 @@ final class Reminders {
             // (with the picture, the button drawn in it says where a tap leads; Android's own word would say it twice)
             if (chat && !chatPic && go != null && !go.isEmpty()) b.addAction(new Notification.Action.Builder((android.graphics.drawable.Icon) null, go, pi).build());
         }
+        if (chatStyle && !chat && small == null) b.setSmallIcon(R.drawable.ic_remind);   // (no chat on this phone after all: the bell)
         boolean card = !chat && Build.VERSION.SDK_INT >= 31 && !plain;
         if (card) {
             try {

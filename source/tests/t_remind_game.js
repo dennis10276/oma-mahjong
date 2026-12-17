@@ -126,7 +126,11 @@ module.exports = [
       await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
       await p.evaluate(() => document.querySelector('#remTestB').click()); await sleep(600);
       const lk = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
-      t.ok(lk.length === 1 && lk[0].style === 'chat' && lk[0].large, 'B hands over the chat style with my avatar first', lk.map(x => Object.keys(x)));
+      t.eq(lk, [{ style: 'chat' }], 'B hands over the chat style with the app logo (no avatar) first');
+      await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
+      await p.evaluate(() => document.querySelector('#remTest').click()); await sleep(700);
+      const la = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
+      t.ok(la.length === 1 && !la[0].style && la[0].large, 'A hands over the card with my avatar first', la.map(x => Object.keys(x)));
       await p.ctx.close();
     },
   },
@@ -175,8 +179,14 @@ module.exports = [
       };
       const looks = async p => (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
       let p = await start(null);
+      t.eq((await calls(p)).filter(c => String(c).startsWith('look:')), ['look:{"style":"chat"}'], 'a fresh phone: the chat style with the app logo (no avatar), said once');
+      await p.reload(); await sleep(1200);
+      t.eq(await looks(p), [], 'the next start: not again');
+      await p.ctx.close();
+      // the rule { me: true }: the card with my avatar as the large picture
+      p = await start({ me: true });
       let l = await looks(p);
-      t.eq(l.map(x => Object.keys(x).sort().join()), ['large'], 'a fresh phone: the card (no style) with my avatar as the large picture, said once');
+      t.eq(l.map(x => Object.keys(x).sort().join()), ['large'], 'me: my avatar is drawn and handed over as the large picture, no style');
       const png = await p.evaluate(b64 => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.onerror = () => r(null); i.src = 'data:image/png;base64,' + b64; }), l[0].large);
       t.eq(png, [192, 192], 'the avatar is a real square picture');
       await p.reload(); await sleep(1200);

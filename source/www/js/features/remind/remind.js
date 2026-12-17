@@ -36,18 +36,22 @@ const Remind = (() => {
     // week: '#RRGGBB', small, large, pic, picWeek: base64 pictures }: see Reminders.java. me: true = the player's own
     // avatar (the emoji or the head of the figure) is the large picture. Changing it here changes it on every phone
     // at its next game update, without a new app.
-    // The owner (2026-12-17): "The small icoon should show the apps icon. The bigger one can be your avatar" and
-    // "Also use the Omahjong colours in thepopup": the card (the only look whose colours the app chooses) with the
-    // player as the round picture and the app logo as its badge. style: 'chat' puts the player top left like a chat
-    // app does, in Android's own colours.
-    look: Object.freeze(typeof window !== 'undefined' && window.__remindLook || { me: true }),
+    // The owner's choice (2026-12-17, after seeing the card with his avatar and the chat style side by side, on the
+    // picture top left of the chat style): "Show no notification icon only the app icon here no avatar". So: the
+    // chat style, whose picture top left is the app logo in colour; the tiles and the game's button come inside the
+    // message as a picture. { me: true } = the card with the player's avatar and the logo as its badge;
+    // { style: 'chat', me: true } = the chat style with the avatar top left.
+    look: Object.freeze(typeof window !== 'undefined' && window.__remindLook || { style: 'chat' }),
   });
   const R = REMIND_RULES;
   // texts are fixed at planning time, in the player's language (nl, en)
   const T = {
     dailyTitle: ['Dagpuzzel 🌻', 'Daily puzzle 🌻'],
-    daily: ['De dagpuzzel van vandaag staat klaar.', "Today's daily puzzle is ready."],
-    streak: [n => ` Je reeks staat op ${n} dagen.`, n => ` Your streak is at ${n} days.`],
+    // the owner's words (2026-12-17): "Say: Nieuwe dagpuzzel. Verlies je reeks van 5 dagen niet!". Without a streak
+    // worth naming the second sentence is the plain one.
+    daily: ['Nieuwe dagpuzzel.', 'New daily puzzle.'],
+    streak: [n => ` Verlies je reeks van ${n} dagen niet!`, n => ` Don't lose your ${n}-day streak!`],
+    noStreak: [' Hij staat voor je klaar.', ' It is ready for you.'],
     weekly: ['Er staan 7 nieuwe dagpuzzels voor je klaar.', '7 new daily puzzles are waiting for you.'],
     weekTitle: ['Familieweek 🏆', 'Family week 🏆'],
     weekBehind: [(n, who) => `Vanavond eindigt de week. Bij je laatste bezoek stond je ${n} punten achter ${who}.`,
@@ -108,7 +112,7 @@ const Remind = (() => {
         // the streak is still alive on that day only when nothing was missed in between:
         // today (before playing it) or tomorrow when today is done
         const alive = (k === 0 || (k === 1 && done[dayKey(today)])) && (st.streak || 0) >= R.streakFrom;
-        items.push({ at: at.getTime(), kind: 'daily', title: t('dailyTitle'), text: t('daily') + (alive ? T.streak[L](st.streak) : ''), open: 'daily', go: t('go') });
+        items.push({ at: at.getTime(), kind: 'daily', title: t('dailyTitle'), text: t('daily') + (alive ? T.streak[L](st.streak) : t('noStreak')), open: 'daily', go: t('go') });
         last = { k };
       }
       if (last) for (let w = 1; w <= R.weekly; w++) {
@@ -387,6 +391,6 @@ function openRemindSettings(back = closeModal) {
   if ($('#remEarly')) $('#remEarly').onclick = hour(-1);
   if ($('#remLate')) $('#remLate').onclick = hour(1);
   if ($('#remTest')) $('#remTest').onclick = () => remindTestGo({ me: true });
-  if ($('#remTestB')) $('#remTestB').onclick = () => remindTestGo({ style: 'chat', me: true });
+  if ($('#remTestB')) $('#remTestB').onclick = () => remindTestGo({ style: 'chat' });
   if ($('#remSys')) $('#remSys').onclick = () => { try { window.Android.remindSettings(); } catch (e) { } };
 }

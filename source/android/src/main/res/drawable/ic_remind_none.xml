@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An empty small icon for the chat-style reminder (Reminders.show): Android demands one, the owner wants no sign
+     beside the app logo there (2026-12-17). One see-through dot, so the drawable is not empty. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00FFFFFF" android:pathData="M11,11h2v2h-2Z" />
+</vector>

@@ -131,7 +131,7 @@ remind_xy() {
 import re, sys
 d = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
 for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', d):
-    if 'dagpuzzel van vandaag' in m.group(1):
+    if 'Nieuwe dagpuzzel' in m.group(1):
         print((int(m.group(2)) + int(m.group(4))) // 2, (int(m.group(3)) + int(m.group(5))) // 2); break
 PY
 }
@@ -152,12 +152,10 @@ if ! rlog | grep -q 'OmajongRemind: shown daily 1'; then   # what JobScheduler s
 fi
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
 shot 9-reminder-shade
-# the game itself handed the app its look at start (REMIND_RULES.look: my avatar as the round picture); the old
-# emulator's WebView cannot run the game, so there the app shows its built-in look
-if [ "$API" -ge 31 ]; then
-  ok "reminder: the game handed the app its look (my avatar)" "adb shell run-as $PKG ls files/remind-look/large 2>/dev/null | grep -q large"
-  ok "reminder: it is an Omajong card with that picture" "rlog | grep -q 'shown daily 1 (own look) card'"
-fi
+# the game itself handed the app its look at start (REMIND_RULES.look: the chat style, the app logo top left, the
+# tiles and the button as a picture in the message); the old emulator's WebView cannot run the game and a chat needs
+# Android 11, so there the app shows its plain look
+[ "$API" -ge 30 ] && ok "reminder: it wears the look the game handed over (chat style with the picture)" "rlog | grep -q 'shown daily 1 (own look) chat pic'"
 XY=$(remind_xy); echo "REMIND api$API: text at ${XY:-not found}"
 adb logcat -c
 [ -n "$XY" ] && adb shell input tap $XY

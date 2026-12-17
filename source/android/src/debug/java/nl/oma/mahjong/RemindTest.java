@@ -56,7 +56,7 @@ public class RemindTest extends BroadcastReceiver {
             boolean week = "week".equals(kind);
             o.put("title", week ? "Familieweek 🏆" : "Dagpuzzel 🌻");
             o.put("text", week ? "Vanavond eindigt de week. Bij je laatste bezoek stond je bovenaan."
-                : "De dagpuzzel van vandaag staat klaar. Je reeks staat op 5 dagen.");
+                : "Nieuwe dagpuzzel. Verlies je reeks van 5 dagen niet!");
             o.put("go", week ? "Ranglijst bekijken" : "Nu spelen");
             o.put("open", "week".equals(kind) ? "ranking" : "daily");
             int n = Reminders.set(ctx, new JSONArray().put(o).toString());

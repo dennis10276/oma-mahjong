@@ -29,7 +29,7 @@ module.exports = [
       t.eq(p.map(x => day(x.at)), ['10-8', '10-9', '10-10', '10-17', '10-24', '10-31'], 'tomorrow on, then one a week');
       t.ok(p.every(x => hour(x.at) === 10 && new Date(x.at).getMinutes() === 0), 'at the default hour 10:00', p.map(x => hour(x.at)));
       t.eq(p.map(x => x.id), [1, 2, 3, 4, 5, 6], 'ids 1..6 in time order');
-      t.eq(p[0].text, 'De dagpuzzel van vandaag staat klaar.', 'plain daily text');
+      t.eq(p[0].text, 'Nieuwe dagpuzzel. Hij staat voor je klaar.', 'plain daily text');
       t.eq(p[3].text, 'Er staan 7 nieuwe dagpuzzels voor je klaar.', 'weekly text');
       t.ok(p.every(x => x.open === 'daily' && x.title), 'a daily reminder opens the daily screen and has a title');
       t.ok(p.every(x => x.go === 'Nu spelen'), 'the button under a daily reminder says what the tap does', p.map(x => x.go));
@@ -86,15 +86,15 @@ module.exports = [
     name: 'remind plan: the streak is mentioned only when it is still alive on that day',
     async run(t) {
       let p = Remind.plan(base({ streak: 4 }), at(7, 7));   // not done today, 4 days up to yesterday
-      t.eq(p[0].text, 'De dagpuzzel van vandaag staat klaar. Je reeks staat op 4 dagen.', 'today: the streak so far');
-      t.eq(p[1].text, 'De dagpuzzel van vandaag staat klaar.', 'tomorrow: not (today is not done yet)');
+      t.eq(p[0].text, 'Nieuwe dagpuzzel. Verlies je reeks van 4 dagen niet!', 'today: the streak so far (the owner\'s words)');
+      t.eq(p[1].text, 'Nieuwe dagpuzzel. Hij staat voor je klaar.', 'tomorrow: not (today is not done yet)');
       p = Remind.plan(base({ streak: 5, done: { '2026-10-07': 3 } }), at(7, 15));
-      t.ok(p[0].text.endsWith('Je reeks staat op 5 dagen.'), 'done today: tomorrow mentions it', p[0].text);
+      t.ok(p[0].text.endsWith('Verlies je reeks van 5 dagen niet!'), 'done today: tomorrow mentions it', p[0].text);
       t.ok(!/reeks/.test(p[1].text), 'the day after: not');
       p = Remind.plan(base({ streak: 1, done: { '2026-10-07': 3 } }), at(7, 15));
       t.ok(!/reeks/.test(p[0].text), 'a streak of 1 is not mentioned');
       p = Remind.plan(base({ streak: 3, lang: 'en', done: { '2026-10-07': 3 } }), at(7, 15));
-      t.eq(p[0].text, "Today's daily puzzle is ready. Your streak is at 3 days.", 'English');
+      t.eq(p[0].text, "New daily puzzle. Don't lose your 3-day streak!", 'English');
       t.eq(p[3].text, '7 new daily puzzles are waiting for you.', 'English weekly');
     },
   },
