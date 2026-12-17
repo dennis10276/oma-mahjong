@@ -114,6 +114,10 @@ module.exports = [
       t.eq(await thu.evaluate(() => document.querySelectorAll('#rankList .nm1 .riser').length), 0, 'no badge beside the name any more');
       await thu.evaluate(() => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.find(e => e.id === 'pRiet').dPts = '2026-10-08:55'; localStorage.setItem('omamj.lb', JSON.stringify(lb)); renderRanking(); });
       t.eq(await rowSub(thu, 'Oma Riet'), '📈 Stijger · +55 vandaag', 'and with points today: both, in that order');
+      const narrow = await open(t, FakeDB, sleep, { day: THU, size: [360, 640], scores: { ...FAMILY, pRiet: { ...FAMILY.pRiet, dPts: THU + ':55', perfect: true } } });
+      const cut = await narrow.evaluate(() => { const s = [...document.querySelectorAll('#rankList .rrow')].find(r => r.dataset.pid === 'pRiet').querySelector('.rn small');
+        return [s.scrollWidth > s.clientWidth + 1, getComputedStyle(s.querySelector('.rris .rw')).display]; });
+      t.eq(cut, [false, 'none'], '360 wide: only 📈 in the row, so "+55 vandaag" is not cut');
     },
   },
   {

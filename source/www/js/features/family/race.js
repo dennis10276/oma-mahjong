@@ -276,7 +276,10 @@ function raceTileHTML(list) {
 // "+40 vandaag" (own row: "· ▲ 1 plek"), "vandaag nog niet gespeeld" (grey), or nothing (an older app without day points)
 function raceRowLine(e, rank, risers = []) {
   const out = [], today = raceToday();
-  if (risers.includes(e.me ? S.pid : e.id)) out.push(`<span class="rris" title="${tx('raceRiserHow')}">${tx('raceRiser')}</span>`);
+  if (risers.includes(e.me ? S.pid : e.id)) {   // the word hides on narrow phones (style.css), so "+N vandaag" stays whole beside it
+    const [ico, ...w] = tx('raceRiser').split(' ');
+    out.push(`<span class="rris" title="${tx('raceRiserHow')}">${ico}<span class="rw"> ${w.join(' ')}</span></span>`);
+  }
   if (e.me) {
     const n = raceMyDay();
     if (n > 0) out.push(`<span class="rday">${tx('raceToday', fmtN(n))}</span>`);
