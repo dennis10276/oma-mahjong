@@ -173,7 +173,7 @@ function replayView() {
     const w = $('#boardWrap'), br = $('#board').getBoundingClientRect();
     // Slot 7 is reserved for the retired contrast setting in older replays. Slot 13 (the background) is new in the sunflower-start release.
     const view = [innerWidth, innerHeight, w.clientWidth, w.clientHeight, Math.round((G.tw || 0) * 10) / 10,
-      S.theme, !!S.nums, false, !!S.highlight, false, !toolsGone(), help(), [Math.round(br.left), Math.round(br.top)],
+      S.theme, !!S.nums, false, true, false, !toolsGone(), help(), [Math.round(br.left), Math.round(br.top)],
       ShopEconomy.resolveEquippedItem(S, 'bg')];   // slot 13: the background (owner, 2026-12-15: see which backgrounds players use)
     const key = JSON.stringify(view);
     if (key !== G.rp.view) { G.rp.view = key; replayMark('view', view); }

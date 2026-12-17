@@ -105,7 +105,7 @@ module.exports = [
     // a lost lesson starts again (lesson 3: four different tiles fill the slots)
     await p.evaluate(() => playLesson('start', { required: true, from: 2 }));
     await sleep(400);
-    await play(p, ['c', 'h', 'f', 'i']);
+    await play(p, ['c', 'h', 'a', 'i']);   // (f lies under the tile on top since 2026-12-17)
     await p.waitForFunction(() => introRun.lesson.over, null, { timeout: 5000 });
     s = await lesson(p);
     t.eq([s.n, /vol/.test(s.say), s.go], [2, true, '↻ Nog een keer'], 'slots full: once more');

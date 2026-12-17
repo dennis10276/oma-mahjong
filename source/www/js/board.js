@@ -313,7 +313,7 @@ const setFace = i => { G.tiles[i].el.querySelector('.face').innerHTML = Tiles.bo
 function renderBoard(enter) {
   const board = $('#board'), wrap = $('#boardWrap');
   board.innerHTML = '';
-  board.classList.toggle('hl', S.highlight);
+  board.classList.add('hl');          // stuck tiles are always dark: the switch in Settings is gone (the owner, 2026-12-17)
   Tiles.useFaces(S.theme, G.tiles.map(t => t.face));
   const geo = fitGeo();
   if (!geo) return;

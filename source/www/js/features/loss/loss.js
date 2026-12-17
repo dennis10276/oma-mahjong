@@ -37,9 +37,9 @@ Object.assign(TEXT, {
   lossNewBest: [n => `<b>${n}%</b> weg. Verder dan ooit.`, n => `<b>${n}%</b> cleared. Further than ever.`],
   bestLbl: ['beste', 'best'],
   bestPassed: ['Verder dan ooit!', 'Further than ever!'],
-  lossSun: ['☀️ Eerst een zonnige', '☀️ A sunny one first'],
+  lossSun: ['🌻 Eerst een zonnige', '🌻 A sunny one first'],   // (the sunflower of the home screen's route button)
   lossSunSub: ['Rustig, zonder wekker. Telt mee voor de week.', 'Calm, no alarm clock. Counts for the week.'],
-  lossDaily: ['📅 De dagpuzzel van vandaag', '📅 Today\'s daily puzzle'],
+  lossDaily: ['📅 Dagpuzzel van vandaag', '📅 Today\'s daily puzzle'],
   lossBack: [n => `Terug naar level ${n}`, n => `Back to level ${n}`],
   lossOwn: [(n, name) => `Je hebt nog <b>${n}× ${name}</b> liggen. Zal ik hem klaarzetten?`, (n, name) => `You still have <b>${n}× ${name}</b>. Shall I get it ready?`],
   lossUse: [name => `Ja, met ${name}`, name => `Yes, with ${name}`],
@@ -157,7 +157,7 @@ function lossExitsHTML() {
   if (!exitsDue()) return '';
   return `<div class="loss-exits">
     <button class="btn2 lx-sun" id="lxSun"><b>${tx('lossSun')}</b><small>${tx('lossSunSub')}</small></button>
-    ${dailyOpen() ? `<button class="btn2" id="lxDaily"><b>${tx('lossDaily')}</b></button>` : ''}
+    ${dailyOpen() ? `<button class="btn2 lx-daily" id="lxDaily"><b>${tx('lossDaily')}</b></button>` : ''}
   </div>`;
 }
 function lossExit(to) {

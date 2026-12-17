@@ -19,6 +19,25 @@ const tapHand = async p => { const id = await p.evaluate(() => LESSONS[introRun.
 const levelOf = () => JSON.stringify({ alive: [...G.alive], down: [...G.down], tray: G.tray, mv: G.mv, clock: G.clock, score: G.score, st: G.st, ob: G.ob && { ...G.ob, locks: [...G.ob.locks] } });
 
 module.exports = [
+  { name: 'lessons: on every lesson board a tile on top rests wholly on two or more tiles (no floating tile, no tower)', async run(t) {
+    // the owner, 2026-12-17: "a tile always lies on another, and no towers". A tile is 2 by 2; one on top lies half over its carriers.
+    const p = await t.phone({ state: { name: 'Daan', level: 5 } });
+    const bad = await p.evaluate(() => {
+      const out = [];
+      for (const [kind, list] of Object.entries(LESSONS)) list.forEach((L, n) => {
+        const at = (x, y, z) => L.tiles.find(u => u[4] === z && x >= u[2] && x < u[2] + 2 && y >= u[3] && y < u[3] + 2);
+        for (const u of L.tiles) {
+          if (!u[4]) continue;
+          const under = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => at(u[2] + dx, u[3] + dy, u[4] - 1));
+          if (under.some(c => !c)) out.push(`${kind} ${n + 1}: ${u[0]} floats`);
+          else if (new Set(under).size < 2) out.push(`${kind} ${n + 1}: ${u[0]} is a tower`);
+        }
+      });
+      return out;
+    });
+    t.eq(bad, [], 'every tile on top is carried over its whole face, by two or more tiles');
+    await p.ctx.close();
+  } },
   { name: 'lessons: the first clock level opens three played clock lessons; only the tile under the hand answers and each sentence comes with its step', async run(t, { click }) {
     const pid = 'test-lesson-clock';
     const p = await t.phone({ size: [360, 640], state: { name: 'Daan', pid, level: 81, sunSeen: true, theme: 'sunflower', bg: 'sunfield', seenSp: { ...seenBut } } });

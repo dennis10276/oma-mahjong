@@ -133,7 +133,6 @@
       sfx: true,
       music: true,
       vibrate: true,
-      highlight: true,
       nums: true,
       seenIntro: false,
       sunSeen: false,

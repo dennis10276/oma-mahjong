@@ -521,6 +521,7 @@ body.nonum .cn { display: none; }
 .modal-box.snug .reset-btn { margin-top: 6px; padding: 7px 14px; font-size: 16px; }
 .modal-box.snug .version { margin-top: 5px; }
 .modal-box.snug .set-row { padding: 6px 4px; font-size: 20px; }
+.modal-box.snug .lang-pick .lp { padding: 7px 7px; font-size: 15px; }   /* room for "Language" on one line on a 360 px phone, so the row is as high in English as in Dutch */
 .modal-box.snug .how-tray { grid-template-columns: repeat(4, 44px); padding: 6px; margin: 4px auto 6px; }
 .modal-box.snug .how-tray .hm { height: 56px; }
 .modal-box.snug .how-tray .hm .emo { font-size: 33px; }
@@ -1397,6 +1398,15 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .loss-exits .btn2 { margin: 0; }
 .loss-exits .btn2 b { display: block; }
 .loss-exits .btn2 small { display: block; font-size: 14px; font-weight: 600; opacity: .8; margin-top: 2px; }
+/* the two ways out look like their buttons on the home screen (the owner, 2026-12-17): the sunny one gold as the
+   route button, the daily puzzle orange as the Dagpuzzel button */
+.loss-exits .btn2 { transition: transform .08s; font-size: 21px; padding-inline: 8px; }
+.loss-exits .btn2:active { transform: translateY(4px); }
+.loss-exits .lx-sun { background: linear-gradient(#ffe07a, var(--gold)); color: #5a3a00; box-shadow: 0 5px 0 var(--gold-d), 0 8px 14px rgba(0,0,0,.18); }
+.loss-exits .lx-sun:active { box-shadow: 0 1px 0 var(--gold-d); }
+.loss-exits .lx-sun small { opacity: 1; font-weight: 700; }
+.loss-exits .lx-daily { background: linear-gradient(#ffa865, var(--orange)); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.18); box-shadow: 0 5px 0 var(--orange-d), 0 8px 14px rgba(0,0,0,.18); }
+.loss-exits .lx-daily:active { box-shadow: 0 1px 0 var(--orange-d); }
 /* the helper button pulses twice after the present or "Ja, met Terug" */
 .tool.gift-pulse { animation: giftPulse 1.1s ease-in-out 2; }
 @keyframes giftPulse { 50% { transform: scale(1.12); box-shadow: 0 0 0 4px #ffd23f, 0 0 18px #ffd23f; } }

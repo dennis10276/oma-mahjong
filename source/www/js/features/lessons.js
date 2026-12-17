@@ -29,7 +29,10 @@ const LESSON_SKIP_LOST = 2;      // "skip the lesson" shows after this many lost
 const LESSON_SKIP_WRONG = 8;
 const LESSONS = {
   /* The first lesson (2.02): how to play, before level 1. Tiles in rows of two or three, so the side rule shows by itself
-     (a tile between two others cannot be taken); every board fits comfortably in the 4 slots. */
+     (a tile between two others cannot be taken); every board fits comfortably in the 4 slots.
+     A tile on top rests wholly on the tiles under it, half over two of them: never hanging over an edge or a gap, and never
+     straight on one tile (the owner, 2026-12-17: no floating tile and no tower, as on every board of the game;
+     tests/t_lessons.js checks every lesson board). */
   start: [{
     // 1: six free tiles, three pairs, with room between them (each one is free). The hand shows one pair (the first waits in a slot, its twin takes both away),
     // she takes the other two alone.
@@ -42,10 +45,10 @@ const LESSONS = {
     say: 'ls_st_alone1', sub: 'ls_st_pairs',
     done: 'ls_st_done1',
   }, {
-    // 2: a tile lies on two others (they cannot be taken yet): the top one first. It waits in a slot; so does the next,
+    // 2: a tile lies on two others, half over each (they cannot be taken yet): the top one first. It waits in a slot; so does the next,
     // until its twin comes. Then the rest alone (v sits between two tiles: free once q has gone).
     tiles: [['q', 12, 0, 0, 0], ['v', 8, 2, 0, 0], ['r', 31, 4, 0, 0], ['u', 20, 0, 2, 0], ['r2', 31, 2, 2, 0], ['w', 20, 4, 2, 0],
-      ['s', 12, 7, 1, 0], ['t', 8, 1, 3, 1]],
+      ['s', 12, 7, 1, 0], ['t', 8, 1, 2, 1]],
     steps: [
       { on: 't', say: 'ls_st_onTop', sub: 'ls_st_top' },
       { on: 'u', say: 'ls_st_wait', sub: 'ls_st_slots' },
@@ -55,10 +58,10 @@ const LESSONS = {
     say: 'ls_st_alone2', sub: 'ls_st_free',
     done: 'ls_st_done2',
   }, {
-    // 3: alone, ten tiles, one of them face down (one tap turns it over, the next takes it; one open at a time). Four
+    // 3: alone, ten tiles, one on top of two others and one face down (one tap turns it over, the next takes it; one open at a time). Four
     // different tiles in the slots lose it, as in the game.
     tiles: [['a', 4, 0, 0, 0], ['b', 8, 2, 0, 0], ['c', 12, 4, 0, 0], ['h', 27, 7, 0, 0], ['j', 4, 9, 0, 0], ['d', 20, 0, 3, 0],
-      ['e', 27, 2, 3, 0], ['f', 8, 4, 3, 0], ['i', 20, 7, 3, 0], ['g', 12, 1, 1, 1]],
+      ['e', 27, 2, 3, 0], ['f', 8, 4, 3, 0], ['i', 20, 7, 3, 0], ['g', 12, 3, 3, 1]],
     down: ['d'],
     free: true, route: ['g', 'c', 'a', 'j', 'b', 'f', 'd', 'i', 'e', 'h'],
     say: 'ls_st_alone3', sub: 'tp_one',
@@ -89,9 +92,10 @@ const LESSONS = {
     ],
     done: 'ls_ck_done2',
   }, {
-    // 3: two tiles on the clock, and she plays alone. A block of five with two tiles across its joins (each lies on a
-    // quarter of the clock tile: its left half stays in view), their twins and the clock's twin in a column beside it.
-    tiles: [['u', 8, 0, 0, 0], ['u2', 8, 2, 0, 0], ['ck', 12, 0, 2, 0], ['v', 27, 2, 2, 0], ['w', 27, 0, 4, 0],
+    // 3: two tiles on the clock, and she plays alone. A block of five (the fifth lies under the middle of the other four) with
+    // two tiles across its joins (each lies on a quarter of the clock tile: its left half stays in view, and each rests
+    // wholly on the tiles under it), their twins and the clock's twin in a column beside it.
+    tiles: [['u', 8, 0, 0, 0], ['u2', 8, 2, 0, 0], ['ck', 12, 0, 2, 0], ['v', 27, 2, 2, 0], ['w', 27, 1, 4, 0],
       ['p1', 20, 6, 0, 0], ['p2', 31, 6, 2, 0], ['k2', 12, 6, 4, 0], ['t1', 20, 1, 1, 1], ['t2', 31, 1, 3, 1]],
     clock: ['ck', 7],
     free: true, route: ['t1', 'p1', 't2', 'p2', 'ck', 'k2'],
