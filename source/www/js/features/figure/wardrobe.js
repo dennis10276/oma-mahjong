@@ -131,7 +131,7 @@ function figWornHTML(e, mine) {
   if (!worn.length) return '';
   figWornBy[e.id] = e;
   const kind = it => it.weeks ? ' weeks' : it.steep ? ' steep' : it.sun ? ' sun' : '';
-  return `<div class="fig-worn"><h4>${mine ? tx('figWornMine') : tx('figWornOf', esc(e.name))} <span>· ${tx('figWornTap')}</span></h4><div class="fig-worn-row">${worn.map(it =>
+  return `<div class="fig-worn"><h4>${mine ? tx('figWornMine') : tx('figWornOf')} <span>· ${tx('figWornTap')}</span></h4><div class="fig-worn-row">${worn.map(it =>
     `<button class="fig-wp${kind(it)}" data-figpiece="${it.id}" data-figpid="${esc(e.id)}" aria-label="${esc(figName(it))}"><span class="fig-pv">${figPieceSVG(f, it)}</span></button>`).join('')}</div></div>`;
 }
 // why they have it, and on someone else's card my own distance to it as a goal (never a shop offer)

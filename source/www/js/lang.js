@@ -90,7 +90,7 @@ const TEXT = {
   figSteep: [n => `⛰️ level ${n}`, n => `⛰️ level ${n}`], figSun: [n => `🌻 level ${n}`, n => `🌻 level ${n}`],
   figWeeks: [n => n === 1 ? '🏆 1 week winnen' : `🏆 ${n} weken winnen`, n => n === 1 ? '🏆 win 1 week' : `🏆 win ${n} weeks`],
   figWornTap: ['tik voor uitleg', 'tap for more'],
-  figWornMine: ['Wat jij draagt', 'What you wear'], figWornOf: [n => `Wat ${n} draagt`, n => `What ${n} wears`],
+  figWornMine: ['Dit draagt jouw poppetje', 'Your figure wears this'], figWornOf: ['Dit draagt het poppetje', 'This figure wears'],   // no name: it stands right above, and a long one was cut
   figWhyWeeks: [n => n === 1 ? '🏆 Verdiend met 1 week winnen' : `🏆 Verdiend met ${n} weken winnen`, n => n === 1 ? '🏆 Earned by winning 1 week' : `🏆 Earned by winning ${n} weeks`],
   figWhySteep: [n => `⛰️ Verdiend op de steile route: level ${n}`, n => `⛰️ Earned on the steep route: level ${n}`],
   figWhySun: [n => `🌻 Verdiend op de zonnige route: level ${n}`, n => `🌻 Earned on the sunny route: level ${n}`],
