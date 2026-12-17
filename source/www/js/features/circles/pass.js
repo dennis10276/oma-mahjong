@@ -55,11 +55,13 @@ const familyPass = {
   },
 };
 
+// the Familiepas+ (lifetime, 24 places or 3 families of 8) is on sale: fewer than 500 places taken (owner, 17 Dec 2026)
+const plusOnSale = () => founderCountFresh && Circles.placesLeft(circleData.f) > 0;
 function passScreen(cid, c, note = '') {
   const opt = passOption(c), way = familyPass.way(), price = familyPass.price();
   const has = opt.id !== 'life' && opt.until > Date.now() ? `<p class="note">${tx('passHas', dateText(opt.until))}</p>` : '';
   // until player 500 every pass is for life (the owner, 16 Dec 2026); the website lets the buyer choose: room for 24 or 2 more families
-  const lifeNow = opt.id !== 'life' && opt.id !== 'free' && founderCountFresh && Circles.placesLeft(circleData.f) > 0;
+  const lifeNow = opt.id !== 'life' && opt.id !== 'free' && plusOnSale();
   // the countdown (the owner, 17 Dec 2026: "a countdown ... so it's clear and there is urgency"): the real count of the
   // first 500 places, the same founders/count that ends lifetime sales on the server (ledger.lifeOnSale)
   let action = lifeNow ? `<p class="note"><b>${tx(way === 'play' ? 'passLifeNowPlay' : 'passLifeNow')}</b></p>
@@ -70,9 +72,10 @@ function passScreen(cid, c, note = '') {
   else if (!way) action = `<p class="note">${tx(passFromPlay() ? 'passUpdateApp' : 'passSoon')}</p>`;
   else if (way === 'play' && !passInfo.ready) action = `<p class="note">${tx('passBusy')}</p>`;
   else action += `${way === 'web' ? `<p class="note small">${tx('passWeb')}</p>` : ''}
-    <button class="big-btn gold" id="psBuy"><span class="bb-text"><b>${tx(opt.id === 'renew' ? 'passRenew' : 'passBuyPrice', price)}</b></span></button>`;
-  openModal(`<h2>${tx('passTitle')}</h2>
-    <p>${tx(c.kind === 'founder' ? 'passWhatFree' : 'passWhat')}</p>
+    <button class="big-btn gold" id="psBuy"><span class="bb-text"><b>${tx(lifeNow ? 'passBuyPlusPrice' : opt.id === 'renew' ? 'passRenew' : 'passBuyPrice', price)}</b></span></button>`;
+  const intro = c.kind === 'founder' ? 'passWhatFree' : lifeNow ? '' : 'passWhat';
+  openModal(`<h2>${tx(lifeNow ? 'passTitlePlus' : 'passTitle')}</h2>
+    ${intro ? `<p>${tx(intro)}</p>` : ''}
     <p class="note">${tx(lifeNow || opt.id === 'life' ? 'passOnceLife' : 'passOnce')}</p>
     ${has}${action}
     <div class="heart-error" id="psMsg" role="status"${note ? '' : ' hidden'}>${esc(note)}</div>

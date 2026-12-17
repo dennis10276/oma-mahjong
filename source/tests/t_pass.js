@@ -36,7 +36,7 @@ module.exports = [
       t.ok((await modal(ann)).buttons.includes('ciPass'), 'a sleeping extra circle offers the pass', await modal(ann));
       await click(ann, '#ciPass'); await sleep(200);
       const m = await modal(ann);
-      t.eq(m.title, 'Familiepas', 'the pass screen');
+      t.eq(m.title, 'Familiepas+', 'the pass screen: the Familiepas+ while places among the first 500 are left');
       t.ok(/€ 19,99/.test(m.text) && /iDEAL/.test(m.text) && /Geen abonnement/.test(m.text), 'price, website payment, not a subscription', m.text);
       await click(ann, '#psBuy'); await sleep(500);
       const opened = await ann.evaluate(() => window.__opened);
