@@ -28,42 +28,45 @@ const LESSON_MAX_TW = 92;        // the lesson's tiles: big, whatever the level 
 const LESSON_SKIP_LOST = 2;      // "skip the lesson" shows after this many lost tries or LESSON_SKIP_WRONG wrong taps
 const LESSON_SKIP_WRONG = 8;
 const LESSONS = {
-  /* The first lesson (2.02): how to play, before level 1. Tiles in rows of two or three, so the side rule shows by itself
+  /* The first lesson (2.02): how to play, before level 1. Each board is a small pile like the game's: tiles side by side in rows, so the side rule shows by itself
      (a tile between two others cannot be taken); every board fits comfortably in the 4 slots.
      A tile on top rests wholly on the tiles under it, half over two of them: never hanging over an edge or a gap, and never
      straight on one tile (the owner, 2026-12-17: no floating tile and no tower, as on every board of the game;
      tests/t_lessons.js checks every lesson board). */
   start: [{
-    // 1: six free tiles, three pairs, with room between them (each one is free). The hand shows one pair (the first waits in a slot, its twin takes both away),
-    // she takes the other two alone.
-    tiles: [['a1', 4, 0, 0, 0], ['b1', 8, 3, 0, 0], ['c1', 20, 6, 0, 0], ['b2', 8, 0, 2, 0], ['c2', 20, 3, 2, 0], ['a2', 4, 6, 2, 0]],
+    // 1: one small block of six, as on a real board: rows of three side by side. The outer four are free, the middle two
+    // wait until a side opens. The hand shows one pair (the first waits in a slot, its twin takes both away); she takes
+    // the other two pairs alone and sees the middle ones come free.
+    tiles: [['a1', 4, 0, 0, 0], ['b1', 8, 2, 0, 0], ['c1', 20, 4, 0, 0], ['c2', 20, 0, 2, 0], ['b2', 8, 2, 2, 0], ['a2', 4, 4, 2, 0]],
     steps: [
       { on: 'a1', say: 'ls_st_tap', sub: 'ls_st_tapSub' },
       { on: 'a2', say: 'ls_st_same', sub: 'ls_st_sameSub' },
     ],
-    free: true, route: ['b1', 'b2', 'c1', 'c2'],
+    free: true, route: ['c1', 'c2', 'b1', 'b2'],
     say: 'ls_st_alone1', sub: 'ls_st_pairs',
     done: 'ls_st_done1',
   }, {
-    // 2: a tile lies on two others, half over each (they cannot be taken yet): the top one first. It waits in a slot; so does the next,
-    // until its twin comes. Then the rest alone (v sits between two tiles: free once q has gone).
-    tiles: [['q', 12, 0, 0, 0], ['v', 8, 2, 0, 0], ['r', 31, 4, 0, 0], ['u', 20, 0, 2, 0], ['r2', 31, 2, 2, 0], ['w', 20, 4, 2, 0],
-      ['s', 12, 7, 1, 0], ['t', 8, 1, 2, 1]],
+    // 2: a small pile, as in the game: a block of six with two tiles on top, each over the corners of four. The top ones
+    // first (nothing under them can be taken yet). The first waits in a slot; so does the next, until its twin comes.
+    // Then the rest alone. However she plays it, the 4 slots never fill without a pair.
+    tiles: [['q', 12, 0, 0, 0], ['v', 20, 2, 0, 0], ['r', 31, 4, 0, 0], ['u', 12, 0, 2, 0], ['r2', 20, 2, 2, 0], ['w', 8, 4, 2, 0],
+      ['t', 8, 1, 1, 1], ['t2', 31, 3, 1, 1]],
     steps: [
       { on: 't', say: 'ls_st_onTop', sub: 'ls_st_top' },
-      { on: 'u', say: 'ls_st_wait', sub: 'ls_st_slots' },
-      { on: 'w', say: 'ls_st_twin', sub: 'ls_twin' },
+      { on: 'q', say: 'ls_st_wait', sub: 'ls_st_slots' },
+      { on: 'u', say: 'ls_st_twin', sub: 'ls_twin' },
     ],
-    free: true, route: ['q', 'v', 'r', 'r2', 's'],
+    free: true, route: ['t2', 'w', 'r', 'v', 'r2'],
     say: 'ls_st_alone2', sub: 'ls_st_free',
     done: 'ls_st_done2',
   }, {
-    // 3: alone, ten tiles, one on top of two others and one face down (one tap turns it over, the next takes it; one open at a time). Four
-    // different tiles in the slots lose it, as in the game.
-    tiles: [['a', 4, 0, 0, 0], ['b', 8, 2, 0, 0], ['c', 12, 4, 0, 0], ['h', 27, 7, 0, 0], ['j', 4, 9, 0, 0], ['d', 20, 0, 3, 0],
-      ['e', 27, 2, 3, 0], ['f', 8, 4, 3, 0], ['i', 20, 7, 3, 0], ['g', 12, 3, 3, 1]],
+    // 3: alone, ten tiles: a block of eight with two on top, one bottom tile face down (one tap turns it over, the next
+    // takes it; one open at a time). Four different tiles in the slots lose it, as in the game.
+    tiles: [['a', 27, 0, 0, 0], ['b', 20, 2, 0, 0], ['c', 12, 4, 0, 0], ['h', 4, 6, 0, 0],
+      ['d', 20, 0, 2, 0], ['e', 27, 2, 2, 0], ['f', 8, 4, 2, 0], ['i', 12, 6, 2, 0],
+      ['g', 4, 1, 1, 1], ['k', 8, 5, 1, 1]],
     down: ['d'],
-    free: true, route: ['g', 'c', 'a', 'j', 'b', 'f', 'd', 'i', 'e', 'h'],
+    free: true, route: ['g', 'k', 'h', 'i', 'c', 'f', 'a', 'd', 'b', 'e'],
     say: 'ls_st_alone3', sub: 'tp_one',
     done: 'ls_st_done3', cheer: true,
   }],
@@ -115,7 +118,7 @@ Object.assign(TEXT, {
   ls_st_alone1: ['<b>Mooi!</b> Haal nu zelf de andere paren weg.', '<b>Lovely!</b> Now clear the other pairs yourself.'],
   ls_st_pairs: ['Zoek steeds twee dezelfde', 'Look for two of the same'],
   ls_st_done1: ['<b>Goed zo!</b> Zo werkt het.', '<b>Well done!</b> That is how it works.'],
-  ls_st_onTop: ['Er ligt <b>een steen bovenop</b>. De stenen eronder kun je nog niet pakken.', 'A tile <b>lies on top</b>. The tiles under it cannot be taken yet.'],
+  ls_st_onTop: ['Er liggen <b>stenen bovenop</b>. De stenen eronder kun je nog niet pakken.', 'Tiles <b>lie on top</b>. The tiles under them cannot be taken yet.'],
   ls_st_top: ['Pak eerst de bovenste', 'Take the top one first'],
   ls_st_wait: ['Stenen wachten in de <b>vakjes</b> op hun tweeling. Pak deze ook.', 'Tiles wait in the <b>slots</b> for their twin. Take this one too.'],
   ls_st_slots: ['Er zijn 4 vakjes: vol zonder paar is opnieuw proberen', 'There are 4 slots: full without a pair means try again'],
@@ -180,10 +183,19 @@ function playLesson(kind, opts = {}) {
     if (L.saved && s.clock) say('ls_ck_stopped', 'ls_twin'); else say(s.say, s.sub);
     if (L.hint) hint(); else later(LESSON_IDLE_MS, hint);
   };
+  // The board is sized once per lesson (renderBoard): the sentence card first takes the height of the longest sentence
+  // this lesson will say, so a longer one later never lies over the tiles (a compact pile fills the room it gets).
+  const roomForWords = () => {
+    const s = spec(), card = panel.querySelector('.lesson-coach');
+    const all = [...(s.steps || []).map(st => [st.say, st.sub]), [s.say, s.sub], ...(s.clock ? [['ls_ck_stopped', 'ls_twin']] : [])];
+    card.style.minHeight = ''; let h = 0;
+    for (const [a, b] of all) { say(a, b); h = Math.max(h, card.offsetHeight); }
+    card.style.minHeight = h + 'px';
+  };
   const begin = (hinted = false) => {
     calm(); L.step = 0; L.hint = hinted; L.over = false; L.saved = false; blockedTaps = 0;
     introLevel(spec(), real); G.film = { maxTw: LESSON_MAX_TW, lesson: true };
-    renderBoard(true); renderTray(); updateProgress(); clearGameMsg();
+    roomForWords(); renderBoard(true); renderTray(); updateProgress(); clearGameMsg();
     $('#lessonTitle').textContent = tx('ls_' + kind + '_title', L.n + 1, list.length);
     go.hidden = true; run.plays++;
     show();
@@ -250,7 +262,7 @@ function playLesson(kind, opts = {}) {
     S.lang = isEn() ? 'nl' : 'en'; save(); applyLang();
     $('#lessonLang').textContent = tx('introLang'); skip.textContent = tx('lessonSkip');
     $('#lessonTitle').textContent = tx('ls_' + kind + '_title', L.n + 1, list.length);
-    if (L.said) say(...L.said);
+    if (L.said) { const said = L.said, at = stage.querySelector('.lesson-hand') ? L.at : -1; roomForWords(); renderBoard(true); say(...said); if (at >= 0) hand(at); }   // (the other language may need more room)
     if (!go.hidden) go.querySelector('b').textContent = tx(L.goKey);
   };
   let message = () => { };

@@ -198,7 +198,7 @@ The owner uses more than one AI agent on this project. Read this before changing
 
 - A new player's first level opens the first lesson (`LESSONS.start`, `www/js/features/lessons.js`) instead of the text
   explanation (`showIntro` in `core/screens.js` hands over when `firstLessonDue()`): three tiny levels she plays herself
-  (a pair with the hand, then alone; a tile lying on two others and tiles waiting in the 4 slots; ten tiles with one
+  (small piles like the game's: six tiles side by side, a pair with the hand, then alone; a block of six with two tiles on top and tiles waiting in the 4 slots; a block of eight with two on top and one
   face-down tile, alone, ending with "now the real game"). Skip and the language switch from the first card. Finished or
   skipped it sets `S.seenIntro`/`S.seenTray` and logs `intro {step, skip}`. A player with `S.seenIntro` never gets it by
   itself; Settings > How to play > tile tips plays it again. Tests: `t_d_first_lesson.js`, `t_lessons.js`.

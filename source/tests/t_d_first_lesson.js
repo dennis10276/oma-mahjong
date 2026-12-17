@@ -45,11 +45,11 @@ module.exports = [
     s = await lesson(p);
     t.eq([s.tray, s.left, s.hand, s.over], [0, 4, 0, false], 'the pair is gone; now she plays alone, no hand');
     t.ok(/zelf/.test(s.say), 'the other two pairs alone', s.say);
-    await play(p, ['b1', 'b2', 'c1', 'c2']);
+    await play(p, ['c1', 'c2', 'b1', 'b2']);
     s = await lesson(p);
     t.eq([s.over, s.go, s.left, s.tray], [true, 'Volgende les ▶', 0, 0], 'lesson 1 done');
     await click(p, '#ntGo'); await sleep(400);
-    // 2: a tile lying on two others; tiles wait in the slots for their twin
+    // 2: tiles lying on others; tiles wait in the slots for their twin
     s = await lesson(p);
     t.eq([s.title, s.hand, s.skip], ['Les 2 van 3', 1, true], 'lesson 2');
     t.ok(/op/.test(s.say) && /bovenste/.test(s.sub), 'one tile lies on others: the top one first', [s.say, s.sub]);
@@ -57,12 +57,12 @@ module.exports = [
     await play(p, ['t']);
     s = await lesson(p);
     t.ok(/vakjes/.test(s.say) && /4 vakjes/.test(s.sub), 'tiles wait in the slots; 4 slots', [s.say, s.sub]);
-    await play(p, ['u']);
+    await play(p, ['q']);
     t.eq((await lesson(p)).tray, 2, 'two tiles wait for their twin');
-    await play(p, ['w']);
+    await play(p, ['u']);
     s = await lesson(p);
     t.eq([s.tray, s.hand], [1, 0], 'its twin: gone; the rest alone');
-    await play(p, ['q', 'v', 'r', 'r2', 's']);
+    await play(p, ['t2', 'w', 'r', 'v', 'r2']);
     s = await lesson(p);
     t.eq([s.over, s.left, s.tray], [true, 0, 0], 'lesson 2 done');
     await click(p, '#ntGo'); await sleep(400);
@@ -72,9 +72,9 @@ module.exports = [
     t.ok(/omgedraaid/.test(s.say) && /één tegelijk/.test(s.sub), 'the face-down tile: tap to look, one at a time', [s.say, s.sub]);
     await p.waitForFunction(() => document.querySelectorAll('.lesson-hand').length === 1, null, { timeout: 8000 });
     t.eq(await p.evaluate(() => LESSONS.start[2].tiles[introRun.lesson.at][0]), 'g', 'after a wait the hand shows a tile');
-    await play(p, ['g', 'c', 'a', 'j', 'b', 'f', 'd']);
+    await play(p, ['g', 'k', 'h', 'i', 'c', 'f', 'a', 'd']);
     t.eq(await p.evaluate(() => { const i = LESSONS.start[2].tiles.findIndex(t => t[0] === 'd'); return [G.alive[i], G.peek === i]; }), [1, true], 'one tap turns the face-down tile over');
-    await play(p, ['i', 'e', 'h']);
+    await play(p, ['b', 'e']);
     s = await lesson(p);
     t.eq([s.over, s.go, s.left, s.tray], [true, 'Spelen ▶', 0, 0], 'lesson 3 done: on to the game');
     t.ok(/echte spel/.test(s.say), 'now the real game', s.say);
@@ -105,7 +105,7 @@ module.exports = [
     // a lost lesson starts again (lesson 3: four different tiles fill the slots)
     await p.evaluate(() => playLesson('start', { required: true, from: 2 }));
     await sleep(400);
-    await play(p, ['c', 'h', 'a', 'i']);   // (f lies under the tile on top since 2026-12-17)
+    await play(p, ['g', 'k', 'a', 'i']);   // four different: the two on top, then a corner tile under each
     await p.waitForFunction(() => introRun.lesson.over, null, { timeout: 5000 });
     s = await lesson(p);
     t.eq([s.n, /vol/.test(s.say), s.go], [2, true, '↻ Nog een keer'], 'slots full: once more');
