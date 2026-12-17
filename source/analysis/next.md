@@ -56,3 +56,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   the release (Cloud Shell)
 
 ## Since 2.01.5
+- 2026-12-17 | Site visitors part 2: the owner's own visits show as 🏠 Jij and are never counted (browser marked once with
+  omajong.nl/?ik=beheer, or an admin's player id), G mark for Google-linked players (no e-mail), dash/live: app card
+  first, Website card smaller (numbers line, Wie deed wat, tables under Meer cijfers); privacy line on the G mark |
+  claude/project-thread-jf11vj | stills OK'd by the owner on 2026-12-17 | no rules, no new APK; functions deploy siteHit
