@@ -113,7 +113,7 @@ const avTagOf = e => {
   const it = !e.title && typeof avatarItemByIcon === 'function' && avatarItemByIcon(e.avatar);
   return it && it.earnOnly ? `🏆 ${isEn() ? it.en : it.nl}` : '';
 };
-// a ranking row (2.02 H): place · photo · name 👵/👴 PERFECT · ONE line under it · points · heart. The rest is on the card behind a tap.
+// a ranking row (2.02 H): place · photo with PERFECT on it · name 👵/👴 · ONE line under it · points · heart. The rest is on the card behind a tap.
 // week page: the line is about today (family/race.js raceRowLine); a small 🌻 before the points = the sunny route.
 // all-time page: the first of nickname, prize avatar, online / last seen.
 function rankRowHTML(e, rank, mode, risers = []) {
@@ -121,8 +121,9 @@ function rankRowHTML(e, rank, mode, risers = []) {
   const sub = week ? raceRowLine(e, rank, risers)
     : titleOf(e) || avTagOf(e) || (presence ? `<span class="${presence.online ? 'presence-text' : 'presence-last'}">${presence.text}</span>` : '');
   const val = week ? `<span class="rp">${e.sun ? '<small class="rsun">🌻</small>' : ''}${fmtN(e.points)}</span>` : `<span class="rp lvl"><small>${e.sun ? '🌻 ' : ''}level</small>${e.level}</span>`;
-  const badge = e.perfect ? `<button class="pf-button" data-perfect="${esc(e.id)}" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
-  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) || e.me ? ` data-pid="${esc(e.me ? S.pid : e.id)}"` : ''}><span class="rk">${medal(rank)}</span>${avatarHTML(e, 'ra', presence?.online)}<span class="rn"><span class="nm1"><span class="nmt${[...String(e.name)].length > 8 ? ' lg' : ''}">${esc(e.name)}</span>${gpMark(e)}${badge}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
+  // PERFECT sits on the picture itself (owner, 2026-12-17: "make the perfect go on the avatar tile itself and be smaller on the other places")
+  const badge = e.perfect ? `<button class="pf-button pf-av" data-perfect="${esc(e.id)}" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
+  return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) || e.me ? ` data-pid="${esc(e.me ? S.pid : e.id)}"` : ''}><span class="rk">${medal(rank)}</span><span class="rav">${avatarHTML(e, 'ra', presence?.online)}${badge}</span><span class="rn"><span class="nm1"><span class="nmt${[...String(e.name)].length > 8 ? ' lg' : ''}">${esc(e.name)}</span>${gpMark(e)}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
 }
 const rankPageHTML = mode => {
   const list = ranking(undefined, mode), week = mode === 'week';

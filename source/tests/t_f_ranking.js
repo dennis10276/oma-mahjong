@@ -227,7 +227,13 @@ module.exports = [
       const p = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pRiet: { ...FAMILY.pRiet, gp: 'oma', perfect: true }, pKees: { ...FAMILY.pKees, gp: 'opa', perfect: true }, pTom: { ...FAMILY.pTom, gp: 'baby' } } });
       const marks = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#rankList .rrow')].map(r => [r.querySelector('.nmt').textContent, r.querySelector('.nm1 .gp-mark')?.textContent || ''])));
       t.eq([marks['Oma Riet'], marks.Kees, marks.Tom, marks.Daan], ['👵', '👴', '', ''], 'a mark only from oma or opa');
-      t.ok(await p.evaluate(() => { const n = document.querySelector('#rankList .rrow[data-pid="pRiet"] .nm1'); return [...n.children].map(c => c.className).join(' ').startsWith('nmt gp-mark pf-button'); }), 'name, mark, PERFECT in that order');
+      t.ok(await p.evaluate(() => { const r = document.querySelector('#rankList .rrow[data-pid="pRiet"]'); return [...r.querySelector('.nm1').children].map(c => c.className).join(' ') === 'nmt gp-mark' && !!r.querySelector('.rav .pf-av .pf'); }), 'name and mark; PERFECT sits on her picture (owner 17 Dec)');
+      const pf = await p.evaluate(() => { const r = document.querySelector('#rankList .rrow[data-pid="pRiet"]'), a = r.querySelector('.rav .ra').getBoundingClientRect(), b = r.querySelector('.pf-av').getBoundingClientRect(), row = r.getBoundingClientRect();
+        return { over: b.top < a.bottom && b.bottom > a.bottom - 14 && b.left < a.right && b.right > a.left, inRow: b.left >= row.left && b.right <= row.right && b.bottom <= row.bottom + 0.5, w: Math.round(b.width) }; });
+      t.ok(pf.over && pf.inRow && pf.w <= 44, 'small, over the lower edge of the picture, inside the row', pf);
+      await p.locator('#rankList .rrow[data-pid="pRiet"] .pf-av').click(); await sleep(300);
+      t.ok(await p.evaluate(() => !!document.querySelector('#modalBox .perfect-plaque')), 'a tap on it still shows her plaque');
+      await p.evaluate(() => closeModal()); await sleep(200);
       await p.locator('#rankList .rrow[data-pid="pRiet"] .nmt').click(); await sleep(300);
       const c = await cardText(p);
       t.ok(/👵 Oma/.test(c) && /Voor ons altijd PERFECT/.test(c), 'the card: the pill and the reason of her PERFECT', c);

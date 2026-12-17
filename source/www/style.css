@@ -1561,3 +1561,9 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
   #ranking .rrow.tight .nm1 { gap: 3px; }
   #ranking .rrow.tight .nm1 .gp-mark { width: 18px; height: 18px; font-size: 12px; line-height: 18px; margin: 0 1px; }
 }
+/* PERFECT on the picture itself, small, over its lower edge (owner, 2026-12-17); smaller on the card and the all-time tile */
+#ranking .rrow.tight .rav { position: relative; display: grid; place-items: center; min-width: 0; }
+#ranking .rrow.tight .rav .pf-av { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); z-index: 2; }
+#ranking .rrow.tight .rav .pf-av .pf { font-size: 6.6px; margin: 0; }
+.rank-card .rc-pf .pf { font-size: 12px; }
+.week-tile .medrew.plain .pf { font-size: 13px; }
