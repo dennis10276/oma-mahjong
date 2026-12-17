@@ -71,9 +71,9 @@ async function main() {
     await noW('ann starts a second free circle', C.createWrite({ cid: 'cann2', name: 'Werk', pid: 'ann', score: score('ann', 12), kind: 'founder', code: 'ANNKADE3', now }), 'ann');
     await okW('ann starts an extra circle (Familiepas later)', C.createWrite({ cid: 'cann2', name: 'Werk', pid: 'ann', score: score('ann', 12), kind: 'extra', code: 'ANNKADE3', now }), 'ann');
     // the 2.01 free launch: a 'launch' family (free for good) only while fewer than 500 places are taken
-    await okW('eve starts a launch family before place 500', C.createWrite({ cid: 'ceve', name: 'Bridge', pid: 'eve', score: score('eve', 8), kind: 'launch', code: 'EVEKADE2', now }), 'eve');
-    await ok('the counter at 500 (test)', 'founders/count', 'PUT', 500, 'OWNER');
-    await noW('no launch family after place 500', C.createWrite({ cid: 'ceve2', name: 'Werk', pid: 'eve', score: score('eve', 8), kind: 'launch', code: 'EVEKADE3', now }), 'eve');
+    await okW('eve starts a launch family before place 250', C.createWrite({ cid: 'ceve', name: 'Bridge', pid: 'eve', score: score('eve', 8), kind: 'launch', code: 'EVEKADE2', now }), 'eve');
+    await ok('the counter at 250 (test)', 'founders/count', 'PUT', 250, 'OWNER');
+    await noW('no launch family after place 250', C.createWrite({ cid: 'ceve2', name: 'Werk', pid: 'eve', score: score('eve', 8), kind: 'launch', code: 'EVEKADE3', now }), 'eve');
     await ok('the counter back', 'founders/count', 'PUT', 2, 'OWNER');
     for (const p of ['circles/ceve', 'myCircles/eve', 'invites/EVEKADE2']) await ok('clean up ' + p, p, 'DELETE', undefined, 'OWNER');
     await no('a phone cannot set the pass', `circles/cann2/pass`, 'PUT', { until: now + 1e10, by: 'x' }, 'ann');

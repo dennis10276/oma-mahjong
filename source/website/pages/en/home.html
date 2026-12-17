@@ -29,7 +29,7 @@
     <div>
       <h2>Play with your family. Lose to Grandma together.</h2>
       <p class="x-lead">One link and the whole family is on the same leaderboard.</p>
-{{if:familyLaunch}}      <p class="x-spots" data-family-spots role="status">500 places among the first 500</p>
+{{if:familyLaunch}}      <p class="x-spots" data-family-spots role="status">250 places among the first 250</p>
 {{end}}      <div class="x-actions">
         <a class="btn" href="{{cfg:gameUrl}}" data-game data-family="nieuw">Play with your family</a>
         <a class="btn btn-cream" href="{{cfg:gameUrl}}" data-game data-family="code">🔑 Enter code</a>
@@ -113,11 +113,11 @@
 {{end}}        <ul class="ticks">
 {{if:familyLaunch}}          <li>Never any ads for you and your family, in every new level too</li>
           <li>24 players: one big family, or three families of 8</li>
-          <li>Until player 500: yours for life, {{cfg:passPriceEn}} once, less than €1 per person</li>
+          <li>Until player 250: yours for life, {{cfg:passPriceEn}} once, less than €1 per person</li>
 {{else}}          <li>No ads for the whole family</li>
           <li>{{cfg:passPriceEn}} a year, no subscription</li>
 {{end}}        </ul>
-{{if:familyLaunch}}        <p class="x-spots" data-life-count hidden role="status"><b data-life-left></b> of the 500 places left</p>
+{{if:familyLaunch}}        <p class="x-spots" data-life-count hidden role="status"><b data-life-left></b> of the 250 places left</p>
         <a class="btn" href="{{link:pass}}">Family Pass+</a>
 {{else}}        <a class="btn" href="{{link:pass}}">Family Pass</a>
 {{end}}

@@ -29,7 +29,7 @@ module.exports = {
     await startLevel(p, 5); await winScreen(p);
     const line = await p.evaluate(() => document.querySelector('#wFamPromo')?.textContent || '');
     t.ok(/familie/i.test(line), 'the win screen asks to start a family');
-    t.ok(line.includes('Nog 380 '), 'the promotion shows how many lifetime places are left');
+    t.ok(line.includes('Nog 130 '), 'the promotion shows how many lifetime places are left');
     await click(p, '#wFamPromo');
     await rewardsThrough(p, () => curScreen === 'ranking' && !!document.querySelector('#ciNew'));
     t.ok(await p.evaluate(() => curScreen === 'ranking'), 'the promotion opens the ranking');

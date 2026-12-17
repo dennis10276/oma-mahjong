@@ -1,15 +1,15 @@
 // uses: core/*, rules, lang, family/*, circles/circles, settings
 /* Omajong — circles on screen: the circle buttons on the ranking, starting and joining a circle, invite links,
-   the counter to the first 500, a player's card (heart, block, report, remove) and "delete my data".
+   the counter to the first 250, a player's card (heart, block, report, remove) and "delete my data".
    Off until RULES.circles.on (the database rules and the sign-in from the database lock must be live first);
    until then the ranking reads scores/ as before. The logic and every database write are in circles/circles.js. */
 'use strict';
 
 const CIRCLE_CACHE = 'omamj.circles';
 // familyLaunchOn: this build is the 2.01 family launch (entry points, website links). freeFamilyLaunch: free places among
-// the first 500 are left. In 2.01 every new family was then free for good (kind 'launch'); since 17 Dec 2026 (owner) only
+// the first 250 are left. In 2.01 every new family was then free for good (kind 'launch'); since 17 Dec 2026 (owner) only
 // a player's own family is free, with a normal Familiepas for one year (kind 'founder'), and more families need the pass.
-// Selling the Familiepas does not end it: before place 500 the pass is for life: room for 24 or 2 more families, and no ads (owner, 16 Dec).
+// Selling the Familiepas does not end it: before place 250 the pass is for life: room for 24 or 2 more families, and no ads (owner, 16 Dec).
 const familyLaunchOn = () => RULES.circles.launchFree === true;
 const foundersFull = () => Number.isInteger(circleData.f.count) && circleData.f.count >= Circles.CIRCLES.founders;
 const freeFamilyLaunch = () => familyLaunchOn() && !foundersFull();
@@ -43,7 +43,7 @@ function circleScore() {
   };
 }
 
-/* Read my circles and my place among the first 500; take a seat or start a free week when it is due. */
+/* Read my circles and my place among the first 250; take a seat or start a free week when it is due. */
 let circleSync = null, founderCountFresh = false;
 function syncCircles() {
   if (!circlesOn() || !S.pid) return Promise.resolve(false);
@@ -59,13 +59,13 @@ function syncCircles() {
       }));
       const [count, of, free, sale, credits] = await Promise.all([dbGet('founders/count', { strict: true }).catch(() => undefined), dbGet(`founders/of/${S.pid}`), dbGet(`founders/free/${S.pid}`),
         dbGet('sale/pass').catch(() => null), dbGet(`lifeCredits/${S.pid}/left`).catch(() => null)]);
-      const countKnown = count === null || (Number.isInteger(count) && count >= 0 && count <= Circles.CIRCLES.founders);
+      const countKnown = count === null || (Number.isInteger(count) && count >= 0);   // (seats go on past the first 250: they count players for the ads)
       const f = { count: countKnown ? (count ?? 0) : null, known: countKnown, of: Number(of) || 0, free: free || '' };
       // my free circle was closed: I may start it again (the rules allow this only when it is really gone)
       if (f.free && !list[f.free] && (await dbSend(`founders/free/${S.pid}`, null, 'DELETE').catch(() => ({}))).ok) f.free = '';
       if (f.known && S.name && Circles.canTakeSeat(topLevel(), f) && await patchRoot(Circles.seatWrite(f, S.pid))) {
         f.of = f.count + 1; f.count = f.of;
-        S.seatNews = f.of; save();
+        if (Circles.giftSeat(f)) { S.seatNews = f.of; save(); }   // only the first 250 get something to hear about
         logEvt('seat', { n: f.of });
       }
       // seated, but my first family was started before level 10: that one becomes my free family for life
@@ -132,13 +132,13 @@ function founderAvailability() {
   return tx(left === 0 ? 'familyCountZero' : left === 1 ? 'familyCountOne' : 'familyCountMany', left);
 }
 function founderPlaceLine() {
-  const place = circleData.f.of;
-  const details = place > 0 ? tx('familySeatReserved', place) : tx('familyFounderRule', Circles.CIRCLES.seatLevel);
-  return founderAvailability() + ' · ' + details;
+  const place = Circles.giftSeat(circleData.f);
+  const details = place > 0 ? tx('familySeatReserved', place) : circleData.f.of ? '' : tx('familyFounderRule', Circles.CIRCLES.seatLevel);
+  return founderAvailability() + (details ? ' · ' + details : '');
 }
 function foundersLine() {
   const f = circleData.f, left = Circles.placesLeft(f);
-  if (f.of) return tx('foundersYou', f.of);
+  if (Circles.giftSeat(f)) return tx('foundersYou', f.of);
   if (!left) return tx('foundersFull');
   return topLevel() > Circles.CIRCLES.seatLevel ? tx('foundersLeft', left) : tx('foundersWin', left, Circles.CIRCLES.seatLevel);
 }
@@ -479,7 +479,7 @@ function wipeLocal() {
   applyTheme(); applyBg();
 }
 
-// a seat among the first 500 was just taken: say so once
+// a seat among the first 250 was just taken: say so once
 function showSeatNews(then) {
   const n = S.seatNews; S.seatNews = 0; save();
   openModal(`<div class="heart-big sm">🎉</div><h2>${tx('seatTitle', n)}</h2><p>${tx('seatText')}</p>
@@ -490,7 +490,7 @@ function showSeatNews(then) {
   $('#stGo').onclick = () => { modalOnClose = null; closeModal(); show('ranking'); startCircle(); };
 }
 
-/* After a win (features/win): while free places among the first 500 are left, a short line that asks to start one, or to
+/* After a win (features/win): while free places among the first 250 are left, a short line that asks to start one, or to
    invite someone into the one you started alone. Once a day at most, from level 3, never in grandma mode,
    and not for a player whose own family already has others in it. */
 function familyWinPromo() {

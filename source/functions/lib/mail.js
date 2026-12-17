@@ -44,7 +44,7 @@ function textBody({ lang, kind, life, circleName, playerName, until, paymentId, 
     const en = lang === 'en';
     return en ? {
       subject: 'Your Omajong Family Pass+, for life',
-      body: `Thank you for buying the Omajong Family Pass. You bought it before player 500, so it is yours for life.
+      body: `Thank you for buying the Omajong Family Pass. You bought it before player 250, so it is yours for life.
 
 Family: ${circleName}
 ${LIFE.en[life] || LIFE.en.big}
@@ -57,7 +57,7 @@ If something does not work as promised, reply to this e-mail or write to ${suppo
 Omajong`,
     } : {
       subject: 'Je Omajong Familiepas+, voor altijd',
-      body: `Bedankt voor het kopen van de Omajong Familiepas. Je kocht hem voor speler 500, dus hij is voor altijd.
+      body: `Bedankt voor het kopen van de Omajong Familiepas. Je kocht hem voor speler 250, dus hij is voor altijd.
 
 Familie: ${circleName}
 ${LIFE.nl[life] || LIFE.nl.big}
@@ -149,14 +149,14 @@ function html({ lang, life, code, ref, circleName, until, paymentId, priceText, 
     pre: !circleName ? 'Your Family Pass code is ready.' : life ? `Your Family Pass for ${circleName} is yours for life.` : `Your Family Pass for ${circleName} runs until ${d}.`, title: 'Thank you!',
     intro: life ? (LIFE.en[life] || LIFE.en.big) : 'Your Family Pass is active. Everyone in the family sees their own ranking again.',
     circle: 'Family', valid: life ? 'Valid' : 'Valid until', price: 'Price', paid: `paid once, ${VAT.en}`, pay: 'Payment',
-    once: life ? 'Bought before player 500, so it never ends. You are never charged again.' : 'Not a subscription: the pass stops by itself after a year. You are never charged again automatically.',
+    once: life ? 'Bought before player 250, so it never ends. You are never charged again.' : 'Not a subscription: the pass stops by itself after a year. You are never charged again automatically.',
     consent: 'You agreed that the pass starts right away, and that you therefore lose the 14-day right of withdrawal.',
     help: 'Something not right? Just reply to this e-mail or write to', terms: 'Terms', privacy: 'Privacy', tp: '/en/terms/', pp: '/en/privacy/',
   } : {
     pre: !circleName ? 'Je Familiepas-code staat klaar.' : life ? `Je Familiepas voor ${circleName} is voor altijd.` : `Je Familiepas voor ${circleName} loopt tot ${d}.`, title: 'Bedankt!',
     intro: life ? (LIFE.nl[life] || LIFE.nl.big) : 'Je Familiepas staat aan. Iedereen in de familie ziet zijn eigen ranglijst weer.',
     circle: 'Familie', valid: life ? 'Geldig' : 'Geldig tot', price: 'Prijs', paid: `eenmalig, ${VAT.nl}`, pay: 'Betaling',
-    once: life ? 'Gekocht voor speler 500, dus hij stopt nooit. Er wordt nooit opnieuw afgeschreven.' : 'Geen abonnement: de pas stopt na een jaar vanzelf. Er wordt nooit vanzelf opnieuw afgeschreven.',
+    once: life ? 'Gekocht voor speler 250, dus hij stopt nooit. Er wordt nooit opnieuw afgeschreven.' : 'Geen abonnement: de pas stopt na een jaar vanzelf. Er wordt nooit vanzelf opnieuw afgeschreven.',
     consent: 'Je gaf toestemming om de pas meteen te laten beginnen, en je weet dat je daarmee het herroepingsrecht van 14 dagen verliest.',
     help: 'Klopt er iets niet? Beantwoord gewoon deze e-mail of schrijf naar', terms: 'Voorwaarden', privacy: 'Privacy', tp: '/voorwaarden/', pp: '/privacy/',
   };

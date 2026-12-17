@@ -21,7 +21,7 @@ const PASS = {
   days: 365,            // one pass = one year (the plan: EUR 19.99 a year, stops by itself)
   buyWithinDays: 60,    // a circle can buy the next year once its pass ends within 60 days (or it has none)
   kinds: ['extra', 'founder', 'launch'],   // a free family (founder, or started in the free launch) can take the pass too (no ads; room for 24 only for life 'big'); the legacy family can't
-  founders: 500,        // until this many players have their seat, every pass sold is for life (the owner, 16 Dec 2026)
+  founders: 250,        // until this many players have their seat, every pass sold is for life (the owner, 16 Dec 2026)
   life: Date.UTC(9999, 0, 1),   // "until" of a lifetime pass
   lifeMore: 2,          // a lifetime pass used as "2 more families" gives two families the buyer starts later
   lifeRoom: 8,          // ... of 8 places each (the owner, 16 Dec: "one big family OR 2 more")
@@ -31,7 +31,7 @@ const DAY = 864e5;
 
 const orderKey = (src, order) => crypto.createHash('sha256').update(`${src}:${order}`).digest('base64url').slice(0, 20);
 
-/* Lifetime passes (sold while fewer than 500 players have their seat):
+/* Lifetime passes (sold while fewer than 250 players have their seat):
      big   the family itself: until = PASS.life, room for 24, no ads for anyone in it
      more  the family keeps its own size but gets no ads for life, and its owner may start 2 more families that get
            the same (lifeCredits/<owner>: { left, orders: { <okey>: 2 } }; passApi /life puts one on a family)

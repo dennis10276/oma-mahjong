@@ -112,10 +112,10 @@ test('a solo pass for a player who is gone is not given', async () => {
 });
 
 // ---------- lifetime passes (sold while fewer than 500 players have their seat; the owner, 16 Dec 2026) ----------
-test('lifetime is on sale only before player 500', () => {
+test('lifetime is on sale only before player 250 (owner, 17 Dec 2026; was 500)', () => {
   assert.strictEqual(L.lifeOnSale(0), true);
-  assert.strictEqual(L.lifeOnSale(499), true);
-  assert.strictEqual(L.lifeOnSale(500), false);
+  assert.strictEqual(L.lifeOnSale(249), true);
+  assert.strictEqual(L.lifeOnSale(250), false);
 });
 
 test('a free (founder) family can take the pass; the legacy family cannot', () => {

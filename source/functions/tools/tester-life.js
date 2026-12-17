@@ -1,6 +1,6 @@
 /* Testers (owner, 17 Dec 2026: "tesplayers should fill a spot but get a lifetime familypass+"): every player in the old
    shared family ranking (the 'legacy' circle) gets
-     1. a place among the first 500, if they have none yet (founders/count + 1, the same write the game makes at level 10);
+     1. a place among the first 250 (a numbered seat), if they have none yet (founders/count + 1, the same write the game makes at level 10);
      2. a Familiepas+ for life, "one big family" (room for 24, no ads), the way a buyer gets it:
         - on the family they own (their free family first, else the oldest one they started): circles/<cid>/pass;
         - no family of their own yet: a lifetime credit 'big' (lifeCredits/<pid> = { left, big, tester }); the game puts it on
@@ -35,14 +35,11 @@ function main(write) {
   let count = Number(get('/founders/count')) || 0;
   for (const pid of pids) {
     const who = `${get(`/scores/${pid}/name`) || '?'} (${pid})`;
-    // 1. a place among the first 500
+    // 1. a numbered seat
     if (!get(`/founders/of/${pid}`)) {
-      if (count >= 500) say(who, 'no place: the 500 are taken');
-      else {
-        count += 1;
-        if (write) update('/founders', { count, [`seats/${count}`]: pid, [`of/${pid}`]: count });
-        say(who, `place ${count} of the first 500`);
-      }
+      count += 1;   // (seats go on past the first 250: they count players; a tester's Familiepas+ does not need one)
+      if (write) update('/founders', { count, [`seats/${count}`]: pid, [`of/${pid}`]: count });
+      say(who, `place ${count}${count <= 250 ? ' of the first 250' : ''}`);
     }
     // 2. the Familiepas+ for life on their own family, or waiting for their first one
     const own = Object.keys(get(`/myCircles/${pid}`, true) || {})

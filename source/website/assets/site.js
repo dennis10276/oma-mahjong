@@ -165,20 +165,20 @@
   function dateText(t, lang) { return new Date(t).toLocaleDateString(lang === 'en' ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }); }
   function getJSON(url) { return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); }); }
 
-  /* Until player 500 every pass is for life (the owner, 16 Dec 2026): [data-life] parts show, [data-year] parts hide,
-     and the other way round once the public counter says 500. The pass goes on sale with ONE switch, sale/pass in the
+  /* Until player 250 every pass is for life (the owner, 16 Dec 2026): [data-life] parts show, [data-year] parts hide,
+     and the other way round once the public counter says 250 (owner, 17 Dec 2026; it was 500). The pass goes on sale with ONE switch, sale/pass in the
      database (admin only), the same one the game reads; data-on-sale="true" (config passOnSale) only lets this page follow it. */
   var DB = 'https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app/';
-  /* Countdown (the owner, 17 Dec 2026): [data-life-count] shows how many of the 500 lifetime places are left, from the
+  /* Countdown (the owner, 17 Dec 2026): [data-life-count] shows how many of the 250 lifetime places are left, from the
      same real counter. It stays hidden when the count can't be read, so the page never shows a made-up number. */
   if (document.querySelector('[data-life], [data-year], [data-life-count]') && window.fetch) {
     fetch(DB + 'founders/count.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) {
       if (n === null) n = 0;
-      if (Number.isInteger(n) && n >= 0 && n < 500) {
-        Array.prototype.forEach.call(document.querySelectorAll('[data-life-left]'), function (el) { el.textContent = String(500 - n); });
+      if (Number.isInteger(n) && n >= 0 && n < 250) {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-life-left]'), function (el) { el.textContent = String(250 - n); });
         show(document, '[data-life-count]', true);
       }
-      if (!(Number(n) >= 500)) return;
+      if (!(Number(n) >= 250)) return;
       show(document, '[data-life]', false); show(document, '[data-year]', true);
     }).catch(function () { });
   }
@@ -400,11 +400,11 @@
     .then(function (r) { if (!r.ok) throw new Error('Count unavailable'); return r.json(); })
     .then(function (count) {
       if (count === null) count = 0;
-      if (!Number.isInteger(count) || count < 0 || count > 500) return;
-      var left = 500 - count;
+      if (!Number.isInteger(count) || count < 0) return;
+      var left = Math.max(0, 250 - count);   // (seats go on past 250: they count players for the ads)
       var text = en
-        ? (left === 0 ? 'The 500 places are taken.' : left === 1 ? '1 place left among the first 500.' : left + ' places left among the first 500.')
-        : (left === 0 ? 'De 500 plekken zijn vergeven.' : left === 1 ? 'Nog 1 plek bij de eerste 500.' : 'Nog ' + left + ' plekken bij de eerste 500.');
+        ? (left === 0 ? 'The 250 places are taken.' : left === 1 ? '1 place left among the first 250.' : left + ' places left among the first 250.')
+        : (left === 0 ? 'De 250 plekken zijn vergeven.' : left === 1 ? 'Nog 1 plek bij de eerste 250.' : 'Nog ' + left + ' plekken bij de eerste 250.');
       labels.forEach(function (label) { label.textContent = text; });
     }).catch(function () {});
 }());

@@ -5,16 +5,16 @@
      circles/<cid>  = { name, owner, kind, cap, n, t, from?, trial?: { start }, pass?: { until },
                        bonus?: { <pid>: <cid they started> }, lastBonus?, members: { <pid>: card } }
        kind  'legacy'  today's family ranking, made once from the dashboard (no cap, closed while 8+)
-             'founder' the own circle of one of the first 500 players: a normal Familiepas for one year from its start
+             'founder' the own circle of one of the first 250 players: a normal Familiepas for one year from its start
                        (t), so free, 8 places, no ads (owner, 17 Dec 2026; it was free forever in 2.01). After that year it
                        sleeps like an extra circle until someone takes the pass.
              'launch'  started while every new family was free (2.01, 17 Dec 2026 morning): free for good. No new ones.
              'extra'   any other circle: open until its free week starts, then it needs the Familiepas.
                        A player's own extra circle becomes 'founder' when they take a seat (freeOnSeat).
        pass  a running Familiepas (any circle but legacy): no ads for anyone in it, the family avatars.
-             Bought before player 500 it is for life (until 9999): life 'big' (room for 24), 'more' or 'credit'
+             Bought before player 250 it is for life (until 9999): life 'big' (room for 24), 'more' or 'credit'
              (room: 8, and a 'more' gives its owner 2 more families: lifeCredits/<pid>/left, passApi /life).
-             A yearly pass (after player 500) keeps the family at its own places (owner, 16 Dec 2026: "stay at 8").
+             A yearly pass (after player 250) keeps the family at its own places (owner, 16 Dec 2026: "stay at 8").
        card  = the player's score line ({ name, avatar, level, points, ... } as in scores/) plus
                j (the level when they joined), t (joined at), via (the invite code they used)
      myCircles/<pid>/<cid> = joined at
@@ -29,9 +29,9 @@
     bonus: 2,             // extra places when someone invited from this circle starts their own
     maxCap: 20,           // [guess, the plan names no limit] a ranking must still fit a phone
     passCap: 24,          // places with a lifetime pass 'big' (Familiepas+: one family of 24, or 3 of 8; owner 17 Dec 2026, was 20)
-    founders: 500,        // the first 500 players get one circle of their own with a free year of the Familiepas
+    founders: 250,        // the first 250 players get one circle of their own with a free year of the Familiepas
     freeDays: 365,        // ... that year (owner, 17 Dec 2026: "een normale familypass. 1 jaar en max 8 mensen")
-    seatLevel: 10,        // a place among the 500 counts once level 10 is won (level 11 open)
+    seatLevel: 10,        // a place among the 250 counts once level 10 is won (level 11 open)
     trialDays: 7,         // the free week of a circle that needs the pass
     trialOne: 50,         // ... starts when one new player reaches this level
     trialAll: 20,         // ... or every new player reaches this one
@@ -86,7 +86,7 @@
   const freeEnd = c => c && c.kind === 'founder' ? (Number(c.t) || 0) + CIRCLES.freeDays * DAY : 0;
   // the Familiepas runs until here: a bought one, or a founder circle's free year
   const passUntil = c => Math.max(Number(c && c.pass && c.pass.until) || 0, freeEnd(c));
-  // a Familiepas for life (bought before player 500): until is 1 Jan 9999
+  // a Familiepas for life (bought before player 250): until is 1 Jan 9999
   const isLife = c => Number(c && c.pass && c.pass.until) >= Date.UTC(9999, 0, 1);
   // the legacy family circle (today's players) has no cap; only the admin puts players in or out (dashboard)
   const isFull = c => c.kind === 'legacy' || count(c) >= capOf(c);
@@ -119,14 +119,14 @@
 
   /* What starting a circle means for this player. founders: { count, of: my seat or 0, free: my free cid or '' } */
   function startOption(me, f) {
-    const seat = Number(f && f.of) || 0;
+    const seat = giftSeat(f);
     if (seat && !(f && f.free)) return { kind: 'founder', seat };
     return { kind: 'extra', seat };   // needs the Familiepas once its free week is over
   }
-  /* I just took my seat among the first 500 and have no free circle yet: the first circle I started myself (before
+  /* I just took my seat among the first 250 and have no free circle yet: the first circle I started myself (before
      level 10, while the launch made it free) becomes my free one. Returns its cid, or ''. */
   function freeOnSeat(list, pid, f) {
-    if (!(Number(f && f.of) > 0) || (f && f.free)) return '';
+    if (!giftSeat(f) || (f && f.free)) return '';
     const mine = Object.entries(list || {}).filter(([, c]) => c && c.kind === 'extra' && c.owner === pid)
       .sort((a, b) => (Number(a[1].t) || 0) - (Number(b[1].t) || 0));
     return mine.length ? mine[0][0] : '';
@@ -134,7 +134,10 @@
   const freeWrite = (cid, pid) => ({ [`circles/${cid}/kind`]: 'founder', [`founders/free/${pid}`]: cid });
   const placesLeft = f => Math.max(0, CIRCLES.founders - (Number(f && f.count) || 0));
   // a player can take a seat after winning level 10, while seats are left, once
-  const canTakeSeat = (level, f) => !(Number(f && f.of) > 0) && Number(level) > CIRCLES.seatLevel && placesLeft(f) > 0;
+  // every player takes a numbered seat at level 10 (the count drives the ads at 500); only seats 1..founders get the gifts
+  // (owner, 17 Dec 2026: "the spots should decline to 250"; "Ads stay at 500")
+  const canTakeSeat = (level, f) => !(Number(f && f.of) > 0) && Number(level) > CIRCLES.seatLevel;
+  const giftSeat = f => { const n = Number(f && f.of) || 0; return n > 0 && n <= CIRCLES.founders ? n : 0; };
 
   // ---------- the writes (each one a multi-path PATCH at the root) ----------
   const card = (score, extra = {}) => ({ ...score, ...extra });
@@ -209,7 +212,7 @@
   }
 
   const api = { CIRCLES, newCode, newCid, cleanCode, cleanName, codeFromUrl, doorFromUrl, DOORS, inviteLink, members, count, passRuns, isLife, freeEnd, passUntil, capOf, isFull, isMember,
-    state, trialDue, startOption, freeOnSeat, freeWrite, placesLeft, canTakeSeat, createWrite, bonusWrite, joinWrite, leaveWrite, cardWrite, seatWrite, entries };
+    state, trialDue, startOption, freeOnSeat, freeWrite, placesLeft, canTakeSeat, giftSeat, createWrite, bonusWrite, joinWrite, leaveWrite, cardWrite, seatWrite, entries };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalScope.Circles = api;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

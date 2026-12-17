@@ -127,7 +127,7 @@ module.exports = [
       await cas.evaluate(() => window.__mjBoot); await sleep(300);
       t.eq(db.get('founders/count'), 241, 'no seat before level 10 is won');
       await cas.evaluate(() => openCircles()); await sleep(300);
-      t.ok(/Win level 10 voor je plek\. Nog 259 plekken/.test((await modal(cas) || {}).text || ''), 'the counter and how to get a place', await modal(cas));
+      t.ok(/Win level 10 voor je plek\. Nog 9 plekken/.test((await modal(cas) || {}).text || ''), 'the counter and how to get a place', await modal(cas));
       await cas.evaluate(() => offerInvite('FULLKAAS')); await sleep(600);
       t.ok(/vol/.test((await modal(cas) || {}).text || ''), 'a full circle says so', await modal(cas));
       t.eq(db.get('circles/cfull/n'), 8, 'nobody joined');
@@ -140,6 +140,10 @@ module.exports = [
       t.ok(r.legacyFull, 'the family circle is never joined with a link');
       t.ok(!('circles/cx/cap' in r.bonus) && r.bonus['circles/cx/bonus/me'] === 'cn', 'at 20 places the bonus is recorded but adds none', r.bonus);
       t.eq(r.trial, [true, false, false], 'the free week: one new player at 50, or all new players at 20; old hands do not count');
+      // the first 250 get the gifts; seats go on past them, counting players for the ads at 500 (owner, 17 Dec 2026)
+      const late = await cas.evaluate(() => [Circles.canTakeSeat(12, { count: 260 }), Circles.giftSeat({ of: 261 }), Circles.giftSeat({ of: 250 }),
+        Circles.startOption(S, { of: 261, count: 261 }).kind, Circles.startOption(S, { of: 250, count: 261 }).kind, Circles.placesLeft({ count: 261 })]);
+      t.eq(late, [true, 0, 250, 'extra', 'founder', 0], 'seat 261 counts but gets no free family; seat 250 does');
     },
   },
   {
