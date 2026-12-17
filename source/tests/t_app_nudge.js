@@ -16,6 +16,9 @@ module.exports = [
       await sleep(3500);
       const m = await modal(p);
       t.ok(m && /nieuwe Omajong-app/.test(m.title) && /blijven gewoon bewaard/.test(m.text), 'the old app is asked', m);
+      // the icon is inside the code (an old app's own files may not have it) and it shows
+      t.ok(await p.evaluate(() => { const i = document.querySelector('#modal img'); return !!i && i.src.startsWith('data:image/') && i.complete && i.naturalWidth > 0; }), 'the icon shows without any file');
+      t.ok(!(await p.evaluate(() => !!document.getElementById('loadErr'))), 'no load-error bar');
       t.ok(Number(await p.evaluate(() => S.appNudge)) > 0, 'remembered');
       const opened = [];
       await p.ctx.route('https://omajong.nl/**', r => { opened.push(r.request().url()); r.fulfill({ status: 200, body: 'apk' }); });
