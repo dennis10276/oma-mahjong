@@ -182,7 +182,27 @@ function remindFam() {
 }
 const inFamily = () => { try { return onlineEntries('all').some(e => !e.bot); } catch (e) { return false; } };
 function remindPlanNow(now = Date.now()) {
-  return Remind.plan({ remind: remState(), lang: isEn() ? 'en' : 'nl', done: S.daily || {}, streak: streak(), fam: remindFam() }, now);
+  const plan = Remind.plan({ remind: remState(), lang: isEn() ? 'en' : 'nl', done: S.daily || {}, streak: streak(), fam: remindFam() }, now);
+  if (remindTestOn() && remindTestAt > now) {   // the test app's "Proefseintje": a real reminder's words, half a minute from now
+    const like = Remind.plan({ remind: { on: true, asked: true, daily: true, hour: 12 }, lang: isEn() ? 'en' : 'nl', done: {}, streak: streak(), fam: null }, new Date(now).setHours(8, 0, 0, 0))[0];
+    if (like) return [{ ...like, id: 1, at: remindTestAt }, ...plan.slice(0, Remind.REMIND_RULES.max - 1).map((x, i) => ({ ...x, id: i + 2 }))];
+  }
+  return plan;
+}
+// ---- test app only (owner, 2026-12-17: "Let me test it on the test app on my xiaomi"): a button in the Seintjes pop-up
+// that plans one reminder half a minute ahead, so the look can be seen on a real phone. Never in the real app.
+let remindTestAt = 0, remindTestLook = null;   // (the look for the test: the card or the chat style, until the app restarts)
+const remindTestOn = () => IS_TEST_APP || !!(typeof window !== 'undefined' && window.__remindTestBtn);
+function remindTestGo(look) {
+  remindAskAndroid(async ok => {
+    if (!ok) { toast(tx('remBlocked'), 5000); return; }
+    remindTestLook = look;
+    await remindLookSync();
+    remindTestAt = Date.now() + 30000;
+    remindSent = null; remindSync();
+    closeModal();
+    toast(isEn() ? 'Put the game away now (home button). The test reminder comes in 30 seconds.' : 'Zet het spel nu weg (thuisknop). Het proefseintje komt over 30 seconden.', 9000);
+  });
 }
 // my avatar as a square PNG (base64, no prefix) for the reminders: the head of my figure when that is my picture,
 // else my emoji, on the cream of the avatar ring. Android cuts it round.
@@ -214,7 +234,7 @@ async function remindLookSync() {
   try {
     const A = window.Android;
     if (!A || typeof A.remindLook !== 'function' || remindLookBusy) return;
-    const { me, ...look } = Remind.REMIND_RULES.look || {};
+    const { me, ...look } = remindTestLook || Remind.REMIND_RULES.look || {};
     const mark = JSON.stringify(look) + (me ? '|' + (S.figOn && typeof figCode === 'function' ? figCode() : S.avatar || '') : '');
     if (localStorage.getItem('omamj.rlook') === mark) return;
     remindLookBusy = true;
@@ -343,6 +363,7 @@ function openRemindSettings(back = closeModal) {
     ${any ? `<div class="set-row rem-hour"><span>${tx('remHour', Remind.usualHour(r))}</span><span class="rem-hbtn"><button class="btn2 small" id="remEarly">${tx('remEarlier')}</button><button class="btn2 small" id="remLate">${tx('remLater')}</button></span></div>` : ''}
     ${any && !remindAllowed() ? `<div class="rem-blocked"><span>${tx('remBlocked')}</span><button class="btn2 small" id="remSys">${tx('remOpenSettings')}</button></div>` : ''}</div>
     <p class="rem-note">${tx('remSetNote')}</p>
+    ${remindTestOn() ? `<div class="set-row rem-test"><span>🧪 ${isEn() ? 'Test reminder (30 s)' : 'Proefseintje (30 s)'}</span><span class="rem-hbtn"><button class="btn2 small" id="remTest">${isEn() ? 'A card' : 'A kaart'}</button><button class="btn2 small" id="remTestB">${isEn() ? 'B message' : 'B bericht'}</button></span></div>` : ''}
     <button class="big-btn play" id="remDone"><span class="bb-text"><b>${tx('remDone')}</b></span></button>`);
   const reopen = () => openRemindSettings(back);
   $('#remDone').onclick = () => back();
@@ -365,5 +386,7 @@ function openRemindSettings(back = closeModal) {
   const hour = d => () => { const r = remState(); r.hour = Math.max(Remind.REMIND_RULES.hourMin, Math.min(Remind.REMIND_RULES.hourMax, Remind.usualHour(r) + d)); save(); remindSync(); reopen(); };
   if ($('#remEarly')) $('#remEarly').onclick = hour(-1);
   if ($('#remLate')) $('#remLate').onclick = hour(1);
+  if ($('#remTest')) $('#remTest').onclick = () => remindTestGo({ me: true });
+  if ($('#remTestB')) $('#remTestB').onclick = () => remindTestGo({ style: 'chat', me: true });
   if ($('#remSys')) $('#remSys').onclick = () => { try { window.Android.remindSettings(); } catch (e) { } };
 }

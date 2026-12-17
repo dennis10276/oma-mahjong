@@ -105,6 +105,32 @@ module.exports = [
     },
   },
   {
+    name: 'remind: the test app has a "Proefseintje" button that plans one reminder half a minute ahead; the real app has none',
+    async run(t, { sleep }) {
+      const on = { asked: true, on: true, daily: true, week: false, hour: null };
+      let p = await t.phone({ state: st({ since: '2026-10-01', remind: on }), init: fakeAndroid, initArg: {} });
+      await p.evaluate(() => openRemindSettings()); await sleep(300);
+      t.eq(await p.evaluate(() => !!document.querySelector('#remTest')), false, 'the real app: no test button');
+      await p.ctx.close();
+      p = await t.phone({ state: st({ since: '2026-10-01', remind: on }), init: o => { window.__remindTestBtn = true; }, initArg: {} });
+      await p.evaluate(fakeAndroid, { look: true });
+      await p.evaluate(() => openRemindSettings()); await sleep(300);
+      const t0 = await p.evaluate(() => Date.now());   // (the phone's own clock)
+      await p.evaluate(() => document.querySelector('#remTest').click()); await sleep(500);
+      const plan = await p.evaluate(() => window.Android.plan || []);
+      t.ok(plan.length >= 1 && plan[0].id === 1 && plan[0].kind === 'daily' && plan[0].open === 'daily', 'a daily reminder is first in the plan', plan[0]);
+      t.ok(plan[0].at - t0 > 20000 && plan[0].at - t0 < 40000, 'about half a minute ahead', plan[0] && plan[0].at - t0);
+      t.ok(/dagpuzzel/i.test(plan[0].text) && plan[0].go === 'Nu spelen', 'with a real reminder\'s words', plan[0]);
+      t.eq(new Set(plan.map(x => x.id)).size, plan.length, 'every planned reminder keeps its own number');
+      // button B: the same, in the chat style with my avatar
+      await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
+      await p.evaluate(() => document.querySelector('#remTestB').click()); await sleep(600);
+      const lk = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
+      t.ok(lk.length === 1 && lk[0].style === 'chat' && lk[0].large, 'B hands over the chat style with my avatar first', lk.map(x => Object.keys(x)));
+      await p.ctx.close();
+    },
+  },
+  {
     name: 'remind: Settings section switches call remindSet / remindClear; family week only in a family; the hour',
     async run(t, { sleep, FakeDB }) {
       const lb = [{ id: 'pfamhenk01', name: 'Henk', avatar: '🙂', points: 900, level: 40, wk: '2026-10-05', wkV: 2, wkPts: 40 }];
