@@ -60,3 +60,38 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   omajong.nl/?ik=beheer, or an admin's player id), G mark for Google-linked players (no e-mail), dash/live: app card
   first, Website card smaller (numbers line, Wie deed wat, tables under Meer cijfers); privacy line on the G mark |
   claude/project-thread-jf11vj | stills OK'd by the owner on 2026-12-17 | no rules, no new APK; functions deploy siteHit
+- 2026-12-17 | 2.02 "more reason to come back", all parts on one branch. B kinder losses: a calm loss screen, after
+  the 3rd loss two ways out that look like the home buttons (🌻 sunny route, 📅 daily puzzle), a helper offered at
+  loss 5 (prices unchanged), win effects in every tile theme. C the day loop: daily streak, one welcome card on the
+  first visit of the day (gift, hearts, who passed you, last week), at most one other pop-up per app open, a rival for
+  players without a family, the task chip. D the first five minutes: a first lesson on small piles like the real
+  game, levels 1-3 with 24/36/48 tiles, a home screen that grows with the player. E reminders on Android, only after
+  the player says yes (WorkManager, quiet hours). F+H the week ranking as a race: goal + Speel, the track, "+N
+  vandaag", Stijger, news line, short rows, a card behind a tap with the whole figure, what it wears and a pop-up per
+  piece, PERFECT as a badge on the picture (rows, card, All-time tile with the figure on a stage), the 70+ answer
+  gives an Oma/Opa mark that the family sees, a smooth swipe between Deze week and All-time. Also: stuck tiles are
+  always dark (the Settings switch is gone); no lesson board has a floating tile or a tower (test for every lesson) |
+  claude/project-thread-pike1y (includes mjmx0d, hi9qhn, 42jzm3, kyxjj1, aklmkc) | stills shown to the owner on
+  2026-12-17 and his comments built (E "Fine.", ranking card "Perfect."); in on his "Can we release everything planned
+  for 2.02 now as next release?" (2026-12-17) | NEW rules.json (score fields dPts and gp; until it is published the
+  phone sends without them and "+N vandaag" and the Oma/Opa mark stay hidden for others); NEW APK (reminders)
+- 2026-12-17 | The release number 2.02 is shown to players as "Versie 1.0" (Settings, the updated message, the
+  download page, Android's versionName); phones keep comparing the real number | claude/project-thread-pike1y |
+  owner: "we want to name 2.02 1.0" (2026-12-17), nothing else to see | no rules; the new APK carries the name
+- 2026-12-17 | Old Android apps must install the new app: a full screen that stays until it is installed
+  (RULES.app.minShell 123), only once omajong.nl/apk.json says the site serves the new APK; never in a level, the test
+  app, a Play install, a browser or on an iPhone. The new app is ready for later, all asleep: push messages, share
+  with a picture, omajong.nl links that open the app, Google Play's update screen, Android.caps() |
+  claude/project-thread-pike1y | stills OK'd by the owner on 2026-12-17 ("OK, release 1.0 with it") | no rules; NEW
+  APK (this is the one); the APK workflow now also writes apk.json
+- 2026-12-17 | The reminder's look on Android: a chat line from the game itself with the player's own avatar as the
+  big picture (the phone adds its app icon), ONE picture per reminder (the orange Dagpuzzel button with the calendar
+  leaf of that reminder's own day in the middle, so a folded reminder shows the calendar and an opened one the whole
+  button), words short enough for the folded row ("Dagpuzzel" / "Er staat een nieuwe klaar." or "Verlies je reeks
+  niet!" with the streak), one reminder at a time. The game chooses the look (REMIND_RULES.look -> Android.remindLook,
+  also per phone maker with Android.caps().maker) and may send pictures per reminder (chat, fold, art), so a later
+  change needs no new app; other looks stay in the app (card, plain, bare, chat-bare, chat-text). Phones that stop
+  closed apps (Xiaomi and the like) get one line with a button to "Autostart" in the Seintjes pop-up. A push message
+  can be shown as a reminder later (PushService, asleep). The test app's Seintjes pop-up has Proefseintje buttons A-F
+  (10 s) | claude/project-thread-pike1y | tried by the owner on his own phone in test builds on 2026-12-17, his
+  choice: look B, "Perfect. We ship this" | no rules; in the NEW APK
