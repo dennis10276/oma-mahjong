@@ -8,8 +8,8 @@
    - kind titles that rotate, a short pop-up from the second loss in a row on a level (one tap retries);
    - from the 3rd loss in a row on a steep level two quiet ways out: a sunny level or today's daily puzzle, and on their win
      screen "Terug naar level N" (S.exit);
-   - at the 5th loss once per level: the helper she already has, ready to use (nothing spent until she uses it), or one as a
-     present when she has none (S.lossGift);
+   - at the 5th loss once per level, only on the sunny route and in grandma mode: the helper she already has, ready to use
+     (nothing spent until she uses it), or one as a present when she has none (S.lossGift);
    - never a price, a shop link or an ad on a loss pop-up: after a loss the game only gives.
    Petals (one per lost try at 60% or more, at most 3 a day) are counted in rewards/grit.js. Nothing here runs in a film or
    a played lesson (G.film). */
@@ -20,7 +20,7 @@ const LOSS_RULES = Object.freeze({
   labelMs: 3000,       // the word "beste" under the mark at the start of a try
   shortFrom: 2,        // from this loss in a row on a level: the short pop-up
   exitFrom: 3,         // from this loss in a row on a steep level: a sunny level or the daily puzzle
-  helpAt: 5,           // at this loss in a row: the helper she has, or one as a present (once per level)
+  helpAt: 5,           // at this loss in a row (sunny route, grandma mode): the helper she has, or one as a present (once per level)
   lowPct: 0.5,         // under this share the titles are "Volgende keer" rather than "Bijna!"
   nameEvery: 4,        // about one praise in this many carries the player's name
   nameAfter: 3,        // ... never in the first levels
@@ -185,8 +185,12 @@ function lossHelp() {
   if (G) G.lossHelpRes = res;
   return res;
 }
+// Only on the sunny route and in grandma mode (the owner, 2026-12-17, on the helper at the 5th loss on every route:
+// "This is only for sunny route right?" ... "Make them only on sunny"): the steep route and the daily puzzle stay
+// a challenge of their own, nothing is set ready or given there.
+const lossHelpHere = () => !!G && (!!G.o.sun || careMode());
 function lossHelpNow() {
-  if (!G || G.film || (S.fails[G.key] || 0) < LOSS_RULES.helpAt || (S.lossGift && S.lossGift.k === G.key)) return null;
+  if (!G || G.film || !lossHelpHere() || (S.fails[G.key] || 0) < LOSS_RULES.helpAt || (S.lossGift && S.lossGift.k === G.key)) return null;
   const down = !!(G.o.down && G.o.down.length), on = k => SHOP_RULES[k].enabled;
   if (!on('peek') && !on('undo')) return null;
   const has = k => on(k) && (S[k + 'Stock'] | 0) > 0;

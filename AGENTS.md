@@ -83,6 +83,8 @@ The owner uses more than one AI agent on this project. Read this before changing
    is shown by `PushService` as one of the game's own reminders, same look and channels: that is how "someone passed
    you" can come later without a new app, cap `pushRemind`),
    `autostart()` / `autostartOpen()` (is the phone's "Autostart" switch on: 1, 0, -1 unknown; and its screen: see Reminders),
+   `remindCanAsk()` (will Android still show its own notification question: 1, or 0 when allowed already, refused
+   for good or Android 12 and older) and `remindChannelOn(kind)` (is that kind of reminder on in the phone's settings),
    `battery()` / `batteryOpen()` / `appSettingsOpen()` (is the app left out of battery saving: 1, 0, -1; the phone's
    own list for it; the app's page in the phone's settings. Never the direct "leave out of battery saving" question
    and no exact alarms: Google Play allows those only to chat, safety, alarm and calendar apps),
@@ -523,7 +525,13 @@ The owner uses more than one AI agent on this project. Read this before changing
 - Opt-in local notifications, no server and no push service: `www/js/features/remind/remind.js` plans them
   (`Remind.plan`, pure, `tests/t_remind_plan.js`) and hands the whole plan to the app (`window.Android.remindSet`);
   `Reminders.java` schedules one WorkManager job per item, `RemindWorker` shows exactly what was planned. Hard limits:
-  asked once after a daily win from the second day, "Nee" is final; at most one a day; never 21:00-9:00; at the usual
+  asked after a daily win from the second day, and again with a streak of 3 and of 7 (at most three times,
+  `REMIND_RULES.ask`; the owner, 2026-12-17: "Can we softforce to turn on permissions as much as possible?"; the
+  other button is "Niet nu", her own switch-off in the Seintjes pop-up is final: `S.remind.quit`); after a yes that
+  the phone still refuses, one step to the phone's settings (`remindStep`; Android shows its own question at most
+  twice, `Android.remindCanAsk()`), and one line on the home screen while reminders she asked for cannot come
+  (`remindHomeLine`: switched off on the phone, or Autostart off). Never the direct battery question or exact
+  alarms (Google Play allows those only to chat, safety, alarm and calendar apps); at most one a day; never 21:00-9:00; at the usual
   hour (the last ten opens, 9-20, or the hour set in Settings); 3 daily, then 3 weekly, then silence until the game is
   opened again (every open plans afresh). The family week one (Sunday 18:00, own switch, only in a family where someone
   else played this week, not when more than 60 points behind) says only what the app knew at the last visit. Never a

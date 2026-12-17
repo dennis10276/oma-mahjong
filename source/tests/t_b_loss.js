@@ -130,14 +130,14 @@ module.exports = [
     },
   },
   {
-    name: 'B loss: at the 5th loss Terug she already has is pointed to (nothing spent), once per level',
-    async run(t, { startLevel, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { ...BASE, undoStock: 2, peekStock: 1, fails: { ['L' + LV]: 4 } } });
-      await startLevel(p, LV);
+    name: 'B loss: at the 5th loss on the sunny route Terug she already has is pointed to (nothing spent), once per level',
+    async run(t, { startSun, sleep }) {
+      const p = await t.phone({ size: [392, 785], state: { ...BASE, undoStock: 2, peekStock: 1, fails: { Z3: 4 }, sun: { level: 3, stars: { 1: 3, 2: 3 }, pts: {}, careAt: {} } } });
+      await startSun(p, 3);
       const m = await lose(p, 0.5, sleep);
       t.ok(/2× Terug/.test(m.text) && /klaarzetten/.test(m.text) && m.ids.includes('lgUse'), 'points to the 2 Terug she has', m.text);
       t.ok(/2 sterren/.test(m.text), 'says help costs the third star', m.text);
-      t.eq(await p.evaluate(() => [S.undoStock, S.peekStock, S.lossGift.k]), [2, 1, 'L84'], 'nothing given or spent');
+      t.eq(await p.evaluate(() => [S.undoStock, S.peekStock, S.lossGift.k]), [2, 1, 'Z3'], 'nothing given or spent');
       t.eq((await events(p, 'loss_gift')).map(e => [e.tool, e.own]), [['undo', 1]], 'loss_gift undo, own');
       await p.evaluate(() => document.querySelector('#lgUse').click()); await sleep(1500);
       t.eq(await p.evaluate(() => [G.attempt > 1, S.undoStock, document.querySelector('#btnUndo').classList.contains('gift-pulse')]), [true, 2, true], 'a new try, Terug pulses, still 2');
@@ -146,23 +146,47 @@ module.exports = [
     },
   },
   {
-    name: 'B loss: at the 5th loss with no Terug: Spieken she has on a face-down board, else one Terug as a present',
-    async run(t, { startLevel, sleep }) {
-      const p = await t.phone({ size: [392, 785], state: { ...BASE, peekStock: 1, fails: { ['L' + LV]: 4 } } });
+    name: 'B loss: at the 5th loss with no Terug: Spieken she has on a face-down board (grandma mode), else one Terug as a present (sunny)',
+    async run(t, { startLevel, startSun, sleep, FakeDB, GRANDMA, GRANDMA_CFG, cfgEvents, cfgPath }) {
+      const db = new FakeDB({ scores: {}, plays: { [cfgPath(GRANDMA.pid)]: cfgEvents(GRANDMA_CFG) } });
+      const p = await t.phone({ size: [392, 785], db, state: { ...BASE, ...GRANDMA, peekStock: 1, fails: { ['L' + LV]: 4 } } });
       await startLevel(p, LV);
+      if (!t.ok(await p.evaluate(() => careMode() && !!(G.o.down && G.o.down.length)), 'grandma mode on a board with face-down tiles')) return;
       const m = await lose(p, 0.5, sleep);
       t.ok(/1× Spieken/.test(m.text) && m.ids.includes('lgUse'), 'no Terug, a Spieken and face-down tiles: points to Spieken', m.text);
       await p.evaluate(() => document.querySelector('#lgUse').click());
       await p.waitForFunction(() => !!document.querySelector('#modal:not(.hidden) #hYes'), null, { timeout: 8000 });
       t.eq(await p.evaluate(() => [/Spieken\?/.test(document.querySelector('#modalBox h2').textContent), S.peekStock]), [true, 1], 'the normal Spieken question, nothing spent');
-      const q = await t.phone({ size: [392, 785], state: { ...BASE, pid: PID, fails: { ['L' + LV]: 4 } } });
-      await startLevel(q, LV);
+      const q = await t.phone({ size: [392, 785], state: { ...BASE, pid: PID, fails: { Z3: 4 }, sun: { level: 3, stars: { 1: 3, 2: 3 }, pts: {}, careAt: {} } } });
+      await startSun(q, 3);
       const g = await lose(q, 0.5, sleep);
       t.ok(/cadeautje/.test(g.text) && /1× Terug/.test(g.text) && !g.ids.includes('lgUse'), 'no helpers: one Terug as a present', g.text);
       t.eq(await q.evaluate(() => S.undoStock), 1, 'it is in the stock');
       await retry(q, sleep);
       t.ok(await q.evaluate(() => document.querySelector('#btnUndo').classList.contains('gift-pulse')), 'after Probeer opnieuw Terug pulses');
       t.eq(await q.evaluate(() => [SHOP_RULES.peek.price, SHOP_RULES.undo.price]), [450, 600], 'helper prices unchanged');
+    },
+  },
+  {
+    // the owner, 2026-12-17: "This is only for sunny route right?" ... "Make them only on sunny"
+    name: 'B loss: on the steep route and the daily puzzle the 5th loss sets no helper ready and gives none',
+    async run(t, { startLevel, sleep, TODAY }) {
+      const p = await t.phone({ size: [392, 785], state: { ...BASE, undoStock: 2, peekStock: 1, fails: { ['L' + LV]: 4, ['D' + TODAY]: 4 } } });
+      await startLevel(p, LV);
+      const m = await lose(p, 0.5, sleep);
+      t.ok(!m.ids.includes('lgUse') && !/klaarzetten|cadeautje/.test(m.text), 'steep, with helpers: nothing is pointed to', m.text);
+      t.ok(m.ids.includes('lxSun'), 'the ways out are still there', m.ids);
+      t.eq(await p.evaluate(() => [S.undoStock, S.peekStock, S.lossGift || null]), [2, 1, null], 'nothing given, nothing marked');
+      await p.evaluate(today => { document.querySelector('#sMenu').click(); localStorage.removeItem('omamj.cur'); startDaily(today); }, TODAY);
+      await p.waitForFunction(today => G && G.key === 'D' + today, TODAY); await sleep(900);
+      const d = await lose(p, 0.5, sleep);
+      t.ok(!d.ids.includes('lgUse') && !/klaarzetten|cadeautje/.test(d.text), 'daily puzzle: nothing either', d.text);
+      const q = await t.phone({ size: [392, 785], state: { ...BASE, pid: PID, fails: { ['L' + LV]: 4 } } });
+      await startLevel(q, LV);
+      const g = await lose(q, 0.5, sleep);
+      t.ok(!/cadeautje/.test(g.text), 'steep, without helpers: no present', g.text);
+      t.eq(await q.evaluate(() => [S.undoStock | 0, S.peekStock | 0]), [0, 0], 'the stock stays empty');
+      t.eq((await events(q, 'loss_gift')).length, 0, 'no loss_gift event');
     },
   },
   {

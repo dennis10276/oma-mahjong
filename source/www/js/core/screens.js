@@ -26,7 +26,8 @@ function renderHome() {
   if (applyUpdate()) return;
   setTimeout(maybeDailyGift, 900);
   $('#greet').innerHTML = fx('greet', new Date().getHours(), typeof careMode === 'function' && careMode());
-  if (!homeTomorrow()) homeTip();   // (features/welcome: "Morgen: ..." after the day's last thing)
+  // (features/remind: reminders that cannot come yet go first; features/welcome: "Morgen: ..." after the day's last thing)
+  if (!remindHomeLine() && !homeTomorrow()) homeTip();
   renderHomeCoins();
   const cur = loadCur();
   renderRoutes(cur);

@@ -132,14 +132,24 @@ module.exports = [
     },
   },
   {
-    name: 'remind ask: never in the first session, once, from the second day the player plays',
+    name: 'remind ask: never in the first session; from the second day; again with a streak of 3 and of 7, then never',
     async run(t) {
       const today = '2026-10-07';
       t.ok(!Remind.askDue({ remind: undefined, done: { [today]: 3 }, since: today, today }), 'first day: no');
       t.ok(Remind.askDue({ remind: undefined, done: { [today]: 3 }, since: '2026-10-06', today }), 'started yesterday: yes');
       t.ok(Remind.askDue({ remind: { first: '2026-10-01' }, done: { [today]: 3 }, since: today, today }), 'first open seen earlier: yes');
       t.ok(Remind.askDue({ remind: undefined, done: { '2026-10-05': 1, [today]: 3 }, since: '', today }), 'an earlier daily: yes');
-      t.ok(!Remind.askDue({ remind: { asked: true }, done: { '2026-10-05': 1 }, since: '2026-10-01', today }), 'asked before: never again');
+      // the owner, 2026-12-17: "Can we softforce to turn on permissions as much as possible?" = up to three asks
+      const again = (remind, streak) => Remind.askDue({ remind, done: { '2026-10-05': 1 }, since: '2026-10-01', today, streak });
+      t.ok(!again({ asked: true }, 2), 'asked once (an old save): not without a streak of 3');
+      t.ok(again({ asked: true }, 3), 'asked once (an old save), streak 3: again');
+      t.ok(!again({ asked: true, asks: 1, askDay: '2026-10-06' }, 3), 'not the day after the last ask');
+      t.ok(again({ asked: true, asks: 1, askDay: '2026-10-05' }, 3), 'two days later: yes');
+      t.ok(!again({ asked: true, asks: 2, askDay: '2026-10-01' }, 6), 'the third time needs a streak of 7');
+      t.ok(again({ asked: true, asks: 2, askDay: '2026-10-01' }, 7), 'streak 7: the third and last time');
+      t.ok(!again({ asked: true, asks: 3, askDay: '2026-09-01' }, 30), 'asked three times: never again');
+      t.ok(!again({ asked: true, asks: 1, quit: 1 }, 30), 'she switched them off herself: never again');
+      t.eq([undefined, {}, { asked: true }, { asked: true, asks: 2 }].map(Remind.askCount), [0, 0, 1, 2], 'askCount');
       t.ok(!Remind.askDue({ remind: { on: true }, done: {}, since: '2026-10-01', today }), 'already on: no');
     },
   },

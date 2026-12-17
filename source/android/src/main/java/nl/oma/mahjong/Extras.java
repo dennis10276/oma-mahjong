@@ -31,7 +31,7 @@ import org.json.JSONObject;
    Android.caps() tells the game which of these this app has. */
 final class Extras {
     static final String TAG = "OmajongExtras";
-    static final String[] CAPS = { "vibrate", "installer", "pass", "ads", "google", "remind", "remindLook", "remindArt", "remindFold", "remindOwnPic", "review",
+    static final String[] CAPS = { "vibrate", "installer", "pass", "ads", "google", "remind", "remindLook", "remindArt", "remindFold", "remindOwnPic", "remindCanAsk", "remindChannel", "review",
         "shellCode", "share", "shareImage", "push", "pushRemind", "webLinks", "playUpdate", "autostart", "battery", "appSettings" };
     private Extras() { }
 
