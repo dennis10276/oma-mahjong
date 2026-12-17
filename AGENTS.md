@@ -523,7 +523,7 @@ The owner uses more than one AI agent on this project. Read this before changing
   countdown, guilt, a loss or someone "waiting". Not shown while the game is on screen; a tap opens the daily screen.
 - Settings has one line "🔔 Seintjes: aan/uit" that opens the Seintjes pop-up (the rows inside Settings made it too long).
   The look (owner, 2026-12-17: "nicer logo also and the app colours and theme", then "more inapplike"; `Reminders.show`):
-  small icon = a tile with a sunflower (`ic_remind.xml`, never a bare flower: it read as the settings gear; Android always
+  small icon = the app logo as a shape, three tiles in a fan with the sun (`ic_remind.xml`; the owner turned down a bare flower, it read as the settings gear, and a tile with a sunflower cut out: "I never want to see this logo anywhere"; Android always
   draws the small icon in one colour, so the full-colour logo cannot go there), accent = the daily button's orange or the
   family week's green (dark enough that Android leaves them alone). From Android 12 the reminder is an Omajong card
   (`res/layout/remind_card.xml`, closed `remind_row.xml`): a picture of sunflower tiles on the sunflower field
