@@ -228,4 +228,27 @@ module.exports = [
       t.ok(require('../firebase/rules_circles').mergedText(text) === text, 'run node source/firebase/rules_circles.js after changing the circle rules');
     },
   },
+  {
+    name: 'circles: a family read that fails (no sign-in yet, the network) keeps the family; a family that is gone leaves the list',
+    async run(t, { FakeDB, sleep }) {
+      const legacy = { name: 'Familie', owner: 'test-ann', kind: 'legacy', n: 2, t: 1, members: { 'test-ann': { ...score('Ann', 12), j: 1 }, 'test-eve': { ...score('Eve', 40), j: 1 } } };
+      const db = new FakeDB({ scores: scoresOf({ 'test-ann': ['Ann', 12], 'test-eve': ['Eve', 40] }), circles: { cfamily: legacy }, myCircles: { 'test-ann': { cfamily: 1 } } });
+      let fail = 0;
+      const failing = [/circles\/cfamily\.json/, route => fail ? route.fulfill({ status: fail, headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"error":"x"}' }) : route.fallback()];
+      const ann = await t.phone({ db, routes: [...routes, failing], state: { level: 12, pid: 'test-ann', name: 'Ann' } });
+      await ann.evaluate(() => window.__mjBoot); await sleep(300);
+      const sync = () => ann.evaluate(async () => { await syncCircles(); return Object.keys(circleData.list); });
+      t.eq(await sync(), ['cfamily'], 'the family is there');
+      for (const status of [500, 401]) {
+        fail = status;
+        t.eq(await sync(), ['cfamily'], `a failed read (${status}, not signed in) keeps the family`);
+        t.ok(db.get('myCircles/test-ann/cfamily'), `and its place in my list (${status})`);
+      }
+      fail = 0;
+      db.set ? db.set('circles/cfamily', null) : delete db.data.circles.cfamily;
+      t.eq(await sync(), [], 'a family that is really gone leaves');
+      await sleep(300);
+      t.ok(!db.get('myCircles/test-ann/cfamily'), 'and leaves my list in the database');
+    },
+  },
 ];

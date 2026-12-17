@@ -244,4 +244,36 @@ module.exports = [
       t.eq(ann.errors, [], 'no errors');
     },
   },
+  {
+    name: 'family pass: a tester (the test family) is told once about the free Familiepas+, on their own family or for their first',
+    async run(t, { FakeDB, sleep, modal, click }) {
+      const LIFE = Date.UTC(9999, 0, 1);
+      const legacy = { name: 'De testfamilie', owner: 'admin', kind: 'legacy', t: NOW - 90 * DAY, members: { 'test-ann': card('Ann', 40), 'test-bo': card('Bo', 30) } };
+      const dbA = new FakeDB({ founders: { count: 40, of: { 'test-ann': 3 } }, scores: {},
+        circles: { cfamily: legacy, cown: { name: 'Familie Jansen', owner: 'test-ann', kind: 'founder', cap: 8, n: 1, t: NOW - 5 * DAY,
+          pass: { until: LIFE, life: 'big', by: 'tester', src: 'tester' }, members: { 'test-ann': card('Ann', 40) } } },
+        myCircles: { 'test-ann': { cfamily: NOW, cown: NOW } } });
+      const ann = await t.phone({ db: dbA, routes: on(), state: { level: 40, pid: 'test-ann', name: 'Ann', circleCur: 'cfamily' } });
+      await ann.evaluate(() => window.__mjBoot); await sleep(400);
+      let m = await modal(ann);
+      t.ok(/Cadeau voor de testers/.test(m.title || '') && /Familiepas\+ gratis, voor altijd/.test(m.text) && /Familie Jansen/.test(m.text), 'the thank-you names her family', m);
+      await click(ann, '#tgGo'); await sleep(500);
+      m = await modal(ann);
+      t.ok(m.title === 'Familie Jansen' && /Als tester heb je de Familiepas\+ gratis/.test(m.text), 'her family panel says so', m);
+      await ann.evaluate(() => { closeModal(); maybeTesterThanks(); }); await sleep(200);
+      t.ok(!(await modal(ann)), 'only once', await modal(ann));
+      t.eq(ann.errors, [], 'no errors');
+      // no family of his own yet, a lifetime credit waits; no gift yet (the tool has not run): no pop-up
+      const dbB = new FakeDB({ founders: { count: 40, of: { 'test-bo': 4 } }, scores: {}, lifeCredits: { 'test-bo': { left: 1, big: 1, tester: NOW } },
+        circles: { cfamily: legacy }, myCircles: { 'test-bo': { cfamily: NOW } } });
+      const bo = await t.phone({ db: dbB, routes: on(), state: { level: 30, pid: 'test-bo', name: 'Bo', circleCur: 'cfamily' } });
+      await bo.evaluate(() => window.__mjBoot); await sleep(400);
+      m = await modal(bo);
+      t.ok(/Maak je eigen familie, dan gaat hij er meteen op/.test(m.text) && m.buttons.includes('tgGo'), 'make a family for it', m);
+      const dbC = new FakeDB({ founders: { count: 40, of: { 'test-bo': 4 } }, scores: {}, circles: { cfamily: legacy }, myCircles: { 'test-bo': { cfamily: NOW } } });
+      const bo2 = await t.phone({ db: dbC, routes: on(), state: { level: 30, pid: 'test-bo', name: 'Bo', circleCur: 'cfamily' } });
+      await bo2.evaluate(() => window.__mjBoot); await sleep(400);
+      t.ok(!/testers/.test(JSON.stringify(await modal(bo2))), 'nothing before the gift is really there', await modal(bo2));
+    },
+  },
 ];
