@@ -17,6 +17,15 @@ shot() {
 top() { echo "TOP api$API $1: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tr -s ' ')"; }
 
 adb install -r -g "$APK"
+# A slow emulator's own launcher often stops answering ("Pixel Launcher isn't responding"); that system pop-up takes
+# the focus from the app and made the clipboard checks fail (17 Dec 2026, API 35). Error pop-ups off, as test labs do;
+# anr_closed (below) closes one that shows anyway.
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+anr_closed() {
+  local f; f=$(adb shell dumpsys window 2>/dev/null | grep -m1 -E "mCurrentFocus=.*(Not Responding|isn't responding)" | tr -s ' ')
+  [ -n "$f" ] || return 1
+  echo "SYSTEM POP-UP api$API (not the app; closed):$f"; adb shell input keyevent KEYCODE_BACK; sleep 1
+}
 adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural >/dev/null 2>&1 || true
 adb shell settings put secure navigation_mode 2 >/dev/null 2>&1 || true
 sleep 3
@@ -47,6 +56,7 @@ ok() { if eval "$2"; then echo "INVITE OK   api$API: $1"; else echo "INVITE FAIL
 wait_ok() {
   local end=$((SECONDS + $3))
   until eval "$2"; do
+    anr_closed && end=$((end + 5))
     if [ $SECONDS -ge $end ]; then echo "INVITE FAIL api$API: $1 (waited $3 s)"; FAILS=$((FAILS+1)); return; fi
     sleep 1
   done
