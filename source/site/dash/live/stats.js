@@ -13,6 +13,7 @@
                   the last 7 days, and the newest players who went quiet 1-6 weeks ago)
      d.founders   { count, seats }
      d.circles, d.reports, d.blocks, d.deletions, d.passOrders, d.passPending, d.passCheckout, d.ops
+     d.ops.back   { t, ok, run, err, data: "<JSON text>" } the return numbers from the hub's nightly job (tools/return_stats.js)
      d.passApi    { up: true|false|null, ms }                       (null: not asked)
    and gives back one object with a part per panel and a list of things to look at ("todo"). */
 'use strict';
@@ -269,8 +270,21 @@ const LiveStats = (() => {
     return { known: true, t: Number(a.t), age, ok: a.ok === true, late: age > ARCHIVE_LATE, n: Number(a.n) || 0, run: String(a.run || ''), total: Number(a.total) || 0 };
   }
 
+  /* Do players come back? (2.02 part A) The private hub's nightly job (tools/return_stats.js) works the numbers out from
+     all of plays/ and writes ops/back = { t, ok, run, err, data: "<JSON text>" }; this only unpacks it. A failed night
+     keeps the last good data. Missing or unreadable data: known false. */
+  const BACK_LATE = 36 * HOUR;    // the job runs every night at 03:41 UTC, with the archive
+  function back(d, now) {
+    const b = d.ops && d.ops.back;
+    let data = null;
+    try { data = b && typeof b.data === 'string' ? JSON.parse(b.data) : null; } catch (e) { data = null; }
+    const t = Number(b && b.t) || 0, ok = !(b && b.ok === false), err = String((b && b.err) || '');
+    if (!data || typeof data !== 'object' || !data.head) return { known: false, failed: !!b && !ok, err, t };
+    return { ...data, known: true, t, ok, failed: !ok, err, run: String(b.run || ''), late: now - t > BACK_LATE };
+  }
+
   function summarize(d, now = Date.now()) {
-    const out = { now, players: players(d, now), app: app(d, now), stuck: stuck(d, now), looks: looks(d, now), network: network(d, now), circles: circles(d, now), payments: payments(d, now), care: care(d, now), archive: archive(d, now) };
+    const out = { now, back: back(d, now), players: players(d, now), app: app(d, now), stuck: stuck(d, now), looks: looks(d, now), network: network(d, now), circles: circles(d, now), payments: payments(d, now), care: care(d, now), archive: archive(d, now) };
     // what needs a look, most urgent first: [level, text]  level: 'bad' | 'warn'
     const todo = [], P = out.payments, C = out.care, A = out.archive, X = out.app;
     if (P.api.up === false) todo.push(['bad', 'De betaalserver (passApi) antwoordt niet.']);
@@ -281,6 +295,9 @@ const LiveStats = (() => {
     if (C.reports.length) todo.push(['warn', `${C.reports.length} open melding(en) van spelers.`]);
     if (C.deletions.length && C.oldestDeletion > 3 * DAY) todo.push(['warn', `${C.deletions.length} verzoek(en) om gegevens te wissen, de oudste ${Math.floor(C.oldestDeletion / DAY)} dagen oud.`]);
     if (A.known && (!A.ok || A.late)) todo.push(['bad', A.ok ? 'Het replay-archief heeft al meer dan een dag niet gedraaid.' : 'De laatste run van het replay-archief is mislukt.']);
+    const B = out.back;
+    if (B.failed) todo.push(['bad', `Terugkomen: de nachtelijke telling is mislukt${B.err ? ` (${B.err})` : ''}${B.known ? '; je ziet de cijfers van de nacht ervoor' : ''}.`]);
+    else if (B.known && B.late) todo.push(['warn', 'Terugkomen: de cijfers zijn ouder dan 36 uur (de telling draait elke nacht met het replay-archief).']);
     const gone = out.stuck.filter(r => r.gone);
     if (gone.length) todo.push(['warn', `${gone.length} speler(s) gestopt na veel pogingen op één level: ${gone.slice(0, 3).map(r => `${r.name} (level ${r.level}, ${r.tries} pogingen${r.clock ? ', wekker' : ''})`).join(', ')}.`]);
     if (X.day.errors) todo.push(['warn', `${X.day.errors} foutmelding(en) uit de app in de laatste 24 uur.`]);
