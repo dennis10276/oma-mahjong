@@ -16,3 +16,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   deployed (siteHit), the website published and the hub branch claude/project-thread-pyyjz0 merged into hub main
 
 ## Since 2.01.1
+- 2026-12-17 | 2.01 fixes: a family read that fails (no sign-in yet, no network) never drops a family from a player's
+  list; family dashboard marks sunny-route levels with 🌻 (they looked like steep levels 1-4) and always shows the
+  families panel; Android apps from before 2.01 get a pop-up (once, again after a week) to install the new app from
+  omajong.nl (icon, name Omajong and invite links only change with a new APK) | claude/project-thread-ksavrh |
+  stills of the pop-up OK'd by the owner on 2026-12-17 | no rules, no new APK needed
