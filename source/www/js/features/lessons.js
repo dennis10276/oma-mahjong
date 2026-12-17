@@ -254,6 +254,7 @@ function playLesson(kind, opts = {}) {
     clearGameMsg();                  // (a text of the level waiting to be shown does not come up in the lesson)
     filmRoot = stage;
     begin();
+    if (first) later(400, clearGameMsg);   // (the level's own greeting, "Level 1", comes 150 ms after it starts: not in the lesson)
     message = recordHelpMessage(kind, why);
   } catch (e) { logErr(e, 'lesson'); introFailed.add(kind); stopIntroFilm(after); }   // a lesson that fails to start gives the level back
 }
