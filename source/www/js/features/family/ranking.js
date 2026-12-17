@@ -247,6 +247,7 @@ function renderRanking() {
   rankList.innerHTML = rankPageHTML(rankMode);
   bindRankPage(rankList);
   const rows = rankList.querySelector('.rl-scroll');
+  fitRankBlock();
   if (rows) rows.scrollTop = keep;
   const online = !!DB_URL;
   $('#rankName').innerHTML = avatarHTML(myEntry(0), 'ra small');
@@ -257,6 +258,21 @@ function renderRanking() {
   if (online && (!S.lbOnlineAt || Date.now() - S.lbOnlineAt > 20000)) fetchOnline().then(ok => { if (ok && curScreen === 'ranking') renderRanking(); });
   if (online && Date.now() - (sentCheckAt || 0) > 8000) { sentCheckAt = Date.now(); checkSentHearts().then(ch => { if (ch && curScreen === 'ranking') renderRanking(); }); }
 }
+
+/* The pink block scrolls its own rows. Its height (at most RL_MAX, whole rows) is what is left of the screen under the
+   tile, so its rounded bottom always shows above the phone's bottom edge (2.01.3 on the owner's phone: the family
+   buttons above it pushed it under the edge, and the last rows could not be reached without scrolling the page). */
+const RL_MAX = 390, RL_ROW = 66, RL_GAP = 6;
+function fitRankBlock() {
+  const page = $('#ranking > .scroll'), block = page && page.querySelector('.rank-block'), rows = block && block.querySelector('.rl-scroll');
+  if (!rows || !page.clientHeight) return;
+  const top = block.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop;
+  const room = page.clientHeight - top - 16 - 14;   // 16: the block's padding and border, 14: its 3D edge and some air
+  const n = Math.max(2, Math.floor((Math.min(room, RL_MAX) + RL_GAP) / RL_ROW));
+  rows.style.maxHeight = Math.min(RL_MAX, n * RL_ROW - RL_GAP) + 'px';
+  block.style.maxHeight = 'none';
+}
+addEventListener('resize', () => { if (typeof curScreen !== 'undefined' && curScreen === 'ranking') fitRankBlock(); });
 
 /* The win screen's family box: your row starts where you stood before this win and climbs past
    the people you just overtook, while your points count up (owner, 2026-12-15: "I want the rising

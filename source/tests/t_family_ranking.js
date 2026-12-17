@@ -359,4 +359,21 @@ module.exports = [
       t.eq((await look('none')).button, true, 'without a frame the button comes back');
     },
   },
+  {
+    name: 'family ranking: on a short screen with the family buttons the pink block ends above the bottom edge, its rows scroll inside',
+    async run(t, { FakeDB, sleep }) {
+      const now = Date.now(), scores = {}, members = {};
+      for (let i = 0; i < 14; i++) { const id = i ? 'p' + i : 'pOma'; scores[id] = score(i ? 'Speler ' + i : 'Oma', 300 - i * 9, 100, now); members[id] = { ...scores[id], j: 1 }; }
+      const db = new FakeDB({ scores, circles: { cfamily: { name: 'Familie', owner: 'pOma', kind: 'legacy', n: 14, t: 1, members } }, myCircles: { pOma: { cfamily: 1 } } });
+      const routes = [[/\/js\/rules\.js/, async route => { const res = await route.fetch(); route.fulfill({ response: res, body: (await res.text()) + '\nRULES.circles.on = true;\n' }); }]];
+      const p = await t.phone({ db, routes, size: [411, 700], state: { ...me, level: 300 } });
+      await p.evaluate(() => { try { closeModal(); } catch (e) { } show('ranking'); }); await sleep(1200);
+      await p.evaluate(() => document.querySelector('#rkAll').click()); await sleep(700);
+      const m = await p.evaluate(() => { const b = document.querySelector('.rank-block').getBoundingClientRect(), r = document.querySelector('.rl-scroll'); return { bottom: b.bottom, vh: innerHeight, bar: !!document.querySelector('#circleBar .cb-chip'), inner: r.scrollHeight > r.clientHeight }; });
+      t.ok(m.bar, 'the family buttons are there');
+      t.ok(m.bottom + 5 <= m.vh, 'the block (and its 3D edge) ends on the screen', m);
+      t.ok(m.inner, 'the other rows scroll inside the block', m);
+      t.eq(p.errors, [], 'no page errors');
+    },
+  },
 ];
