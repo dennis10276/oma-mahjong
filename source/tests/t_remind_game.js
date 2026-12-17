@@ -143,7 +143,12 @@ module.exports = [
       await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
       await p.evaluate(() => document.querySelector('#remTestD').click()); await sleep(700);
       const ld = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
-      t.ok(ld.length === 1 && ld[0].style === 'chat-bare' && ld[0].pic, 'D hands over the message without a chat picture first', ld.map(x => Object.keys(x)));
+      t.ok(ld.length === 1 && ld[0].style === 'chat-bare' && ld[0].pic && !ld[0].large, 'D hands over the message without a chat picture first', ld.map(x => Object.keys(x)));
+      // button E: that message with my own avatar as the sender (the phone's app icon stays on top, apart from it)
+      await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
+      await p.evaluate(() => document.querySelector('#remTestE').click()); await sleep(700);
+      const le = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
+      t.ok(le.length === 1 && le[0].style === 'chat-bare' && le[0].large && le[0].chat, 'E hands over the message with my avatar as the sender first', le.map(x => Object.keys(x)));
       await p.ctx.close();
     },
   },
@@ -203,14 +208,16 @@ module.exports = [
       const sky = await px(l[0].pic, 60, 20), tile = await px(l[0].pic, 56, 150);
       t.ok(sky[2] > 200 && sky[2] > sky[0] + 40, 'the sunflower field\'s blue sky is the background', sky);
       t.ok(tile[0] > 235 && tile[1] > 225 && tile[2] > 170, 'a tile lies on it', tile);
-      // the whole picture of the message: my tiles and under them the home screen's Dagpuzzel button, sized for a message
-      const whole = await size(l[0].chat);
-      t.ok(whole && whole[1] === 378 && whole[0] === 744, 'the message picture is one drawing for every phone (248 by 126, three times as fine)', whole);
-      // (bottom left: the Dagpuzzel button; bottom right: the cream Kalender button beside it, as on the home screen)
-      const orange = await px(l[0].chat, 30, 322), cream = await px(l[0].chat, whole[0] - 60, 322), back = await px(l[0].chat, 8, 8);
-      t.ok(orange[0] > 240 && orange[1] > 120 && orange[1] < 190 && orange[2] < 130, 'the Dagpuzzel button\'s orange is in it', orange);
-      t.ok(cream[0] > 240 && cream[1] > 235 && cream[2] > 215, 'with the Kalender button beside it', cream);
-      t.ok(back[2] > 200 && back[2] > back[0] + 40, 'on my own background', back);
+      // the picture of the message: one button (the home screen's Dagpuzzel button with a play sign), nothing around it
+      const mime = b64 => 'data:image/' + (b64.startsWith('iVBOR') ? 'png' : 'jpeg') + ';base64,' + b64;
+      const whole = await p.evaluate(src => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.onerror = () => r(null); i.src = src; }), mime(l[0].chat));
+      t.eq(whole, [904, 256], 'the message picture is one drawing for every phone (226 by 64, four times as fine)');
+      const rgba = (x, y) => p.evaluate(([src, x, y]) => new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); r([...g.getImageData(x, y, 1, 1).data]); }; i.src = src; }), [mime(l[0].chat), x, y]);
+      const orange = await rgba(880, 128), corner = await rgba(2, 2), below = await rgba(4, 252), play = await rgba(130, 114), lip = await rgba(452, 244);
+      t.ok(orange[3] === 255 && orange[0] > 240 && orange[1] > 120 && orange[1] < 190 && orange[2] < 130, 'it is the Dagpuzzel button\'s orange', orange);
+      t.ok(corner[3] === 0 && below[3] === 0, 'with nothing around the button (the phone\'s own message shows through)', [corner, below]);
+      t.ok(play[3] === 255 && play[0] > 245 && play[1] > 245 && play[2] > 245, 'with a white play sign on it', play);
+      t.ok(lip[3] === 255 && lip[0] > 180 && lip[1] < 130, 'and the button\'s darker edge under it', lip);
       const first = l[0].pic, firstChat = l[0].chat;
       await p.reload(); await sleep(1200);
       t.eq(await looks(p), [], 'the next start: not again');
@@ -218,7 +225,7 @@ module.exports = [
       await p.evaluate(() => { __mj.S.theme = 'classic'; __mj.S.bg = 'jade'; applyBg(); applyTheme(); Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
       await sleep(700);
       l = await looks(p);
-      t.ok(l.length === 1 && l[0].pic && l[0].pic !== first && l[0].chat && l[0].chat !== firstChat, 'my new tiles are handed over when the game is put away', l.map(x => Object.keys(x)));
+      t.ok(l.length === 1 && l[0].pic && l[0].pic !== first && l[0].chat === firstChat, 'my new tiles are handed over when the game is put away (the button stays the button)', l.map(x => Object.keys(x)));
       const green = await px(l[0].pic, 60, 20);
       t.ok(green[1] > green[0] + 40 && green[1] > green[2], 'now on the jade table', green);
       await p.ctx.close();

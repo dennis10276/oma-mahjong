@@ -321,7 +321,7 @@ final class Reminders {
         boolean chatBare = "chat-bare".equals(style);
         if (!art && ("chat".equals(style) || "chat-text".equals(style) || chatBare)) {
             try {
-                int c = chat(ctx, b, week, title, text, go, logo, !"chat-text".equals(style) ? own != null ? own : picture(ctx) : null, chatBare, "chat-text".equals(style) ? null : whole);
+                int c = chat(ctx, b, week, title, text, go, logo, !"chat-text".equals(style) ? own != null ? own : picture(ctx) : null, chatBare, "chat-text".equals(style) ? null : whole, large != null);
                 chat = c > 0;
                 chatPic = c > 1;
             } catch (Throwable t) {
@@ -355,7 +355,7 @@ final class Reminders {
             // into a group that a tap only unfolds
             for (int i = 1; i <= SLOTS; i++) if (i != id) nm.cancel(NOTE_BASE + i);
             nm.notify(NOTE_BASE + id, b.build());
-            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (art ? " art" : chat ? (chatBare ? " chat bare" : " chat") + (chatPic ? " pic" : "") : card ? " card" : bare ? " bare" : " plain"));
+            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (art ? " art" : chat ? (chatBare ? large != null ? " chat bare me" : " chat bare" : " chat") + (chatPic ? " pic" : "") : card ? " card" : bare ? " bare" : " plain"));
         } catch (SecurityException e) {
             Log.i(TAG, "not shown " + kind + " " + id + ": " + e.getMessage());
         }
@@ -363,7 +363,7 @@ final class Reminders {
 
     // the reminder as a chat line from the game (style "chat", see the top of this file); 0 = not on this phone, 1 = shown,
     // 2 = shown with the Omajong picture in the message. pic = the tiles picture for it (null = none, style "chat-text")
-    private static int chat(Context ctx, Notification.Builder b, boolean week, String title, String text, String go, Bitmap logo, Bitmap pic, boolean bare, Bitmap whole) {
+    private static int chat(Context ctx, Notification.Builder b, boolean week, String title, String text, String go, Bitmap logo, Bitmap pic, boolean bare, Bitmap whole, boolean sender) {
         if (Build.VERSION.SDK_INT < 30 || logo == null) return 0;
         android.content.pm.ShortcutManager sm = ctx.getSystemService(android.content.pm.ShortcutManager.class);
         if (sm == null) return 0;
@@ -372,7 +372,12 @@ final class Reminders {
         android.app.Person.Builder who = new android.app.Person.Builder().setName(title).setKey(sid);
         // (bare: no picture of the sender at all; without one Android draws a circle with the title's first letter,
         // owner on his phone: "D looked okay but the that D icon. just the icon on top is nice", so an empty picture)
-        who.setIcon(bare ? Icon.createWithBitmap(Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)) : icon);
+        // With a picture from the game (the look's "large", the player's own avatar) the bare message does show it
+        // as the sender: the avatar beside the words and the phone's own app icon on top, two separate pictures.
+        // (Owner, on the chat style on his phone, where the phone cuts its small icon into the avatar with a ring
+        // in the message's own dark colour: "Can you make the small icon in the avatar not fall away cause a black
+        // ring?" That ring is the phone's; this is the look without it.)
+        who.setIcon(!bare || sender ? icon : Icon.createWithBitmap(Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)));
         android.app.Person game = who.build();
         if (!bare) {
             // Android only counts it as a chat with a lasting shortcut; this one simply opens the game

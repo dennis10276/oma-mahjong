@@ -34,6 +34,8 @@ public class RemindTest extends BroadcastReceiver {
                     l.put("pic", png(600, 300, 0xFFFFE9A8, 0xFF14804B));
                 }
                 if ("plain".equals(look) || "bare".equals(look) || "chat".equals(look) || "chat-bare".equals(look)) l.put("style", look);
+                // (the message without a chat of its own, with a picture of the player as the sender)
+                if ("chat-bare-me".equals(look)) { l.put("style", "chat-bare"); l.put("large", png(192, 192, 0xFFFFE9A8, 0xFFC2500A)); }
                 if ("chat".equals(look)) {   // keep the picture of the player that the game handed over
                     java.io.File f = new java.io.File(new java.io.File(ctx.getFilesDir(), "remind-look"), "large");
                     if (f.isFile()) {

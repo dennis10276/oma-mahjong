@@ -213,6 +213,13 @@ if [ "$API" -ge 30 ]; then
   wait_ok "reminder look: the next reminder is a message without a chat picture" "rlog | grep -q 'shown daily 2 (own look) chat bare pic'" 240
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
   shot 9f-reminder-chat-bare
+  # the same message with the player's own picture as the sender (the phone's app icon stays on top, apart from it)
+  remind_look chat-bare-me
+  wait_ok "reminder look: chat-bare with my picture asked for" "rlog | grep -q 'test look chat-bare-me: true'" 20
+  remind_in 15 4
+  wait_ok "reminder look: the message shows my picture as the sender" "rlog | grep -q 'shown daily 4 (own look) chat bare me pic'" 240
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
+  shot 9h-reminder-chat-bare-me
 fi
 # a reminder that brings its own pictures ("art"): any look a later game update draws, without a new app
 timeout 30 adb shell am broadcast -f 0x01000020 -n $PKG/nl.oma.mahjong.RemindTest --ei in 15 --ei id 1 --ez art true >/dev/null

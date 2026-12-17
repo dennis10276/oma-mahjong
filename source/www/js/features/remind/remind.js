@@ -258,7 +258,7 @@ const REMIND_PIC = { w: 392, h: 196, tw: 66.8, th: 83.2, gap: 3.8, top: 61.5, d:
   // the five faces: a pair in it, as on the board (sunflower: the built-in picture's bee, sunflower, honey, ladybird)
   faces: theme => theme === 'sunflower' ? [1, 0, 32, 0, 2] : theme === 'classic' ? [31, 34, 35, 34, 32] : [0, 4, 8, 4, 12] };
 const remindPicSig = () => [S.theme, ShopEconomy.resolveEquippedItem(S, 'finish'), ShopEconomy.resolveEquippedItem(S, 'bg'),
-  document.body.classList.contains('nonum') ? 'n' : '', isEn() ? 'e' : '', remindMsgWidth()].join(',');
+  document.body.classList.contains('nonum') ? 'n' : '', isEn() ? 'e' : '', REMIND_BTN.v].join(',');
 // the background and a row of five of my tiles, as the markup of an SVG picture (w x h CSS px); L = where the tiles go
 function remindTilesMarkup(w, h, L, field) {
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -305,47 +305,44 @@ async function remindTilesPic() {
     return remindJpeg(await remindCanvas(R.w, R.h, R.scale, remindTilesMarkup(R.w, R.h, R, true)));
   } catch (e) { return ''; }
 }
-// The whole picture of the daily message (owner, 2026-12-17, after trying the looks on his phone: "use the dagpuzzle
-// button and picture", then "The image should show daypuzzle with the calendar like in homescreen ... No points or
-// coins on there"): my tiles on my background, and under them the home screen's own row: the orange Dagpuzzel button
-// ("Dagpuzzel", "Nieuwe puzzel wacht!", without what it earns) with the Kalender button beside it. Handed over as
-// the look's `chat` picture; the app only makes it fit. Android shows a picture in a message at most about 136dp
-// high and as wide as the screen less about 144dp, so it is drawn 248 by 126 (remindMsgWidth) and the app makes it fit. The
-// words are written on the canvas: a picture made of markup cannot use the game's font, the canvas can.
-// One drawing for every phone (owner, on the sheet with four widths, about this one: "This looks the best in
-// proportion"): always 248 wide, the app scales the whole picture to the room a phone has, so the proportions stay.
-const remindMsgWidth = () => 248;
+// The picture in the daily message is ONE button (owner, 2026-12-17, on a photo of the reminder on his phone, a ring
+// drawn around the Dagpuzzel button in it: "can you make it as if the picture looks like a button to play it only").
+// Before it was a small scene (my tiles, the Dagpuzzel button and the Kalender button beside it); now only the home
+// screen's orange Dagpuzzel button, with the play sign of the Spelen button, "Dagpuzzel" and "Nieuwe puzzel wacht!"
+// (never what it earns: "No points or coins on there"). A tap anywhere on a reminder opens the daily puzzle, so the
+// button does what it shows. A PNG with nothing around the button, so it lies on the phone's own light or dark
+// message like a real button. Handed over as the look's `chat` picture; the app only makes it fit the room a phone
+// has (always the same proportions). The words are written on the canvas: a picture made of markup cannot use the
+// game's font, the canvas can.
+const REMIND_BTN = { w: 226, h: 64, scale: 4, bh: 57, r: 20, lip: 6, v: 'b2' };
+const remindPng = c => { try { return c ? c.toDataURL('image/png').split(',')[1] || '' : ''; } catch (e) { return ''; } };
 async function remindChatPic() {
   try {
-    const W = remindMsgWidth(), H = 126, K = 3, pad = 6, f = Math.min(1, W / 248);   // (f: smaller words on a narrow picture)
-    const by = 60, bh = 54, br = 17, lip = 5, gap = 6;
-    // (five tiles in a row, smaller on a narrow picture so all five stay whole)
-    const tw = Math.min(35.3, (W - 2 * pad - 12 - 8) / 5), th = tw * 66 / 53;
-    const L = { tw, th, gap: 3, top: 5 + (44 - th) / 2, d: tw * 0.088, fs: th * 0.545 };
+    const B = REMIND_BTN, W = B.w, H = B.h, K = B.scale;
     const root = getComputedStyle(document.documentElement), v = (n, d) => root.getPropertyValue(n).trim() || d;
     const probe = document.createElement('button'); probe.className = 'big-btn daily'; probe.style.cssText = 'position:fixed;left:-999px;top:0';
     document.body.appendChild(probe);
     const grad = getComputedStyle(probe).backgroundImage;
     probe.remove();
-    const calW = Math.round(60 * f), calX = W - pad - calW, dayW = calX - gap - pad;
-    const box = (x, w, bg, edge) => `<div style="position:absolute;left:${x}px;top:${by}px;width:${w}px;height:${bh}px;border-radius:${br}px;background:${bg};box-shadow:0 ${lip}px 0 ${edge}, 0 ${lip + 2}px 8px rgba(0,0,0,.3)"></div>`;
-    const cal = `<div style="position:absolute;left:${calX}px;top:${by + 3}px;width:${calW}px;text-align:center;font-size:${(25 * f).toFixed(1)}px;line-height:1.2;font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif">📅</div>`;
-    const row = box(pad, dayW, grad.replace(/"/g, '&quot;'), v('--orange-d', '#d9621a')) + box(calX, calW, v('--cream', '#fff8e8'), v('--cream2', '#f6e9c8')) + cal;
-    const c = await remindCanvas(W, H, K, remindTilesMarkup(W, H, L, false).replace(/<\/div>$/, row + '</div>'));
+    const disc = 36, dx = 13, dy = (B.bh - disc) / 2;
+    const c = await remindCanvas(W, H, K, `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px">` +
+      `<div style="position:absolute;left:0;top:0;width:${W}px;height:${B.bh}px;border-radius:${B.r}px;background:${grad.replace(/"/g, '&quot;')};box-shadow:0 ${B.lip}px 0 ${v('--orange-d', '#d9621a')}"></div>` +
+      `<div style="position:absolute;left:${dx}px;top:${dy}px;width:${disc}px;height:${disc}px;border-radius:12px;background:rgba(255,255,255,.25)"></div></div>`);
     if (!c) return '';
     try { await Promise.all([document.fonts.load('900 20px Nunito'), document.fonts.load('800 14px Nunito')]); } catch (e) { }
     const x = c.getContext('2d'); x.scale(K, K); x.textBaseline = 'middle';
-    const font = (wt, px) => `${wt} ${(px * f).toFixed(1)}px Nunito, 'Segoe UI', Roboto, Arial, sans-serif`;
-    const left = pad + 12 * f, room = dayW - 20 * f;
+    // the play sign (a triangle with soft corners), as on the Spelen button
+    const cx = dx + disc / 2 + 1.5, cy = dy + disc / 2, t = 8.5;
+    const play = (oy, col) => { x.fillStyle = x.strokeStyle = col; x.beginPath(); x.moveTo(cx - t * 0.62, cy - t + oy); x.lineTo(cx + t * 0.86, cy + oy); x.lineTo(cx - t * 0.62, cy + t + oy); x.closePath(); x.fill(); x.stroke(); };
+    x.lineJoin = 'round'; x.lineWidth = 3;
+    play(2, 'rgba(0,0,0,.18)'); play(0, '#fff');
+    x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowOffsetY = 2 * K; x.shadowBlur = 0;
     // "Dagpuzzel" and the line under it, white with the button's soft shadow
-    x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowOffsetY = 2 * K; x.shadowBlur = 0;
-    x.font = font(900, 22); x.fillText(tx('daily'), left, by + 19, room);
-    x.font = font(800, 13.5); x.fillText(tx('dailyWaiting'), left, by + 40, room);
-    // "Kalender" under its calendar
-    x.shadowColor = 'transparent'; x.shadowOffsetY = 0;
-    x.fillStyle = v('--ink', '#3b2a14'); x.textAlign = 'center';
-    x.font = font(900, 12); x.fillText(tx('dailyCalendar'), calX + calW / 2, by + 43, calW - 6);
-    return remindJpeg(c);
+    const font = (wt, px) => `${wt} ${px}px Nunito, 'Segoe UI', Roboto, Arial, sans-serif`;
+    const left = dx + disc + 11, room = W - left - 12;
+    x.font = font(900, 24); x.fillText(tx('daily'), left, 20.5, room);
+    x.font = font(800, 14.5); x.fillText(tx('dailyWaiting'), left, 42, room);
+    return remindPng(c);
   } catch (e) { return ''; }
 }
 // the look for this phone: the rule for its maker when there is one (REMIND_RULES.lookBy), else the general one
@@ -515,7 +512,7 @@ function openRemindSettings(back = closeModal) {
     ${any && !remindAllowed() ? `<div class="rem-blocked"><span>${tx('remBlocked')}</span><button class="btn2 small" id="remSys">${tx('remOpenSettings')}</button></div>` : ''}</div>
     ${any && remindAllowed() && remindAutoNeed() ? `<div class="rem-blocked rem-auto"><span>${tx('remAuto')}</span><button class="btn2 small" id="remAuto">${tx('remOpenSettings')}</button></div>` : ''}
     <p class="rem-note">${tx('remSetNote')}</p>
-    ${remindTestOn() ? `<div class="set-row rem-test"><span>🧪 ${isEn() ? 'Test reminder (10 s)' : 'Proefseintje (10 s)'}</span><span class="rem-hbtn"><button class="btn2 small" id="remTest">${isEn() ? 'A card' : 'A kaart'}</button><button class="btn2 small" id="remTestB">${isEn() ? 'B message' : 'B bericht'}</button><button class="btn2 small" id="remTestC">${isEn() ? 'C plain' : 'C gewoon'}</button><button class="btn2 small" id="remTestD">D</button></span></div>` : ''}
+    ${remindTestOn() ? `<div class="set-row rem-test"><span>🧪 ${isEn() ? 'Test reminder (10 s)' : 'Proefseintje (10 s)'}</span><span class="rem-hbtn"><button class="btn2 small" id="remTest">${isEn() ? 'A card' : 'A kaart'}</button><button class="btn2 small" id="remTestB">${isEn() ? 'B message' : 'B bericht'}</button><button class="btn2 small" id="remTestC">${isEn() ? 'C plain' : 'C gewoon'}</button><button class="btn2 small" id="remTestD">D</button><button class="btn2 small" id="remTestE">E</button></span></div>` : ''}
     <button class="big-btn play" id="remDone"><span class="bb-text"><b>${tx('remDone')}</b></span></button>`);
   const reopen = () => openRemindSettings(back);
   $('#remDone').onclick = () => back();
@@ -542,6 +539,7 @@ function openRemindSettings(back = closeModal) {
   if ($('#remTestB')) $('#remTestB').onclick = () => remindTestGo({ style: 'chat', me: true, tiles: true });
   if ($('#remTestC')) $('#remTestC').onclick = () => remindTestGo({ style: 'bare', tiles: true });
   if ($('#remTestD')) $('#remTestD').onclick = () => remindTestGo({ style: 'chat-bare', tiles: true });
+  if ($('#remTestE')) $('#remTestE').onclick = () => remindTestGo({ style: 'chat-bare', me: true, tiles: true });
   // (back from the phone's screen the pop-up is drawn again: on a Xiaomi the line is then gone when the switch is on)
   if ($('#remAuto')) $('#remAuto').onclick = () => {
     remState().auto = 1; save(); logEvt('remind', { a: 'auto' });

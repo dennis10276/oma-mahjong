@@ -553,11 +553,14 @@ The owner uses more than one AI agent on this project. Read this before changing
   players uses in game") makes the game draw the picture itself, with five tiles of the player's own tile set, tile
   colour and background (`remindTilesPic`: the real tile styles in an SVG picture, 784x392 JPEG, handed over as
   `pic`; sent again when the player changes them and puts the game away; the app's built-in sunflower picture
-  stays the fallback). With `tiles: true` the game also draws the WHOLE picture of the daily message (owner: "use
-  the dagpuzzle button and picture", then "should show dagpuzzle with calendar. No points or coins on there"): the
-  tiles and under them the home screen's row, the Dagpuzzel button with the Kalender button beside it, without what
-  it earns (`remindChatPic`, handed over as the look's `chat` picture, ONE drawing of 248 by 126 for every phone, the proportions the owner picked from four widths: "This looks the best in proportion"; the words are
-  written on the canvas because a markup picture cannot use Nunito). The app only makes it fit; the bare and plain
+  stays the fallback). With `tiles: true` the game also draws the picture of the daily message, and that picture is
+  ONE button (owner, on a photo of the reminder on his phone, a ring around the Dagpuzzel button in it: "can you
+  make it as if the picture looks like a button to play it only"): the home screen's orange Dagpuzzel button with
+  the Spelen button's play sign, "Dagpuzzel" and "Nieuwe puzzel wacht!", never what it earns ("No points or coins on
+  there"), nothing around it (a PNG, so the phone's own light or dark message shows around the button)
+  (`remindChatPic`, `REMIND_BTN`, handed over as the look's `chat` picture; one drawing for every phone; the words
+  are written on the canvas because a markup picture cannot use Nunito). Earlier tries, not wanted any more: a
+  scene with the tiles, the Dagpuzzel button with its reward chip, then with the Kalender button. The app only makes it fit; the bare and plain
   looks show it as their big picture. `style: 'bare'` = the plain look without the logo on the right: on a Xiaomi the chat style
   shows the app icon twice (the phone draws its own small one on the corner of ours; owner: "remove the small logo
   on the big logo", which an app cannot do), and the bare look leaves only the phone's own. `Android.caps().maker`
@@ -570,6 +573,10 @@ The owner uses more than one AI agent on this project. Read this before changing
   avatar as the big picture, the small one the phone's own (the app icon on such phones, the bell on stock Android).
   `REMIND_RULES.lookBy` can give the phones of one maker another look (e.g. `chat-bare`, the test app's button D:
   the message without any sender picture, not even Android's letter circle); empty now.
+  The ring around the phone's small icon in the chat style (owner: "Can you make the small icon in the avatar not
+  fall away cause a black ring?") is drawn by the phone in the message's own colour; no app can change it. The look
+  without it is `{ style: 'chat-bare', me: true }` (test button E): the avatar as the sender beside the words and
+  the phone's app icon on top, two separate pictures (the app shows the look's `large` as the sender in `chat-bare`).
   Any look later without a new app (owner: "Lets make to APK so that we can switch to any popup but need no new app
   install. Only live updates"): the look keys above switch live per game update (and per phone maker), and a planned
   reminder may bring its own pictures in its plan item (`art` = closed, `artBig` = opened, base64; cap `remindArt`):
