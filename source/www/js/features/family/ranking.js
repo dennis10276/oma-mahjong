@@ -149,56 +149,108 @@ function bindRankPage(root) {
   bindRace(root);   // the week page: Speel, the figures on the track, the news (family/race.js)
 }
 
+/* Swiping between Deze week and All-time (owner, 2026-12-17: "make that feel nice and slick").
+   - The other page is drawn ahead while the phone is idle (#rankNext, laid out but not shown), so a swipe never waits for it.
+   - The pages move by their own transform, once per frame; nothing above them is restyled while a finger moves.
+   - On release the pages glide the rest of the way (a quick flick is enough) and swap roles: the page you swiped to is
+     kept as it is, not drawn again, and the one you left becomes the ready other page. The height glides along. */
+const RankNav = { stale() { } };
 function bindRankingNavigation() {
-  const viewport = $('#rankViewport'), current = $('#rankList'), next = $('#rankNext'), tabs = $('#ranking .rk-tabs');
+  const viewport = $('#rankViewport'), tabs = $('#ranking .rk-tabs');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const position = mode => mode === 'week' ? 0 : 1;
-  let touch = null, motion = null;
+  const other = () => rankMode === 'week' ? 'all' : 'week';
+  const cur = () => $('#rankList'), nxt = () => $('#rankNext');
+  const idleCall = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 500 }) : f => setTimeout(f, 120);
+  const idleStop = window.cancelIdleCallback ? id => cancelIdleCallback(id) : id => clearTimeout(id);
+  let touch = null, motion = null, frame = 0, idle = 0, missed = false;
 
+  function fill() {
+    const next = nxt(), mode = other();
+    if (next.dataset.mode === mode) return;
+    next.innerHTML = rankPageHTML(mode);
+    bindRankPage(next);
+    next.dataset.mode = mode;
+  }
+  RankNav.stale = () => {
+    if (motion) { missed = true; return; }
+    nxt().dataset.mode = '';
+    if (idle) idleStop(idle);
+    idle = idleCall(() => { idle = 0; if (!motion && curScreen === 'ranking') fill(); });
+  };
+  const place = (el, x) => { el.style.transform = `translate3d(${x}px,0,0)`; };
   function paint(progress) {
     motion.progress = progress;
-    const offset = (position(rankMode) - progress) * motion.stride;
-    viewport.style.setProperty('--rank-x', offset + 'px');
+    const x = (position(rankMode) - progress) * motion.stride;
+    place(cur(), x); place(nxt(), x + motion.side);
     tabs.style.setProperty('--rank-slide', progress);
     tabs.dataset.spot = progress < .5 ? 'week' : 'all';
   }
+  // touchmove can fire faster than the screen draws: keep the last finger position, draw it on the next frame
+  function paintSoon(progress) {
+    motion.want = progress;
+    if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (motion && !motion.settling) paint(motion.want); });
+  }
   function prepare() {
+    if (idle) { idleStop(idle); idle = 0; }
+    fill();
     const origin = position(rankMode);
-    motion = { mode: origin === 0 ? 'all' : 'week', stride: viewport.clientWidth + 8, settling: false };
-    next.innerHTML = rankPageHTML(motion.mode);
-    viewport.style.setProperty('--rank-side', (origin === 0 ? motion.stride : -motion.stride) + 'px');
-    next.hidden = false;
+    motion = { mode: other(), stride: viewport.clientWidth + 8, settling: false, side: 0 };
+    motion.side = origin === 0 ? motion.stride : -motion.stride;
+    viewport.style.height = Math.max(cur().offsetHeight, nxt().offsetHeight) + 'px';   // neither page is cut off while both show
+    nxt().hidden = false;
     viewport.classList.add('rank-moving');
     paint(origin);
   }
+  function showTabs() {
+    tabs.dataset.mode = tabs.dataset.spot = rankMode;
+    for (const [id, mode] of [['#rkWeek', 'week'], ['#rkAll', 'all']]) {
+      $(id).classList.toggle('on', rankMode === mode);
+      $(id).setAttribute('aria-pressed', rankMode === mode);
+    }
+  }
   function finish(mode) {
     clearTimeout(motion.timer);
+    if (frame) { cancelAnimationFrame(frame); frame = 0; }
     motion = null;
-    rankMode = mode;
+    const was = cur(), came = nxt();
+    if (mode !== rankMode) {   // swap roles: the page shown stays as it is
+      was.id = 'rankNext'; came.id = 'rankList';
+      was.classList.add('rank-next'); came.classList.remove('rank-next');
+      came.inert = false; came.removeAttribute('aria-hidden');
+      was.inert = true; was.setAttribute('aria-hidden', 'true');
+      came.dataset.mode = ''; was.dataset.mode = rankMode;
+      rankMode = mode;
+    }
     viewport.classList.remove('rank-moving', 'rank-settling');
-    viewport.style.removeProperty('--rank-x');
-    viewport.style.removeProperty('--rank-side');
+    viewport.style.removeProperty('height'); viewport.style.removeProperty('--rank-ms');
     tabs.classList.remove('rank-settling');
-    tabs.style.removeProperty('--rank-slide');
-    next.hidden = true;
-    next.replaceChildren();
-    if (curScreen === 'ranking') renderRanking();
+    tabs.style.removeProperty('--rank-slide'); tabs.style.removeProperty('--rank-ms');
+    cur().style.removeProperty('transform'); nxt().style.removeProperty('transform');
+    nxt().hidden = true;
+    showTabs();
+    if (missed || nxt().dataset.mode !== other()) { missed = false; if (curScreen === 'ranking') renderRanking(); }
   }
   function settle(commit) {
     if (!motion || motion.settling) return;
     const mode = commit ? motion.mode : rankMode, target = position(mode);
+    if (frame) { cancelAnimationFrame(frame); frame = 0; }
+    if (motion.want !== undefined) paint(motion.want);
     if (reduceMotion.matches || motion.progress === target) { finish(mode); return; }
     motion.settling = true;
-    // Establish the drag position before adding a transition, including on a direct tab tap.
-    viewport.getBoundingClientRect();
+    // the rest of the way: shorter when the finger already took most of it
+    const ms = Math.round(150 + 170 * Math.abs(target - motion.progress));
+    viewport.style.setProperty('--rank-ms', ms + 'ms'); tabs.style.setProperty('--rank-ms', ms + 'ms');
+    viewport.getBoundingClientRect();   // the drag position is drawn before the glide starts (also on a direct tab tap)
     viewport.classList.add('rank-settling');
     tabs.classList.add('rank-settling');
     paint(target);
+    viewport.style.height = (mode === rankMode ? cur() : nxt()).offsetHeight + 'px';
     motion.done = () => finish(mode);
-    motion.timer = setTimeout(motion.done, 340);
+    motion.timer = setTimeout(motion.done, ms + 80);
   }
-  current.addEventListener('transitionend', e => {
-    if (e.target === current && e.propertyName === 'transform') motion?.done?.();
+  viewport.addEventListener('transitionend', e => {
+    if (motion?.settling && e.target === cur() && e.propertyName === 'transform') motion.done();
   });
   function switchTab(mode) {
     if (mode === rankMode || motion) return;
@@ -213,7 +265,7 @@ function bindRankingNavigation() {
     if (e.touches.length !== 1) { cancelTouch(); return; }
     if (!motion && modalFree()) {
       const { identifier, clientX, clientY } = e.touches[0];
-      touch = { identifier, clientX, clientY, horizontal: false };
+      touch = { identifier, clientX, clientY, horizontal: false, t: e.timeStamp, lastX: clientX, lastT: e.timeStamp, v: 0 };
     }
   }, { passive: true });
   viewport.addEventListener('touchmove', e => {
@@ -227,9 +279,16 @@ function bindRankingNavigation() {
       if (Math.abs(dx) < 10 || Math.abs(dx) <= 1.5 * Math.abs(dy)) return;
       touch.horizontal = true;
     }
+    const dt = e.timeStamp - touch.lastT;   // the finger's speed (px/ms), smoothed, for a flick
+    if (dt > 0) touch.v = .7 * ((moving.clientX - touch.lastX) / dt) + .3 * touch.v;
+    touch.lastX = moving.clientX; touch.lastT = e.timeStamp;
     const towardOther = rankMode === 'week' ? dx < 0 : dx > 0;
     if (!motion && towardOther) prepare();
-    if (motion) paint(Math.max(0, Math.min(1, position(rankMode) - dx / motion.stride)));
+    // past the last page the block only gives a little (rubber band) instead of stopping dead
+    if (motion) {
+      const raw = position(rankMode) - dx / motion.stride, lo = Math.min(0, raw), hi = Math.max(1, raw);
+      paintSoon(raw < 0 ? lo / 4 : raw > 1 ? 1 + (hi - 1) / 4 : raw);
+    }
   }, { passive: true });
   viewport.addEventListener('touchcancel', cancelTouch);
   viewport.addEventListener('touchend', e => {
@@ -239,15 +298,17 @@ function bindRankingNavigation() {
     if (!start?.horizontal) return;
     if (e.cancelable) e.preventDefault();
     if (!motion) return;
-    const travel = Math.abs(motion.progress - position(rankMode)) * motion.stride;
-    const threshold = 24;
-    settle(curScreen === 'ranking' && modalFree() && travel >= threshold);
+    const dir = position(motion.mode) - position(rankMode);   // +1: toward All-time
+    const travel = ((motion.want ?? motion.progress) - position(rankMode)) * dir * motion.stride;
+    const fresh = e.timeStamp - start.lastT < 100, speed = fresh ? -start.v * dir : 0;   // px/ms toward the other page
+    // far enough, or a quick flick that way; a quick flick back keeps the page
+    settle(curScreen === 'ranking' && modalFree() && (speed > .35 || (travel >= 24 && speed > -.35)));
   }, { passive: false });
 }
 
 // newVisit: the screen was just opened (show), not redrawn
 function renderRanking(newVisit = false) {
-  if ($('#rankViewport').classList.contains('rank-moving')) return;
+  if ($('#rankViewport').classList.contains('rank-moving')) { RankNav.stale(); return; }   // drawn once the glide ends
   ensureId(); ensureWeek();
   raceNote(newVisit);   // news since the last look, my place, the week history (family/race.js)
   const tabs = $('#ranking .rk-tabs');
@@ -264,6 +325,7 @@ function renderRanking(newVisit = false) {
   bindRankPage(rankList);
   const rows = rankList.querySelector('.rl-scroll');
   if (rows) rows.scrollTop = keep;
+  RankNav.stale();   // the other page is drawn again ahead, while the phone is idle
   const online = !!DB_URL;
   $('#rankName').innerHTML = avatarHTML(myEntry(0), 'ra small');
   $('#rankName').classList.toggle('framed', myEntry(0).frame !== 'none');

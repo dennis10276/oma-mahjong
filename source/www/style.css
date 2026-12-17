@@ -1042,11 +1042,12 @@ span.fx { font-size: inherit; }
 #ranking .rk-tabs button, #ranking .rk-tabs button.on { border-radius: 13px; background: none; box-shadow: none; color: #fff; padding: 11px 4px; font-size: 15px; min-width: 0; max-width: none; }
 #ranking .rk-tabs[data-spot="week"] #rkWeek, #ranking .rk-tabs[data-spot="all"] #rkAll { color: #963d62; }
 .rank-viewport { position: relative; overflow: hidden; }
-.rank-viewport.rank-moving .rank-list { pointer-events: none; }
-.rank-viewport #rankList { transform: translateX(var(--rank-x, 0px)); }
-.rank-next { position: absolute; inset: 0 0 auto; transform: translateX(calc(var(--rank-x, 0px) + var(--rank-side, 0px))); }
-.rank-next[hidden] { display: none; }
-.rank-settling .rank-list, .rk-tabs.rank-settling::before { transition: transform 260ms cubic-bezier(.2,.7,.2,1); }
+.rank-viewport.rank-moving .rank-list { pointer-events: none; will-change: transform; }
+.rank-next { position: absolute; inset: 0 0 auto; transform: translate3d(calc(100% + 8px), 0, 0); }
+/* the other page is drawn ahead (laid out, never shown) so a swipe starts at once; family/ranking.js RankNav */
+.rank-next[hidden] { display: block; visibility: hidden; }
+.rank-viewport.rank-settling { transition: height var(--rank-ms, 260ms) cubic-bezier(.22,.8,.3,1); }
+.rank-settling .rank-list, .rk-tabs.rank-settling::before { transition: transform var(--rank-ms, 260ms) cubic-bezier(.22,.8,.3,1); }
 /* the page = tile + pink block; the block (not the page) is the pink box, so the tile slides with its page (redo rule 8) */
 #ranking > .scroll { padding: 4px 12px 28px; }
 #ranking > .scroll::-webkit-scrollbar { display: none; }

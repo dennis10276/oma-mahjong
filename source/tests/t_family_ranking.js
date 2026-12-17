@@ -150,6 +150,7 @@ module.exports = [
       async function drag(x, y, dx, dy) {
         await touch('touchStart', x, y);
         for (let step = 1; step <= 5; step++) await touch('touchMove', x + dx * step / 5, y + dy * step / 5);
+        await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // the finger is drawn once per frame
       }
       async function swipe(x, y, dx, dy) {
         await drag(x, y, dx, dy);
@@ -220,6 +221,54 @@ module.exports = [
       t.eq(await tab(), 'rkWeek', 'reduced motion commits tab selection immediately');
       t.ok(!(await geometry()).incoming, 'reduced motion leaves no preview list');
       await cdp.detach();
+    },
+  },
+  {
+    name: 'family ranking: the swipe is smooth (other page ready ahead, kept on arrival, a flick is enough, height glides)',
+    async run(t, { FakeDB, sleep }) {
+      const scores = Object.fromEntries(Array.from({ length: 10 }, (_, i) => ['pFam' + i, score('Speler ' + i, i + 20, 1000 + i, NOW)]));
+      const db = new FakeDB({ scores });
+      const p = await t.phone({ db, size: [392, 800], state: me });
+      await p.locator('#btnRanking').click();
+      await p.waitForFunction(() => $('#rankNext').dataset.mode === 'all', null, { timeout: 3000 }).catch(() => {});
+      const ahead = await p.evaluate(() => { const n = $('#rankNext'); return [n.dataset.mode, !!n.querySelector('.rrow'), n.hidden, n.inert, getComputedStyle(n).visibility]; });
+      t.eq(ahead, ['all', true, true, true, 'hidden'], 'All-time is drawn ahead while idle: laid out, hidden, inert');
+      await p.evaluate(() => { $('#rankNext').querySelector('.rrow').dataset.mark = 'kept'; });
+      // a finger at real speed (the protocol's own touches are too slow here for a flick): moves 8 ms apart unless given
+      const flick = (xs, gaps = []) => p.evaluate(async ([xs, gaps]) => {
+        const row = $('#rankList .rrow'), at = x => new Touch({ identifier: 7, target: row, clientX: x, clientY: 500 });
+        row.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [at(xs[0])], changedTouches: [at(xs[0])] }));
+        for (let i = 1; i < xs.length; i++) {
+          await new Promise(r => setTimeout(r, gaps[i] ?? 8));
+          row.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [at(xs[i])], changedTouches: [at(xs[i])] }));
+        }
+        await new Promise(r => setTimeout(r, 8));
+        row.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [at(xs[xs.length - 1])] }));
+      }, [xs, gaps]);
+      // a flick: 22 px in three quick moves (under the 24 px a slow drag needs)
+      const heights = [];
+      await p.evaluate(() => { window.__h = []; const v = $('#rankViewport'); const f = () => { window.__h.push(v.getBoundingClientRect().height); if (window.__h.length < 40) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await flick([300, 293, 286, 278]);
+      await p.waitForFunction(() => !$('#rankViewport').classList.contains('rank-moving'), null, { timeout: 2000 });
+      t.eq(await p.evaluate(() => [$('#ranking .rk-tabs .on').id, rankMode]), ['rkAll', 'all'], 'a quick short flick switches');
+      t.eq(await p.evaluate(() => $('#rankList .rrow')?.dataset.mark || ''), 'kept', 'the page that slid in stays as it is (not drawn again at the end)');
+      t.eq(await p.evaluate(() => [$('#rankNext').dataset.mode, !!$('#rankNext .race-goal, #rankNext .rrow')]), ['week', true], 'the page left behind is the ready other page');
+      await sleep(400);
+      heights.push(...await p.evaluate(() => window.__h));
+      const steps = heights.slice(1).map((h, i) => Math.abs(h - heights[i])), total = Math.abs(heights[heights.length - 1] - heights[0]);
+      t.ok(total < 2 || Math.max(...steps) < total * .6, 'the height glides from one page to the other (no jump)', { total, steps: steps.filter(Boolean).map(Math.round) });
+      await p.locator('#rankList .rrow[data-pid]').first().click();
+      t.ok(await p.evaluate(() => !!document.querySelector('#modalBox .rank-card')), 'a row on the page that slid in still opens its card');
+      await p.evaluate(() => closeModal()); await sleep(200);
+      // a slow drag back that changes its mind: a quick flick back keeps the page
+      await flick([100, 112, 124, 136, 148, 160, 172, 160, 148, 140], [0, 30, 30, 30, 30, 30, 30, 8, 8, 8]);
+      await p.waitForFunction(() => !$('#rankViewport').classList.contains('rank-moving'), null, { timeout: 2000 });
+      t.eq(await p.evaluate(() => rankMode), 'all', 'flicked back before letting go: stays on All-time');
+      // new scores arriving mid-glide are drawn once the glide ends
+      await p.locator('#rkWeek').tap();
+      await p.evaluate(() => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb[0].name = 'Nieuwe naam'; localStorage.setItem('omamj.lb', JSON.stringify(lb)); renderRanking(); });
+      await p.waitForFunction(() => !$('#rankViewport').classList.contains('rank-moving'), null, { timeout: 2000 });
+      t.ok(await p.evaluate(() => /Nieuwe naam/.test($('#rankList').textContent)), 'a redraw asked during the glide happens right after it');
     },
   },
   {
