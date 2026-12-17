@@ -279,7 +279,7 @@ final class Reminders {
         android.content.pm.ShortcutManager sm = ctx.getSystemService(android.content.pm.ShortcutManager.class);
         if (sm == null) return false;
         String sid = week ? "remind-week" : "remind-daily";
-        Icon icon = Icon.createWithBitmap(logo);
+        Icon icon = Icon.createWithBitmap(round(logo, 0));   // (a chat picture is round; Android leaves a square one square)
         android.app.Person game = new android.app.Person.Builder().setName(title).setIcon(icon).setKey(sid).build();
         // Android only counts it as a chat with a lasting shortcut; this one simply opens the game
         Intent open = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("omajong://play"), ctx, MainActivity.class);
