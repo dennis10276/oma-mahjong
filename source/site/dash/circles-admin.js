@@ -88,7 +88,7 @@ const CirclesAdmin = (() => {
   async function addToFamily(pid) {
     const cid = legacyId(), c = data.circles[cid]; if (!pid || !c) return;
     const w = { [`circles/${cid}/members/${pid}`]: memberCard(pid, Date.now()), [`circles/${cid}/n`]: Circles.count(c) + 1, [`myCircles/${pid}/${cid}`]: Date.now() };
-    // a tester added later also gets a founder seat (one circle free forever, also below level 10; Dennis, 2026-12-15)
+    // a tester added later also gets a founder seat (one circle free forever, also below level 10; the owner, 2026-12-15)
     const hasSeat = Object.values(data.founders.seats || {}).includes(pid), n = (Number(data.founders.count) || 0) + 1;
     if (!hasSeat && n <= Circles.CIRCLES.founders) Object.assign(w, { [`founders/seats/${n}`]: pid, [`founders/of/${pid}`]: n, 'founders/count': n });
     if (await patch(w)) render();

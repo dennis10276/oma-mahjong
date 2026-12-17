@@ -128,7 +128,7 @@ Claude can test steps 1-4 end to end with Play license testers and Mollie's test
 - Whether Play objects to an Android player seeing a pass that someone bought on the website is not covered by the
   policy text; the Play check advised asking Play support before launch.
 
-## 2.01: selling on omajong.nl, lifetime before player 500 (Dennis, 16 Dec 2026)
+## 2.01: selling on omajong.nl, lifetime before player 500 (the owner, 16 Dec 2026)
 
 Decisions (project thread "Sell Familiepasses on the site"):
 - Joining families stays free and unlimited. The first own family is free for life for players 1-500 (seat at level 10).

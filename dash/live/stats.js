@@ -7,7 +7,10 @@
      d.owners     owners/<pid>  { uid, t }                          (phones signed in since the database lock)
      d.last       { <pid>: newest plays/<pid> event }               (only players seen in the last 7 days)
      d.recent     { <pid>: { <key>: event } } of the last 24 hours (only players seen today)
+     d.invites    invites/<code> = { cid, by, t }
      d.look       { <pid>: newest event that carries what they have on (th, bg, mu ...) }
+     d.ends       { <pid>: [{ lv, z, at, r, ck, t }] } how their last level tries ended, oldest first (players seen in
+                  the last 7 days, and the newest players who went quiet 1-6 weeks ago)
      d.founders   { count, seats }
      d.circles, d.reports, d.blocks, d.deletions, d.passOrders, d.passPending, d.passCheckout, d.ops
      d.passApi    { up: true|false|null, ms }                       (null: not asked)
@@ -48,6 +51,20 @@ const LiveStats = (() => {
       founders: { count, of: FOUNDERS, left: Math.max(0, FOUNDERS - count) },
       recent: [...seen].sort((a, b) => b.at - a.at).slice(0, 12),
     };
+  }
+
+  /* Who is stuck (owner, 2026-12-16: a family player quit after 27 tries on level 82, 21 of them lost to the clock, and
+     nobody saw it): the last level try was not a win and it was try 8 or later. gone: not seen for a week or more. */
+  const STUCK_TRIES = 8;
+  function stuck(d, now) {
+    const rows = [];
+    for (const [pid, list] of Object.entries(d.ends || {})) {
+      const s = d.scores && d.scores[pid], e = list && list[list.length - 1];
+      if (!s || !s.name || hidden(pid, s.name) || !e || e.r === 'win' || !((Number(e.at) || 0) >= STUCK_TRIES)) continue;
+      const lost = list.filter(x => x.lv === e.lv && !x.z === !e.z && x.r === 'stuck'), quiet = Math.floor((now - lastSeen(s)) / DAY);
+      rows.push({ pid, name: String(s.name), level: Number(e.lv) || 0, sun: !!e.z, tries: Number(e.at), clock: lost.filter(x => x.ck).length, of: lost.length, quiet, gone: quiet >= 7 });
+    }
+    return rows.sort((a, b) => (b.gone - a.gone) || (b.tries - a.tries));
   }
 
   // which version the players run, and whether the phones follow the website's version
@@ -108,6 +125,72 @@ const LiveStats = (() => {
       counts: { bg: sorted(counts.bg), th: sorted(counts.th), mu: sorted(counts.mu) } };
   }
 
+  /* Who brought whom (the owner, 2026-12-16: "how many new players are using their own circles and if that player will
+     invite someone and who is in whos circle and how that all is connected"). From circles/ and invites/:
+     a member who joined with an invite code (members/<pid>.via) was invited by invites/<code>.by (or, when the code
+     is gone, by the circle's owner). The family circle (kind legacy) is left out: nobody joins it by invite.
+     New player = in a circle, but not in the family circle (they came after circles started). */
+  function network(d, now) {
+    const cardName = {};
+    for (const c of Object.values(d.circles || {})) for (const [pid, m] of Object.entries((c && c.members) || {})) if (m && m.name && !cardName[pid]) cardName[pid] = String(m.name);
+    const names = pid => (d.scores && d.scores[pid] && d.scores[pid].name) || cardName[pid] || pid;
+    const level = pid => Number(d.scores && d.scores[pid] && d.scores[pid].level) || 0;
+    const all = Object.entries(d.circles || {}).filter(([, c]) => c && c.owner);
+    const family = new Set(), inCircle = new Set(), owns = {}, joined = {};
+    for (const [cid, c] of all) {
+      const mem = Object.entries(c.members || {});
+      if (c.kind === 'legacy') { mem.forEach(([pid]) => family.add(pid)); continue; }
+      (owns[c.owner] = owns[c.owner] || []).push({ cid, name: String(c.name || cid), n: mem.length, kind: c.kind });
+      for (const [pid, m] of mem) {
+        inCircle.add(pid);
+        if (pid === c.owner || !m || !m.via) continue;
+        const by = (d.invites && d.invites[m.via] && d.invites[m.via].by) || c.owner;
+        if (by === pid) continue;
+        // the first circle someone joined by invite tells who brought them in
+        const t = Number(m.t) || 0;
+        if (!joined[pid] || t < joined[pid].t) joined[pid] = { by, cid, t, name: String(c.name || cid) };
+      }
+    }
+    for (const pid of Object.keys(owns)) inCircle.add(pid);
+    const invitedBy = pid => joined[pid] && joined[pid].by;
+    const kids = {};
+    for (const [pid, j] of Object.entries(joined)) (kids[j.by] = kids[j.by] || []).push(pid);
+    const isNew = pid => !family.has(pid) && !hidden(pid, names(pid));
+    const fresh = [...inCircle].filter(isNew);
+    const invitedFresh = fresh.filter(pid => invitedBy(pid));
+    const ownCircle = fresh.filter(pid => owns[pid]), inviter = fresh.filter(pid => (kids[pid] || []).length);
+    // generations: 1 = brought in by someone who was not invited (the family, a founder), 2 = by a generation-1 player, ...
+    const depth = {}, gen = pid => { if (depth[pid] !== undefined) return depth[pid]; depth[pid] = 0; const by = invitedBy(pid); return depth[pid] = by ? gen(by) + 1 : 0; };
+    const gens = {};
+    for (const pid of Object.keys(joined)) { const g = gen(pid); gens[g] = (gens[g] || 0) + 1; }
+    // the tree: everyone who brought someone in, from the players nobody invited
+    const node = (pid, seen = new Set()) => {
+      seen.add(pid);
+      return { pid, name: String(names(pid)), level: level(pid), family: family.has(pid), owns: owns[pid] || [],
+        via: joined[pid] ? joined[pid].name : '', kids: (kids[pid] || []).filter(k => !seen.has(k)).sort((a, b) => (joined[a].t || 0) - (joined[b].t || 0)).map(k => node(k, seen)) };
+    };
+    const roots = Object.keys(kids).filter(pid => !invitedBy(pid)).sort((a, b) => (kids[b] || []).length - (kids[a] || []).length);
+    const size = n => 1 + n.kids.reduce((a, k) => a + size(k), 0);
+    const tree = roots.map(pid => node(pid)).sort((a, b) => size(b) - size(a));
+    const top = Object.entries(kids).map(([pid, list]) => ({ pid, name: String(names(pid)), n: list.length, family: family.has(pid),
+      further: list.filter(k => (kids[k] || []).length).length })).sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1));
+    // whose circle is whose: every circle with its members and who brought each member in
+    const circles = all.filter(([, c]) => c.kind !== 'legacy').map(([cid, c]) => ({ cid, name: String(c.name || cid), kind: c.kind, owner: c.owner, ownerName: String(names(c.owner)),
+      from: c.from && d.circles[c.from] ? String(d.circles[c.from].name || c.from) : '',
+      members: Object.entries(c.members || {}).sort(([, a], [, b]) => (a.t || 0) - (b.t || 0)).map(([pid, m]) => ({ pid, name: String((m && m.name) || names(pid)), owner: pid === c.owner,
+        by: pid === c.owner ? '' : String(m && m.via ? names((d.invites && d.invites[m.via] && d.invites[m.via].by) || c.owner) : ''), j: Number(m && m.j) || 0 })) }))
+      .sort((a, b) => b.members.length - a.members.length || (a.name < b.name ? -1 : 1));
+    const nf = fresh.length;
+    return {
+      fresh: nf, invited: invitedFresh.length, ownCircle: ownCircle.length, inviter: inviter.length,
+      ownShare: nf ? ownCircle.length / nf : null, inviteShare: nf ? inviter.length / nf : null,
+      // how many new players one invited player brings in on average (above 1, it grows by itself)
+      k: invitedFresh.length ? invitedFresh.reduce((a, pid) => a + (kids[pid] || []).length, 0) / invitedFresh.length : null,
+      gens: Object.entries(gens).map(([g, n]) => ({ g: Number(g), n })).sort((a, b) => a.g - b.g),
+      top: top.slice(0, 10), tree, circles,
+    };
+  }
+
   function circles(d, now) {
     const kinds = { legacy: 0, founder: 0, extra: 0 }, states = { free: 0, pass: 0, trial: 0, open: 0, sleeping: 0 };
     let members = 0, full = 0, biggest = 0;
@@ -133,7 +216,7 @@ const LiveStats = (() => {
   }
   // the same states as the game (features/circles/circles.js state()), named for the dashboard
   function stateOf(c, now) {
-    if (c.kind === 'legacy' || c.kind === 'founder') return 'free';
+    if (c.kind === 'legacy' || c.kind === 'founder' || c.kind === 'launch') return 'free';
     if ((Number(c.pass && c.pass.until) || 0) > now) return 'pass';
     const start = Number(c.trial && c.trial.start) || 0;
     if (!start) return 'open';
@@ -187,7 +270,7 @@ const LiveStats = (() => {
   }
 
   function summarize(d, now = Date.now()) {
-    const out = { now, players: players(d, now), app: app(d, now), looks: looks(d, now), circles: circles(d, now), payments: payments(d, now), care: care(d, now), archive: archive(d, now) };
+    const out = { now, players: players(d, now), app: app(d, now), stuck: stuck(d, now), looks: looks(d, now), network: network(d, now), circles: circles(d, now), payments: payments(d, now), care: care(d, now), archive: archive(d, now) };
     // what needs a look, most urgent first: [level, text]  level: 'bad' | 'warn'
     const todo = [], P = out.payments, C = out.care, A = out.archive, X = out.app;
     if (P.api.up === false) todo.push(['bad', 'De betaalserver (passApi) antwoordt niet.']);
@@ -198,12 +281,14 @@ const LiveStats = (() => {
     if (C.reports.length) todo.push(['warn', `${C.reports.length} open melding(en) van spelers.`]);
     if (C.deletions.length && C.oldestDeletion > 3 * DAY) todo.push(['warn', `${C.deletions.length} verzoek(en) om gegevens te wissen, de oudste ${Math.floor(C.oldestDeletion / DAY)} dagen oud.`]);
     if (A.known && (!A.ok || A.late)) todo.push(['bad', A.ok ? 'Het replay-archief heeft al meer dan een dag niet gedraaid.' : 'De laatste run van het replay-archief is mislukt.']);
+    const gone = out.stuck.filter(r => r.gone);
+    if (gone.length) todo.push(['warn', `${gone.length} speler(s) gestopt na veel pogingen op één level: ${gone.slice(0, 3).map(r => `${r.name} (level ${r.level}, ${r.tries} pogingen${r.clock ? ', wekker' : ''})`).join(', ')}.`]);
     if (X.day.errors) todo.push(['warn', `${X.day.errors} foutmelding(en) uit de app in de laatste 24 uur.`]);
     if (X.share !== null && X.share < 0.8 && X.n >= 3) todo.push(['warn', `Pas ${Math.round(X.share * 100)}% van de spelers van deze week draait ${X.live}.`]);
     out.todo = todo.sort((a, b) => (a[0] === 'bad' ? 0 : 1) - (b[0] === 'bad' ? 0 : 1));
     return out;
   }
 
-  return { summarize, verCmp, stateOf, startOfDay, PRICE, FOUNDERS };
+  return { summarize, verCmp, stateOf, startOfDay, PRICE, FOUNDERS, STUCK_TRIES };
 })();
 if (typeof module !== 'undefined') module.exports = LiveStats;

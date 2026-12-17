@@ -3,6 +3,9 @@
    The pile itself (shapes, deals, the 4-slot tray, when ice and locks start) lives in layouts.js. */
 'use strict';
 
+// The site passes its launch flag in its generated HTML; the installed Android app has a native bridge.
+const FAMILY_201 = typeof window !== 'undefined' && (window.__familyLaunch === true ||
+  (typeof window.Android === 'object' && !!window.Android && /Android/i.test(navigator.userAgent || '')));
 const RULES = {
   // aspect: ready-made levels and the daily puzzle are the same on every phone (made for this screen
   // shape). Levels 51 and 53-69 come ready-made (levels-early.js): the boards Gerda played (51 and 53
@@ -22,6 +25,14 @@ const RULES = {
   hard: { measureFrom: 70, from: 75, rebuildFrom: 80, clockFrom: 80, sense: 0.69, start: 0.42, end: 0.22, endLevel: 120, strongSense: 0.88,
     strongCurve: [[75, 0.70], [85, 0.60], [100, 0.45], [120, 0.35], [150, 0.30]],
     minTile: 54, minTileBig: 48, pile: 'classic' },
+  // help with the alarm clock (features/clock/clock.js): the start card on a player's first `cards` clock levels; the calm clock
+  // gives `calmExtra` moves more, is offered after the `calmAfter`-th ring on one level, and after `calmBack` levels won at the
+  // first try the game asks whether the ordinary clock may come back
+  clockHelp: { cards: 5, calmExtra: 5, calmAfter: 3, calmBack: 3 },
+  /* PERFECT (owner, 2026-12-17: "You only get it if every level on steep route is no helpers and maybe if you beaten level 85 on
+     steep"; "omas should get it always cause they're always perfect", with a switch to turn that off): the sign needs steep
+     level `from` beaten and 3 stars on every steep level; a grandma-mode player (part 'perfect') always shows it. */
+  perfect: { from: 85 },
   sunflower: { level: 20 },                    // the Zonnebloem avatar frame after this level (the look itself is every new player's start)
   score: {
     pair: 10, maxCombo: 5,                     // a pair is worth 10 × combo (up to ×5)
@@ -35,7 +46,7 @@ const RULES = {
   // extraBeforePass: allow circles that need the pass before it is on sale (tests). inviteBase: the address in invite links.
   // passApi: the purchase check (source/functions, needs Firebase Blaze); passUrl: the website's pass page (browsers only,
   // never shown in the Android app: Play's payments policy).
-  circles: { on: false, pass: false, extraBeforePass: false, inviteBase: 'https://dennis10276.github.io/oma-mahjong/play/', termsUrl: 'https://dennis10276.github.io/oma-mahjong/terms.html#voorwaarden',
+  circles: { on: FAMILY_201, launchFree: FAMILY_201, pass: false, extraBeforePass: false, inviteBase: 'https://omajong.nl/play/', termsUrl: 'https://omajong.nl/voorwaarden/',
     passApi: 'https://europe-west1-oma-mahjong.cloudfunctions.net/passApi', passUrl: 'https://omajong.nl/familiepas/' },
   // ads (features/ads, plan 2026-12-07): only in the Android app, only once founders/count reaches 500, only past level 100,
   // never in grandma mode or for a circle with a Familiepas. on: the switch for the whole game (also needs the APK with
@@ -55,7 +66,7 @@ const RULES = {
      (handover/<CODE> = { pid, t, save }, valid codeMin minutes; the database rules accept it for an hour).
      home: where the game lives after the move; old: where it lived before (GitHub Pages, keeps working as a
      signpost). (window.__move: tests only, e.g. { on: true, home: <the test server> }) */
-  move: Object.assign({ on: false, home: 'https://omajong.nl/play/', site: 'https://omajong.nl/',
+  move: Object.assign({ on: true, home: 'https://omajong.nl/play/', site: 'https://omajong.nl/',
     old: 'https://dennis10276.github.io/oma-mahjong/play/', codeLen: 8, codeMin: 50 },
     typeof window !== 'undefined' && window.__move || {}),
 };
@@ -81,6 +92,7 @@ const HELP = {
    (gentle, adapt, retry, rescue, nudge, shuffleLater, lucky, keepTools, pro, news) are simply ignored. */
 const PARTS = [
   { id: 'levels', group: 'easy', label: 'Zonnige route als hoofdknop', note: 'Spelen start de zonnige route (langzamer moeilijker, geen wekker); de steile route staat eronder' },
+  { id: 'perfect', group: 'easy', label: 'Altijd PERFECT', note: 'Het PERFECT-teken staat altijd bij de naam, ook zonder de steile route. Zet uit voor een oma die het zelf wil verdienen' },
 ];
 const PART_GROUPS = { easy: 'Makkelijker spelen' };
 
@@ -111,7 +123,14 @@ function playerCfg(list) {
 }
 // 👵 Super-omamodus: all parts at once
 const isCarePlayer = (pid, name, cfg = {}) => 'super' in cfg ? cfg.super : isGrandma(pid, name) || CARE.pids.includes(pid);
-const partOn = (id, pid, name, cfg = {}) => id in cfg ? cfg[id] : isCarePlayer(pid, name, cfg);
+/* (the part 'perfect', "Altijd PERFECT": not for a name that starts with "Oma" (owner, 2026-12-17: "we need a grandma
+   verification by a age fill in quick not just oma in the name. Maybe if 70+ you get auto oma tag"). It follows the
+   dashboard's Super-omamodus switch when that was set by hand, else it is on for grandma herself and for a player with
+   the oma tag: `tag`, her own answer to "70 or older?" on her phone (features/grandma/grandma.js); the dashboard does
+   not know that answer and shows the switch as it would be without it) */
+const partOn = (id, pid, name, cfg = {}, tag = false) => id in cfg ? cfg[id]
+  : id === 'perfect' ? ('super' in cfg ? cfg.super : GRANDMA.pids.includes(pid) || GRANDMA.like.includes(pid) || tag)
+  : isCarePlayer(pid, name, cfg);
 // the help one player gets: the same for everyone
 const helpFor = () => HELP.normal;
 // ---------- the database (Firebase Realtime Database) ----------
@@ -147,9 +166,10 @@ async function dbSend(path, body, method = 'PUT', signal) {
   await dbAuthReady();
   return fetch(dbUrl(path), { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
 }
-async function dbGet(path) {
+async function dbGet(path, { strict = false } = {}) {
   await dbAuthReady();
   const r = await fetch(dbUrl(path), { cache: 'no-store' });
+  if (strict && !r.ok) throw new Error('Database read unavailable');
   return r.ok ? r.json() : null;
 }
 

@@ -26,7 +26,9 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 ## features/ (one folder per part; a part's screen is in its `screen.js`)
 - `shop/catalog.js` coin prices, legacy unlock IDs and economy rules
 - `shop/shop.js` wallet, one-time save migration, shop actions, and helper guardrails (both scripts load before `core/save.js`)
-- `intro.js` the intro films that explain a mechanic
+- `intro.js` the intro films that explain a mechanic (ice, lock, the pair in the tray)
+- `lessons.js` played lessons: tiny levels the player plays herself with a pointing hand (`LESSONS`, `playLesson`); the alarm clock's three lessons
+- `clock/clock.js` help with the alarm clock on the level: the start card, the sheet after a tap on the clock tile, the ring message with "show me where to begin" (`clockGuide`), the calm clock (`S.calm`)
 - `win.js` the win screen and the rewards after it
 - `tips/tips.js` the "Wist je dat?" tips on the home screen
 - `looks/looks.js` backgrounds, themes, applying them
@@ -54,6 +56,10 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `passed.js` "someone passed you"
 - `profile.js` avatar frames, avatars (owned, earned `AVATAR_EARN`, Familiepas), asking for the name
 - `hearts.js` hearts with a message between family members
+
+## features/figure/
+- `figure.js` the dressable figure as SVG (12 bases, skin, hair, clothes, hat, glasses, in-hand, shoes, pet), `encodeFig`/`decodeFig` for `scores/<pid>/fig` (also loads in Node)
+- `wardrobe.js` the wardrobe on the shop's Avatars tab, earning pieces (steep/sunny levels, week wins, Familiepas), `figCode`, a player's figure card, the figures on the week podium
 
 ## features/circles/
 - `circles.js` circles: private rankings of up to 8, invites, the first-500 counter, the free week (plain logic and every database write; also loaded by the dashboard and Node tests)
