@@ -241,6 +241,23 @@ module.exports = [
     },
   },
   {
+    name: 'cards H 2b: the card is a tall sheet with the whole figure large on top; without a figure the picture large and "Nog geen poppetje"',
+    async run(t, { FakeDB, sleep }) {
+      for (const size of [[392, 800], [360, 640]]) {
+        const p = await open(t, FakeDB, sleep, { size, scores: { ...FAMILY, pMarjan: { ...FAMILY.pMarjan, fig: '1491234524' } } });
+        await p.evaluate(() => openRankCard('pMarjan')); await sleep(400);
+        const a = await p.evaluate(() => { const b = document.querySelector('#modalBox'), r = b.getBoundingClientRect(), z = +(b.style.getPropertyValue('--fit') || 1), svg = b.querySelector('.rc-hero .rc-fig svg'), h = document.querySelector('#rcHeart').getBoundingClientRect();
+          return { tall: r.height * 1 >= innerHeight * 0.8, fig: svg ? svg.getBoundingClientRect().height * z / innerHeight : 0, heart: h.bottom <= innerHeight && h.top >= 0, scrolls: b.scrollHeight > b.clientHeight + 1, nofig: !!b.querySelector('.rc-nofig') }; });
+        t.ok(a.tall && a.fig >= 0.18 && a.heart && !a.scrolls && !a.nofig, `${size.join('x')}: nearly the whole screen, the figure large, the heart in view, no scrolling`, a);
+        await p.evaluate(() => { closeModal(); openRankCard('pTom'); }); await sleep(300);
+        t.ok(await p.evaluate(() => !!document.querySelector('#modalBox .rc-hero.none .rc-av') && /Nog geen poppetje/.test(document.querySelector('#modalBox .rc-nofig').textContent)), `${size.join('x')}: no figure: the picture large and one grey line`);
+      }
+      const q = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pMarjan: { ...FAMILY.pMarjan, fig: '1491234524' } } });
+      await q.evaluate(() => { window.figWornHTML = (e, mine) => `<div class="worn-test">${e.name}:${mine}</div>`; openRankCard('pMarjan'); }); await sleep(300);
+      t.eq(await q.evaluate(() => document.querySelector('#modalBox .worn-test')?.textContent), 'Marjan:false', 'with the avatars work in: its row of worn pieces under the figure');
+    },
+  },
+  {
     name: 'cards H: in a family with circles the card keeps Blokkeren and Melden; a blocked player gets only the small card',
     async run(t, { FakeDB, sleep }) {
       const p = await open(t, FakeDB, sleep);
