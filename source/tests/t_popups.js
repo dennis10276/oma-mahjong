@@ -23,6 +23,12 @@ const POPUPS = {
   tasks: () => openTasks(),
   chest: () => { ensureTasks().chest = false; openChest(); },
   'daily gift': () => { S.giftDay = ''; maybeDailyGift(); },
+  // 2.02 the welcome card (features/welcome) with everything in it: gift, four hearts with long messages, six passed, last week
+  'welcome card': () => { S.giftDay = ''; S.daily = { '2026-10-06': 3, '2026-10-05': 3, '2026-10-04': 3 };
+    S.pendingHearts = [1, 2, 3, 4].map(i => ({ from: 'pfam' + i, name: NAMES_[i], t: i, msg: LONG_ }));
+    S.passedNews = { by: onlineEntries('all').slice(0, 6), rank: 9 };
+    S.lastWeek = { id: '2026-09-28', pts: 15000, v: 2 }; lastWeekRead = { id: '2026-09-28', ready: true, rows: onlineEntries('all') };
+    openWelcome(); },
   'tools unlocked': () => showToolsUnlock(() => {}),
   'one prize': () => showTrophies(TROPHIES.slice(0, 1), () => {}),
   'six prizes': () => showTrophies(TROPHIES.slice(0, 6), () => {}),

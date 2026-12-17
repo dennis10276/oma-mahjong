@@ -13,6 +13,12 @@ const progress = ShopEconomy.loadAndMigrateSave(savedProgress);
 let S = progress.S;
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); return true; } catch (e) { return false; } };   // true when stored (the shop waits for it before a gift counts as paid)
 if (progress.migrated) save();
+/* Fields added in 2.02 part C (the day loop; all optional, old saves load without them):
+   S.dailyAt    { <day>: <day it was played> }  first win of a daily puzzle (rewards/streak.js: catch-up within 2 days)
+   S.streakPaid highest streak milestone paid in this run; S.streakRun the first day of that run
+   S.wbDay      the last day the welcome card showed (features/welcome)
+   S.tipsSeen   [tip ids] the home tips this player has seen (tips/tips.js)
+   S.prevWk     { id, pts, v } last finished week (already there; the solo "Jij, vorige week" row reads it) */
 
 const LEVEL_LOCK_CACHE = 'omamj.levelLock';
 try {

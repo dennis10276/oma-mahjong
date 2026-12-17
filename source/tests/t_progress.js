@@ -23,7 +23,7 @@ module.exports = [
       const p = await t.phone({ state: { ...DAAN, level: 20 } });
       const [c0, SHOP_RULES_TASK] = await p.evaluate(() => [__mj.S.coins, SHOP_RULES.coins.task]);
       const r = await p.evaluate(() => { const T = __mj.ensureTasks(); T.list.forEach(x => __mj.taskProgress(x.id, x.goal, x.id === 'combo')); renderTaskChip(); return { done: T.list.filter(x => x.done).length, stars: __mj.S.bonusStars, coins: __mj.S.coins, chip: document.querySelector('#taskDots').textContent }; });
-      t.eq(r, { done: 3, stars: 0, coins: c0 + 3 * SHOP_RULES_TASK, chip: '🎁' }, 'tasks done: +2 coins each, no stars, the chest is ready');
+      t.eq(r, { done: 3, stars: 0, coins: c0 + 3 * SHOP_RULES_TASK, chip: '🎁 Kist' }, 'tasks done: +2 coins each, no stars, the chest is ready');
       const topToast = await p.waitForFunction(() => { const e = document.querySelector('#toast'); return e.classList.contains('on') && e.classList.contains('top') && e.getBoundingClientRect().top < 60; }, null, { timeout: 4000 }).then(() => true, () => false);
       t.ok(topToast, 'the task-done message shows at the top of the screen');
       const wk0 = await p.evaluate(() => __mj.S.wk.pts);

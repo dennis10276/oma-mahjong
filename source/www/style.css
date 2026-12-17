@@ -1335,3 +1335,37 @@ a.big-btn { text-decoration: none; }
 .modal-box .small-note { font-size: 15px; color: #8a7a5c; margin: 12px 0 0; }
 .modal-box #omaNo { margin-top: 10px; font-size: 22px; padding: 12px; }
 .calm-offer p b { color: #c2410c; }
+
+/* ===== 2.02 C ===== */
+/* the welcome card (features/welcome/welcome.js): one calm card, a few rows, two buttons */
+.modal-box.welcome-card .wb-hi { margin: 2px 0 10px; }
+.wb-list { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; text-align: left; }
+.wb-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; border-radius: 16px; background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; font: inherit; color: inherit; text-align: left; }
+.wb-ico { flex: none; width: 34px; font-size: 28px; line-height: 1; text-align: center; }
+.wb-txt { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.wb-txt b { font-size: 18px; line-height: 1.2; }
+.wb-txt small { font-size: 15px; line-height: 1.25; color: #7a6540; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+button.wb-gift { cursor: pointer; background: linear-gradient(#fff1b8, #ffe07a); box-shadow: 0 3px 0 #d9a520; }
+button.wb-gift:not(.open) .wb-ico { animation: chipPulse 1.1s ease-in-out infinite; }
+button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
+.wb-btn { flex: none; padding: 7px 10px; border: 0; border-radius: 999px; background: var(--pink); color: #fff; font: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 2px 0 var(--pink-d); }
+.wb-btn.sent, .wb-btn:disabled { background: #f3d6e1; color: #a25b77; box-shadow: none; }
+.wb-more { margin: 0 4px; font-size: 15px; color: #7a6540; }
+.wb-go { margin-top: 4px; }
+.wb-go .big-btn small { display: block; font-size: 14px; opacity: .9; }
+/* the streak on the home daily button, the milestone on the daily win screen, the gift's day */
+.daily-streak { font-weight: 800; }
+.streak-mile { margin: 6px 0; padding: 8px 12px; border-radius: 14px; background: linear-gradient(#fff1b8, #ffd75e); color: #5a3a00; font-weight: 800; font-size: 19px; }
+.streak-mile small { display: block; font-size: 15px; font-weight: 700; }
+.gift-day { margin: -4px 0 2px; font-weight: 800; color: #b45309; }
+/* the calendar: a day that can still be caught up, the button under Speel */
+.cd.catch { box-shadow: inset 0 0 0 2px #f59e0b; border-radius: 50%; }
+.cal-catch { display: block; margin-top: 4px; font-size: 14px; color: #b45309; }
+.catch-up { display: block; margin: 8px auto 0; font-size: 19px; font-weight: 800; }
+.catch-up[hidden] { display: none; }
+/* the task chip says what it is */
+.task-chip { letter-spacing: 0; white-space: nowrap; }
+/* the closed levels: what is open meanwhile */
+.level-hold .hold-open { display: block; margin-top: 8px; font-weight: 700; }
+.level-hold .hold-go { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 2px 0 #ddd; font: inherit; font-size: 17px; font-weight: 800; text-align: left; }
+.home-tomorrow .tip-tile { background: #e8e4ff; }

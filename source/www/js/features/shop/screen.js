@@ -253,7 +253,7 @@ function bindShopTaps() {
     if (e.target.closest('.gift')) giftPicker(cat, id);
     else if (shopOwns(cat, id)) equipLook(cat, id);
     else if ((findCatalogItem(cat, id) || {}).pass) { toast(tx('avatarPassHow')); Sound.blocked(); }
-    else if ((findCatalogItem(cat, id) || {}).earnOnly) { toast(tx(cat === 'avatar' ? 'avatarHow' : 'frameHow', tx(findCatalogItem(cat, id).earnOnly))); Sound.blocked(); }
+    else if ((findCatalogItem(cat, id) || {}).earnOnly) { toast(tx(cat === 'avatar' ? 'avatarHow' : cat === 'title' ? 'titleHow' : 'frameHow', tx(findCatalogItem(cat, id).earnOnly))); Sound.blocked(); }
     else buyPopup(cat, id);
   });
 }

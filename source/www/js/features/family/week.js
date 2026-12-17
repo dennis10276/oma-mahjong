@@ -46,17 +46,14 @@ function checkLastWeek() {
     return;
   }
   if (!lastWeekRead.ready) return;
-  const result = WeekEconomy.evaluateLastWeekPodium(S, navigator.onLine ? lastWeekRead.rows : null);
-  lastWeekRead = null;
-  save();
-  if (!result) return;
-  const tier = [...SHOP_RULES.cups.tiers].reverse().find(c => result.myPts >= c.pt);
-  const family = result.activeCount > 1;
+  if (typeof welcomeHolds === 'function' && welcomeHolds()) return;   // 2.02: the welcome card shows the result (features/welcome)
+  const lw = takeLastWeek();
+  if (!lw) return;
+  const { result, tier, family, award } = lw;
   const roster = family ? result.podium.map(e => ({ ...e, id: e.pid, points: e.pts })) : [];
   // when someone on the podium wears a figure (figure/wardrobe.js), the three stand on the blocks instead of in rows
   const figs = family && typeof figPodiumHTML === 'function' ? figPodiumHTML(roster) : '';
   const rows = figs || (family ? famHTML('week', roster, tx('famLastWeek'), false, true) : '');
-  const award = result.wonWeek ? newTrophies() : [];
   Sound.unlock();
   openModal(`<div class="podium-icon">${result.wonWeek ? '👑' : '📅'}</div>
     <h2>${tx(result.wonWeek ? 'lastWeekWinner' : 'lastWeekSummary')}</h2>
@@ -70,6 +67,18 @@ function checkLastWeek() {
     if (award.length) showTrophies(award, renderHome);
     else renderHome();
   };
+}
+
+// the read result of last week, judged once (stats, week wins, the crown): null while not read yet or when nothing to show
+const lastWeekReady = () => !!(S.lastWeek && lastWeekRead && lastWeekRead.ready && lastWeekRead.id === S.lastWeek.id);
+function takeLastWeek() {
+  if (!lastWeekReady()) return null;
+  const result = WeekEconomy.evaluateLastWeekPodium(S, navigator.onLine ? lastWeekRead.rows : null);
+  lastWeekRead = null;
+  save();
+  if (!result) return null;
+  const tier = [...SHOP_RULES.cups.tiers].reverse().find(c => result.myPts >= c.pt);
+  return { result, tier, family: result.activeCount > 1, award: result.wonWeek ? newTrophies() : [] };
 }
 
 /* Prep A calculates points and Cup rewards with the win's other save changes. */
