@@ -211,13 +211,18 @@ module.exports = [
       // the picture of the message: one button (the home screen's Dagpuzzel button with a play sign), nothing around it
       const mime = b64 => 'data:image/' + (b64.startsWith('iVBOR') ? 'png' : 'jpeg') + ';base64,' + b64;
       const whole = await p.evaluate(src => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.onerror = () => r(null); i.src = src; }), mime(l[0].chat));
-      t.eq(whole, [904, 256], 'the message picture is one drawing for every phone (226 by 64, four times as fine)');
+      t.eq(whole, [904, 352], 'the message picture is one drawing for every phone (226 by 88, four times as fine)');
       const rgba = (x, y) => p.evaluate(([src, x, y]) => new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); r([...g.getImageData(x, y, 1, 1).data]); }; i.src = src; }), [mime(l[0].chat), x, y]);
-      const orange = await rgba(880, 128), corner = await rgba(2, 2), below = await rgba(4, 252), play = await rgba(130, 114), lip = await rgba(452, 244);
-      t.ok(orange[3] === 255 && orange[0] > 240 && orange[1] > 120 && orange[1] < 190 && orange[2] < 130, 'it is the Dagpuzzel button\'s orange', orange);
+      const isOrange = c => c[3] === 255 && c[0] > 240 && c[1] > 110 && c[1] < 190 && c[2] < 130;
+      const orange = await rgba(60, 160), corner = await rgba(2, 2), below = await rgba(4, 348), play = await rgba(458, 112), lip = await rgba(452, 340);
+      t.ok(isOrange(orange), 'it is the Dagpuzzel button\'s orange', orange);
       t.ok(corner[3] === 0 && below[3] === 0, 'with nothing around the button (the phone\'s own message shows through)', [corner, below]);
-      t.ok(play[3] === 255 && play[0] > 245 && play[1] > 245 && play[2] > 245, 'with a white play sign on it', play);
+      t.ok(play[3] === 255 && play[0] > 245 && play[1] > 245 && play[2] > 245, 'with a white play sign in the middle', play);
       t.ok(lip[3] === 255 && lip[0] > 180 && lip[1] < 130, 'and the button\'s darker edge under it', lip);
+      // a folded reminder shows only the middle square of the picture: the sign and the word are whole inside it
+      const row = await p.evaluate(src => new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+        let lo = i.width, hi = 0; for (let y = 20; y < 300; y += 2) { const d = g.getImageData(0, y, i.width, 1).data; for (let x = 0; x < i.width; x++) if (d[x * 4] > 250 && d[x * 4 + 1] > 250 && d[x * 4 + 2] > 250) { lo = Math.min(lo, x); hi = Math.max(hi, x); } } r([lo, hi]); }; i.src = src; }), mime(l[0].chat));
+      t.ok(row[0] >= 452 - 176 + 12 && row[1] <= 452 + 176 - 12, 'the play sign and the word stay inside the middle square (nothing cut on a folded reminder)', row);
       const first = l[0].pic, firstChat = l[0].chat;
       await p.reload(); await sleep(1200);
       t.eq(await looks(p), [], 'the next start: not again');

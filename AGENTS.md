@@ -556,8 +556,12 @@ The owner uses more than one AI agent on this project. Read this before changing
   stays the fallback). With `tiles: true` the game also draws the picture of the daily message, and that picture is
   ONE button (owner, on a photo of the reminder on his phone, a ring around the Dagpuzzel button in it: "can you
   make it as if the picture looks like a button to play it only"): the home screen's orange Dagpuzzel button with
-  the Spelen button's play sign, "Dagpuzzel" and "Nieuwe puzzel wacht!", never what it earns ("No points or coins on
-  there"), nothing around it (a PNG, so the phone's own light or dark message shows around the button)
+  the Spelen button's play sign and "Dagpuzzel" under it, never what it earns ("No points or coins on there"),
+  nothing around it (a PNG, so the phone's own light or dark message shows around the button). Sign and word sit
+  in the MIDDLE SQUARE of the picture: a phone shows a folded reminder as one row with the middle square of the
+  picture on the right (the phone's own layout, no app can put it under the words there), and a button with the
+  words beside the sign was cut to "agpuz" (owner: "Its cut off now"); now it is a whole small button folded and
+  the wide button under the words when opened. Keep any later picture whole inside its middle square
   (`remindChatPic`, `REMIND_BTN`, handed over as the look's `chat` picture; one drawing for every phone; the words
   are written on the canvas because a markup picture cannot use Nunito). Earlier tries, not wanted any more: a
   scene with the tiles, the Dagpuzzel button with its reward chip, then with the Kalender button. The app only makes it fit; the bare and plain

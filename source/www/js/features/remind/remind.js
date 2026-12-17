@@ -308,13 +308,16 @@ async function remindTilesPic() {
 // The picture in the daily message is ONE button (owner, 2026-12-17, on a photo of the reminder on his phone, a ring
 // drawn around the Dagpuzzel button in it: "can you make it as if the picture looks like a button to play it only").
 // Before it was a small scene (my tiles, the Dagpuzzel button and the Kalender button beside it); now only the home
-// screen's orange Dagpuzzel button, with the play sign of the Spelen button, "Dagpuzzel" and "Nieuwe puzzel wacht!"
-// (never what it earns: "No points or coins on there"). A tap anywhere on a reminder opens the daily puzzle, so the
-// button does what it shows. A PNG with nothing around the button, so it lies on the phone's own light or dark
-// message like a real button. Handed over as the look's `chat` picture; the app only makes it fit the room a phone
-// has (always the same proportions). The words are written on the canvas: a picture made of markup cannot use the
-// game's font, the canvas can.
-const REMIND_BTN = { w: 226, h: 64, scale: 4, bh: 57, r: 20, lip: 6, v: 'b2' };
+// screen's orange Dagpuzzel button with the play sign of the Spelen button (never what it earns: "No points or coins
+// on there"). A tap anywhere on a reminder opens the daily puzzle, so the button does what it shows.
+// Everything on it sits in the MIDDLE SQUARE, the play sign with "Dagpuzzel" under it: a phone shows a folded
+// reminder as one row with the middle square of the picture on the right, and a first button with the words beside
+// the sign was cut there to "agpuz" (owner, on his phone: "Its cut off now ... So it shows as a button?"). So folded
+// it is a whole small button, opened it is the wide button under the words.
+// A PNG with nothing around the button, so it lies on the phone's own light or dark message like a real button.
+// Handed over as the look's `chat` picture; the app only makes it fit the room a phone has (always the same
+// proportions). The word is written on the canvas: a picture made of markup cannot use the game's font.
+const REMIND_BTN = { w: 226, h: 88, scale: 4, bh: 81, r: 22, lip: 6, v: 'b3' };
 const remindPng = c => { try { return c ? c.toDataURL('image/png').split(',')[1] || '' : ''; } catch (e) { return ''; } };
 async function remindChatPic() {
   try {
@@ -324,24 +327,21 @@ async function remindChatPic() {
     document.body.appendChild(probe);
     const grad = getComputedStyle(probe).backgroundImage;
     probe.remove();
-    const disc = 36, dx = 13, dy = (B.bh - disc) / 2;
+    const disc = 40, dx = (W - disc) / 2, dy = 8;
     const c = await remindCanvas(W, H, K, `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px">` +
       `<div style="position:absolute;left:0;top:0;width:${W}px;height:${B.bh}px;border-radius:${B.r}px;background:${grad.replace(/"/g, '&quot;')};box-shadow:0 ${B.lip}px 0 ${v('--orange-d', '#d9621a')}"></div>` +
-      `<div style="position:absolute;left:${dx}px;top:${dy}px;width:${disc}px;height:${disc}px;border-radius:12px;background:rgba(255,255,255,.25)"></div></div>`);
+      `<div style="position:absolute;left:${dx}px;top:${dy}px;width:${disc}px;height:${disc}px;border-radius:13px;background:rgba(255,255,255,.25)"></div></div>`);
     if (!c) return '';
-    try { await Promise.all([document.fonts.load('900 20px Nunito'), document.fonts.load('800 14px Nunito')]); } catch (e) { }
+    try { await document.fonts.load('900 20px Nunito'); } catch (e) { }
     const x = c.getContext('2d'); x.scale(K, K); x.textBaseline = 'middle';
     // the play sign (a triangle with soft corners), as on the Spelen button
-    const cx = dx + disc / 2 + 1.5, cy = dy + disc / 2, t = 8.5;
+    const cx = dx + disc / 2 + 1.5, cy = dy + disc / 2, t = 9.5;
     const play = (oy, col) => { x.fillStyle = x.strokeStyle = col; x.beginPath(); x.moveTo(cx - t * 0.62, cy - t + oy); x.lineTo(cx + t * 0.86, cy + oy); x.lineTo(cx - t * 0.62, cy + t + oy); x.closePath(); x.fill(); x.stroke(); };
     x.lineJoin = 'round'; x.lineWidth = 3;
     play(2, 'rgba(0,0,0,.18)'); play(0, '#fff');
-    x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowOffsetY = 2 * K; x.shadowBlur = 0;
-    // "Dagpuzzel" and the line under it, white with the button's soft shadow
-    const font = (wt, px) => `${wt} ${px}px Nunito, 'Segoe UI', Roboto, Arial, sans-serif`;
-    const left = dx + disc + 11, room = W - left - 12;
-    x.font = font(900, 24); x.fillText(tx('daily'), left, 20.5, room);
-    x.font = font(800, 14.5); x.fillText(tx('dailyWaiting'), left, 42, room);
+    // "Dagpuzzel" under it, white with the button's soft shadow, never wider than the middle square
+    x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowOffsetY = 2 * K; x.shadowBlur = 0; x.textAlign = 'center';
+    x.font = `900 15.5px Nunito, 'Segoe UI', Roboto, Arial, sans-serif`; x.fillText(tx('daily'), W / 2, 63.5, H - 12);
     return remindPng(c);
   } catch (e) { return ''; }
 }
