@@ -5,6 +5,7 @@
 const STORE = 'omamj.v1', CUR = 'omamj.cur';
 const APP_VERSION = '2.0';
 // (the one-time wipe of 2026-10-07 is gone from the code; its key omamj.reset stays in old saves and is ignored)
+// 2.02 E: S.remind = { asked, on, daily, week, hour, opens, first, rev, schedDay } (features/remind/remind.js; missing = never asked)
 
 const defaults = ShopEconomy.econDefaults;
 let savedProgress;

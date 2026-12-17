@@ -101,4 +101,59 @@ timeout 60 adb shell am start -W -a android.intent.action.VIEW -d "'omajong://pl
 wait_ok "a plain game link from the website opens the app" "log | grep -q 'link while open: none'" 20
 echo "INVITE api$API: $FAILS failed"
 echo "CRASHES api$API (invites):"; adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime: " | tail -20
+
+# ---- reminders (2.02, Reminders.java): a planned reminder shows at its time, a tap opens the game, it is not shown
+# while the game is on screen, and nothing shows (and nothing crashes) without the permission (Android 13+).
+# RemindTest (test app only) plans one reminder through the same path the game uses (Reminders.set). WorkManager may
+# run it a little late, so the waits are generous. Same counter as the invites (FAILS).
+rlog() { adb logcat -d -s OmajongRemind:I; }
+note() { adb shell dumpsys notification --noredact 2>/dev/null | grep -E "pkg=$PKG .*id=700[1-6]" | head -1; }
+remind_in() { adb logcat -c; timeout 30 adb shell am start -W -n $PKG/nl.oma.mahjong.RemindTest --ei in "$1" >/dev/null; }
+# where the reminder's text is on the screen (the notification shade open): "x y" for adb input tap
+remind_xy() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
+  python3 - "$OUT/ui.xml" <<'PY'
+import re, sys
+d = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', d):
+    if 'Phone check' in m.group(1):
+        print((int(m.group(2)) + int(m.group(4))) // 2, (int(m.group(3)) + int(m.group(5))) // 2); break
+PY
+}
+adb shell am force-stop $PKG; adb logcat -c
+timeout 60 adb shell am start -W -n $PKG/nl.oma.mahjong.MainActivity >/dev/null
+game "reminder: the game talks to the reminder bridge at start" "rlog | grep -qE 'plan (cleared|set)'" 60
+adb shell input keyevent KEYCODE_HOME; sleep 2
+remind_in 30
+wait_ok "reminder: one planned (the plan path)" "rlog | grep -q 'test plan in 30 s: 1'" 20
+wait_ok "reminder: it shows at its time (dumpsys notification)" "[ -n \"\$(note)\" ]" 240
+echo "REMIND api$API: $(note)"
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
+shot 9-reminder-shade
+XY=$(remind_xy); echo "REMIND api$API: text at ${XY:-not found}"
+adb logcat -c
+[ -n "$XY" ] && adb shell input tap $XY
+wait_ok "reminder: a tap opens the game" "rlog | grep -q 'opened from reminder: daily'" 30
+wait_ok "reminder: the game is in front" "adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -q $PKG/nl.oma.mahjong.MainActivity" 20
+wait_ok "reminder: gone from the shade once the game is open" "[ -z \"\$(note)\" ]" 20
+sleep 3; shot 10-reminder-opened
+game "reminder: the game counted the tap (remind open in its log queue)" "store; has '\"a\":\"open\",\"rk\":\"daily\"'" 30
+# due while the game is on screen: not shown
+remind_in 15
+wait_ok "reminder: not shown while the game is on screen" "rlog | grep -q 'skipped daily: the game is on screen'" 200
+ok "reminder: and nothing in the shade" "[ -z \"\$(note)\" ]"
+# switched off (Android 13+: the permission taken away): nothing shows, nothing crashes
+if [ "$API" -ge 33 ]; then
+  adb shell input keyevent KEYCODE_HOME; sleep 1
+  adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS; sleep 2
+  remind_in 15
+  wait_ok "reminder: without the permission nothing is shown" "rlog | grep -q 'not shown daily: notifications are off'" 200
+  ok "reminder: and nothing in the shade" "[ -z \"\$(note)\" ]"
+  shot 11-reminder-denied
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+else
+  echo "REMIND SKIP api$API: no notification permission below Android 13"
+fi
+ok "reminder: no crash" "! adb logcat -d | grep -qE 'FATAL EXCEPTION'"
+echo "REMIND api$API: $FAILS failed (invites and reminders together)"
 [ "$FAILS" = 0 ]

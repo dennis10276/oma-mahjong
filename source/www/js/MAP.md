@@ -47,6 +47,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `redo/redo.js` "redo from level n", set on the dashboard
 - `restore/restore.js` take over an existing player on a new phone with a code from the dashboard
 - `account/account.js` Google login on top of the invisible sign-in (Android: Credential Manager via GoogleLogin.java; browsers: a redirect to Google and back); `ACCOUNT` in rules.js says how much it is needed
+- `remind/remind.js` reminders the player asks for (2.02, Android app only): `Remind.plan` (pure, Node tests) plans at most one a day at the usual hour, never 21:00-9:00, 3 daily + 3 weekly then silence, the family week on Sunday 18:00; the question after a daily win, the Seintjes section in Settings, a tap on a reminder, the Play review box after a PERFECT level. Android side: `MainActivity` bridge `remind*`, `Reminders.java`, `RemindWorker.java`
 - `move/move.js` the move to omajong.nl (`RULES.move`): "Omajong verhuist" with a handover code on the old web address, taking the progress in on the new one, website links after the move
 
 ## features/family/

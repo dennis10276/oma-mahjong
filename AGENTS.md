@@ -388,6 +388,22 @@ The owner uses more than one AI agent on this project. Read this before changing
 - The website carries the game at `/play/` (`release.py --web-only`); previews also carry `/play-old/` to try the move.
   Steps and console clicks: `source/website/README.md`, "Moving the game". Tests: `tests/t_move.js`.
 
+## Reminders (2.02, Android app only; the owner chose the review's "Recommended" package, 2026-12-17)
+
+- Opt-in local notifications, no server and no push service: `www/js/features/remind/remind.js` plans them
+  (`Remind.plan`, pure, `tests/t_remind_plan.js`) and hands the whole plan to the app (`window.Android.remindSet`);
+  `Reminders.java` schedules one WorkManager job per item, `RemindWorker` shows exactly what was planned. Hard limits:
+  asked once after a daily win from the second day, "Nee" is final; at most one a day; never 21:00-9:00; at the usual
+  hour (the last ten opens, 9-20, or the hour set in Settings); 3 daily, then 3 weekly, then silence until the game is
+  opened again (every open plans afresh). The family week one (Sunday 18:00, own switch, only in a family where someone
+  else played this week, not when more than 60 points behind) says only what the app knew at the last visit. Never a
+  countdown, guilt, a loss or someone "waiting". Not shown while the game is on screen; a tap opens the daily screen.
+- Settings has one line "🔔 Seintjes: aan/uit" that opens the Seintjes pop-up (the rows inside Settings made it too long).
+  Two Android channels (Dagpuzzel, Familieweek). Event `remind { a: ask|yes|no|sched|open|off, rk, n }` (never a field
+  named `k`: logEvt keeps the event name there). Google's review box: once ever, after a PERFECT level past 10, only in an
+  app installed from Play (`installer()`). Tests: `t_remind_plan.js`, `t_remind_game.js`; the Phone check plans one
+  reminder (`RemindTest`, test app only), sees it in `dumpsys notification`, taps it, and checks the denied case on 13+.
+
 ## Firebase
 
 - The database rules are `source/firebase/rules.json`. The owner publishes them in the Firebase

@@ -13,6 +13,13 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Phone check only: plans one reminder a few seconds ahead through the real plan path (RemindTest.java) -->
+        <activity
+            android:name=".RemindTest"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Phone check only: puts an invite link on the clipboard, or logs the clipboard (ClipSet.java) -->
         <activity
             android:name=".ClipSet"
