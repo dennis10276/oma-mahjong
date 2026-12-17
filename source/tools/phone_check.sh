@@ -135,6 +135,9 @@ for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[
 PY
 }
 adb shell am force-stop $PKG; adb logcat -c
+# the invite checks wiped the app's data (pm clear), which also takes back its runtime permissions: on Android 13+
+# give the notification permission again, as the player's "Ja, graag" would
+[ "$API" -ge 33 ] && adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 timeout 60 adb shell am start -W -n $PKG/nl.oma.mahjong.MainActivity >/dev/null
 game "reminder: the game talks to the reminder bridge at start" "rlog | grep -qE 'plan (cleared|set)'" 60
 adb shell input keyevent KEYCODE_HOME; sleep 2
@@ -143,7 +146,7 @@ wait_ok "reminder: one planned (the plan path)" "rlog | grep -q 'test plan 1 in 
 wait_ok "reminder: it shows at its time (dumpsys notification)" "rlog | grep -q 'OmajongRemind: shown daily 1' && [ -n \"\$(note)\" ]" 240
 echo "REMIND api$API: $(note)"
 if ! rlog | grep -q 'OmajongRemind: shown daily 1'; then   # what JobScheduler says about the waiting job (why it did not run)
-  echo "REMIND JOBS api$API:"; adb shell dumpsys jobscheduler 2>/dev/null | grep -A14 "$PKG/androidx.work" | head -60
+  echo "REMIND JOBS api$API:"; adb shell dumpsys jobscheduler 2>/dev/null | grep -B2 -A14 "$PKG" | grep -A16 -i "systemjob\|androidx.work" | head -60
   echo "REMIND STANDBY api$API: $(adb shell am get-standby-bucket $PKG 2>/dev/null)"
 fi
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
