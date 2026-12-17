@@ -21,7 +21,7 @@ module.exports = [{
     await startLevel(p, 12); await solve(p, 3800);
     t.eq(await p.locator('#wFamily .fam-row').count(), 3, 'compact nearby standings');
     t.eq(await p.locator('#wFamily .me').count(), 1, 'own row visible');
-    t.eq(await p.locator('#wRanking').count(), 1, 'full leaderboard reachable');
+    t.eq(await p.locator('#wFamily .fam-title.go').count(), 1, 'full leaderboard reachable through the family box (2.02: no separate link under it)');
     await p.setViewportSize({ width: 390, height: 820 });
     await p.waitForFunction(() => document.querySelectorAll('#wFamily .fam-row').length === 6);
     t.eq(await p.locator('#wFamily .fam-row').count(), 6, 'more room shows more family after resize');

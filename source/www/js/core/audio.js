@@ -594,11 +594,12 @@ const Sound = (() => {
     },
     button() { if (!ok()) return; const t = now(); tone(740, t, 0.08, 0.06, 'triangle'); },
     star(i) { if (!ok()) return; const t = now(); bell(PENTA[5 + i * 2], t, 0.2, 1.4); tone(PENTA[10 + i], t + 0.05, 0.5, 0.06); },
-    win() {
-      if (!ok()) return; const t = now();
+    // step: one whole tone higher per first-try win in a row (2.02, features/loss/loss.js winStep; 0 = as before)
+    win(step = 0) {
+      if (!ok()) return; const t = now(), k = Math.pow(2, Math.max(0, Math.min(4, step | 0)) / 6);
       const seq = [0, 2, 4, 5, 7, 9];
-      seq.forEach((n, i) => bell(PENTA[n + 2], t + i * 0.09, 0.15, 0.9));
-      [PENTA[0], PENTA[2], PENTA[3], PENTA[5]].forEach(f => tone(f, t + 0.6, 1.8, 0.07, 'triangle'));
+      seq.forEach((n, i) => bell(PENTA[n + 2] * k, t + i * 0.09, 0.15, 0.9));
+      [PENTA[0], PENTA[2], PENTA[3], PENTA[5]].forEach(f => tone(f * k, t + 0.6, 1.8, 0.07, 'triangle'));
     },
     stuck() {
       if (!ok()) return; const t = now();

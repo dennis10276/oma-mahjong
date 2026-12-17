@@ -1335,3 +1335,34 @@ a.big-btn { text-decoration: none; }
 .modal-box .small-note { font-size: 15px; color: #8a7a5c; margin: 12px 0 0; }
 .modal-box #omaNo { margin-top: 10px; font-size: 22px; padding: 12px; }
 .calm-offer p b { color: #c2410c; }
+
+/* ===== 2.02 B ===== */
+/* features/loss/loss.js: the best-try mark on the progress bar */
+.best-mark { position: absolute; width: 0; height: 14px; z-index: 2; pointer-events: none; }
+.best-mark i { position: absolute; left: -2px; top: 0; width: 4px; height: 14px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(120,60,0,.55), 0 1px 3px rgba(0,0,0,.35); }
+.best-mark span { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 900; line-height: 1; color: #5b3a06; background: #fff7d6; padding: 2px 6px; border-radius: 8px; white-space: nowrap; opacity: 0; transition: opacity .4s; }
+.best-mark.fresh span { opacity: 1; }
+.best-mark.passed i { background: #ffd23f; }
+.best-mark.pop { animation: bestPop .6s ease; }
+@keyframes bestPop { 40% { transform: scale(1.6); } }
+/* the loss pop-up */
+.loss-pop .loss-why { font-size: 15px; color: #8a7a5c; margin: -4px 0 6px; }
+.modal-box .loss-pct { font-size: 21px; line-height: 1.3; margin: 4px 0 10px; }
+.modal-box .loss-help { font-size: 18px; line-height: 1.3; margin: 6px 0 4px; }
+.modal-box .loss-gift { font-size: 20px; font-weight: 800; background: #fff4c7; border-radius: 14px; padding: 8px 10px; margin: 6px 0 4px; }
+.modal-box .loss-stars { margin: 2px 0 10px; }
+.modal-box .lg-use { margin-top: 8px; }
+.loss-exits { display: grid; gap: 8px; margin: 10px 0 4px; }
+.loss-exits .btn2 { margin: 0; }
+.loss-exits .btn2 b { display: block; }
+.loss-exits .btn2 small { display: block; font-size: 14px; font-weight: 600; opacity: .8; margin-top: 2px; }
+/* the helper button pulses twice after the present or "Ja, met Terug" */
+.tool.gift-pulse { animation: giftPulse 1.1s ease-in-out 2; }
+@keyframes giftPulse { 50% { transform: scale(1.12); box-shadow: 0 0 0 4px #ffd23f, 0 0 18px #ffd23f; } }
+/* "✨ 2 op rij" in the top bar of the level */
+#gameTitle .rows-chip { display: inline-block; vertical-align: 2px; margin-left: 6px; font-size: 12.5px; font-weight: 900; line-height: 1; color: #5b3a06; background: #fff1a8; padding: 3px 7px; border-radius: 9px; text-shadow: none; }
+/* the win screen: best time, the heart line, the family box as the way to the ranking */
+.win-stats .win-time { font-size: 15px; }
+.win-heart { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; font-weight: 700; margin: 2px 0 6px; }
+.win-family .fam-title.go { cursor: pointer; }
+.win-family .fam-title.go::after { content: ' ›'; }
