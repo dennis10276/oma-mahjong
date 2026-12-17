@@ -64,13 +64,15 @@ const Remind = (() => {
   const T = {
     // The owner's words (2026-12-17): "Say: Nieuwe dagpuzzel. Verlies je reeks van 5 dagen niet!". A folded reminder
     // is ONE row, and with a picture beside it his phone cut that sentence at "Hij sta..." (owner: "Make sure to fit
-    // a full message there"). So "Nieuwe dagpuzzel" is the title and the line under it is short enough for that
-    // row (about 24 letters); the streak is the game's own flame with the number of days.
-    dailyTitle: ['Nieuwe dagpuzzel 🌻', 'New daily puzzle 🌻'],
+    // a full message there"). So the line is short enough for that row (about 24 letters); the streak is the game's
+    // own flame with the number of days. The title is short too: with "Nieuwe dagpuzzel" as the title his phone put
+    // dots beside it in the folded row ("Folded I see ... Next to dagpuzzel. Can that go away?"); "Dagpuzzel" with
+    // the flower was whole there, so "new" moved into the line.
+    dailyTitle: ['Dagpuzzel 🌻', 'Daily puzzle 🌻'],
     streak: [n => `Verlies je reeks niet! 🔥${n}`, n => `Keep your streak! 🔥${n}`],
-    noStreak: ['Hij staat voor je klaar.', 'It is ready for you.'],
-    weeklyTitle: ['7 nieuwe dagpuzzels 🌻', '7 new daily puzzles 🌻'],
-    weekly: ['Ze staan voor je klaar.', 'They are ready for you.'],
+    noStreak: ['Er staat een nieuwe klaar.', 'A new one is ready.'],
+    weeklyTitle: ['Dagpuzzels 🌻', 'Daily puzzles 🌻'],
+    weekly: ['Er staan 7 nieuwe klaar.', '7 new ones are ready.'],
     weekTitle: ['Familieweek 🏆', 'Family week 🏆'],
     weekBehind: [(n, who) => `Vanavond eindigt de week. Bij je laatste bezoek stond je ${n} punten achter ${who}.`,
       (n, who) => `The week ends tonight. At your last visit you were ${n} points behind ${who}.`],

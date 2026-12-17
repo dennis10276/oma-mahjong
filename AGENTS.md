@@ -568,8 +568,9 @@ The owner uses more than one AI agent on this project. Read this before changing
   only the fallback for a reminder without a picture of its own. The app can also add a second, last picture per
   item (`fold`, cap `remindFold`); the game does not use it. The folded row is ONE line and holds about 25 letters
   beside the picture (owner: "the message is cut off at hij sta... Make sure to fit a full message there"), so the
-  title is "Nieuwe dagpuzzel 🌻" and the line only "Hij staat voor je klaar." or "Verlies je reeks niet! 🔥N" (his
-  first, longer sentences did not fit); `t_remind_plan` keeps them short.
+  title is only "Dagpuzzel 🌻" (with "Nieuwe dagpuzzel" as the title his phone put dots beside it: "Folded I see
+  ... Next to dagpuzzel. Can that go away?") and the line "Er staat een nieuwe klaar." or "Verlies je reeks niet!
+  🔥N" (his first, longer sentences did not fit); `t_remind_plan` keeps them short.
   Words on these pictures are written on the canvas (a markup picture cannot use Nunito). The app only makes them fit; the bare and plain
   looks show it as their big picture. `style: 'bare'` = the plain look without the logo on the right: on a Xiaomi the chat style
   shows the app icon twice (the phone draws its own small one on the corner of ours; owner: "remove the small logo

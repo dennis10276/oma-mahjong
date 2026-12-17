@@ -124,7 +124,7 @@ module.exports = [
       const plan = await p.evaluate(() => window.Android.plan || []);
       t.ok(plan.length >= 1 && plan[0].id === 1 && plan[0].kind === 'daily' && plan[0].open === 'daily', 'a daily reminder is first in the plan', plan[0]);
       t.ok(plan[0].at - t0 > 5000 && plan[0].at - t0 < 15000, 'about ten seconds ahead', plan[0] && plan[0].at - t0);
-      t.ok(/dagpuzzel/i.test(plan[0].title) && plan[0].text === 'Hij staat voor je klaar.' && plan[0].go === 'Nu spelen', 'with a real reminder\'s words', plan[0]);
+      t.ok(/dagpuzzel/i.test(plan[0].title) && plan[0].text === 'Er staat een nieuwe klaar.' && plan[0].go === 'Nu spelen', 'with a real reminder\'s words', plan[0]);
       t.eq(new Set(plan.map(x => x.id)).size, plan.length, 'every planned reminder keeps its own number');
       // button B: the same, in the chat style with my avatar
       await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
