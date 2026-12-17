@@ -10,6 +10,7 @@ Built 14 December 2026 on branch `claude/project-thread-90tuh4` (on top of the F
 | Panel | From | Warns when |
 | --- | --- | --- |
 | Nu doen | everything below | see the other rows; urgent (red) first |
+| Terugkomen (2.02, the owner 2026-12-17) | `ops/back`, written each night by the hub's job (`tools/return_stats.js`) | the night's count failed; numbers older than 36 h |
 | De app | `play/version.json`; newest `plays/<pid>` event per player seen this week (`v`, `dev`); last 24 h of events of players seen today (`open`, `end`, `err`, `pass_error`); GitHub workflow runs APK, AAB, Website, Functions (public API) | under 80% of this week's players on the live version; app errors in 24 h |
 | Spelers | `scores/` (`t`, `online`), `owners/`, `founders/count` | (shows who is not signed in yet: the strict rules wait for that list to be empty) |
 | Kringen | `circles/` (kinds, members, states as in the game, passes ending within 30 days) | |
@@ -21,6 +22,40 @@ Built 14 December 2026 on branch `claude/project-thread-90tuh4` (on top of the F
 
 Revenue is gross: paid passes times EUR 19.99 incl. btw, before Google's or Mollie's fees. Actions (handling a
 report, the family circle) stay on the family dashboard; this page only reads.
+
+## Terugkomen: do players come back? (2.02 part A)
+
+Every other 2.02 change is a guess until this number is known. The page cannot work it out itself (it would need all
+of `plays/`), so the private hub's nightly job (`replay-archive.yml`, 03:41 UTC, after the archive) runs
+`source/tools/return_stats.js` from the game's main with the database secret:
+
+- It downloads only the `plays/<pid>` events that are new since last night (`orderBy="$key"`, `startAt` = the last key
+  it has, 1000 per page). The few fields it needs (`digest()`: open/start/end with result, route, daily date and length;
+  helper events; the 2.02 events) go to the hub's `archive` branch as `stats/plays/<pid>/<YYYY-MM>.jsonl`, with
+  `stats/cursor.json`. A player whose `plays/` is gone (removed, "delete my data") is dropped from it the same night.
+  The first night reads everything once (about the size of `plays/`, 5.6 MB in early December); after that only the day's
+  new events.
+- It counts from the whole digest (`summarize()`, pure, `tests/t_a_return.js`) and writes
+  `ops/back = { t, ok, run, data: "<JSON text>" }` (about 5 KB for 12 players; lists are capped at 40 players). A failed
+  night writes `{ t, ok: false, err }` and keeps the last good `data`. The job prints counts only, no names.
+- No rule change: `ops/` is already admin read and server write. Names and ids live only in `ops/back` (admin) and the
+  private hub.
+
+What it counts (real players only: `test-` and the hidden test account are left out; days are days in Amsterdam):
+
+- Came back: a player's first day is their first `open`, `start` or `end`. Day 1, days 2-7 and days 8-30 after it,
+  per start week. A window counts only once it is over ("nog bezig" until then). Top line: next day (day 1), within a
+  week (days 1-7), and visits that end on a win (30 days), with the GameAnalytics 2026 benchmarks in small print.
+- Visits: tries (`end` events) of one player with less than 30 minutes between the end of one and the start of the next
+  (`dur`); a visit ends on a win, a loss (`stuck`) or a restart.
+- Days without a win: 3 or more tries on a day and no win.
+- Tries per route (steep, sunny `z`, daily `m: 'd'`), daily puzzle wins per day, and the current daily streak by the
+  2.02 rule (won on its day or up to 2 days later; today, yesterday and the day before may still be open).
+- Helpers per week: used (`peek_use`, `undo_use`), bought (`shop_buy` helper), free weekly (`peek_free`, `undo_free`),
+  given after losses (`loss_gift`, `own: 0`) or pointed at (`own: 1`).
+- 2.02 counters, 7 and 30 days: `best`, `loss_exit` by `to`, `loss_gift`, `petal`, `streak` by `n`, `welcome` by `tap`,
+  `heart_back`, `intro` (done or skipped), `home_new`, `remind` by `a` (its kind is `rk`). Zero until 2.02 is on phones.
+- Numbers to tune: `BACK_RULES` at the top of `return_stats.js`.
 
 ## Privacy
 
@@ -50,4 +85,6 @@ while the tab is visible, or with the button.
 
 - `ops/archive` appears after the first nightly run that has `FIREBASE_DB_SECRET` in the hub's secrets (hub branch
   `claude/project-thread-90tuh4`, `.github/workflows/replay-archive.yml`).
+- Terugkomen shows "Nog geen gegevens" until `tools/return_stats.js` is on the game's `main` (the hub job runs the
+  game's main) and the job has run once.
 - The payment panels stay empty until the Familiepas is switched on (combined release).

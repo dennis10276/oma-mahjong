@@ -70,6 +70,14 @@ ul.tree, ul.tree ul { list-style: none; margin: 0; padding-left: 18px; border-le
 ul.tree { padding-left: 0; border: 0; } ul.tree li { margin: 4px 0; } ul.tree .pill { margin-left: 4px; }
 .scroll { max-height: 420px; overflow: auto; }
 .tile .val small { font-size: 14px; color: var(--ink-3); font-weight: 600; }
+/* Terugkomen (2.02 part A) */
+.pct small { color: var(--ink-3); font-weight: 400; }
+td.pct { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pill.open { font-weight: 500; }
+tr.quiet td { color: var(--ink-3); }
+.by { color: var(--ink-3); font-size: 12.5px; }
+table.help th { font-size: 12.5px; } table.help .sep { border-left: 1px solid var(--line); padding-left: 10px; }
+.fine { font-size: 12px; color: var(--ink-3); margin: 8px 0 0; }
 #gate { text-align: center; padding: 40px 16px; }
 body:not(.admin) .data { display: none; }
 </style>
@@ -91,6 +99,7 @@ body:not(.admin) .data { display: none; }
   <div class="data">
     <section><h2>Nu doen</h2><div id="todo"><p class="muted">Laden…</p></div></section>
     <div class="grid">
+      <section class="wide"><h2>Terugkomen</h2><div id="back"></div></section>
       <section class="wide"><h2>De app</h2><div id="app"></div></section>
       <section><h2>Spelers</h2><div id="players"></div></section>
       <section><h2>Kringen</h2><div id="circles"></div></section>
