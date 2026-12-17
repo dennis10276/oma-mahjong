@@ -49,21 +49,31 @@ module.exports = [
     await startLevel(p, 328);
     await p.evaluate(() => {
       const [a, b] = __mj.solveNow(250000);
-      const meter = $('#flowMeter');
-      const observer = new MutationObserver(() => {
-        observer.disconnect();
-        requestAnimationFrame(() => {
-          window.firstMatchFrame = { charge: meter.querySelectorAll('.pip.on').length, particles: document.querySelectorAll('#fxl .fxp').length };
-        });
-      });
-      observer.observe(meter, { attributes: true, attributeFilter: ['class'], subtree: true });
+      const meter = $('#flowMeter'), fxp = () => document.querySelectorAll('#fxl .fxp').length;   // (#fxl is made with the first effect)
+      // (17 Dec 2026: this compared two requestAnimationFrame callbacks, the game's and the test's, and failed on a slow
+      // test computer when they fell in different frames. Now it counts the frames between the meter change and the
+      // first particle: the game must let at least one frame paint in between, which is what the test is about.)
+      window.firstMatchFrame = null;
+      let frames = 0, meterSeen = false;
+      const tick = () => { if (meterSeen) frames++; if (!window.firstMatchFrame) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+      new MutationObserver((_, o) => {
+        o.disconnect(); meterSeen = true;
+        window.meterCharge = meter.querySelectorAll('.pip.on').length;
+        window.particlesAtMeter = fxp();
+      }).observe(meter, { attributes: true, attributeFilter: ['class'], subtree: true });
+      new MutationObserver((_, o) => {
+        if (!fxp()) return;
+        o.disconnect();
+        window.firstMatchFrame = { charge: window.meterCharge, particles: window.particlesAtMeter, painted: meterSeen && frames >= 1 };
+      }).observe(document.body, { childList: true, subtree: true });
       for (const i of [a, b]) {
         __mj.onTap(i);
         if (G.alive[i]) __mj.onTap(i);
       }
     });
     await p.waitForFunction(() => window.firstMatchFrame, null, { timeout: 3000 });
-    t.eq(await p.evaluate(() => window.firstMatchFrame), { charge: 1, particles: 0 }, 'the flow meter is ready to paint before laying out the particles');
+    t.eq(await p.evaluate(() => window.firstMatchFrame), { charge: 1, particles: 0, painted: true }, 'the flow meter is ready to paint before laying out the particles');
     await p.waitForFunction(() => document.querySelectorAll('#fxl .fxp').length > 0, null, { timeout: 3000 });
     t.ok(await p.evaluate(() => [...document.querySelectorAll('#fxl .fxp')].every(el => el.getAnimations().length === 1)), 'the match particles still animate');
   }},

@@ -31,6 +31,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle            # Gradle's downloads kept between runs (fewer Maven Central 429s)
       - name: Signing key from the repository secrets
         env:
           KS: ${{ secrets.OMA_KEYSTORE }}
@@ -55,7 +56,7 @@ jobs:
           { echo "OMA_TEST_CODE=$OMA_TEST_CODE"; echo "OMA_TEST_SHELL=$OMA_TEST_SHELL"; } >> "$GITHUB_ENV"
           # this build's own version (<app version>.<build number>) in the game, and its bundle.json + version.json
           python3 ../tools/test_bundle.py "$OMA_TEST_CODE" "$OMA_TEST_SHELL" "$RUNNER_TEMP/files"
-          ./gradlew --no-daemon assembleDebug
+          bash ../tools/gradle_retry.sh assembleDebug
           rm -f "$RUNNER_TEMP/oma.jks"
           apk=build/outputs/apk/debug/OmasMahjong-debug.apk
           $BUILD_TOOLS/apksigner verify --print-certs "$apk" | grep -q "SHA-256 digest: $CERT" || { echo "::error::not signed with the app key: not published"; exit 4; }
