@@ -25,7 +25,7 @@ function show(id, { missingStars = false } = {}) {
 function renderHome() {
   if (applyUpdate()) return;
   setTimeout(maybeDailyGift, 900);
-  $('#greet').innerHTML = fx('greet', new Date().getHours());
+  $('#greet').innerHTML = fx('greet', new Date().getHours(), typeof careMode === 'function' && careMode());
   homeTip();
   renderHomeCoins();
   const cur = loadCur();
@@ -46,9 +46,11 @@ function renderHome() {
   $('#trophyCount').textContent = `${trophyCount()}/${TROPHIES.length}`;
   $('#rankBadge').textContent = '#' + myRank(undefined, 'week');
   $('#shopFree').hidden = !freeHelperWaiting();
+  renderHomeFamily();   // the family button at the top (circles/screen.js)
   renderTaskChip();
   if (S.lastWeek) checkLastWeek();
   else if (sunNudgeDue()) setTimeout(maybeSunNudge, 700);
+  else if (omaAskDue()) setTimeout(askOma, 700);     // (once: "70 or older?", features/grandma/grandma.js)
   else if (S.pendingHearts.length) setTimeout(() => { if (curScreen === 'home' && modalFree() && S.pendingHearts.length) { const h = S.pendingHearts; S.pendingHearts = []; save(); showHearts(h, () => renderHome()); } }, 400);
   fitTexts($('#home'));
 }
@@ -62,7 +64,7 @@ function renderRoutes(cur = loadCur()) {
     return cur?.key === 'L' + n ? fx('continueLevel', n) : fx('levelN', n);
   }
   $('#btnPlay').classList.toggle('sun', first);
-  $('#playLabel').innerHTML = first ? `${tx('routeSun')} · ${label(true, zl).replace('🌻 ', '')}` : label(false, S.level);
+  $('#playLabel').innerHTML = first ? label(true, zl) : label(false, S.level);   // (gold + 🌻 already say sunny: short enough for one line)
   const btn = $('#btnRoute');
   btn.className = 'route-btn ' + (first ? 'steep' : 'sun');
   $('#routeIcon').textContent = first ? '⛰️' : '🌻';

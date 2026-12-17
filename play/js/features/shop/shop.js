@@ -34,12 +34,18 @@
     frame: 'frame',
     title: 'title',
     avatar: 'avatar',
+    fig: 'fig',
   });
 
   // what goes into a slot: the item's id, except an avatar, which is worn as its emoji (S.avatar, scores/<pid>/avatar)
   const slotValue = (cat, item) => cat === 'avatar' ? item.icon : item.id;
   // shown on the ranking (scores/), so wearing one sends my line again
-  const SHOWN_CATS = ['frame', 'title', 'avatar'];
+  const SHOWN_CATS = ['frame', 'title', 'avatar', 'fig'];
+  // a figure piece goes into its own place on the figure (S.fig[slot]) and the figure is shown from then on
+  function wearPiece(S, item) {
+    S.fig = Object.assign({}, S.fig || {}, { [item.slot]: item.piece });
+    S.figOn = true;
+  }
 
   function clampInt(val, min, max) {
     const n = Math.floor(Number(val) || 0);
@@ -425,7 +431,8 @@
     if (!ownsItem(S, cat, id)) return { ok: false, reason: 'not_owned' };
     const slot = SLOT_BY_CAT[cat];
     if (!slot) return { ok: false, reason: 'not_equippable' };
-    S[slot] = cat === 'avatar' ? slotValue(cat, CAT.findCatalogItem(cat, id)) : id;
+    if (cat === 'fig') wearPiece(S, CAT.findCatalogItem(cat, id));
+    else S[slot] = cat === 'avatar' ? slotValue(cat, CAT.findCatalogItem(cat, id)) : id;
     if (typeof hooks.apply === 'function') hooks.apply(cat, id);
     if (typeof hooks.save === 'function') hooks.save();
     if (typeof hooks.log === 'function') hooks.log('shop_equip', { cat, id });
@@ -449,7 +456,8 @@
     if (!S.owned[cat].includes(id)) S.owned[cat].push(id);
 
     const slot = SLOT_BY_CAT[cat];
-    S[slot] = slotValue(cat, item);
+    if (cat === 'fig') wearPiece(S, item);
+    else S[slot] = slotValue(cat, item);
     if (typeof hooks.apply === 'function') hooks.apply(cat, id);
     if (typeof hooks.save === 'function') hooks.save();
     if (typeof hooks.renderCoins === 'function') hooks.renderCoins(S.coins);

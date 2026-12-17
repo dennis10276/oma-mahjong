@@ -232,18 +232,18 @@ function showLessonMenu() {
   openModal(`<h2>${tx('lessonMenu')}</h2>${met.map(k => `<button class="big-btn gold lesson-pick" data-kind="${k}"><span class="bb-text"><b>${NEW_TILES[k] ? NEW_TILES[k].ico : '⏰'} ${tx('nt_' + k)}</b></span></button>`).join('')}
     <button class="link-btn" id="mClose">${tx('gotIt')}</button>`, true, null, 'tile-help');
   $('#modalBox').querySelectorAll('.lesson-pick').forEach(b => { const k = b.dataset.kind;
-    b.onclick = () => playIntroFilm(k, { after: showLessonMenu, why: 'manual' }); });
+    b.onclick = () => (LESSONS[k] ? playLesson : playIntroFilm)(k, { after: showLessonMenu, why: 'manual' }); });   // (a played lesson where there is one: features/lessons.js)
   $('#mClose').onclick = closeModal;
 }
 function clockIntro(after = null) {
   if (!clockOn() || S.seenSp.clockMoves || introFailed.has('clock')) return false;
-  playIntroFilm('clock', { required: true, after });
+  playLesson('clock', { required: true, after });   // (three tiny levels she plays herself, features/lessons.js)
   return true;
 }
 function newTileIntro(after = null) {
   if (!G || G.done) return false;
   const k = Object.keys(NEW_TILES).find(k => !S.seenSp[k] && !introFailed.has(k) && NEW_TILES[k].has() && (!NEW_TILES[k].first || NEW_TILES[k].first()));
   if (!k) return false;
-  playIntroFilm(k, { required: true, after });
+  (LESSONS[k] ? playLesson : playIntroFilm)(k, { required: true, after });
   return true;
 }

@@ -105,55 +105,7 @@ const INTRO_FILMS = {
     ms: 7000,
     line: 'intro_trayPair',
   },
-  /* Clock (board.js clockMove / checkClock): the number is the moves left, and a move is a tile taken off the board.
-     Two parts (the owner 2026-11-23: show first how the clock runs out and is lost, since the clock must be
-     clear to a first-time viewer; take the time there). First the clock is lost: every tile taken
-     counts 1, and at 0 with the clock tile still there the alarm goes off, as in the game. Then what is not obvious:
-     a tap on a blocked tile and turning a face-down tile over cost nothing; the clock tile only has to leave the
-     board (into the tray, its twin may wait), with the last move still in time. 16.5 s: it plays once, then rests. */
-  clock: {
-    parts: [{
-      tiles: [
-        ['a1', 4, 0, 0, 0],             // a pair with a2
-        ['b1', 8, 2, 0, 0],
-        ['a2', 4, 6, 0, 0],
-        ['a', 27, 0, 2, 0],             // under t
-        ['ck', 12, 2, 2, 0],            // the clock tile, held by t
-        ['t', 20, 1, 2, 1],             // a bridge over a and the clock tile's left half
-      ],
-      clock: ['ck', 3], count: true,
-      // a tap every 1.3 s, so each step of the number is seen on its own (the owner 2026-11-23: taking a tile costs
-      // a move, and it must be clear that the timer runs down with every move); the caption stays up meanwhile
-      taps: [
-        [1300, 'a1', 'ck_take'],        // 3 → 2
-        [2600, 'a2', 'ck_take'],        // a pair: 2 → 1
-        [3900, 'b1', 'ck_take'],        // 1 → 0, the clock tile still there: the alarm goes off (the game's own message, on the board)
-        [5300, null, 'ck_out'],
-      ],
-      ms: 8500,
-    }, {
-      tiles: [
-        ['dn', 31, 0, 0, 0],            // face down
-        ['a', 8, 0, 2, 0],              // under t (it stays)
-        ['ck', 12, 2, 2, 0],            // the clock tile
-        ['x', 20, 4, 2, 0],             // beside it: a pair with t
-        ['t', 20, 1, 2, 1],             // a bridge over a and the clock tile's left half (the clock's number sits at the upper right)
-      ],
-      down: ['dn'], clock: ['ck', 3], count: true,
-      // as in part 1, every tap with the clock's number under its caption (the owner 2026-11-23: part 2 should be as
-      // clear as part 1)
-      taps: [
-        [1300, 'ck', 'ck_blocked'],     // covered: it shakes, the game points at t; 3 → 3
-        [2750, 'dn', 'ck_peek'],        // turned over: 3 → 3
-        [4200, 't', 'ck_take'],         // 3 → 2
-        [5500, 'x', 'ck_take'],         // a pair: 2 → 1
-        [6950, 'ck', 'ck_last'],        // the last move, into the tray without its twin: 1 → 0, the clock stops
-      ],
-      ms: 8000,
-    }],
-    plays: 1,
-    line: 'nt_clock_text',
-  },
+  // (the alarm clock has no film: three lessons the player plays herself, features/lessons.js, from 2.01)
 };
 
 let introRun = null;
