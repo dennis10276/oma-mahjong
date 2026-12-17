@@ -67,3 +67,28 @@ function applyUpdate() {
   setTimeout(() => webTarget ? location.replace(location.pathname + '?v=' + webTarget) : location.reload(), 1300);
   return true;
 }
+
+/* The Android app itself (its icon, its name, the invite links that open it) only changes when the player installs a
+   new APK: the game updates above never touch it. An app from before 2.01 lacks Android.installer(), so it is old:
+   ask once, and again a week later while it stays old, to install the new app over it (progress stays: the same app
+   with the same key). Not in the Play build (from 2.01 on, Play installs always have it) and not in the test app. */
+const APP_NUDGE = { againDays: 7, apk: () => RULES.move.site + 'Omajong.apk' };
+const oldAndroidApp = () => location.protocol === 'file:' && !IS_TEST_APP && typeof window.Android === 'object' && !!window.Android
+  && typeof window.Android.installer !== 'function';
+function appNudgeDue(now = Date.now()) {
+  return oldAndroidApp() && !(Number(S.appNudge) > now - APP_NUDGE.againDays * 864e5);
+}
+function appNudge() {
+  if (!appNudgeDue() || curScreen !== 'home' || !modalFree() || topLevel() < 2) return false;
+  S.appNudge = Date.now(); save();
+  logEvt('app_nudge', {});
+  openModal(`<div style="text-align:center"><img src="icons/icon192.png" alt="" style="width:88px;height:88px;border-radius:20px;box-shadow:0 4px 12px rgba(0,0,0,.18)"></div>
+    <h2>${tx('appNewTitle')}</h2><p>${tx('appNewText')}</p>
+    <button class="big-btn play" id="anGo"><span class="bb-text"><b>${tx('appNewGo')}</b></span></button>
+    <p class="note small">${tx('appNewSafe')}</p>
+    <button class="link-btn" id="anLater">${tx('appNewLater')}</button>`, true);
+  $('#anLater').onclick = closeModal;
+  $('#anGo').onclick = () => { logEvt('app_nudge_go', {}); closeModal(); setTimeout(() => location.assign(APP_NUDGE.apk()), 150); };
+  return true;
+}
+
