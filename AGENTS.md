@@ -236,8 +236,11 @@ The owner uses more than one AI agent on this project. Read this before changing
 - The card behind a tap on a row or a track figure (2.02 H, `www/js/features/family/card.js`, `openRankCard(pid)`; it replaced
   the figure card and the circles player card): picture, name, pills (Stijger, #1 deze week), PERFECT with its reason; between
   you and them (above: "X staat 15 pt voor je" + the tile's honest line + Speel; below: the lead + "Vandaag al +55 gehaald",
-  no Speel); this week / today / last week; "Alles van X" (route and level, stars and all-time points, today's daily puzzle,
-  nickname, prize avatar, last seen, heart seen); a heart, then Sluiten (+ Blokkeren · Melden · Verwijderen with circles).
+  no Speel); this week / today / last week; one line "⛰️ level 14 · ⭐ 39 · 📅 ✔" and a small line with last seen / heart
+  seen only when there is any (nickname and prize avatar are pills); a heart, then Sluiten (+ Blokkeren · Melden ·
+  Verwijderen with circles). It is a tall sheet with the whole figure on top (24vh with the row of worn pieces from
+  `figWornHTML`, 30vh without) and must fit without scrolling: 1.0 at 392x800, 0.85+ at 360x640 (test "cards H 2b").
+  In the rows PERFECT sits small on the picture itself (owner, 2026-12-17), a tap on it still opens the plaque.
   My own card: the tile's goal with Speel, my day streak, "Poppetje aankleden". No new reads. Events `card {w: me|up|down}`,
   `race_go {g: 'card'}`. A blocked player gets only the old small card (`openPlayer`) to unblock or report.
 - One line of family news on top of the list (replaces the sunny wink there), worked out on the phone from `S.rkSnap`: daily puzzle

@@ -183,14 +183,15 @@ module.exports = [
     },
   },
   {
-    name: 'cards H: a tap on someone above me: the gap, the honest line and Speel, three figures, "Alles van"',
+    name: 'cards H: a tap on someone above me: the gap, the honest line and Speel, three figures, the rest in one line',
     async run(t, { FakeDB, sleep }) {
-      const p = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pMarjan: { ...FAMILY.pMarjan, points: 9120, stars: 39 } } });
+      const p = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pMarjan: { ...FAMILY.pMarjan, points: 9120, stars: 39, title: 'ttl_cookie' } } });
       await p.locator('#rankList .rrow[data-pid="pMarjan"] .nmt').click(); await sleep(300);
       const c = await cardText(p);
       t.ok(/Marjan staat 15 pt voor je/.test(c) && /Eén winst is genoeg \(\+15 punten\)/.test(c), 'the gap and the honest line of the tile', c);
       t.eq(await p.evaluate(() => [...document.querySelectorAll('#modalBox .rc-grid b')].map(b => b.textContent)), ['140', '+20', '180'], 'this week, today, last week');
-      t.ok(/Alles van Marjan/i.test(c) && /Steile route · level 14/.test(c) && /39 sterren · 9\.120 punten in totaal/.test(c) && /Dagpuzzel van vandaag: nog niet/.test(c), 'everything else', c);
+      t.eq(await p.evaluate(() => document.querySelector('#modalBox .rc-facts').textContent), '⛰️ level 14 · ⭐ 39 · 📅 nog niet', 'the rest in one short line: route and level, stars, today\'s daily');
+      t.ok(/🍪 Koekjesmonster/.test(await p.evaluate(() => document.querySelector('#modalBox .rc-pills').textContent)) && await p.evaluate(() => !document.querySelector('#modalBox .rc-more')), 'her nickname is a pill; nothing to say about last seen: no second line', c);
       t.ok(/#1 deze week/.test(c) && !/Stijger/.test(c), 'first this week: the pill; Wednesday: no Stijger', c);
       t.ok(!/Blokkeren|Melden/.test(c) && await p.locator('#rcHeart').count() === 1, 'without circles: a heart and Sluiten');
       t.eq((await evts(p, 'card')).map(e => e.w), ['up'], 'logged card {w: up}');
@@ -207,14 +208,14 @@ module.exports = [
       await p.locator('#rankList .rrow[data-pid="pRiet"] .nmt').click(); await sleep(300);
       const c = await cardText(p);
       t.ok(/Je staat 30 pt voor op Oma Riet/.test(c) && /Vandaag al \+55 gehaald/.test(c), 'my lead, her day', c);
-      t.ok(/Zonnige route · level 9/.test(c) && /Dagpuzzel van vandaag: ✔ gedaan/.test(c), 'her route and her daily', c);
+      t.ok(/🌻 level 9 · ⭐ \d+ · 📅 ✔/.test(c), 'her route and her daily', c);
       t.eq(await p.locator('#rcGo').count(), 0, 'no Speel, no alarm words below me');
       t.ok(!/kwijt|verlies|haalt je in|nog \d+ dag/i.test(c), 'nothing unkind', c);
       await p.evaluate(() => closeModal()); await sleep(200);
       await p.locator('#rankList .rrow.me .nmt').click(); await sleep(300);
       const m = await cardText(p);
       t.ok(/Daan/.test(m) && /Nog 15 pt/.test(m) && /tot Marjan/.test(m) && await p.locator('#rcGo').count() === 1, 'my own card: the tile\'s goal with Speel', m);
-      t.ok(/2 dagen op rij/.test(m) && /Alles van jou/i.test(m) && /Poppetje aankleden/.test(m), 'my streak, all about me, dress-up', m);
+      t.ok(/2 dagen op rij/.test(m) && /⛰️ level 12/.test(m) && /Poppetje aankleden/.test(m), 'my streak, my line, dress-up', m);
       t.ok(!/Laatst gezien|hartje is gezien/.test(m) && await p.locator('#rcHeart').count() === 0, 'no last seen or heart for myself', m);
       t.eq((await evts(p, 'card')).map(e => e.w), ['down', 'me'], 'logged card {w: down} and {w: me}');
       await p.click('#rcDress'); await sleep(300);
@@ -227,7 +228,13 @@ module.exports = [
       const p = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pRiet: { ...FAMILY.pRiet, gp: 'oma', perfect: true }, pKees: { ...FAMILY.pKees, gp: 'opa', perfect: true }, pTom: { ...FAMILY.pTom, gp: 'baby' } } });
       const marks = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#rankList .rrow')].map(r => [r.querySelector('.nmt').textContent, r.querySelector('.nm1 .gp-mark')?.textContent || ''])));
       t.eq([marks['Oma Riet'], marks.Kees, marks.Tom, marks.Daan], ['👵', '👴', '', ''], 'a mark only from oma or opa');
-      t.ok(await p.evaluate(() => { const n = document.querySelector('#rankList .rrow[data-pid="pRiet"] .nm1'); return [...n.children].map(c => c.className).join(' ').startsWith('nmt gp-mark pf-button'); }), 'name, mark, PERFECT in that order');
+      t.ok(await p.evaluate(() => { const r = document.querySelector('#rankList .rrow[data-pid="pRiet"]'); return [...r.querySelector('.nm1').children].map(c => c.className).join(' ') === 'nmt gp-mark' && !!r.querySelector('.rav .pf-av .pf'); }), 'name and mark; PERFECT sits on her picture (owner 17 Dec)');
+      const pf = await p.evaluate(() => { const r = document.querySelector('#rankList .rrow[data-pid="pRiet"]'), a = r.querySelector('.rav .ra').getBoundingClientRect(), b = r.querySelector('.pf-av').getBoundingClientRect(), row = r.getBoundingClientRect();
+        return { over: b.top < a.bottom && b.bottom > a.bottom - 14 && b.left < a.right && b.right > a.left, inRow: b.left >= row.left && b.right <= row.right && b.bottom <= row.bottom + 0.5, w: Math.round(b.width) }; });
+      t.ok(pf.over && pf.inRow && pf.w <= 44, 'small, over the lower edge of the picture, inside the row', pf);
+      await p.locator('#rankList .rrow[data-pid="pRiet"] .pf-av').click(); await sleep(300);
+      t.ok(await p.evaluate(() => !!document.querySelector('#modalBox .perfect-plaque')), 'a tap on it still shows her plaque');
+      await p.evaluate(() => closeModal()); await sleep(200);
       await p.locator('#rankList .rrow[data-pid="pRiet"] .nmt').click(); await sleep(300);
       const c = await cardText(p);
       t.ok(/👵 Oma/.test(c) && /Voor ons altijd PERFECT/.test(c), 'the card: the pill and the reason of her PERFECT', c);
@@ -241,20 +248,21 @@ module.exports = [
     },
   },
   {
-    name: 'cards H 2b: the card is a tall sheet with the whole figure large on top; without a figure the picture large and "Nog geen poppetje"',
+    name: 'cards H 2b: a tall sheet with the whole figure on top; with a one-line row of worn pieces it still fits (1.0 at 392x800, 0.85+ at 360x640); without a figure the picture large',
     async run(t, { FakeDB, sleep }) {
-      for (const size of [[392, 800], [360, 640]]) {
-        const p = await open(t, FakeDB, sleep, { size, scores: { ...FAMILY, pMarjan: { ...FAMILY.pMarjan, fig: '1491234524' } } });
-        await p.evaluate(() => openRankCard('pMarjan')); await sleep(400);
-        const a = await p.evaluate(() => { const b = document.querySelector('#modalBox'), r = b.getBoundingClientRect(), z = +(b.style.getPropertyValue('--fit') || 1), svg = b.querySelector('.rc-hero .rc-fig svg'), h = document.querySelector('#rcHeart').getBoundingClientRect();
-          return { tall: r.height * 1 >= innerHeight * 0.8, fig: svg ? svg.getBoundingClientRect().height * z / innerHeight : 0, heart: h.bottom <= innerHeight && h.top >= 0, scrolls: b.scrollHeight > b.clientHeight + 1, nofig: !!b.querySelector('.rc-nofig') }; });
-        t.ok(a.tall && a.fig >= 0.18 && a.heart && !a.scrolls && !a.nofig, `${size.join('x')}: nearly the whole screen, the figure large, the heart in view, no scrolling`, a);
-        await p.evaluate(() => { closeModal(); openRankCard('pTom'); }); await sleep(300);
+      const scores = { ...FAMILY, pRiet: { ...FAMILY.pRiet, gp: 'oma', fig: '1491234524', online: Date.parse('2026-10-07T13:00:00') }, pMarjan: { ...FAMILY.pMarjan, fig: '1491234524' } };
+      for (const [size, min] of [[[392, 800], 1], [[360, 640], 0.85]]) {
+        const p = await open(t, FakeDB, sleep, { size, scores, state: { figOn: true, fig: { base: 'w30', hat: 'curlers' } } });
+        await p.addStyleTag({ content: '#modalBox, #modalBox * { animation: none !important; transition: none !important; }' });
+        for (const [who, worn] of [['pRiet', false], ['pRiet', true], ['test-race', true]]) {
+          const a = await p.evaluate(([id, worn]) => { closeModal(); window.figWornHTML = worn ? () => '<div class="worn-standin" style="height:50px">7 pieces, one line</div>' : undefined; openRankCard(id);
+            const b = document.querySelector('#modalBox'), r = b.getBoundingClientRect(), z = +(b.style.getPropertyValue('--fit') || 1), svg = b.querySelector('.rc-hero .rc-fig svg'), h = (document.querySelector('#rcHeart') || document.querySelector('#rcDress')).getBoundingClientRect();
+            return { fit: z, tall: r.height >= innerHeight * 0.8, fig: svg ? svg.getBoundingClientRect().height / innerHeight : 0, heart: h.bottom <= innerHeight && h.top >= 0, scrolls: b.scrollHeight > b.clientHeight + 1, row: !!b.querySelector('.worn-standin') }; }, [who, worn]);
+          t.ok(a.fit >= min && a.tall && a.fig >= 0.12 && a.heart && !a.scrolls && a.row === worn, `${size.join('x')} ${who}${worn ? ' with the row' : ''}: fits (${a.fit}), the figure large, the heart in view, no scrolling`, a);
+        }
+        await p.evaluate(() => { closeModal(); window.figWornHTML = undefined; openRankCard('pTom'); }); await sleep(300);
         t.ok(await p.evaluate(() => !!document.querySelector('#modalBox .rc-hero.none .rc-av') && /Nog geen poppetje/.test(document.querySelector('#modalBox .rc-nofig').textContent)), `${size.join('x')}: no figure: the picture large and one grey line`);
       }
-      const q = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pMarjan: { ...FAMILY.pMarjan, fig: '1491234524' } } });
-      await q.evaluate(() => { window.figWornHTML = (e, mine) => `<div class="worn-test">${e.name}:${mine}</div>`; openRankCard('pMarjan'); }); await sleep(300);
-      t.eq(await q.evaluate(() => document.querySelector('#modalBox .worn-test')?.textContent), 'Marjan:false', 'with the avatars work in: its row of worn pieces under the figure');
     },
   },
   {
