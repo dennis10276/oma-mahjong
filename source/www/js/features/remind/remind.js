@@ -1,0 +1,314 @@
+// uses: core/*, rules, lang, rewards/streak, family/week, family/ranking, telemetry, screens (openModal), Android bridge (MainActivity.java)
+/* Omajong — remind: reminders the player asks for (2.02, Android only, step one).
+
+   No server and no push service: the app plans a few local notifications itself and hands them to Android
+   (window.Android.remindSet, MainActivity -> Reminders.java -> WorkManager), which shows them at their time.
+   The plan is made again whenever something changes (opening the app, a daily win, a switch in Settings, putting the
+   app away), so opening the game always starts the chain afresh: 3 daily reminders on days the daily puzzle is not
+   done, then 3 weekly ones, then silence until the player opens the game again. Nothing is checked online when one
+   fires; Android shows what was planned, and skips it while the game is on screen.
+
+   The rules (hard limits from the review, 2.02 ground rules):
+   - opt-in, asked once after a daily win from the second day the player plays; "Nee" is final
+   - at most one a day, never between 21:00 and 9:00, at the player's usual hour
+   - plain texts: no countdowns, no guilt, no loss; the family week one says only what the app knew at the last visit
+   Save: S.remind = { asked, on, daily, week, hour, opens: [hours of the last ten opens], first: <first day seen>,
+   rev: 1 once the Play review box was asked for }. Events: remind { a: ask|yes|no|sched|open|off, rk: daily|week, n }.
+
+   The top part (Remind) is plain logic, also loaded by Node tests (tests/t_remind_plan.js). */
+'use strict';
+
+const Remind = (() => {
+  const REMIND_RULES = Object.freeze({
+    daily: 3,            // daily reminders, on days the daily puzzle is not done
+    weekly: 3,           // then one a week this many times, then nothing
+    max: 6,              // never more planned than this
+    hourMin: 9,          // quiet hours: nothing before 9:00 ...
+    hourMax: 20,         // ... and nothing after 20:59 (a reminder is always on the hour)
+    defaultHour: 10,     // before the game knows the player's usual hour
+    ring: 10,            // the usual hour = the most common hour of this many last opens
+    aheadH: 2,           // today's reminder only when the hour is at least this far away (not right after a visit)
+    streakFrom: 2,       // mention the streak from this many days
+    weekHour: 18,        // the family week one: Sunday at this hour
+    weekGap: 60,         // ... not sent when the player is further behind than this (out of reach only discourages)
+  });
+  const R = REMIND_RULES;
+  // texts are fixed at planning time, in the player's language (nl, en)
+  const T = {
+    dailyTitle: ['Dagpuzzel 🌻', 'Daily puzzle 🌻'],
+    daily: ['De dagpuzzel van vandaag staat klaar.', "Today's daily puzzle is ready."],
+    streak: [n => ` Je reeks staat op ${n} dagen.`, n => ` Your streak is at ${n} days.`],
+    weekly: ['Er staan 7 nieuwe dagpuzzels voor je klaar.', '7 new daily puzzles are waiting for you.'],
+    weekTitle: ['Familieweek 🏆', 'Family week 🏆'],
+    weekBehind: [(n, who) => `Vanavond eindigt de week. Bij je laatste bezoek stond je ${n} punten achter ${who}.`,
+      (n, who) => `The week ends tonight. At your last visit you were ${n} points behind ${who}.`],
+    weekLead: ['Vanavond eindigt de week. Bij je laatste bezoek stond je bovenaan.', 'The week ends tonight. At your last visit you were in first place.'],
+  };
+  const pad2 = n => String(n).padStart(2, '0');
+  const dayKey = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const atHour = (d, k, h) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + k, h, 0, 0, 0);
+  const clampH = h => Math.max(R.hourMin, Math.min(R.hourMax, Math.round(h)));
+  // the week as the game counts it (family/week.js weekInfo): Monday's day key
+  const weekId = d => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
+
+  // the hour chosen in Settings, else the most common hour of the last opens (a tie: the most recent), within 9-20
+  function usualHour(r) {
+    if (r && Number.isFinite(r.hour)) return clampH(r.hour);
+    const opens = (r && Array.isArray(r.opens) ? r.opens : []).filter(Number.isFinite);
+    if (!opens.length) return R.defaultHour;
+    const count = {};
+    opens.forEach(h => count[h] = (count[h] || 0) + 1);
+    let best = opens[opens.length - 1];
+    for (let i = opens.length - 1; i >= 0; i--) if (count[opens[i]] > count[best]) best = opens[i];
+    return clampH(best);
+  }
+  // an app open at this time: its hour joins the ring of the last ten
+  function noteOpen(r, now) {
+    r = { ...(r || {}) };
+    const d = new Date(now);
+    r.opens = [...(Array.isArray(r.opens) ? r.opens : []), d.getHours()].slice(-R.ring);
+    if (!r.first) r.first = dayKey(d);
+    return r;
+  }
+  // ask once, after a daily win, never on the first day the player plays
+  function askDue({ remind, done, since, today }) {
+    const r = remind || {};
+    if (r.asked || r.on) return false;
+    const before = k => typeof k === 'string' && k.length === 10 && k < today;
+    return before(r.first) || before(since) || Object.keys(done || {}).some(k => before(k) && done[k]);
+  }
+
+  /* The notifications to hand to Android. st = { remind: S.remind, lang: 'nl'|'en', done: S.daily, streak: streak()
+     now, fam: null | { wk: week id, lead, gap, name } (the family week standing the app knew, only when someone else
+     played this week) }. Returns [{ id, at, kind: daily|weekly|week, title, text, open: daily|ranking }]. */
+  function plan(st, now) {
+    const r = st && st.remind;
+    if (!r || !r.on || (!r.daily && !r.week)) return [];
+    const L = st.lang === 'en' ? 1 : 0, t = k => T[k][L];
+    const today = new Date(now), h = usualHour(r), done = st.done || {};
+    const items = [];
+    if (r.daily) {
+      let last = null;
+      for (let k = 0; k < 14 && items.length < R.daily; k++) {
+        const at = atHour(today, k, h);
+        if (at.getTime() < now + R.aheadH * 36e5) continue;
+        if (done[dayKey(at)]) continue;
+        // the streak is still alive on that day only when nothing was missed in between:
+        // today (before playing it) or tomorrow when today is done
+        const alive = (k === 0 || (k === 1 && done[dayKey(today)])) && (st.streak || 0) >= R.streakFrom;
+        items.push({ at: at.getTime(), kind: 'daily', title: t('dailyTitle'), text: t('daily') + (alive ? T.streak[L](st.streak) : ''), open: 'daily' });
+        last = { k };
+      }
+      if (last) for (let w = 1; w <= R.weekly; w++) {
+        const at = atHour(today, last.k + 7 * w, h);
+        items.push({ at: at.getTime(), kind: 'weekly', title: t('dailyTitle'), text: t('weekly'), open: 'daily' });
+      }
+    }
+    const f = st.fam;
+    if (r.week && f && f.wk === weekId(today) && (f.lead || (Number(f.gap) >= 0 && Number(f.gap) <= R.weekGap))) {
+      const sunday = atHour(today, (7 - today.getDay()) % 7, R.weekHour);
+      if (sunday.getTime() > now) {
+        const who = String(f.name || '').slice(0, 24);
+        const text = f.lead ? t('weekLead') : T.weekBehind[L](Math.round(f.gap), who);
+        const same = dayKey(sunday);
+        for (let i = items.length - 1; i >= 0; i--) if (dayKey(new Date(items[i].at)) === same) items.splice(i, 1);
+        items.push({ at: sunday.getTime(), kind: 'week', title: t('weekTitle'), text, open: 'ranking' });
+      }
+    }
+    items.sort((a, b) => a.at - b.at);
+    return items.slice(0, R.max).map((x, i) => ({ id: i + 1, ...x }));
+  }
+
+  const api = { REMIND_RULES, plan, usualHour, noteOpen, askDue, weekId, dayKey };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  return api;
+})();
+
+// ---------------------------------------------------------------------------------------------------------------
+// In the game (the browser part; Node tests only load the planner above)
+if (typeof window !== 'undefined' && typeof TEXT !== 'undefined') {
+  Object.assign(TEXT, {
+    remAskTitle: ['Een seintje?', 'A little reminder?'],
+    remAskText: ['Zal ik je een seintje geven als de nieuwe dagpuzzel klaarstaat?', 'Shall I let you know when the new daily puzzle is ready?'],
+    remAskNote: ['Hooguit één per dag. Uitzetten kan altijd bij Instellingen.', 'At most one a day. You can always switch it off in Settings.'],
+    remYes: ['Ja, graag', 'Yes, please'],
+    remNo: ['Nee, dank je', 'No, thank you'],
+    remHead: ['🔔 Seintjes', '🔔 Reminders'],
+    set_remDaily: ['🧩 Dagpuzzel', '🧩 Daily puzzle'],
+    set_remWeek: ['🏆 Familieweek', '🏆 Family week'],
+    remHour: [h => `⏰ Rond ${h} uur`, h => `⏰ Around ${h} o'clock`],
+    remEarlier: ['Eerder', 'Earlier'],
+    remLater: ['Later', 'Later'],
+    remBlocked: ['Seintjes staan uit in de instellingen van je telefoon.', 'Reminders are switched off in your phone\'s settings.'],
+    remOpenSettings: ['Aanzetten', 'Switch on'],
+    remLink: [on => `🔔 Seintjes: ${on ? 'aan' : 'uit'}`, on => `🔔 Reminders: ${on ? 'on' : 'off'}`],
+    remSetNote: ['Hooguit één seintje per dag, nooit tussen 21 en 9 uur.', 'At most one reminder a day, never between 9 pm and 9 am.'],
+    remDone: ['Klaar', 'Done'],
+  });
+  // MainActivity calls these: a tap on a reminder while the game is open, and the answers of remindAsk / reviewAsk
+  window.remindOpen = (kind, open) => { try { remindOpened(String(kind || ''), String(open || '')); } catch (e) { } };
+  window.remindEvent = json => onRemindEvent(json);
+}
+
+// the Android app of 2.02 and later; older apps (or the web game) have no reminders at all
+function remindBridge() {
+  try { return typeof window !== 'undefined' && window.Android && typeof window.Android.remindSupported === 'function' && !!window.Android.remindSupported(); }
+  catch (e) { return false; }
+}
+function remState() {
+  if (!S.remind || typeof S.remind !== 'object') S.remind = { asked: false, on: false, daily: false, week: false, hour: null };
+  return S.remind;
+}
+// the family week as the app knows it now: only when someone else played this week
+function remindFam() {
+  try {
+    const list = ranking(undefined, 'week').filter(e => !e.bot);
+    if (!list.some(e => !e.me && e.points > 0)) return null;
+    const i = list.findIndex(e => e.me), above = list[i - 1];
+    return { wk: weekInfo().id, lead: i === 0, gap: above ? above.points - list[i].points : 0, name: above ? above.name : '' };
+  } catch (e) { return null; }
+}
+const inFamily = () => { try { return onlineEntries('all').some(e => !e.bot); } catch (e) { return false; } };
+function remindPlanNow(now = Date.now()) {
+  return Remind.plan({ remind: remState(), lang: isEn() ? 'en' : 'nl', done: S.daily || {}, streak: streak(), fam: remindFam() }, now);
+}
+let remindSent = null;   // the last plan handed to Android (as text): the same plan is not sent twice
+function remindSync() {
+  if (!remindBridge()) return;
+  const plan = remindPlanNow(), json = JSON.stringify(plan);
+  if (json === remindSent) return;
+  remindSent = json;
+  try { if (plan.length) window.Android.remindSet(json); else window.Android.remindClear(); } catch (e) { }
+  const r = remState(), today = todayKey();
+  if (plan.length && r.schedDay !== today) {   // counted at most once a day per player (the dashboard counts players, not plans)
+    r.schedDay = today; save();
+    logEvt('remind', { a: 'sched', rk: plan.some(x => x.kind === 'week') ? 'week' : 'daily', n: plan.length });
+  }
+}
+// tapped on a reminder: count it, and go where it points (never out of a level being played)
+function remindOpened(kind, open) {
+  const rk = kind === 'week' ? 'week' : 'daily';
+  logEvt('remind', { a: 'open', rk });
+  if (curScreen === 'game' && G && !G.done) return;
+  if (open === 'ranking') $('#btnRanking').onclick();
+  else if (open === 'daily') $('#btnCalendar').onclick();
+}
+// answers from MainActivity: { type: 'perm', granted } after remindAsk, { type: 'review' } after reviewAsk
+let remindWait = {};
+function onRemindEvent(json) {
+  let m = {};
+  try { m = typeof json === 'string' ? JSON.parse(json) : json || {}; } catch (e) { return; }
+  const cb = remindWait[m.type]; delete remindWait[m.type];
+  if (cb) cb(m);
+}
+// ask Android for the notification permission (Android 13+ shows its own question; older phones answer at once)
+function remindAskAndroid(then) {
+  let done = false;
+  const finish = m => { if (done) return; done = true; then(!!(m && m.granted)); };
+  remindWait.perm = finish;
+  setTimeout(() => finish({ granted: remindAllowed() }), 30000);   // (no answer: carry on, the settings line tells the rest)
+  try { window.Android.remindAsk(); } catch (e) { finish({ granted: false }); }
+}
+const remindAllowed = () => { try { return typeof window.Android.remindAllowed === 'function' ? !!window.Android.remindAllowed() : true; } catch (e) { return true; } };
+
+// at start (main.js): the hour of this open, a tap on a reminder, a fresh plan; and again whenever the app comes back
+function remindBoot() {
+  if (!remindBridge()) return;
+  S.remind = Remind.noteOpen(remState(), Date.now()); save();
+  const q = new URLSearchParams(location.search), kind = q.get('remind');
+  if (kind) {
+    try { history.replaceState(null, '', location.pathname); } catch (e) { }
+    remindOpened(kind, q.get('open') || '');
+  }
+  remindSync();
+  let away = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { away = Date.now(); remindSync(); return; }
+    if (away && Date.now() - away > 10 * 60000) { S.remind = Remind.noteOpen(remState(), Date.now()); save(); }
+    remindSent = null;   // back in the game: plan afresh from now (Android also cleared what it showed)
+    remindSync();
+  });
+}
+
+// after a win (win.js runRewards): the reminder question after a daily win, Google's review box after a PERFECT level
+function remindAfterWin({ daily, stars, sun, level }) {
+  if (!remindBridge()) return null;
+  if (daily && Remind.askDue({ remind: S.remind, done: S.daily, since: S.since, today: todayKey() })) return { type: 'remind', run: askRemind };
+  if (!daily && !sun && stars === 3 && level > 10 && reviewDue()) return { type: 'remind', run: askReview };
+  return null;
+}
+function askRemind(next) {
+  const r = remState();
+  r.asked = true; save();
+  logEvt('remind', { a: 'ask', rk: 'daily' });
+  openModal(`<div class="rem-bell">🔔</div><h2>${tx('remAskTitle')}</h2>
+    <p class="oma-q">${tx('remAskText')}</p>
+    <button class="big-btn play" id="remYes"><span class="bb-text"><b>${tx('remYes')}</b></span></button>
+    <button class="btn2" id="remNo">${tx('remNo')}</button>
+    <p class="rem-note">${tx('remAskNote')}</p>`, false);
+  $('#remNo').onclick = () => { closeModal(); logEvt('remind', { a: 'no', rk: 'daily' }); next(); };
+  $('#remYes').onclick = () => {
+    closeModal();
+    Object.assign(remState(), { on: true, daily: true }); save();
+    logEvt('remind', { a: 'yes', rk: 'daily' });
+    remindAskAndroid(() => { remindSent = null; remindSync(); next(); });
+  };
+}
+// the Play review box: once ever, only in an app that came from Google Play (a sideloaded APK never shows it)
+function reviewDue() {
+  if (remState().rev) return false;
+  try { return typeof window.Android.reviewAsk === 'function' && window.Android.installer() === 'com.android.vending'; } catch (e) { return false; }
+}
+function askReview(next) {
+  remState().rev = 1; save();
+  let done = false;
+  const go = () => { if (!done) { done = true; next(); } };
+  remindWait.review = go;
+  setTimeout(go, 15000);
+  try { window.Android.reviewAsk(); } catch (e) { go(); }
+}
+
+// ---- Settings: one line "🔔 Seintjes: aan/uit" that opens the Seintjes pop-up (only in the Android app with reminders).
+// (a pop-up of its own: the rows inside Settings itself made Settings too long to read on a phone, t_popups.js)
+function remindSettingsHTML() {
+  if (!remindBridge()) return '';
+  const r = remState();
+  return `<button class="link-btn rem-link" id="mRemind">${tx('remLink', r.on && (r.daily || r.week))}</button>`;
+}
+function bindRemindSettings(back) {
+  if ($('#mRemind')) $('#mRemind').onclick = () => openRemindSettings(back);
+}
+function openRemindSettings(back = closeModal) {
+  if (!remindBridge()) return;
+  const r = remState(), fam = inFamily() || r.week;
+  const row = (k, on) => `<div class="set-row">${fx('set_' + k)}<button class="tog rem-tog ${on ? 'on' : ''}" data-rk="${k}"></button></div>`;
+  const any = r.on && (r.daily || r.week);
+  openModal(`<h2>${tx('remHead')}</h2>
+    <div class="rem-set">${row('remDaily', r.on && r.daily)}${fam ? row('remWeek', r.on && r.week) : ''}
+    ${any ? `<div class="set-row rem-hour"><span>${tx('remHour', Remind.usualHour(r))}</span><span class="rem-hbtn"><button class="btn2 small" id="remEarly">${tx('remEarlier')}</button><button class="btn2 small" id="remLate">${tx('remLater')}</button></span></div>` : ''}
+    ${any && !remindAllowed() ? `<div class="rem-blocked"><span>${tx('remBlocked')}</span><button class="btn2 small" id="remSys">${tx('remOpenSettings')}</button></div>` : ''}</div>
+    <p class="rem-note">${tx('remSetNote')}</p>
+    <button class="big-btn play" id="remDone"><span class="bb-text"><b>${tx('remDone')}</b></span></button>`);
+  const reopen = () => openRemindSettings(back);
+  $('#remDone').onclick = () => back();
+  $('#modalBox').querySelectorAll('.rem-tog').forEach(b => b.onclick = () => {
+    const r = remState(), key = b.dataset.rk === 'remWeek' ? 'week' : 'daily', rk = key;
+    const turnOn = !(r.on && r[key]);
+    r.asked = true;
+    if (turnOn) {
+      if (!r.on) { r.daily = false; r.week = false; }
+      r.on = true; r[key] = true; save();
+      logEvt('remind', { a: 'yes', rk });
+      remindAskAndroid(() => { remindSent = null; remindSync(); reopen(); });
+      return;
+    }
+    r[key] = false;
+    if (!r.daily && !r.week) r.on = false;
+    save(); logEvt('remind', { a: 'off', rk });
+    remindSync(); reopen();
+  });
+  const hour = d => () => { const r = remState(); r.hour = Math.max(Remind.REMIND_RULES.hourMin, Math.min(Remind.REMIND_RULES.hourMax, Remind.usualHour(r) + d)); save(); remindSync(); reopen(); };
+  if ($('#remEarly')) $('#remEarly').onclick = hour(-1);
+  if ($('#remLate')) $('#remLate').onclick = hour(1);
+  if ($('#remSys')) $('#remSys').onclick = () => { try { window.Android.remindSettings(); } catch (e) { } };
+}

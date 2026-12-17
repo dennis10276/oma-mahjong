@@ -80,7 +80,22 @@ applyLang();
 applyTheme();
 applyBg();
 ensureId();
-{ const code = Circles.codeFromUrl(location.href); if (code) { S.inviteCode = code; save(); try { history.replaceState(null, '', location.pathname); } catch (e) { } } }
+/* A family link: ?kring=CODE (an invite or a Familiepas code) or ?familie=nieuw|code|open (the website's family buttons).
+   On an iPhone the home-screen game starts empty (it does not share Safari's storage), so there the link stays in the
+   address and the manifest link goes: "Zet op beginscherm" then saves this very address, and the new icon opens with
+   the code. That icon opens with it every time, so a home-screen game acts on a link only once; Safari once per tab. */
+{ const code = Circles.codeFromUrl(location.href), door = code ? '' : Circles.doorFromUrl(location.href), link = code || door;
+  if (link) {
+    let fresh = true;
+    if (Move.iosApp()) { fresh = !(S.linkSeen && S.linkSeen[link]); S.linkSeen = { ...(S.linkSeen || {}), [link]: 1 }; }
+    else if (Move.iosSafari() && location.protocol === 'https:') {
+      try { fresh = sessionStorage.getItem('omamj.link') !== link; sessionStorage.setItem('omamj.link', link); } catch (e) { }
+      const m = document.querySelector('link[rel="manifest"]'); if (m) m.remove();
+    } else try { history.replaceState(null, '', location.pathname); } catch (e) { }
+    if (fresh && code) S.inviteCode = code;
+    if (fresh && door) famDoor = door;
+    save();
+  } }
 // (window.__mjBoot: tests wait for it, so a stuck gift is settled before they look at the wallet)
 window.__mjBoot = fetchOnline().then(async ok => { if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } maybeOfferInvite(); if (S.seatNews && curScreen === 'home' && modalFree()) showSeatNews(); setTimeout(maybeOfferGoogle, 1800); });
 // back to the app after a while (phones keep it in memory): the same as opening it again
@@ -127,15 +142,21 @@ const standalone = navigator.standalone || matchMedia('(display-mode: standalone
 // iPhone in Safari: Safari may erase a site's saved progress after 7 days without a visit, and a home-screen
 // game keeps its own storage, apart from Safari. So: ask at every start while the loss is small (level 5 or
 // lower), once more after that, and tell later players how to take their progress along.
-if (IS_IOS && !standalone && location.protocol === 'https:' && (S.level <= 5 || !S.iosTip)) setTimeout(() => {
-  if (curScreen !== 'home' || !modalFree()) return;
+// why 'family': a family link of the website brought a new player here (circles/screen.js openFamilyDoor): the steps, and
+// where the family is made afterwards. Returns whether the steps were shown.
+function iosHomeTip(why = '') {
+  if (!IS_IOS || standalone || location.protocol !== 'https:' || !(S.level <= 5 || !S.iosTip)) return false;
+  if (why === 'family' && S.level > 5) return false;   // someone who plays on in Safari makes the family there
+  if (curScreen !== 'home' || !modalFree()) return false;
   S.iosTip = true; save();
   openModal(`<div class="sun-big">📱</div><h2>${tx('iosTitle')}</h2>
     <p style="text-align:left;font-size:19px">${tx('iosSteps')}</p>
-    <p class="note small" style="color:#a33">${tx('iosNote')}</p>${S.level > 5 ? `<p class="note small">${tx('iosMove')}</p>` : ''}
+    ${why === 'family' ? `<p style="font-size:19px">${tx('iosFamily')}</p>` : `<p class="note small" style="color:#a33">${tx('iosNote')}</p>`}${S.level > 5 ? `<p class="note small">${tx('iosMove')}</p>` : ''}
     <button class="big-btn play" id="iosOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`, false);
   $('#iosOk').onclick = closeModal;
-}, 1500);
+  return true;
+}
+setTimeout(iosHomeTip, 1500);
 // ---------- self-update (see the boot script in index.html) ----------
 // this version started fine: forget earlier failed starts
 try { const c = JSON.parse(localStorage.getItem(CODE_KEY) || 'null'); if (c && c.v === window.__mjCode && c.fail) { c.fail = 0; localStorage.setItem(CODE_KEY, JSON.stringify(c)); } } catch (e) { }

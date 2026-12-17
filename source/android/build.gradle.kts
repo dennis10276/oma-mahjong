@@ -105,6 +105,10 @@ dependencies {
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
+    // Reminders (Reminders.java): WorkManager plans each one; it keeps them over a phone restart without a boot receiver.
+    implementation("androidx.work:work-runtime:2.12.0")
+    // Google's own in-app review box (MainActivity.askReview; only in an app installed from Google Play)
+    implementation("com.google.android.play:review:2.0.2")
 }
 configurations.configureEach {
     exclude(group = "com.google.android.gms", module = "play-services-ads")

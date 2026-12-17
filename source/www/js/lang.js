@@ -612,8 +612,8 @@ const TEXT = {
   familyLaunchBadge: ['Gratis tot de 500 plekken op zijn', 'Free until the 500 places are gone'],
   familyCountUnavailable: ['Aantal levenslange plekken tijdelijk niet beschikbaar', 'Lifetime spots temporarily unavailable'],
   familyCountZero: ['Alle levenslange plekken zijn vergeven', 'All lifetime spots are taken'],
-  familyCountOne: ['Nog 1 levenslang gratis familie', '1 free lifetime family left'],
-  familyCountMany: [n => `Nog ${n} levenslang gratis families`, n => `${n} free lifetime families left`],
+  familyCountOne: ['Nog 1 plek!', '1 place left!'],   // (the owner, 2026-12-17: short, "Nog 500 plekken!")
+  familyCountMany: [n => `Nog ${n} plekken!`, n => `${n} places left!`],
   familyFounderRule: [n => `Haal level ${n} om je plek te claimen zolang er plekken zijn`, n => `Beat level ${n} to claim a spot while they last`],
   familySeatReserved: [n => `Jouw gratis plek: ${n}`, n => `Your free spot: ${n}`],
   familyPromoCreate: ['Speel met je familie: maak gratis jullie eigen ranglijst', 'Play with your family: make your own free leaderboard'],

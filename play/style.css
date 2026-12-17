@@ -110,6 +110,32 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #home { padding: 14px 18px 18px; overflow: hidden; gap: clamp(6px, 1.2vh, 14px); }
 #home > * { flex-shrink: 0; }
 .home-top { display: flex; justify-content: space-between; align-items: center; }
+/* the family button at the top of the home screen (circles/screen.js renderHomeFamily) */
+#homeFamily { display: flex; gap: 10px; align-items: stretch; }
+#homeFamily[hidden], .fam-invite[hidden] { display: none; }
+.fam-bar { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 9px 14px 9px 16px; border-radius: 20px; text-align: left;
+  background: linear-gradient(#ffd75e, var(--gold)); color: #5a3a00; box-shadow: 0 5px 0 var(--gold-d), 0 8px 14px rgba(0,0,0,.25); transition: transform .08s; }
+.fam-bar:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--gold-d), 0 4px 8px rgba(0,0,0,.25); }
+.fam-bar .fb-ico { flex: none; font-size: 30px; line-height: 1; }
+.fam-bar .fb-text { flex: 1 1 0; min-width: 0; }
+.fam-bar b, .fam-bar small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fam-bar b { font-size: 23px; font-weight: 900; line-height: 1.12; }
+.fam-bar small { font-size: 15px; font-weight: 800; opacity: .92; }
+.fam-bar small:empty { display: none; }
+.fam-bar .fb-go { flex: none; font-size: 30px; font-weight: 900; line-height: 1; opacity: .55; }
+#homeFamily[data-state="family"] .fb-go { display: none; }
+/* a family name may take two lines beside the invite button (names go up to 24 letters) */
+#homeFamily[data-state="family"] .fam-bar:not(.fam-invite) b { font-size: 20px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.fam-invite { flex: 0 0 auto; flex-direction: column; justify-content: center; gap: 1px; padding: 6px 12px; }
+.fam-invite span { font-size: 24px; line-height: 1; }
+.fam-invite b, #homeFamily[data-state="family"] .fam-invite b { font-size: 14px; }
+@media (max-width: 370px) { .fam-bar b { font-size: 21px; } .fam-bar small { font-size: 14px; } #homeFamily[data-state="family"] .fam-bar:not(.fam-invite) b { font-size: 18px; } }
+/* a short screen: the bar takes one line and the greeting makes room, so the name of the game stays whole */
+@media (max-height: 700px) {
+  #home.has-fam .greet { display: none; }
+  .fam-bar { padding-block: 7px; }
+  #homeFamily[data-state="none"] .fam-bar small { display: none; }
+}
 .logo { text-align: center; margin: 2vh 0 2vh; flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .logo h1 { margin: 10px 0 0; font-size: clamp(38px, 11vw, 56px); font-weight: 900; color: #fff; letter-spacing: -.5px; text-shadow: 0 4px 0 rgba(0,0,0,.25), 0 8px 20px rgba(0,0,0,.25); }
 .greet { margin: 4px 0 0; color: #fff; font-size: 22px; opacity: .95; text-shadow: 0 2px 0 rgba(0,0,0,.2); }
@@ -494,7 +520,7 @@ body.nonum .cn { display: none; }
 .modal-box.snug .link-btn { margin-top: 6px; padding: 5px 16px; font-size: 18px; }
 .modal-box.snug .reset-btn { margin-top: 6px; padding: 7px 14px; font-size: 16px; }
 .modal-box.snug .version { margin-top: 5px; }
-.modal-box.snug .set-row { padding: 7px 4px; font-size: 20px; }
+.modal-box.snug .set-row { padding: 6px 4px; font-size: 20px; }
 .modal-box.snug .how-tray { grid-template-columns: repeat(4, 44px); padding: 6px; margin: 4px auto 6px; }
 .modal-box.snug .how-tray .hm { height: 56px; }
 .modal-box.snug .how-tray .hm .emo { font-size: 33px; }
@@ -828,8 +854,11 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .tile .ob[data-marker="lock"]::before { content: '🔒'; }
 /* the alarm clock: a badge with the moves left (red and pulsing for the last 5) */
 #board .tile.clocked { box-shadow: 0 0 0 3px #ff7a2f, 0 0 12px 3px rgba(255,122,47,.6); }
+#board .tile.on-clock { box-shadow: 0 0 0 3px #ff7a2f, 0 0 12px 3px rgba(255,122,47,.6); }   /* a tile lying on the clock tile: it has to go first (2.01) */
 #clockBadge { position: absolute; z-index: 1999999; display: flex; align-items: center; gap: 1px; padding: 1px 6px 1px 3px; border-radius: 99px; background: #fff3e6; border: 2px solid #ff7a2f; box-shadow: 0 2px 5px rgba(0,0,0,.4); line-height: 1.15; pointer-events: none; }
 #clockBadge b { color: #b23c00; font-weight: 900; font-variant-numeric: tabular-nums; min-width: 1.2em; text-align: center; }
+#clockBadge i { font-style: normal; font-weight: 900; color: #b23c00; white-space: nowrap; padding-right: 2px; }   /* "zetten": the number counts moves (2.01) */
+#clockBadge.urgent i { color: #fff; }
 #clockBadge.urgent { background: #ff4d3d; border-color: #b51d10; animation: ckPulse .8s ease-in-out infinite; }
 #clockBadge.urgent b { color: #fff; }
 @keyframes ckPulse { 50% { transform: scale(1.18); } }
@@ -948,6 +977,7 @@ span.fx { font-size: inherit; }
 #ranking .rk { flex-shrink: 0; }
 #ranking .header .chip { font-size: 16px; }
 #wRanking { font-size: 15px; margin: 4px auto; padding: 3px 10px; }
+.fam-promo { display: block; font-size: 14px; font-weight: 800; margin: 2px auto 4px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 214, 90, .22); color: inherit; text-decoration: none; }
 @keyframes rankRise { from { transform: translateY(12px); background: #ffe58a; } to { transform: translateY(0); } }
 .win-rank-rise { animation: rankRise .8s ease-out; }
 .win-family .fam-row.me.glow { animation: meGlow 1s ease-in-out 2; }
@@ -1060,9 +1090,9 @@ span.fx { font-size: inherit; }
 @media (prefers-reduced-motion: reduce) { .pf-in::after, .pf::before, .pf::after { animation: none; } .pf-in::after { left: -60%; } }
 .pf-hero { font-size: clamp(30px, 10vw, 39px); }   /* the plaque */
 .pf-nudge { font-size: 25px; }   /* the plaque's "Nog 3 levels voor jouw" line: big enough to read as the same badge */
-/* the block: 412 px, rows scroll inside (390 px) and snap to whole rows */
-.rank-block { box-sizing: border-box; height: 412px; padding: 8px 6px; border: 3px solid #ff7aa8; border-radius: 24px; background: linear-gradient(135deg, #ffe9f1, #ffd6e6); box-shadow: 0 5px 0 #e85d8f; overflow: hidden; }
-.rank-block .rl-scroll { height: 390px; overflow-y: auto; display: grid; gap: 6px; align-content: start; overscroll-behavior: contain; scroll-snap-type: y mandatory; scroll-padding: 0; }
+/* the block: at most 412 px, rows scroll inside (390 px) and snap to whole rows; with a few players it ends after the last row (owner 2026-12-16) */
+.rank-block { box-sizing: border-box; max-height: 412px; padding: 8px 6px; border: 3px solid #ff7aa8; border-radius: 24px; background: linear-gradient(135deg, #ffe9f1, #ffd6e6); box-shadow: 0 5px 0 #e85d8f; overflow: hidden; }
+.rank-block .rl-scroll { max-height: 390px; overflow-y: auto; display: grid; gap: 6px; align-content: start; overscroll-behavior: contain; scroll-snap-type: y mandatory; scroll-padding: 0; }
 .rank-block .rl-scroll::-webkit-scrollbar { display: none; }
 .rank-block .rl-scroll .rrow { scroll-snap-align: start; }
 #ranking .rrow.tight { display: grid; min-height: 0; height: 60px; padding: 6px 4px; grid-template-columns: 31px 44px minmax(0, 1fr) auto 34px; grid-template-rows: auto; align-items: center; gap: 0 3px; position: relative; border: 0; border-radius: 16px; background: #fff5f8; box-shadow: 0 2px 0 #edb9cc; }
@@ -1155,6 +1185,35 @@ span.fx { font-size: inherit; }
 .avbig { font-size: 40px; line-height: 1.15; }
 .pvbig .avbig { font-size: 64px; }
 .th .rare { font-size: 12px; color: #8a6a2a; margin-top: 2px; }
+/* the dressable figure (figure/wardrobe.js): cream cards and gold like the rest of the shop */
+.ra.has-fig { overflow: hidden; background: #fff3c4; }
+.ra svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
+.fig-stage { display: flex; align-items: center; gap: 12px; background: var(--cream); border-radius: 20px; padding: 8px 12px; margin-bottom: 12px; box-shadow: 0 6px 0 var(--cream2), 0 8px 12px rgba(0,0,0,.2); }
+.fig-stage > svg { width: 96px; height: 140px; flex: none; }
+.fig-use { flex: 1; padding: 10px 8px; border-radius: 16px; background: #fff1c2; color: #8a5a00; font-size: 16px; font-weight: 900; box-shadow: inset 0 0 0 2px #e0a800; line-height: 1.15; }
+.fig-use.on { background: var(--green); color: #fff; box-shadow: 0 3px 0 var(--green-d); }
+.fig-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+.fig-tabs button { background: var(--cream); color: var(--ink); border-radius: 12px; padding: 4px 2px; font-size: 11.5px; font-weight: 900; line-height: 1.1; box-shadow: 0 3px 0 var(--cream2); display: flex; flex-direction: column; align-items: center; overflow-wrap: anywhere; }
+.fig-tabs button span { font-size: 20px; line-height: 1.2; }
+.fig-tabs button.on { background: #ffe58a; box-shadow: 0 0 0 3px var(--gold); }
+.fig-cell .fig-pv { display: block; height: 76px; margin-bottom: 4px; }
+.fig-cell .fig-pv svg { height: 100%; width: 100%; }
+.fig-cell.locked .fig-pv { filter: grayscale(1); opacity: .55; }
+.pvbig .fig-pv svg { height: 150px; width: auto; }
+.fig-card svg { height: 190px; width: auto; display: block; margin: 0 auto -4px; }
+.fig-vit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 14px; }
+.fig-vit div { background: #fff1c2; border-radius: 14px; padding: 6px 4px; font-size: 14px; font-weight: 900; color: #8a5a00; line-height: 1.15; overflow-wrap: anywhere; box-shadow: inset 0 0 0 2px #e0a800; }
+.fig-vit span { display: block; font-size: 20px; }
+.fig-podium { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 6px; margin: 4px 0 6px; }
+.fp { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.fp b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-fig svg { height: 92px; width: auto; display: block; }
+.fp.p1 .fp-fig svg { height: 116px; }
+.fp-emo { font-size: 46px; line-height: 1.6; }
+.fp-blk { width: 100%; border-radius: 10px 10px 4px 4px; background: linear-gradient(#ffe07a, var(--gold)); color: #5a3a00; font-weight: 900; font-size: 20px; box-shadow: 0 3px 0 var(--gold-d); height: 30px; display: grid; place-items: center; }
+.fp.p1 .fp-blk { height: 46px; }
+.fp.p3 .fp-blk { height: 22px; background: linear-gradient(#f6e9c8, #e8d3a0); box-shadow: 0 3px 0 #c9b07a; }
+.fig-salt { font-size: 14px; opacity: .8; margin: 2px 0 8px; }
 .av.av-more { font-size: 22px; background: #fff3c4; box-shadow: inset 0 0 0 2px var(--gold); }
 .gift { display: inline-grid; place-items: center; width: 38px; height: 34px; border-radius: 12px; background: #ffe3a0; box-shadow: 0 3px 0 #dfb85c; font-size: 19px; }
 .bgc.pay { align-items: flex-start; }   /* name on top, the price at the bottom: they never cover each other */
@@ -1214,6 +1273,7 @@ span.fx { font-size: inherit; }
 .circles-panel input { width: 100%; font-size: 20px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--cream2); margin: 8px 0; box-sizing: border-box; }
 .circles-panel .ra.big { width: 64px; height: 64px; font-size: 40px; margin: 0 auto 4px; display: grid; }
 .circles-panel .founders-line { margin: 6px 0 10px; }
+.pass-count { display: inline-block; margin: 4px 0 10px; padding: 6px 14px; border-radius: 999px; background: #fff6d6; box-shadow: inset 0 0 0 2px #f2c94c; font-weight: 800; }
 .invite-link { word-break: break-all; font-size: 16px; }
 .msg-report { font-size: 14px; padding: 0 4px; opacity: .7; }
 .link-btn.small { font-size: 15px; margin-top: 6px; }
@@ -1224,3 +1284,54 @@ span.fx { font-size: inherit; }
 .mv-steps li { margin: 5px 0; }
 a.big-btn { text-decoration: none; }
 #levelsFilter[hidden], .lv-route[hidden] { display: none; }
+
+/* ---------- played lessons (features/lessons.js, 2.01): the whole screen, the player's own background, a tiny real board ---------- */
+#modal:has(.lesson-full) { padding: 0; }
+.modal-box.lesson-full { max-width: none; width: 100%; height: 100%; max-height: none; border-radius: 0; padding: 0; overflow: hidden; box-shadow: none; zoom: 1; animation: introIn .4s ease-out; }
+#introPanel.lesson { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding: max(10px, var(--safe-top)) 14px max(14px, var(--safe-bot)); }
+.lesson-top { flex: none; position: relative; display: grid; place-items: center; min-height: 52px; }
+#introPanel.lesson h2 { margin: 0; font-size: 26px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.28), 0 0 14px rgba(0,0,0,.3); }
+#lessonClose { position: absolute; right: 0; top: 0; }
+.intro-stage.lesson-stage { flex: 1; min-height: 0; padding-top: 2px; border-radius: 0; box-shadow: none; overflow: visible; }
+.intro-stage.lesson-stage #boardWrap { flex: 1; height: auto; min-height: 0; touch-action: none; }
+.lesson-coach { flex: none; display: flex; gap: 12px; align-items: center; text-align: left; background: var(--cream); color: var(--ink); border-radius: 22px; padding: 12px 14px; box-shadow: 0 6px 0 var(--cream2), 0 12px 24px rgba(0,0,0,.3); }
+.lesson-coach .ico { flex: none; width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(#ffe07a, var(--gold)); display: grid; place-items: center; font-size: 28px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.12); }
+.lesson-coach p { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.25; }
+.lesson-coach p b { color: #d9480f; }
+.lesson-coach small { display: block; margin-top: 3px; font-size: 15px; font-weight: 800; opacity: .62; }
+#introPanel.lesson [hidden] { display: none; }
+#introPanel.lesson #ntGo { flex: none; margin: 10px 0 0; justify-content: center; }
+#introPanel.lesson #lessonSkip { flex: none; margin: 6px 0 0; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+#board .lesson-hand { position: absolute; z-index: 3000000; line-height: 1; pointer-events: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,.45)); transform-origin: 30% 10%; animation: lessonHand 1.1s ease-in-out infinite; }
+@keyframes lessonHand { 0%, 100% { transform: rotate(-18deg) translateY(0); } 50% { transform: rotate(-18deg) translateY(-9px); } }
+#board .lesson-hand.nudge { animation: lessonNudge .4s ease-out; }
+@keyframes lessonNudge { 0%, 100% { transform: rotate(-18deg) scale(1); } 40% { transform: rotate(-18deg) scale(1.35); } }
+#board .tile.ls-ok { animation: lessonOk .45s ease-out; }
+@keyframes lessonOk { 40% { scale: 1.12; } }
+@media (prefers-reduced-motion: reduce) { #board .lesson-hand { animation: none; transform: rotate(-18deg); } }
+
+/* ========== the clock on the level itself (js/features/clock/clock.js, 2.01) ========== */
+/* a sheet: a pop-up at the edge of the screen, so the pile stays in view (the start card, the ring message) */
+#modal:has(.sheet) { background: linear-gradient(to top, rgba(10,20,15,.28), rgba(10,20,15,0) 46%); place-items: end center; padding: 0; }
+#modal:has(.sheet.top) { background: linear-gradient(to bottom, rgba(10,20,15,.28), rgba(10,20,15,0) 46%); place-items: start center; }
+.modal-box.sheet { max-width: calc(560px / var(--fit, 1)); border-radius: 28px 28px 0 0; padding: 16px 18px max(16px, var(--safe-bot)); box-shadow: 0 -6px 26px rgba(0,0,0,.32); animation: sheetUp .28s ease-out; }
+.modal-box.sheet.top { border-radius: 0 0 28px 28px; padding: max(14px, var(--safe-top)) 18px 16px; box-shadow: 0 6px 26px rgba(0,0,0,.32); animation: sheetDown .28s ease-out; }
+@keyframes sheetUp { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sheetDown { from { transform: translateY(-40%); opacity: 0; } to { transform: none; opacity: 1; } }
+.modal-box.sheet h2 { font-size: 25px; line-height: 1.15; margin: 0 0 4px; text-wrap: balance; }
+.modal-box.sheet p { font-size: 18px; line-height: 1.3; margin: 4px 0 8px; text-wrap: pretty; }
+.modal-box.sheet p b { color: #c2410c; }
+.modal-box.sheet .big-btn { padding: 11px 16px; margin-top: 6px; }
+.modal-box.sheet .big-btn b { font-size: 24px; }
+.modal-box.sheet .link-btn { margin-top: 4px; padding: 6px 16px; font-size: 18px; }
+.modal-box.sheet .btn2.ck-show { margin-top: 8px; padding: 10px; font-size: 19px; border: 3px solid #ff7a2f; color: #c2410c; background: #fff; }
+/* the calm clock: the game's own green (the Play button), never blue (owner 2026-12-16) */
+#clockBadge.calm { background: linear-gradient(#45d28a, #2bb673); border-color: #178a52; color: #fff; }
+#clockBadge.calm b, #clockBadge.calm i { color: #fff; }
+#clockBadge.calm.urgent { background: #ff4d3d; border-color: #b51d10; animation: none; }   /* few moves left: still a warning, without the pulse */
+.calm-offer .pf { vertical-align: middle; margin: 0 2px; }
+/* "70 or older?" (features/grandma/grandma.js) */
+.modal-box .oma-q { font-size: 24px; font-weight: 800; line-height: 1.2; margin: 4px 0 12px; }
+.modal-box .small-note { font-size: 15px; color: #8a7a5c; margin: 12px 0 0; }
+.modal-box #omaNo { margin-top: 10px; font-size: 22px; padding: 12px; }
+.calm-offer p b { color: #c2410c; }

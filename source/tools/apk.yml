@@ -28,6 +28,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle            # Gradle's downloads kept between runs (fewer Maven Central 429s)
       - name: Is the APK on the download page this version already?
         id: need
         run: |
@@ -52,7 +53,7 @@ jobs:
         if: steps.need.outputs.skip != '1'
         working-directory: source/android
         run: |
-          ./gradlew --no-daemon assembleRelease
+          bash ../tools/gradle_retry.sh assembleRelease
           rm -f "$RUNNER_TEMP/oma.jks"
           apk=build/outputs/apk/release/OmasMahjong-release.apk
           $BUILD_TOOLS/apksigner verify --print-certs "$apk" | grep -q "SHA-256 digest: $CERT" || { echo "::error::signed with the WRONG key: not published"; exit 4; }

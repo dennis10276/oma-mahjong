@@ -37,14 +37,17 @@ async function dealAll({ levels, dates, sun }) {
   return out;
 }
 
-module.exports = [{
-  name: 'golden boards: every level and daily puzzle deals exactly as recorded',
-  cpu: true,
+// One test per set (6), so they can run side by side (run.js "heavy": a few at a time, before the ordinary tests) and be
+// spread over the parts of the workflow "Tests"; one test for all of them took over 3 minutes on its own.
+const prefixOf = set => `${set.who}/${set.size.join('x')}/`;
+module.exports = SETS.map(set => ({
+  name: `golden boards: every level and daily puzzle deals exactly as recorded (${prefixOf(set).slice(0, -1)})`,
+  heavy: true,
   async run(t, { FakeDB, GRANDMA, GRANDMA_CFG, cfgEvents, cfgPath }) {
     const record = process.env.GOLDEN === 'record';
     const fixture = record ? {} : JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
     const got = {};
-    for (const set of SETS) {
+    {
       const grandma = set.who === 'grandma';
       const t0 = Date.now();
       let db, state;
@@ -56,7 +59,7 @@ module.exports = [{
       const p = await t.phone({ state: { seenTray: true, seenDown: true, ...state }, size: set.size, db, tune: { RULES: { levels: { blockedFrom: null } } } });
       if (grandma) await p.waitForFunction(() => Object.keys(S.cfg || {}).length >= 10, null, { timeout: 8000 });
       const res = await p.evaluate(dealAll, { levels: set.levels, dates: set.dates, sun: grandma });
-      const prefix = `${set.who}/${set.size.join('x')}/`;
+      const prefix = prefixOf(set);
       const tracks = new Set(Object.entries(res).filter(([k]) => k.startsWith('track/L')).map(([, v]) => v));
       t.eq([...tracks], [grandma ? 'care' : ''], prefix + 'track (care for grandma only)');
       t.ok(Object.entries(res).every(([k, v]) => !k.startsWith('track/D') || v === ''), prefix + 'one daily puzzle for everyone');
@@ -67,14 +70,19 @@ module.exports = [{
       t.log(prefix, Object.keys(res).length / 2, 'boards in', Date.now() - t0, 'ms');
     }
     if (record) {
-      fs.writeFileSync(FIXTURE, JSON.stringify(got, null, 0).replace(/,"/g, ',\n"'));
-      console.log('   recorded', Object.keys(got).length, 'boards');
+      // each set writes its own boards into the file (read, add, write: the sets run in one process, never at the same instant)
+      let all = {}; try { all = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')); } catch (e) { }
+      for (const k of Object.keys(all)) if (k.startsWith(prefixOf(set)) && !(k in got)) delete all[k];
+      Object.assign(all, got);   // (boards already in the file keep their place)
+      fs.writeFileSync(FIXTURE, JSON.stringify(all, null, 0).replace(/,"/g, ',\n"'));
+      console.log('   recorded', Object.keys(got).length, 'boards of', prefixOf(set));
       t.ok(!Object.values(got).some(v => v.startsWith('NOT DEALT')), 'every board was dealt');
       return;
     }
-    t.eq(Object.keys(got).length, Object.keys(fixture).length, 'number of boards');
+    const mine = Object.keys(fixture).filter(k => k.startsWith(prefixOf(set)));
+    t.eq(Object.keys(got).length, mine.length, 'number of boards');
     // grandma's daily puzzles: since 2026-12-15 the one puzzle everyone gets (made for shape 1.6, like normal/390x820)
     const want = k => /^grandma\/[^/]+\/D/.test(k) ? fixture[k.replace(/^grandma\/[^/]+\//, 'normal/390x820/')] : fixture[k];
-    for (const k of Object.keys(fixture)) t.eq(got[k], want(k), k);
+    for (const k of mine) t.eq(got[k], want(k), k);
   },
-}];
+}));

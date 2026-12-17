@@ -15,8 +15,28 @@ The owner uses more than one AI agent on this project. Read this before changing
 ## Branches
 
 - `main` is exactly what is live. Releases are made only from an up-to-date, clean `main`.
-- Unreleased work lives on its own branch (`wip/...`), one topic per branch. It goes into `main`
-  only when the owner has approved it.
+- Unreleased work lives on its own branch (`wip/...` or `claude/...`), one topic per branch. No pull requests while the
+  app is in beta.
+- `next` (owner, 2026-12-17: "A but I want every still from all the different features for my ok before or after its
+  build"): ONE standing branch that collects finished features for the next release, so a bug-fix release can go out
+  every day or two. It must always be releasable: green on the workflow "Tests" and on the "Phone check" when Android
+  changed. A feature goes into `next` when all of these hold:
+  1. The owner has seen and OK'd its stills: screenshots of every screen or pop-up the feature adds or changes, in the
+     sunflower tiles on the sunflower field background (never the classic tiles). The OK may come on the design mockups
+     before building or on the built screens after; if the built screens look different from what was OK'd, show
+     them again. A change without anything to see (tests, tools, a hidden fix) needs no stills.
+  2. Its branch has the latest `next` merged in (`git fetch origin next && git merge origin/next`; conflicts are fixed
+     on the feature branch, never on `next`) and the workflow "Tests" is green on that commit (and "Phone check" if
+     `source/android/` changed).
+  3. Then: `git checkout next && git merge --no-ff <feature branch> && git push origin next`, and add one line to
+     `source/analysis/next.md` (in the same push): what it is, the branch, when the owner OK'd the stills, and whether it
+     needs new Firebase rules or a new APK.
+  If `next` turns red after a merge, whoever merged fixes it at once or reverts their merge (`git revert -m 1 <merge>`).
+  A feature that is not finished or not OK'd stays on its branch, or goes in switched off (`RULES.<x>.on = false`).
+- Release from `next`: every day or two (or when the owner asks) one agent lists `source/analysis/next.md` for the
+  owner (what is in it, rules or APK needed) and asks "release?". Only on the owner's yes: `main` takes `next`
+  (`git checkout main && git merge --ff-only origin/next`, or `--no-ff` if `main` moved), then `release.py` as below;
+  `next.md` starts a new empty list under the new version. Never merge into `main` or release without that yes.
 - `wip/honest-observer`: the honest test player (no peeking at pictures a move would uncover, smart
   guessing, clock planning), re-fitted to real players on 2026-10-15, and the tools that remade
   levels 106-269 for 1.53. Its code is not in the game; only the level table it made is.
@@ -28,6 +48,17 @@ The owner uses more than one AI agent on this project. Read this before changing
 2. Small commits with a clear message. Never force-push `main`.
 3. Release: `python3 source/release.py <version> --deploy` from the checkout. The full test suite
    must pass (`node source/tests/run.js`).
+   Tests (2026-12-17): every push that changes `source/` runs the whole suite on GitHub in 4 parts side by side (workflow
+   "Tests", `source/tools/tests.yml`, about 5 minutes): the green tick on a branch is that suite. A test that fails gets one
+   second try alone at the end of `run.js`; passing alone counts as passed but is listed as FLAKY (fix its wait: wait for
+   the state with `waitForFunction`, not a fixed `sleep`). Never make a test weaker to get it green. `SHARD=i/n` runs one
+   part (split by `tests/timings.json`; refresh it with `TIMINGS_OUT=tests/timings.json node source/tests/run.js` when tests
+   are added), `RETRY=0` turns the second try off. A test that keeps a browser tab busy for minutes is `heavy: true` (run a
+   few at a time before the others); `cpu: true` is only for tests that compute in the Node process itself.
+   Android workflows: Gradle runs through `source/tools/gradle_retry.sh` (tries again only on a download error such as
+   Maven Central's 429) and fetches Maven Central from Google's mirror first (`source/android/settings.gradle.kts`). The
+   Phone check retries its emulator only when `phone_check.sh` never started (its `started` marker); a check that ran and
+   failed is a real failure. In `phone_check.sh` wait for a state (`wait_ok`), not a fixed sleep.
 4. The APK signing key (`source/android/keystore/`) is never committed. Keep the same key, or installed
    apps cannot update. The Android shell is a Gradle project (`source/android/`, since December 2026).
    `release.py` raises the version in `source/android/src/main/AndroidManifest.xml`; with the key and
@@ -430,6 +461,22 @@ The owner uses more than one AI agent on this project. Read this before changing
   `release.py` refuses to release with the switch on while `omajong.nl/play/version.json` does not answer.
 - The website carries the game at `/play/` (`release.py --web-only`); previews also carry `/play-old/` to try the move.
   Steps and console clicks: `source/website/README.md`, "Moving the game". Tests: `tests/t_move.js`.
+
+## Reminders (2.02, Android app only; the owner chose the review's "Recommended" package, 2026-12-17)
+
+- Opt-in local notifications, no server and no push service: `www/js/features/remind/remind.js` plans them
+  (`Remind.plan`, pure, `tests/t_remind_plan.js`) and hands the whole plan to the app (`window.Android.remindSet`);
+  `Reminders.java` schedules one WorkManager job per item, `RemindWorker` shows exactly what was planned. Hard limits:
+  asked once after a daily win from the second day, "Nee" is final; at most one a day; never 21:00-9:00; at the usual
+  hour (the last ten opens, 9-20, or the hour set in Settings); 3 daily, then 3 weekly, then silence until the game is
+  opened again (every open plans afresh). The family week one (Sunday 18:00, own switch, only in a family where someone
+  else played this week, not when more than 60 points behind) says only what the app knew at the last visit. Never a
+  countdown, guilt, a loss or someone "waiting". Not shown while the game is on screen; a tap opens the daily screen.
+- Settings has one line "🔔 Seintjes: aan/uit" that opens the Seintjes pop-up (the rows inside Settings made it too long).
+  Two Android channels (Dagpuzzel, Familieweek). Event `remind { a: ask|yes|no|sched|open|off, rk, n }` (never a field
+  named `k`: logEvt keeps the event name there). Google's review box: once ever, after a PERFECT level past 10, only in an
+  app installed from Play (`installer()`). Tests: `t_remind_plan.js`, `t_remind_game.js`; the Phone check plans one
+  reminder (`RemindTest`, test app only), sees it in `dumpsys notification`, taps it, and checks the denied case on 13+.
 
 ## Firebase
 

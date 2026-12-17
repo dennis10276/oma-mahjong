@@ -7,7 +7,7 @@ const LB_CACHE = 'omamj.lb';
 // v = my weekly points (week) or my level (all-time); undefined = my current value
 function myEntry(v, mode = 'all') {
   const all = mode !== 'week';
-  return { id: S.pid, name: S.name || tx('you'), avatar: S.avatar || '😊', frame: S.frame || 'none', points: all ? myPoints() : (v ?? myWeekPts()), level: all ? (v ?? topLevel()) : topLevel(), sun: sunOnTop(), stars: all ? mainStars() : 0, me: true, title: S.title || '', perfect: !perfectBlockers().length && S.level > 1 };
+  return { id: S.pid, name: S.name || tx('you'), avatar: S.avatar || '😊', fig: typeof figCode === 'function' ? figCode() : '', frame: S.frame || 'none', points: all ? myPoints() : (v ?? myWeekPts()), level: all ? (v ?? topLevel()) : topLevel(), sun: sunOnTop(), stars: all ? mainStars() : 0, me: true, title: S.title || '', perfect: isPerfect() };
 }
 function onlineEntries(mode = 'all', weekId) {
   let list = [];
@@ -61,12 +61,16 @@ function perfectBlockers() {
   for (let l = 1; l < S.level; l++) if (mainLevelStars(l) < 3) blockers.push(l);
   return blockers;
 }
+/* Who shows PERFECT (RULES.perfect): steep level 85 beaten and every steep level won with 3 stars (no helper, the ordinary
+   clock). A grandma-mode player always shows it (part 'perfect', switched per player on the family dashboard). */
+const perfectGift = () => part('perfect');
+const isPerfect = () => perfectGift() || (S.level > RULES.perfect.from && !perfectBlockers().length);
 // The same badge is sized by its context. The badge's inner pill carries the shine.
 const perfectSticker = (cls = '') => `<span class="pf${cls ? ' ' + cls : ''}"><span class="pf-in">PERFECT</span></span>`;
 function showPerfectPlaque(entry) {
   const blockers = perfectBlockers().length, nudge = blockers > 0 && blockers <= 5;
   openModal(`<div class="perfect-plaque"><div class="plaque-stars">⭐⭐⭐</div>${perfectSticker('pf-hero')}<h2>${esc(entry.name)}</h2>
-    <p>${tx('perfectPlaqueText', entry.level - 1)}</p>
+    <p>${entry.sun || (entry.me && perfectGift()) ? tx('perfectPlaqueGift') : tx('perfectPlaqueText', entry.level - 1)}</p>
     ${nudge ? `<p class="plaque-nudge"><span>${tx('perfectPlaqueNudge', blockers)}</span>${perfectSticker('pf-nudge')}</p>
       <button class="big-btn play" id="pfReplay"><span class="bb-text"><b>${fx('perfectPlaquePlay', blockers)}</b></span></button>` : ''}
     <button class="link-btn" id="pfClose">${tx('close')}</button></div>`);
@@ -88,7 +92,11 @@ function allTileHTML(list) {
   const blockers = S.level > 1 ? perfectBlockers().length : 1, total = Math.max(1, S.level - 1), done = total - blockers;
   const place = list.findIndex(e => e.me) + 1;
   const dots = Array.from({ length: 10 }, (_, i) => `<i class="${i < Math.round(done / total * 10) ? '' : 'not'}"></i>`).join('');
-  const goal = blockers ? `<b>${tx('tileToGo', blockers)}</b><small>${tx('tileWith3')}</small>` : `<b>${tx('tileYouAre')}</b><small>${tx('tileAll3')}</small>`;
+  const from = RULES.perfect.from, gift = perfectGift();
+  const goal = gift ? `<b>${tx('tileYouAre')}</b><small>${tx('tileGift')}</small>`
+    : blockers ? `<b>${tx('tileToGo', blockers)}</b><small>${tx('tileWith3')}</small>`
+    : S.level <= from ? `<b>${tx('tileBeat', from)}</b><small>${tx('tileUntil', from + 1 - S.level)}</small>`    // (all 3 stars so far: the sign comes once level 85 is beaten)
+    : `<b>${tx('tileYouAre')}</b><small>${tx('tileAll3')}</small>`;
   return `<div class="week-tile"><div class="wt-top"><span>${tx('tileTitle')}</span><span class="wt-end">${tx('rankYouAre', place)}</span></div>
     <div class="wgoal"><div class="gt">${goal}</div><span class="medrew plain">${perfectSticker()}</span></div>
     <div class="dots">${dots}</div>
@@ -121,7 +129,8 @@ function bindRankPage(root) {
     const player = ranking(undefined, rankMode).find(entry => entry.id === b.dataset.perfect);
     if (player?.perfect) showPerfectPlaque(player);
   });
-  if (circlesOn()) root.querySelectorAll('.rrow[data-pid]').forEach(r => r.onclick = ev => { if (!ev.target.closest('button')) openPlayer(r.dataset.pid); });
+  // a tap on someone: with circles their card with heart, block and report; without, their figure card (figure/wardrobe.js)
+  root.querySelectorAll('.rrow[data-pid]').forEach(r => r.onclick = ev => { if (!ev.target.closest('button')) (circlesOn() ? openPlayer : openFigCard)(r.dataset.pid); });
   const play = root.querySelector('#rkPlay');
   if (play) play.onclick = () => show('levels', { missingStars: perfectBlockers().length > 0 });
 }

@@ -3,13 +3,14 @@
 'use strict';
 
 const STORE = 'omamj.v1', CUR = 'omamj.cur';
-const APP_VERSION = '2.0';
+const APP_VERSION = '2.01';
 // (the one-time wipe of 2026-10-07 is gone from the code; its key omamj.reset stays in old saves and is ignored)
 
 const defaults = ShopEconomy.econDefaults;
 // 2.02 B (features/loss/loss.js; old saves lack them, so every reader defaults): S.best { <levelKey>: 0..1 } best try on a level
 // not won yet · S.grit.n petals given today (beside S.grit.lastDay) · S.lossGift { k } the level where the 5th-loss helper was
 // offered · S.exit { k, m: 'steep', lv, d } where "Terug naar level N" goes, today only · S.bestT { <levelKey>: seconds } best win time
+// 2.02 E: S.remind = { asked, on, daily, week, hour, opens, first, rev, schedDay } (features/remind/remind.js; missing = never asked)
 let savedProgress;
 try { savedProgress = localStorage.getItem(STORE); } catch { }
 const progress = ShopEconomy.loadAndMigrateSave(savedProgress);

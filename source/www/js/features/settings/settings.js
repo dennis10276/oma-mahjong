@@ -8,6 +8,7 @@ function openSettings() {
   openModal(`<h2>${tx('settings')}</h2>
     <div class="set-row">${fx('set_lang')}<span class="lang-pick">${Object.entries(LANGS).map(([c, n]) => `<button class="lp${c === cur ? ' on' : ''}" data-lang="${c}">${n}</button>`).join('')}</span></div>
     ${rows.map(k => `<div class="set-row">${fx('set_' + k)}<button class="tog ${S[k] ? 'on' : ''}" data-k="${k}"></button></div>`).join('')}
+    ${remindSettingsHTML()}
     <button class="big-btn gold" id="mHow"><span class="bb-text"><b>${tx('howToPlay')}</b></span></button>
     ${googleSettingsHTML()}
     <button class="link-btn" id="mRestore">${tx('restoreBtn')}</button>
@@ -34,6 +35,7 @@ function openSettings() {
   if ($('#mDelete')) $('#mDelete').onclick = confirmDeleteData;
   $('#mRestore').onclick = () => askRestore();
   bindGoogleSettings();
+  bindRemindSettings(openSettings);   // (features/remind: the Seintjes section, Android app only)
   $('#mClose').onclick = closeModal;
   adPrivacyBind();
 }
