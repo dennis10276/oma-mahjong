@@ -1570,5 +1570,5 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rank-card .rc-goal .ra.rg { width: 42px; height: 42px; font-size: 28px; background: #fff; flex: none; box-shadow: 0 3px 0 rgba(90,58,0,.3); }
 .rank-card .rc-goal .next { display: grid; place-items: center; }
 /* PERFECT in the top left corner of the card's picture (owner, 2026-12-17: "lop left preferably"); a tap opens the plaque */
-.rank-card .rc-hero .rc-pfon { position: absolute; left: 12px; top: 14px; z-index: 2; }
+.rank-card .rc-hero .rc-pfon { position: absolute; left: 14px; top: 22%; z-index: 2; }   /* below the arc of the hero top, so the sticker is not clipped */
 .rank-card .rc-hero .rc-pfon .pf { font-size: 14px; }
