@@ -112,10 +112,10 @@ test('a solo pass for a player who is gone is not given', async () => {
 });
 
 // ---------- lifetime passes (sold while fewer than 500 players have their seat; the owner, 16 Dec 2026) ----------
-test('lifetime is on sale only before player 500', () => {
+test('lifetime is on sale only before player 250 (owner, 17 Dec 2026; was 500)', () => {
   assert.strictEqual(L.lifeOnSale(0), true);
-  assert.strictEqual(L.lifeOnSale(499), true);
-  assert.strictEqual(L.lifeOnSale(500), false);
+  assert.strictEqual(L.lifeOnSale(249), true);
+  assert.strictEqual(L.lifeOnSale(250), false);
 });
 
 test('a free (founder) family can take the pass; the legacy family cannot', () => {
@@ -201,4 +201,24 @@ test('a pass code that is refunded before use stops working; "more" gives the 2 
   assert.strictEqual((await L.redeemVoucher(db, { code: m.code, pid: 'p1', cid: 'c1', now: NOW })).state, 'granted');
   assert.strictEqual((await db.get('circles/c1/pass')).room, 8);
   assert.strictEqual((await db.get('lifeCredits/p1')).left, 2);
+});
+
+test('a founder family: a bought year starts after its free year; a tester credit makes it a pass for life', async () => {
+  const t = NOW - 100 * DAY;
+  const db = fakeDb({ circles: { f1: circle({ kind: 'founder', t }) }, lifeCredits: { p1: { left: 1, tester: NOW } } });
+  const a = await L.grant(db, { src: 'mollie', order: 'tr_year', cid: 'f1', now: NOW });
+  assert.strictEqual(a.until, t + L.PASS.freeDays * DAY + YEAR, 'the free year is not lost');
+  const db2 = fakeDb({ circles: { f1: circle({ kind: 'founder', t }) }, lifeCredits: { p1: { left: 1, tester: NOW } } });
+  const c = await L.useCredit(db2, { pid: 'p1', cid: 'f1', now: NOW });
+  assert.strictEqual(c.state, 'granted');
+  assert.deepStrictEqual([await db2.get('circles/f1/pass/until'), await db2.get('circles/f1/pass/room'), await db2.get('lifeCredits/p1/left')], [L.PASS.life, 8, 0]);
+});
+
+test("a tester's credit is a whole Familiepas+: room for 24 on the first family they make", async () => {
+  const db = fakeDb({ circles: { f1: circle({ kind: 'founder', t: NOW }) }, lifeCredits: { p1: { left: 1, big: 1, tester: NOW } } });
+  const c = await L.useCredit(db, { pid: 'p1', cid: 'f1', now: NOW });
+  assert.strictEqual(c.life, 'big');
+  const p = await db.get('circles/f1/pass');
+  assert.deepStrictEqual([p.until, p.life, p.room], [L.PASS.life, 'big', undefined]);
+  assert.deepStrictEqual([await db.get('lifeCredits/p1/left'), await db.get('lifeCredits/p1/big')], [0, 0]);
 });

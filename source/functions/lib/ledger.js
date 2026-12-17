@@ -20,18 +20,19 @@ const crypto = require('crypto');
 const PASS = {
   days: 365,            // one pass = one year (the plan: EUR 19.99 a year, stops by itself)
   buyWithinDays: 60,    // a circle can buy the next year once its pass ends within 60 days (or it has none)
-  kinds: ['extra', 'founder', 'launch'],   // a free family (founder, or started in the free launch) can take the pass too (no ads; room for 20 only for life 'big'); the legacy family can't
-  founders: 500,        // until this many players have their seat, every pass sold is for life (the owner, 16 Dec 2026)
+  kinds: ['extra', 'founder', 'launch'],   // a free family (founder, or started in the free launch) can take the pass too (no ads; room for 24 only for life 'big'); the legacy family can't
+  founders: 250,        // until this many players have their seat, every pass sold is for life (the owner, 16 Dec 2026)
   life: Date.UTC(9999, 0, 1),   // "until" of a lifetime pass
   lifeMore: 2,          // a lifetime pass used as "2 more families" gives two families the buyer starts later
   lifeRoom: 8,          // ... of 8 places each (the owner, 16 Dec: "one big family OR 2 more")
+  freeDays: 365,        // a founder family has a normal Familiepas for its first year (owner, 17 Dec 2026; www circles.js freeEnd)
 };
 const DAY = 864e5;
 
 const orderKey = (src, order) => crypto.createHash('sha256').update(`${src}:${order}`).digest('base64url').slice(0, 20);
 
-/* Lifetime passes (sold while fewer than 500 players have their seat):
-     big   the family itself: until = PASS.life, room for 20, no ads for anyone in it
+/* Lifetime passes (sold while fewer than 250 players have their seat):
+     big   the family itself: until = PASS.life, room for 24, no ads for anyone in it
      more  the family keeps its own size but gets no ads for life, and its owner may start 2 more families that get
            the same (lifeCredits/<owner>: { left, orders: { <okey>: 2 } }; passApi /life puts one on a family)
    circles/<cid>/pass then also holds life: 'big' | 'more' | 'credit' and, when the room stays small, room: 8. */
@@ -69,18 +70,21 @@ async function grant(db, { src, order, cid, pid, by, life, now = Date.now() }) {
     if (rec.state !== 'orphan') await db.set(`passOrders/${okey}/state`, 'orphan');
     return { okey, ...pl.who, state: 'orphan', until: 0 };
   }
+  // a founder family's free year: a bought year starts after it (the year is the circle's, from its start t)
+  const freeEnd = rec.cid && (await db.get(`circles/${rec.cid}/kind`)) === 'founder'
+    ? (Number(await db.get(`circles/${rec.cid}/t`)) || 0) + PASS.freeDays * DAY : 0;
   // 2. a year (or a life) on the circle (or the player), once per order
   const res = await db.transaction(pl.path, cur => {
     const p = cur || {};
     if (p.orders && p.orders[okey]) return p;          // already counted (keeps the same value: no change)
     const by = String(rec.by || '').slice(0, 40), orders = { ...(p.orders || {}), [okey]: now };
     if (rec.life === 'big' || rec.life === 'more') {
-      // a lifetime pass; 'big' wins over 'more' (room for 20), and a running year is simply covered
+      // a lifetime pass; 'big' wins over 'more' (room for 24), and a running year is simply covered
       const life = rec.life === 'big' || p.life === 'big' ? 'big' : 'more';
       const { room, ...rest } = p;
       return { ...rest, until: PASS.life, life, by, src: rec.src, orders, ...(life === 'more' ? { room: PASS.lifeRoom } : {}) };
     }
-    const base = Math.max(now, Number(p.until) || 0);
+    const base = Math.max(now, Number(p.until) || 0, freeEnd);
     return { ...p, until: base + PASS.days * DAY, by, src: rec.src, orders };
   });
   const until = Number(res.value && res.value.until) || 0;
@@ -182,17 +186,23 @@ const findOrder = (db, src, order) => db.get(`passOrders/${orderKey(src, order)}
 async function useCredit(db, { pid, cid, now = Date.now() }) {
   const c = await db.get(`circles/${cid}`);
   if (!c || !c.owner) return { state: 'gone' };
-  if (c.owner !== pid || (c.kind !== 'extra' && c.kind !== 'launch')) return { state: 'not-yours' };
+  if (c.owner !== pid || !PASS.kinds.includes(c.kind)) return { state: 'not-yours' };   // (a founder family too: a tester's lifetime pass)
   if (isLife(c)) return { state: 'has-life' };
-  let took = false;
+  // big: of the credits left, how many are a whole Familiepas+ "one big family" (room for 24): a tester's (owner,
+  // 17 Dec 2026: "tesplayers should fill a spot but get a lifetime familypass+"; functions/tools/tester-life.js)
+  let took = false, big = false;
   await db.transaction(`lifeCredits/${pid}`, cur => {
     if (!cur || !(Number(cur.left) > 0)) { took = false; return cur; }
-    took = true;
-    return { ...cur, left: Number(cur.left) - 1, used: { ...(cur.used || {}), [cid]: now } };
+    took = true; big = Number(cur.big) > 0;
+    return { ...cur, left: Number(cur.left) - 1, ...(big ? { big: Number(cur.big) - 1 } : {}), used: { ...(cur.used || {}), [cid]: now } };
   });
   if (!took) return { state: 'none' };
-  await db.transaction(`circles/${cid}/pass`, cur => ({ ...(cur || {}), until: PASS.life, life: 'credit', room: PASS.lifeRoom, by: String(pid).slice(0, 40), src: 'credit' }));
-  return { state: 'granted', cid, until: PASS.life };
+  await db.transaction(`circles/${cid}/pass`, cur => {
+    const { room, ...rest } = cur || {};
+    return big ? { ...rest, until: PASS.life, life: 'big', by: String(pid).slice(0, 40), src: 'credit' }
+      : { ...rest, until: PASS.life, life: 'credit', room: PASS.lifeRoom, by: String(pid).slice(0, 40), src: 'credit' };
+  });
+  return { state: 'granted', cid, until: PASS.life, ...(big ? { life: 'big' } : {}) };
 }
 
 module.exports = { PASS, DAY, orderKey, isLife, lifeOnSale, buyable, grant, revoke, findOrder, useCredit, issueVoucher, redeemVoucher };

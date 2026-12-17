@@ -20,7 +20,7 @@ async function call(key, method, path, body, fetchImpl = fetch) {
 }
 
 /* { id, url } of a new payment for one year of pass on circle cid (or a lifetime pass: life 'big' | 'more', the same
-   price, sold until player 500), or (pid) of the solo ad-free pass for one player. */
+   price, sold until player 250), or (pid) of the solo ad-free pass for one player. */
 async function create(key, { ref, cid, pid, life, voucher, circleName, playerName, lang, site, webhook }, fetchImpl) {
   const en = lang === 'en';
   const back = `${site}${pid ? (en ? '/en/ad-free/done/' : '/reclamevrij/klaar/') : (en ? '/en/family-pass/done/' : '/familiepas/klaar/')}?ref=${encodeURIComponent(ref)}`;
