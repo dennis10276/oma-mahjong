@@ -9,3 +9,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   failed test gets one try alone (FLAKY), Android builds through Google's Maven Central mirror with a cache and retries
   on download errors, Phone check builds the APK once and survives emulator hiccups | claude/project-thread-aro1jk |
   nothing to see | no rules, no new APK needed (Android build settings only)
+- 2026-12-17 | Live dashboard: panel Website (who did what on omajong.nl: visits, buttons, new players, pass funnel, every
+  visit step by step; counts plus anonymous visit trails, no cookie) with the Cloud Function siteHit, and panel
+  Terugkomen (do players come back, from the hub's nightly job) | claude/project-thread-4qt4p5 (includes
+  claude/project-thread-pyyjz0) | stills OK'd by the owner on 2026-12-17 | no rules; no new APK; needs the functions
+  deployed (siteHit), the website published and the hub branch claude/project-thread-pyyjz0 merged into hub main

@@ -10,6 +10,7 @@ Built 14 December 2026 on branch `claude/project-thread-90tuh4` (on top of the F
 | Panel | From | Warns when |
 | --- | --- | --- |
 | Nu doen | everything below | see the other rows; urgent (red) first |
+| Website (the owner, 2026-12-17: "who did what on my site") | `ops/site/day/<date>` (31 days) and `ops/site/trail/<date>` (today and yesterday; 7 days on "Meer dagen"), written by the Cloud Function `siteHit` | (shows: visits per day, into the game, new players from the site, app downloads, the Familiepas funnel, where visitors came from, buttons, pages, device and language, and every visit step by step) |
 | Terugkomen (2.02, the owner 2026-12-17) | `ops/back`, written each night by the hub's job (`tools/return_stats.js`) | the night's count failed; numbers older than 36 h |
 | De app | `play/version.json`; newest `plays/<pid>` event per player seen this week (`v`, `dev`); last 24 h of events of players seen today (`open`, `end`, `err`, `pass_error`); GitHub workflow runs APK, AAB, Website, Functions (public API) | under 80% of this week's players on the live version; app errors in 24 h |
 | Spelers | `scores/` (`t`, `online`), `owners/`, `founders/count` | (shows who is not signed in yet: the strict rules wait for that list to be empty) |
@@ -22,6 +23,24 @@ Built 14 December 2026 on branch `claude/project-thread-90tuh4` (on top of the F
 
 Revenue is gross: paid passes times EUR 19.99 incl. btw, before Google's or Mollie's fees. Actions (handling a
 report, the family circle) stay on the family dashboard; this page only reads.
+
+## Website: who did what on omajong.nl (the owner, 2026-12-17)
+
+He chose "counts plus anonymous visit trails" over counts only or a cookie banner. No cookie, no IP address, no player id:
+`website/assets/site.js` keeps a random visit number in `sessionStorage` (this tab only; a new one after 30 quiet
+minutes) and sends each page view, each click that matters (game buttons, family buttons, app download, store, e-mail,
+phone, language, the picture strip once) and the pass steps (code found, checkout, Mollie, paid) with `sendBeacon` to
+the Cloud Function `siteHit` (`<html data-hit>`, config `hitApi`). The game at `/play/` reads the same number and sends
+`newplayer` when its start makes a new player (`www/js/main.js siteNewPlayer`; same tab only, so not the Android app).
+`functions/lib/site.js` checks each message and writes `ops/site/day/<Amsterdam date>` (counts, kept) and
+`ops/site/trail/<date>/<visit>` (steps, deleted after 30 days); `uv/uc/ue/ug` count once per visit for the funnels.
+Robots (link previews, headless browsers) are not counted. `ops/` is admin read and server write already: no rule
+change. The privacy page (both languages) says all this. Tests: `functions/test/site.test.js`, `tests/t_site_visits.js`
+(the built site, clicks, the game, the counter and the dashboard end to end).
+
+Goes live in three steps, each on the owner's OK: deploy the functions (Actions > Functions > deploy = yes), publish the
+website (live = yes; until then nothing is counted), publish the dashboard (release, or `release.py --dashboard-only`).
+The game's `newplayer` comes with the next game release.
 
 ## Terugkomen: do players come back? (2.02 part A)
 
