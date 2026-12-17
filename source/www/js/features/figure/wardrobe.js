@@ -72,7 +72,8 @@ function figCellHTML(slot, o, cur) {
   const big = Figure.figureSVG(wear, crop), nmCls = o.name.length >= 14 ? ' xl' : o.name.length >= 11 ? ' long' : '';
   // not earned yet: the whole card is grey with a lock (owner, 2026-12-17), and says what it takes
   const locked = !own && !it.price;
-  const bit = own ? '' : it.price ? `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span></span>`
+  // an earned piece keeps saying how it was earned (owner, 2026-12-17: "show how you earned it on it also")
+  const bit = own ? (it && !it.price && !it.starter && figHow(it) ? `<span class="buy"><span class="earn-only got">✓ ${figHow(it)}</span></span>` : '') : it.price ? `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span></span>`
     : `<span class="buy"><span class="earn-only">${figHow(it)}</span></span>`;
   return `<button class="th fig-cell${cur[slot] === o.val ? ' on' : ''}${locked ? ' locked' : ''}" data-fslot="${slot}" data-fval="${o.val}"${it ? ` data-fid="${it.id}"` : ''}>
     ${locked ? '<span class="fig-lock">🔒</span>' : ''}<span class="fig-pv">${big}</span><span class="nm${nmCls}">${esc(o.name)}</span>${bit}</button>`;
@@ -82,7 +83,7 @@ function figWardrobeHTML() {
   const cur = myFig();
   return `<h3 class="sec">${tx('figTitle')}</h3>
     <div class="fig-stage">${Figure.figureSVG({ ...cur, face: 'smile' })}
-      ${S.figOn ? `<div class="fig-me"><b>✓ ${tx('figInUse')}</b><button class="fig-change" data-figuse="1">${tx('figChange')}</button></div>`
+      ${S.figOn ? `<div class="fig-me"><b>✓ ${tx('figInUse')}</b><button class="fig-change" data-figuse="1">✏️ ${tx('figChange')}</button></div>`
     : `<button class="fig-use" data-figuse="1">${tx('figUse')}</button>`}</div>
     <div class="fig-tabs">${FIG_TABS.map(t => `<button class="${t.slot === figSlot ? 'on' : ''}" data-ftab="${t.slot}"><span>${t.ico}</span>${tx('figSlot_' + t.slot)}</button>`).join('')}</div>
     ${figGroups(figOptions(figSlot)).map(g => `${g.kind ? `<h4 class="fig-grp ${g.kind}"><b>${tx('figGrp_' + g.kind)}</b><span>${tx('figGrpSub_' + g.kind)}</span><i>${g.list.filter(o => figOwns(o.it)).length}/${g.list.length}</i></h4>` : ''}

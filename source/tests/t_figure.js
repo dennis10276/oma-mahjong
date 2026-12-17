@@ -63,10 +63,10 @@ module.exports = [
         const cell = id => document.querySelector(`[data-fid="${id}"]`), grey = el => getComputedStyle(el.querySelector('.fig-pv')).filter.includes('grayscale');
         return [[...document.querySelectorAll('.fig-grp b')].map(b => b.textContent.replace(/^\S+ /, '')), document.querySelector('.fig-grp.steep i').textContent,
           ['hat_viking', 'hat_mohawk', 'hat_straw', 'hat_party', 'hat_cap'].map(id => [cell(id).classList.contains('locked'), !!cell(id).querySelector('.fig-lock'), grey(cell(id))]),
-          cell('hat_mohawk').querySelector('.earn-only').textContent];
+          cell('hat_mohawk').querySelector('.earn-only').textContent, cell('hat_viking').querySelector('.earn-only.got').textContent, !!cell('hat_cap').querySelector('.earn-only')];
       });
-      t.eq(r, [['Zonnige route', 'Steile route', 'Week gewonnen'], '2/6', [[false, false, false], [true, true, true], [false, false, false], [true, true, true], [false, false, false]], '⛰️ level 225'],
-        'earned and coin pieces in colour; unearned grey with a lock and what it takes');
+      t.eq(r, [['Zonnige route', 'Steile route', 'Week gewonnen'], '2/6', [[false, false, false], [true, true, true], [false, false, false], [true, true, true], [false, false, false]], '⛰️ level 225', '✓ ⛰️ level 75', false],
+        'earned and coin pieces in colour; unearned grey with a lock and what it takes; an earned piece says how it was earned');
       await p.evaluate(() => document.querySelector('[data-ftab="back"]').click()); await sleep(200);
       await p.evaluate(() => document.querySelector('[data-fid="back_cape"]').click()); await sleep(200);
       t.eq(await p.evaluate(() => [__mj.S.fig.back, Figure.decodeFig(figCode()).back]), ['cape', 'cape'], 'an earned back piece goes on and into the code');
