@@ -1365,6 +1365,12 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .catch-up[hidden] { display: none; }
 /* the task chip says what it is */
 .task-chip { letter-spacing: 0; white-space: nowrap; }
+/* someone to beat when alone: the player's own shadow row, and the record flag on the week track */
+#ranking .rrow.tight.ghost { background: #f4eef1; box-shadow: 0 2px 0 #ddd0d6; opacity: .8; }
+#ranking .rrow.tight.ghost .ra { filter: grayscale(1); opacity: .7; }
+#ranking .rrow.tight.ghost .nmt { font-style: italic; color: #8a6d7b; }
+.week-tile .track .prmark { position: absolute; bottom: 9px; transform: translateX(-50%); font-size: 17px; line-height: 1; z-index: 1; }
+.week-tile .track .prmark.beaten { opacity: .45; }
 /* the closed levels: what is open meanwhile */
 .level-hold .hold-open { display: block; margin-top: 8px; font-weight: 700; }
 .level-hold .hold-go { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 2px 0 #ddd; font: inherit; font-size: 17px; font-weight: 800; text-align: left; }

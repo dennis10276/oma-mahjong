@@ -155,6 +155,26 @@ module.exports = [
     },
   },
   {
+    name: 'rival C: alone, a shadow row of last week; the record flag; no rank badge; with family the badge and no shadow',
+    async run(t, { sleep, FakeDB }) {
+      const p = await t.phone({ state: { name: 'Wiebe', pid: 'test-wb', level: 12, wk: { id: '2026-10-05', v: 2, pts: 120 }, prevWk: { id: '2026-09-28', v: 2, pts: 300 }, bestWeekPts: 400 }, db: new FakeDB({ scores: {} }) });
+      t.eq(await p.evaluate(() => document.querySelector('#rankBadge').hidden), true, 'home: no "#1" when alone');
+      await p.evaluate(() => __mj.show('ranking')); await sleep(500);
+      const r = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#rankList .rrow')].map(e => e.classList.contains('ghost') ? 'ghost:' + e.querySelector('.rp').textContent + ':' + e.querySelector('.rk').textContent : 'me'), flag: !!document.querySelector('#rankList .prmark'), heart: !!document.querySelector('#rankList .ghost .heart-btn') }));
+      t.eq(r, { rows: ['ghost:300:', 'me'], flag: true, heart: false }, 'last week above me, no place, no heart; the record flag on the track');
+      t.ok(/Jij, vorige week/.test(await p.evaluate(() => document.querySelector('#rankList .ghost').innerText)), 'named as my own shadow');
+      // near the record: the record is the goal
+      await p.evaluate(() => { S.wk.pts = 380; renderRanking(); }); await sleep(300);
+      t.ok(/Nog 20 punten tot je record/.test(await p.evaluate(() => document.querySelector('#rankList .week-tile').innerText)), 'record nearer than the next cup');
+      const q = await t.phone({ state: { name: 'Wiebe', pid: 'test-wb', level: 12, wk: { id: '2026-10-05', v: 2, pts: 120 }, prevWk: { id: '2026-09-28', v: 2, pts: 300 } },
+        db: new FakeDB({ scores: { pMama: { name: 'Mama', avatar: '🌷', level: 30, points: 9000, t: 1, wk: '2026-10-05', wkV: 2, wkPts: 80 } } }) });
+      await q.evaluate(() => fetchOnline()); await q.evaluate(() => renderHome()); await sleep(300);
+      t.eq(await q.evaluate(() => document.querySelector('#rankBadge').hidden), false, 'with family: the badge');
+      await q.evaluate(() => __mj.show('ranking')); await sleep(500);
+      t.eq(await q.evaluate(() => document.querySelectorAll('#rankList .ghost').length), 0, 'no shadow when someone else played');
+    },
+  },
+  {
     name: 'tasks C: the chip says "Taken 1/3", the heart task only with family, sending a heart does it',
     async run(t, { sleep, FakeDB }) {
       const p = await t.phone({ state: { name: 'Wiebe', pid: 'test-wb', level: 12 }, db: new FakeDB({ scores: {} }) });

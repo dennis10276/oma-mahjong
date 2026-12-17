@@ -51,6 +51,11 @@ Object.assign(TEXT, {
   how_streak30: ['30 dagen op rij de dagpuzzel', 'the daily puzzle 30 days in a row'],
   how_streak100: ['100 dagen op rij de dagpuzzel', 'the daily puzzle 100 days in a row'],
   titleHow: [h => `Deze bijnaam is niet te koop. Je krijgt hem met: ${h}`, h => `This nickname is not for sale. You get it with: ${h}`],
+  // someone to beat when you play alone (family/ranking.js)
+  ghostLastWeek: ['Jij, vorige week', 'You, last week'],
+  ghostBest: ['Jouw beste week', 'Your best week'],
+  prToGo: [n => `Nog ${n} punten tot je record`, n => `${n} points to your record`],
+  prSmall: ['Je beste week ooit', 'Your best week ever'],
   // tasks (rewards/tasks.js)
   taskChip: [(d, n) => `Taken ${d}/${n}`, (d, n) => `Tasks ${d}/${n}`],
   taskChipChest: ['🎁 Kist', '🎁 Chest'],
@@ -233,4 +238,7 @@ function renderDayLoop() {
     if (!done) lbl.innerHTML = `<span class="daily-streak">${tx('streakOpen', st.n)}</span>`;
     else lbl.insertAdjacentHTML('afterbegin', `<span class="daily-streak">🔥 ${st.n}</span> `);
   }
+  // nobody to rank against: no "#1"
+  const badge = $('#rankBadge');
+  if (badge) badge.hidden = !onlineEntries('all').some(e => !e.bot);
 }
