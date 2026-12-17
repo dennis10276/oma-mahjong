@@ -2,16 +2,16 @@
 /* Omajong — the dressable figure in the game (route B, owner 2026-12-16; design source/analysis/avatars.md):
    the wardrobe on the shop's Avatars tab, earning pieces on the routes and with week wins, the figure's head in every
    avatar ring, a player's card with the whole figure and a showcase, and the figures on the week podium.
-   S.fig = { base, skin, hair, outfit, hat, glasses, hand, pet, shoes }; S.figOn = the figure is my picture (else the emoji).
+   S.fig = { base, skin, hair, outfit, hat, glasses, hand, pet, shoes, back }; S.figOn = the figure is my picture (else the emoji).
    Others see it through scores/<pid>/fig (Figure.encodeFig). */
 'use strict';
 
-const FIG_DEFAULT = { base: 'oma', skin: 's1', hair: '', outfit: 'tulip', hat: 'none', glasses: '', hand: 'none', pet: 'none', shoes: 'normal' };
+const FIG_DEFAULT = { base: 'oma', skin: 's1', hair: '', outfit: 'tulip', hat: 'none', glasses: '', hand: 'none', pet: 'none', shoes: 'normal', back: 'none' };
 // the slots in the wardrobe, in order; `free` slots have no shop items (every choice is free)
 const FIG_TABS = [
   { slot: 'base', ico: '🧍', free: true }, { slot: 'skin', ico: '✋', free: true }, { slot: 'hair', ico: '💇', free: true },
   { slot: 'outfit', ico: '👕' }, { slot: 'hat', ico: '👒' }, { slot: 'glasses', ico: '👓' },
-  { slot: 'hand', ico: '☕' }, { slot: 'shoes', ico: '👟' }, { slot: 'pet', ico: '🐱' },
+  { slot: 'hand', ico: '☕' }, { slot: 'shoes', ico: '👟' }, { slot: 'pet', ico: '🐱' }, { slot: 'back', ico: '🎒' },
 ];
 let figSlot = 'base';
 
@@ -60,22 +60,34 @@ function figOptions(slot) {
   const passOn = RULES.circles.on && familyPass.on();   // the pass looks follow the live sale switch too (circles/pass.js)
   return none.concat(SHOP_CATALOG.fig.filter(it => it.slot === slot && (!it.pass || passOn || figOwns(it))).map(it => ({ val: it.piece, it, name: figName(it) })));
 }
+// the choices of a slot in groups, each route with its own heading: free and coins first, then sunny, steep, week wins, pass
+function figGroups(opts) {
+  const kindOf = o => !o.it ? '' : o.it.sun ? 'sun' : o.it.steep ? 'steep' : o.it.weeks ? 'weeks' : o.it.pass ? 'pass' : '';
+  return ['', 'sun', 'steep', 'weeks', 'pass'].map(kind => ({ kind, list: opts.filter(o => kindOf(o) === kind) })).filter(g => g.list.length);
+}
 function figCellHTML(slot, o, cur) {
-  const it = o.it, own = figOwns(it), wear = { ...cur, [slot]: o.val };
-  const big = ['base', 'skin', 'hair', 'hat', 'glasses'].includes(slot) ? Figure.headSVG(wear) : Figure.figureSVG(wear);
-  const bit = own ? '' : it.price ? `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span></span>`
+  // the card shows the piece alone, whole and close up (a pet or shoes without the figure); the stage above shows all I wear
+  const it = o.it, own = figOwns(it), wear = { ...FIG_DEFAULT, base: cur.base, skin: cur.skin, hair: cur.hair, outfit: cur.outfit, [slot]: o.val };
+  const crop = { base: 'head', skin: 'head', hair: 'head', glasses: 'head', hat: 'hat', pet: 'pet', shoes: 'feet' }[slot] || '';
+  const big = Figure.figureSVG(wear, crop), nmCls = o.name.length >= 14 ? ' xl' : o.name.length >= 11 ? ' long' : '';
+  // not earned yet: the whole card is grey with a lock (owner, 2026-12-17), and says what it takes
+  const locked = !own && !it.price;
+  // an earned piece keeps saying how it was earned (owner, 2026-12-17: "show how you earned it on it also")
+  const bit = own ? (it && !it.price && !it.starter && figHow(it) ? `<span class="buy"><span class="earn-only got">✓ ${figHow(it)}</span></span>` : '') : it.price ? `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span></span>`
     : `<span class="buy"><span class="earn-only">${figHow(it)}</span></span>`;
-  return `<button class="th fig-cell${cur[slot] === o.val ? ' on' : ''}${own || it.price ? '' : ' locked'}" data-fslot="${slot}" data-fval="${o.val}"${it ? ` data-fid="${it.id}"` : ''}>
-    <span class="fig-pv">${big}</span><span class="nm">${esc(o.name)}</span>${bit}</button>`;
+  return `<button class="th fig-cell${cur[slot] === o.val ? ' on' : ''}${locked ? ' locked' : ''}" data-fslot="${slot}" data-fval="${o.val}"${it ? ` data-fid="${it.id}"` : ''}>
+    ${locked ? '<span class="fig-lock">🔒</span>' : ''}<span class="fig-pv">${big}</span><span class="nm${nmCls}">${esc(o.name)}</span>${bit}</button>`;
 }
 function figWardrobeHTML() {
   syncEarnedFig();
   const cur = myFig();
   return `<h3 class="sec">${tx('figTitle')}</h3>
     <div class="fig-stage">${Figure.figureSVG({ ...cur, face: 'smile' })}
-      <button class="fig-use${S.figOn ? ' on' : ''}" data-figuse="1">${S.figOn ? '✓ ' + tx('figInUse') : tx('figUse')}</button></div>
+      ${S.figOn ? `<div class="fig-me"><b>✓ ${tx('figInUse')}</b><button class="fig-change" data-figuse="1">✏️ ${tx('figChange')}</button></div>`
+    : `<button class="fig-use" data-figuse="1">${tx('figUse')}</button>`}</div>
     <div class="fig-tabs">${FIG_TABS.map(t => `<button class="${t.slot === figSlot ? 'on' : ''}" data-ftab="${t.slot}"><span>${t.ico}</span>${tx('figSlot_' + t.slot)}</button>`).join('')}</div>
-    <div class="theme-list av-list fig-list">${figOptions(figSlot).map(o => figCellHTML(figSlot, o, cur)).join('')}</div>`;
+    ${figGroups(figOptions(figSlot)).map(g => `${g.kind ? `<h4 class="fig-grp ${g.kind}"><b>${tx('figGrp_' + g.kind)}</b><span>${tx('figGrpSub_' + g.kind)}</span><i>${g.list.filter(o => figOwns(o.it)).length}/${g.list.length}</i></h4>` : ''}
+    <div class="theme-list av-list fig-list${g.kind ? ' ' + g.kind : ''}">${g.list.map(o => figCellHTML(figSlot, o, cur)).join('')}</div>`).join('')}`;
 }
 // a tap in the wardrobe: put it on (free or mine), buy it (coins), or say how to earn it
 function figTap(el) {
@@ -95,12 +107,67 @@ function figShowcase(e) {
   const f = figOf(e), best = f ? SHOP_CATALOG.fig.filter(it => (it.steep || it.weeks) && f[it.slot] === it.piece)
     .sort((a, b) => (b.weeks ? 1000 + b.weeks : b.steep) - (a.weeks ? 1000 + a.weeks : a.steep))[0] : null;
   const box = (ico, txt) => `<div><span>${ico}</span>${txt}</div>`;
-  return `<div class="fig-vit">${box(e.sun ? '🌻' : '⛰️', tx('levelWord', e.level))}${box('⭐', fmtN(e.stars || 0))}${best ? box('🏆', esc(figName(best))) : e.perfect ? box('💯', 'PERFECT') : box('💛', tx('figHeartsBox'))}</div>`;
+  return `<div class="fig-vit">${box(e.sun ? '🌻' : '⛰️', tx('levelWord', e.level))}${box('⭐', fmtN(e.stars || 0))}${best ? `<div class="fig-best"><span class="fig-pv">${figPieceSVG(f, best)}</span>${esc(figName(best))}</div>` : e.perfect ? box('💯', 'PERFECT') : box('💛', tx('figHeartsBox'))}</div>`;
 }
 function figPlayerHTML(e) {
   const f = figOf(e);
   return `${f ? `<div class="fig-card">${Figure.figureSVG({ ...f, face: 'smug' })}</div>` : avatarHTML(e, 'ra big')}<h2>${esc(e.name)}</h2>${figShowcase(e)}`;
 }
+// ---------- what a player wears, piece by piece (owner, 2026-12-17: "all the stuff they have ... and why if you tick on it
+// you see a pop up small"). Only from the fig code in the score line: what is worn now. ----------
+const FIG_CROP = { base: 'head', skin: 'head', hair: 'head', glasses: 'head', hat: 'hat', pet: 'pet', shoes: 'feet' };
+const figPieceRank = it => it.weeks ? 4000 + it.weeks : it.steep ? 3000 + it.steep : it.sun ? 2000 + it.sun : it.pass ? 1500 : it.price ? 1000 + it.price : 0;
+// the piece alone and close up, on that player's own figure in their own clothes
+function figPieceSVG(f, it) {
+  return Figure.figureSVG({ ...FIG_DEFAULT, base: f.base, skin: f.skin, hair: f.hair, outfit: f.outfit, [it.slot]: it.piece }, FIG_CROP[it.slot] || '');
+}
+const figWornBy = {};   // pid -> the score line whose row is on screen (for the tap)
+// the row "Wat <name> draagt": ONE line of square chips with the piece alone (its name is in the pop-up), so the card
+// stays short; the special pieces first; '' without a figure
+function figWornHTML(e, mine) {
+  const f = figOf(e);
+  if (!f) return '';
+  const worn = Figure.FIG_SLOTS.map(slot => figItemOf(slot, f[slot])).filter(it => it && it.id !== 'shoes_normal').sort((a, b) => figPieceRank(b) - figPieceRank(a));
+  if (!worn.length) return '';
+  figWornBy[e.id] = e;
+  const kind = it => it.weeks ? ' weeks' : it.steep ? ' steep' : it.sun ? ' sun' : '';
+  return `<div class="fig-worn"><h4>${mine ? tx('figWornMine') : tx('figWornOf', esc(e.name))} <span>· ${tx('figWornTap')}</span></h4><div class="fig-worn-row">${worn.map(it =>
+    `<button class="fig-wp${kind(it)}" data-figpiece="${it.id}" data-figpid="${esc(e.id)}" aria-label="${esc(figName(it))}"><span class="fig-pv">${figPieceSVG(f, it)}</span></button>`).join('')}</div></div>`;
+}
+// why they have it, and on someone else's card my own distance to it as a goal (never a shop offer)
+function figWhy(it) {
+  return it.weeks ? tx('figWhyWeeks', it.weeks) : it.steep ? tx('figWhySteep', it.steep) : it.sun ? tx('figWhySun', it.sun) : it.pass ? tx('figWhyPass') : it.price ? tx('figWhyBought') : tx('figWhyFree');
+}
+// my own distance to a piece (owner: "let this window show how far away you are"): the big line, a bar, and where I am
+function figGoal(it) {
+  if (!(it.weeks || it.steep || it.sun)) return '';
+  if (figOwns(it)) return `<p class="goal have">${tx('figGoalHave')}</p>`;
+  const at = it.weeks || it.steep || it.sun, need = it.weeks ? at : at + 1;   // a level piece: that level passed
+  const now = it.weeks ? (S.weekWins || 0) : it.steep ? S.level : (typeof sunLevel === 'function' ? sunLevel() : 1);
+  const left = Math.max(1, need - now), pct = Math.max(4, Math.min(96, Math.round(100 * now / need)));
+  return `<div class="goal"><b>${tx(it.weeks ? 'figGoalWeeks' : 'figGoalLevels', left)}</b><span class="goal-bar"><i style="width:${pct}%"></i></span>
+    <small>${tx(it.weeks ? 'figGoalNowWeeks' : it.steep ? 'figGoalNowSteep' : 'figGoalNowSun', now, at)}</small></div>`;
+}
+// the small pop-up about one piece, on top of whatever is open (the card stays under it)
+function openPiece(piece, e) {
+  const it = typeof piece === 'string' ? figItem(piece) : piece, f = figOf(e);
+  if (!it || !f) return;
+  closePiece();
+  const mine = !!e.me || e.id === S.pid, goal = mine ? '' : figGoal(it);
+  const d = document.createElement('div');
+  d.id = 'figPiece'; d.className = 'fig-piece';
+  d.innerHTML = `<div class="fig-piece-box${it.steep ? ' steep' : ''}"><div class="fig-pv">${figPieceSVG(f, it)}</div><h3>${esc(figName(it))}</h3>
+    <p class="why">${figWhy(it)}</p>${goal}<button class="link-btn" id="figPieceClose">${tx('close')}</button></div>`;
+  d.onclick = ev => { if (ev.target === d || ev.target.id === 'figPieceClose') closePiece(); };
+  document.body.appendChild(d);
+  if (typeof Sound !== 'undefined') Sound.select();
+}
+function closePiece() { const d = document.getElementById('figPiece'); if (d) d.remove(); }
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-figpiece]');
+  if (b && figWornBy[b.dataset.figpid]) { ev.stopPropagation(); openPiece(b.dataset.figpiece, figWornBy[b.dataset.figpid]); }
+});
+
 // ---------- the week podium: the top three figures on blocks, the winner smug ----------
 function figPodiumHTML(roster) {
   const top = roster.slice(0, 3);

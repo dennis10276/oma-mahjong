@@ -33,3 +33,9 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   functions redeploy, then tester-life.js
 
 ## Since 2.01.3
+- 2026-12-17 | Figures v3: named after their look (no ages), 101 pieces (was 41) with a new Rug slot, sunny pieces small
+  and sweet, steep pieces big and bold (golden wings past 300, the dragon set 335-349), week wins 5 mantle and 10 lion;
+  not earned yet = a grey card with a lock, earned = a green "how" tag; every box fits what is worn; "Zo zie ik eruit" +
+  Veranderen; `figWornHTML`/`openPiece` (what a player wears, a pop-up per piece with my own distance) for the 2.02
+  ranking card | claude/project-thread-xdb86a | stills OK'd by the owner on 2026-12-17 | no rules (the `fig` code got
+  an 11th character, still <= 24), no new APK
