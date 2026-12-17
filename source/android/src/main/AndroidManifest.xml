@@ -34,6 +34,12 @@
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_remind" />
+        <!-- a push message with the game's own words in it is shown as one of the game's reminders (PushService) -->
+        <service android:name=".PushService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <!-- a picture the player shares (Extras.shareImage) is handed to the chosen app from the app's own cache -->
         <provider
             android:name="androidx.core.content.FileProvider"

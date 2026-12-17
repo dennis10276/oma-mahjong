@@ -40,7 +40,8 @@ const Remind = (() => {
     // picture top left of the chat style): "Show no notification icon only the app icon here no avatar". So: the
     // chat style, whose picture top left is the app logo in colour; the tiles and the game's button come inside the
     // message as a picture. { me: true } = the card with the player's avatar and the logo as its badge;
-    // { style: 'chat', me: true } = the chat style with the avatar top left.
+    // { style: 'chat', me: true } = the chat style with the avatar top left. style 'chat-bare' = the message with
+    // the picture, without a chat picture top left (the test app's button D).
     // tiles: true (owner, same evening, after trying it on his own phone: "use the tiles the players uses in game")
     // = the picture shows five tiles of the player's own tile set, tile colour and background (remindTilesPic),
     // handed over as `pic`. style 'bare' = the plain look without the logo on the right, for phones that put the
@@ -161,6 +162,7 @@ if (typeof window !== 'undefined' && typeof TEXT !== 'undefined') {
     remLater: ['Later', 'Later'],
     remBlocked: ['Seintjes staan uit in de instellingen van je telefoon.', 'Reminders are switched off in your phone\'s settings.'],
     remOpenSettings: ['Aanzetten', 'Switch on'],
+    remAuto: ['Is het spel dicht, dan komt het seintje alleen als „Automatisch starten” aan staat.', 'With the game closed, a reminder only comes when "Autostart" is on.'],
     remLink: [on => `🔔 Seintjes: ${on ? 'aan' : 'uit'}`, on => `🔔 Reminders: ${on ? 'on' : 'off'}`],
     remSetNote: ['Hooguit één seintje per dag, nooit tussen 21 en 9 uur.', 'At most one reminder a day, never between 9 pm and 9 am.'],
     remDone: ['Klaar', 'Done'],
@@ -337,6 +339,22 @@ function remindAskAndroid(then) {
   setTimeout(() => finish({ granted: remindAllowed() }), 30000);   // (no answer: carry on, the settings line tells the rest)
   try { window.Android.remindAsk(); } catch (e) { finish({ granted: false }); }
 }
+// "Autostart" (owner, 2026-12-17, on his own Xiaomi: "If I press seintje and then forcefully close the app it wont
+// come"): Xiaomi, Oppo, Vivo, Huawei and others stop a closed app for good, planned reminders and all, unless that
+// switch is on for it. The app cannot flip it, so the Seintjes pop-up shows one line with a button to the phone's
+// screen. A Xiaomi tells whether it is on (the line goes away by itself); the others do not, so there the line goes
+// once the player has been sent to the screen.
+const REMIND_AUTO_MAKERS = ['xiaomi', 'redmi', 'poco', 'oppo', 'realme', 'oneplus', 'vivo', 'iqoo', 'huawei', 'honor', 'asus', 'meizu', 'tecno', 'infinix'];
+function remindAutoNeed() {
+  try {
+    const A = window.Android;
+    if (typeof A.autostart !== 'function' || typeof A.autostartOpen !== 'function') return false;
+    const st = A.autostart();
+    if (st === 1) return false;
+    if (st === 0) return true;
+    return !remState().auto && REMIND_AUTO_MAKERS.includes(String(JSON.parse(A.caps()).maker || ''));
+  } catch (e) { return false; }
+}
 const remindAllowed = () => { try { return typeof window.Android.remindAllowed === 'function' ? !!window.Android.remindAllowed() : true; } catch (e) { return true; } };
 
 // at start (main.js): the hour of this open, a tap on a reminder, a fresh plan; and again whenever the app comes back
@@ -380,7 +398,8 @@ function askRemind(next) {
     closeModal();
     Object.assign(remState(), { on: true, daily: true }); save();
     logEvt('remind', { a: 'yes', rk: 'daily' });
-    remindAskAndroid(() => { remindSent = null; remindSync(); next(); });
+    // (on a phone that needs "Autostart" for it, the Seintjes pop-up follows: its line tells and has the button)
+    remindAskAndroid(ok => { remindSent = null; remindSync(); if (ok && remindAutoNeed()) openRemindSettings(() => { closeModal(); next(); }); else next(); });
   };
 }
 // the Play review box: once ever, only in an app that came from Google Play (a sideloaded APK never shows it)
@@ -416,8 +435,9 @@ function openRemindSettings(back = closeModal) {
     <div class="rem-set">${row('remDaily', r.on && r.daily)}${fam ? row('remWeek', r.on && r.week) : ''}
     ${any ? `<div class="set-row rem-hour"><span>${tx('remHour', Remind.usualHour(r))}</span><span class="rem-hbtn"><button class="btn2 small" id="remEarly">${tx('remEarlier')}</button><button class="btn2 small" id="remLate">${tx('remLater')}</button></span></div>` : ''}
     ${any && !remindAllowed() ? `<div class="rem-blocked"><span>${tx('remBlocked')}</span><button class="btn2 small" id="remSys">${tx('remOpenSettings')}</button></div>` : ''}</div>
+    ${any && remindAllowed() && remindAutoNeed() ? `<div class="rem-blocked rem-auto"><span>${tx('remAuto')}</span><button class="btn2 small" id="remAuto">${tx('remOpenSettings')}</button></div>` : ''}
     <p class="rem-note">${tx('remSetNote')}</p>
-    ${remindTestOn() ? `<div class="set-row rem-test"><span>🧪 ${isEn() ? 'Test reminder (30 s)' : 'Proefseintje (30 s)'}</span><span class="rem-hbtn"><button class="btn2 small" id="remTest">${isEn() ? 'A card' : 'A kaart'}</button><button class="btn2 small" id="remTestB">${isEn() ? 'B message' : 'B bericht'}</button><button class="btn2 small" id="remTestC">${isEn() ? 'C plain' : 'C gewoon'}</button></span></div>` : ''}
+    ${remindTestOn() ? `<div class="set-row rem-test"><span>🧪 ${isEn() ? 'Test reminder (30 s)' : 'Proefseintje (30 s)'}</span><span class="rem-hbtn"><button class="btn2 small" id="remTest">${isEn() ? 'A card' : 'A kaart'}</button><button class="btn2 small" id="remTestB">${isEn() ? 'B message' : 'B bericht'}</button><button class="btn2 small" id="remTestC">${isEn() ? 'C plain' : 'C gewoon'}</button><button class="btn2 small" id="remTestD">D</button></span></div>` : ''}
     <button class="big-btn play" id="remDone"><span class="bb-text"><b>${tx('remDone')}</b></span></button>`);
   const reopen = () => openRemindSettings(back);
   $('#remDone').onclick = () => back();
@@ -443,5 +463,13 @@ function openRemindSettings(back = closeModal) {
   if ($('#remTest')) $('#remTest').onclick = () => remindTestGo({ me: true, tiles: true });
   if ($('#remTestB')) $('#remTestB').onclick = () => remindTestGo({ style: 'chat', tiles: true });
   if ($('#remTestC')) $('#remTestC').onclick = () => remindTestGo({ style: 'bare', tiles: true });
+  if ($('#remTestD')) $('#remTestD').onclick = () => remindTestGo({ style: 'chat-bare', tiles: true });
+  // (back from the phone's screen the pop-up is drawn again: on a Xiaomi the line is then gone when the switch is on)
+  if ($('#remAuto')) $('#remAuto').onclick = () => {
+    remState().auto = 1; save(); logEvt('remind', { a: 'auto' });
+    try { window.Android.autostartOpen(); } catch (e) { }
+    const again = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', again); if ($('#remAuto')) reopen(); };
+    document.addEventListener('visibilitychange', again);
+  };
   if ($('#remSys')) $('#remSys').onclick = () => { try { window.Android.remindSettings(); } catch (e) { } };
 }

@@ -205,6 +205,15 @@ remind_in 15 3
 wait_ok "reminder look: the next reminder is bare" "rlog | grep -q 'shown daily 3 (own look) bare'" 240
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
 shot 9e-reminder-bare
+# the message with the picture, without a chat picture of its own ("chat-bare", Android 11 and up)
+if [ "$API" -ge 30 ]; then
+  remind_look chat-bare
+  wait_ok "reminder look: chat-bare asked for" "rlog | grep -q 'test look chat-bare: true'" 20
+  remind_in 15 2
+  wait_ok "reminder look: the next reminder is a message without a chat picture" "rlog | grep -q 'shown daily 2 (own look) chat bare pic'" 240
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
+  shot 9f-reminder-chat-bare
+fi
 remind_look off
 wait_ok "reminder look: back to the built-in look" "rlog | grep -q 'look set: 0'" 20
 adb shell cmd statusbar collapse >/dev/null 2>&1

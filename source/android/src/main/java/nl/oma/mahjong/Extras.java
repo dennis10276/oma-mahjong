@@ -32,8 +32,53 @@ import org.json.JSONObject;
 final class Extras {
     static final String TAG = "OmajongExtras";
     static final String[] CAPS = { "vibrate", "installer", "pass", "ads", "google", "remind", "remindLook", "review",
-        "shellCode", "share", "shareImage", "push", "webLinks", "playUpdate" };
+        "shellCode", "share", "shareImage", "push", "pushRemind", "webLinks", "playUpdate", "autostart" };
     private Extras() { }
+
+    /* "Autostart" (owner, 2026-12-17, on his own Xiaomi: "If I press seintje and then forcefully close the app it wont
+       come. Other apps popups come up even with closed apps"). Xiaomi, Oppo, Vivo, Huawei and others stop an app for
+       good when it is swiped away, planned work and all, unless the phone's "Autostart" switch is on for it; the big
+       chat apps have that switch on from the factory. An app cannot flip the switch, only show the player where it
+       is. autostartState: 1 = on, 0 = off (only a Xiaomi tells), -1 = this phone does not say. */
+    static int autostartState(Context c) {
+        try {
+            Object r = Class.forName("android.miui.AppOpsUtils").getMethod("getApplicationAutoStart", Context.class, String.class)
+                .invoke(null, c, c.getPackageName());
+            if (r instanceof Integer) return ((Integer) r) == 0 ? 1 : 0;   // (0 = allowed, as in AppOpsManager)
+        } catch (Throwable t) { }
+        return -1;
+    }
+    // the makers' own screens with that switch, tried in turn
+    private static final String[][] AUTOSTART = {
+        { "com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity" },
+        { "com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity" },
+        { "com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity" },
+        { "com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity" },
+        { "com.oplus.safecenter", "com.oplus.safecenter.startupapp.view.StartupAppListActivity" },
+        { "com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity" },
+        { "com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity" },
+        { "com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager" },
+        { "com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity" },
+        { "com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity" },
+        { "com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity" },
+        { "com.asus.mobilemanager", "com.asus.mobilemanager.autostart.AutoStartActivity" },
+        { "com.meizu.safe", "com.meizu.safe.permission.SmartBGActivity" },
+    };
+    // opens the screen with the switch; when the phone has none of them, the app's own page in the phone's settings
+    // (on a Xiaomi the switch is on that page too). Answers which one opened: "maker", "app" or "".
+    static String autostartOpen(Activity a) {
+        for (String[] t : AUTOSTART) {
+            try {
+                a.startActivity(new Intent().setComponent(new android.content.ComponentName(t[0], t[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return "maker";
+            } catch (Throwable e) { }
+        }
+        try {
+            a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:" + a.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return "app";
+        } catch (Throwable e) { return ""; }
+    }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("omajong", Context.MODE_PRIVATE); }
 

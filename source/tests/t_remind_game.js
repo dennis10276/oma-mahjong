@@ -20,6 +20,8 @@ function fakeAndroid(o) {
     remindClear() { this.calls.push('clear'); this.plan = []; },
     remindSettings() { this.calls.push('settings'); },
     ...(o.look ? { remindLook(json) { this.calls.push('look:' + json); return true; } } : {}),
+    // "Autostart" on phones that stop closed apps: o.auto = what the phone says (1 on, 0 off, -1 it does not say), o.maker = who made it
+    ...(o.auto !== undefined ? { auto: o.auto, autostart() { return this.auto; }, autostartOpen() { this.calls.push('autostart'); }, caps() { return JSON.stringify({ code: 123, caps: [], maker: o.maker || 'google' }); } } : {}),
     reviewAsk() { this.calls.push('review'); setTimeout(() => window.remindEvent(JSON.stringify({ type: 'review' })), 20); },
   };
 }
@@ -136,6 +138,10 @@ module.exports = [
       await p.evaluate(() => document.querySelector('#remTestC').click()); await sleep(700);
       const lc = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
       t.ok(lc.length === 1 && lc[0].style === 'bare' && !lc[0].large && lc[0].pic, 'C hands over the bare look with my tiles first', lc.map(x => Object.keys(x)));
+      await p.evaluate(() => { window.Android.calls.length = 0; openRemindSettings(); }); await sleep(300);
+      await p.evaluate(() => document.querySelector('#remTestD').click()); await sleep(700);
+      const ld = (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
+      t.ok(ld.length === 1 && ld[0].style === 'chat-bare' && ld[0].pic, 'D hands over the message without a chat picture first', ld.map(x => Object.keys(x)));
       await p.ctx.close();
     },
   },
@@ -242,6 +248,49 @@ module.exports = [
       t.ok(/Seintjes staan uit/.test(await p.evaluate(() => document.querySelector('.rem-set').innerText)), 'the line');
       await p.evaluate(() => document.querySelector('#remSys').click());
       t.eq((await calls(p)).pop(), 'settings', 'opens the system setting');
+    },
+  },
+  {
+    name: 'remind: a phone that stops closed apps (Xiaomi and the like) gets one line with a button to "Autostart"; other phones none',
+    async run(t, { sleep }) {
+      const on = { asked: true, on: true, daily: true };
+      const line = p => p.evaluate(() => { const e = document.querySelector('.rem-auto'); return e ? e.innerText : ''; });
+      // a Xiaomi that says the switch is off
+      let p = await t.phone({ state: st({ remind: on }), init: fakeAndroid, initArg: { auto: 0, maker: 'xiaomi' } });
+      await p.evaluate(() => openRemindSettings()); await sleep(300);
+      t.ok(/Automatisch starten/.test(await line(p)), 'switch off: the line', await line(p));
+      const fit = await p.evaluate(() => { const b = document.querySelector('#modalBox'), r = b.getBoundingClientRect(); return [r.bottom <= innerHeight, b.scrollHeight <= b.clientHeight + 1]; });
+      t.eq(fit, [true, true], 'the pop-up still fits on the screen, nothing scrolls');
+      await p.evaluate(() => document.querySelector('#remAuto').click()); await sleep(200);
+      t.eq((await calls(p)).pop(), 'autostart', 'the button opens the phone\'s screen');
+      t.ok((await events(p)).some(e => e.a === 'auto'), 'counted');
+      // back in the game with the switch on: the line is gone
+      await p.evaluate(() => { window.Android.auto = 1; Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+      await sleep(400);
+      t.eq(await line(p), '', 'switched on: no line any more');
+      t.ok(await p.evaluate(() => !!document.querySelector('#remDone')), 'the pop-up is still there');
+      await p.ctx.close();
+      // a phone of such a maker that does not say: the line, until the player has been sent to the screen once
+      p = await t.phone({ state: st({ remind: on }), init: fakeAndroid, initArg: { auto: -1, maker: 'oppo' } });
+      await p.evaluate(() => openRemindSettings()); await sleep(300);
+      t.ok(/Automatisch starten/.test(await line(p)), 'a maker that stops closed apps: the line');
+      await p.evaluate(() => document.querySelector('#remAuto').click()); await sleep(200);
+      await p.evaluate(() => openRemindSettings()); await sleep(300);
+      t.eq(await line(p), '', 'sent there once: not again');
+      await p.ctx.close();
+      // other phones, reminders off, or an app without the switch: nothing
+      p = await t.phone({ state: st({ remind: on }), init: fakeAndroid, initArg: { auto: -1, maker: 'google' } });
+      await p.evaluate(() => openRemindSettings()); await sleep(300);
+      t.eq(await line(p), '', 'a Pixel: no line');
+      await p.ctx.close();
+      p = await t.phone({ state: st({ remind: { asked: true, on: false } }), init: fakeAndroid, initArg: { auto: 0, maker: 'xiaomi' } });
+      await p.evaluate(() => openRemindSettings()); await sleep(300);
+      t.eq(await line(p), '', 'reminders off: no line');
+      await p.ctx.close();
+      p = await t.phone({ state: st({ remind: on }), init: fakeAndroid, initArg: {} });
+      await p.evaluate(() => openRemindSettings()); await sleep(300);
+      t.eq(await line(p), '', 'an older app: no line');
+      t.eq(p.errors, [], 'and no errors');
     },
   },
   {

@@ -33,7 +33,7 @@ public class RemindTest extends BroadcastReceiver {
                     l.put("small", lg != null ? android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP) : png(96, 96, 0x00000000, 0xFFFFFFFF));
                     l.put("pic", png(600, 300, 0xFFFFE9A8, 0xFF14804B));
                 }
-                if ("plain".equals(look) || "bare".equals(look) || "chat".equals(look)) l.put("style", look);
+                if ("plain".equals(look) || "bare".equals(look) || "chat".equals(look) || "chat-bare".equals(look)) l.put("style", look);
                 if ("chat".equals(look)) {   // keep the picture of the player that the game handed over
                     java.io.File f = new java.io.File(new java.io.File(ctx.getFilesDir(), "remind-look"), "large");
                     if (f.isFile()) {

@@ -62,6 +62,8 @@ import java.util.concurrent.TimeUnit;
    the card misbehave on some phone), "bare" (the plain look without the logo on the right: on phones that put the
    app's own icon top left themselves, such as Xiaomi, that leaves one logo; owner, 2026-12-17, on the chat style
    on his own phone: "remove the small logo on the big logo", which that phone draws itself), "chat" or "chat-text" }.
+   "chat-bare" = the chat line with the picture in it, without a chat picture of its own (no shortcut): on such a
+   phone the one logo, and the tiles still inside the message.
    The game hands over the picture with the player's own tiles as pic (remind.js, remindTilesPic).
    Style "chat" (owner: "I want the logo in the left corner just like whatsapp"): Android puts a picture in colour in
    the top left corner only for a chat (MessagingStyle with a lasting shortcut, Android 11 and up), so this style shows
@@ -168,7 +170,7 @@ final class Reminders {
                     n++;
                 }
                 String style = o.optString("style");
-                if ("plain".equals(style) || "bare".equals(style) || "chat".equals(style) || "chat-text".equals(style)) { e.putString("remindStyle", style); n++; }
+                if ("plain".equals(style) || "bare".equals(style) || "chat".equals(style) || "chat-text".equals(style) || "chat-bare".equals(style)) { e.putString("remindStyle", style); n++; }
                 for (String name : LOOK_PICS) {
                     String b64 = o.optString(name);
                     if (b64.isEmpty()) continue;
@@ -249,9 +251,12 @@ final class Reminders {
         Bitmap logo = large != null ? large : logo(ctx);
         Bitmap pic = own != null ? own : Build.VERSION.SDK_INT >= 31 ? picture(ctx) : null;
         boolean chat = false, chatPic = false;
-        if ("chat".equals(style) || "chat-text".equals(style)) {
+        // "chat-bare": the message with the picture in it, but not as a chat with a picture of its own top left: on
+        // phones that put the app's own icon there (Xiaomi) that leaves one logo, and the tiles stay in the message
+        boolean chatBare = "chat-bare".equals(style);
+        if ("chat".equals(style) || "chat-text".equals(style) || chatBare) {
             try {
-                int c = chat(ctx, b, week, title, text, go, logo, "chat".equals(style) ? own != null ? own : picture(ctx) : null);
+                int c = chat(ctx, b, week, title, text, go, logo, !"chat-text".equals(style) ? own != null ? own : picture(ctx) : null, chatBare);
                 chat = c > 0;
                 chatPic = c > 1;
             } catch (Throwable t) {
@@ -282,7 +287,7 @@ final class Reminders {
             // into a group that a tap only unfolds
             for (int i = 1; i <= SLOTS; i++) if (i != id) nm.cancel(NOTE_BASE + i);
             nm.notify(NOTE_BASE + id, b.build());
-            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (chat ? chatPic ? " chat pic" : " chat" : card ? " card" : bare ? " bare" : " plain"));
+            Log.i(TAG, "shown " + kind + " " + id + (ownLook ? " (own look)" : "") + (chat ? (chatBare ? " chat bare" : " chat") + (chatPic ? " pic" : "") : card ? " card" : bare ? " bare" : " plain"));
         } catch (SecurityException e) {
             Log.i(TAG, "not shown " + kind + " " + id + ": " + e.getMessage());
         }
@@ -290,17 +295,21 @@ final class Reminders {
 
     // the reminder as a chat line from the game (style "chat", see the top of this file); 0 = not on this phone, 1 = shown,
     // 2 = shown with the Omajong picture in the message. pic = the tiles picture for it (null = none, style "chat-text")
-    private static int chat(Context ctx, Notification.Builder b, boolean week, String title, String text, String go, Bitmap logo, Bitmap pic) {
+    private static int chat(Context ctx, Notification.Builder b, boolean week, String title, String text, String go, Bitmap logo, Bitmap pic, boolean bare) {
         if (Build.VERSION.SDK_INT < 30 || logo == null) return 0;
         android.content.pm.ShortcutManager sm = ctx.getSystemService(android.content.pm.ShortcutManager.class);
         if (sm == null) return 0;
         String sid = week ? "remind-week" : "remind-daily";
         Icon icon = Icon.createWithBitmap(round(logo, 0));   // (a chat picture is round; Android leaves a square one square)
-        android.app.Person game = new android.app.Person.Builder().setName(title).setIcon(icon).setKey(sid).build();
-        // Android only counts it as a chat with a lasting shortcut; this one simply opens the game
-        Intent open = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("omajong://play"), ctx, MainActivity.class);
-        sm.pushDynamicShortcut(new android.content.pm.ShortcutInfo.Builder(ctx, sid)
-            .setShortLabel(title).setLongLived(true).setIcon(icon).setIntent(open).setPerson(game).build());
+        android.app.Person.Builder who = new android.app.Person.Builder().setName(title).setKey(sid);
+        if (!bare) who.setIcon(icon);
+        android.app.Person game = who.build();
+        if (!bare) {
+            // Android only counts it as a chat with a lasting shortcut; this one simply opens the game
+            Intent open = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("omajong://play"), ctx, MainActivity.class);
+            sm.pushDynamicShortcut(new android.content.pm.ShortcutInfo.Builder(ctx, sid)
+                .setShortLabel(title).setLongLived(true).setIcon(icon).setIntent(open).setPerson(game).build());
+        }
         long now = System.currentTimeMillis();
         Notification.MessagingStyle st = new Notification.MessagingStyle(new android.app.Person.Builder().setName("Omajong").build())
             .addMessage(new Notification.MessagingStyle.Message(text, now - 1000, game));
@@ -311,7 +320,8 @@ final class Reminders {
         // a folded reminder, the lock screen and a screen reader show.
         android.net.Uri u = pic == null ? null : chatPicture(ctx, week, go, pic);
         if (u != null) st.addMessage(new Notification.MessagingStyle.Message(go != null && !go.isEmpty() ? go : title, now, game).setData("image/png", u));
-        b.setShortcutId(sid).setStyle(st);
+        if (!bare) b.setShortcutId(sid);
+        b.setStyle(st);
         return u != null ? 2 : 1;
     }
 

@@ -78,7 +78,11 @@ The owner uses more than one AI agent on this project. Read this before changing
    `source/android/.../Extras.java` holds things the game does not use yet, all asleep until the game calls them:
    `Android.caps()` (what this app can do), `share(text)` / `shareImage(pngBase64, text)`, `webLinks(on)` (omajong.nl
    invite and /open links open the app; also needs /.well-known/assetlinks.json on the site), `pushOn(appId, apiKey,
-   projectId, senderId)` / `pushOff()` (Firebase Cloud Messaging; answers `window.pushEvent`; no token before pushOn),
+   projectId, senderId)` / `pushOff()` (Firebase Cloud Messaging; answers `window.pushEvent`; no token before pushOn;
+   a message whose data has `omaText` (+ `omaTitle`, `omaGo`, `omaKind` daily|week, `omaOpen` daily|ranking, `omaId`)
+   is shown by `PushService` as one of the game's own reminders, same look and channels: that is how "someone passed
+   you" can come later without a new app, cap `pushRemind`),
+   `autostart()` / `autostartOpen()` (is the phone's "Autostart" switch on: 1, 0, -1 unknown; and its screen: see Reminders),
    `playUpdate()` (Google Play's own update screen). Use one only behind a switch in `rules.js` and after checking
    `caps()`; push and web links need the privacy page updated when they go on.
 4. The APK signing key (`source/android/keystore/`) is never committed. Keep the same key, or installed
@@ -553,7 +557,13 @@ The owner uses more than one AI agent on this project. Read this before changing
   shows the app icon twice (the phone draws its own small one on the corner of ours; owner: "remove the small logo
   on the big logo", which an app cannot do), and the bare look leaves only the phone's own. `Android.caps().maker`
   tells the game who made the phone, so a later game update can pick a look per maker. The test app's Seintjes
-  pop-up has "Proefseintje" buttons A (card), B (chat), C (bare) that plan one reminder 30 seconds ahead.
+  pop-up has "Proefseintje" buttons A (card), B (chat), C (bare), D (`chat-bare`: the message with the picture, no
+  chat picture of its own) that plan one reminder 30 seconds ahead.
+  Closed apps (owner, on his Xiaomi: "If I press seintje and then forcefully close the app it wont come"): Xiaomi,
+  Oppo, Vivo, Huawei and the like stop a swiped-away app for good, planned work included, unless the phone's
+  "Autostart" switch is on for it; no app can flip that switch. So on those phones (`REMIND_AUTO_MAKERS`, or a Xiaomi
+  that says the switch is off) the Seintjes pop-up shows one line with a button to the phone's screen
+  (`remindAutoNeed`, `Android.autostartOpen`), and it opens by itself right after "Ja, graag". Event `remind { a: 'auto' }`.
   Two Android channels (Dagpuzzel, Familieweek). Event `remind { a: ask|yes|no|sched|open|off, rk, n }` (never a field
   named `k`: logEvt keeps the event name there). Google's review box: once ever, after a PERFECT level past 10, only in an
   app installed from Play (`installer()`). Tests: `t_remind_plan.js`, `t_remind_game.js`; the Phone check plans one

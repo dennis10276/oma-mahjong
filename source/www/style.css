@@ -1487,7 +1487,8 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rem-hour { font-size: 20px; flex-wrap: wrap; row-gap: 8px; }
 .rem-hbtn { display: flex; gap: 6px; flex: none; }
 .rem-test { flex-wrap: wrap; row-gap: 6px; }   /* (test app only: three looks to try) */
-.rem-test .rem-hbtn { flex: 1 0 100%; justify-content: flex-end; }
+.rem-test .rem-hbtn { flex: 1 0 100%; justify-content: flex-end; flex-wrap: wrap; }
+.rem-auto { color: var(--ink); }   /* (not an error: a tip for phones that stop closed apps) */
 .rem-hbtn .btn2.small, .rem-blocked .btn2.small { width: auto; margin: 0; padding: 8px 12px; font-size: 18px; border-radius: 16px; }
 .rem-blocked { display: flex; align-items: center; gap: 10px; padding: 10px 4px; font-size: 18px; color: #a33; text-align: left; }
 .rem-blocked span { flex: 1; }

@@ -343,6 +343,13 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return "{}"; }
         }
 
+        // "Autostart" on phones that stop a closed app for good (Extras.java): is it on (1, 0, -1 = the phone does
+        // not say), and the screen where the player switches it on
+        @JavascriptInterface
+        public int autostart() { return Extras.autostartState(MainActivity.this); }
+        @JavascriptInterface
+        public void autostartOpen() { runOnUiThread(() -> Log.i("Omajong", "autostart screen: " + Extras.autostartOpen(MainActivity.this))); }
+
         // ---- asleep until the game uses them (Extras.java): ready for later, so new things need no new app ----
         @JavascriptInterface
         public void share(String text) { runOnUiThread(() -> Extras.shareText(MainActivity.this, text)); }
