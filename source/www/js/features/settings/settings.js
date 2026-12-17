@@ -19,7 +19,7 @@ function openSettings() {
     <button class="reset-btn" id="mReset">${tx('wipe')}</button>
     ${circlesOn() ? `<button class="link-btn small" id="mDelete">${tx('delBtn')}</button>` : ''}
     ${adPrivacyBtn()}
-    <div class="version">${tx('version', APP_VERSION)}</div>`);
+    <div class="version">${tx('version', shownVersion(APP_VERSION))}</div>`);
   $('#modalBox').querySelectorAll('.lp').forEach(b => b.onclick = () => { setLang(b.dataset.lang); openSettings(); });
   $('#modalBox').querySelectorAll('.tog').forEach(t => t.onclick = () => {
     const k = t.dataset.k; S[k] = !S[k]; t.classList.toggle('on', S[k]); save();

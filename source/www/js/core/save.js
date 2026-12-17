@@ -4,6 +4,11 @@
 
 const STORE = 'omamj.v1', CUR = 'omamj.cur';
 const APP_VERSION = '2.01.5';
+// The name players see (the owner, 2026-12-17: "we want to name 2.02 1.0"). APP_VERSION stays the number that phones
+// compare to find an update (1.0 would be OLDER than 2.01.5, and no phone would ever fetch it), so only the shown name
+// starts again: 2.02 is "1.0", 2.02.1 is "1.0.1", 2.03 is "1.1". release.py has the same rule (shown_version) for the
+// download page and the name Android and Google Play show; the dashboards and the play data keep the real number.
+const shownVersion = v => { const a = String(v).split('.'), M = +a[0], m = +a[1]; return M === 2 && m >= 2 && a.every(x => /^\d+$/.test(x)) ? [1, m - 2, ...a.slice(2).map(Number)].join('.') : String(v); };
 // (the one-time wipe of 2026-10-07 is gone from the code; its key omamj.reset stays in old saves and is ignored)
 
 const defaults = ShopEconomy.econDefaults;

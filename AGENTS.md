@@ -59,6 +59,12 @@ The owner uses more than one AI agent on this project. Read this before changing
    Maven Central's 429) and fetches Maven Central from Google's mirror first (`source/android/settings.gradle.kts`). The
    Phone check retries its emulator only when `phone_check.sh` never started (its `started` marker); a check that ran and
    failed is a real failure. In `phone_check.sh` wait for a state (`wait_ok`), not a fixed sleep.
+   The name players see is not the release number (owner, 2026-12-17: "we want to name 2.02 1.0"): release with the
+   real number as always (`release.py 2.02`, then 2.02.1, 2.03 ...), because phones compare that number to find an
+   update and 1.0 would be older than 2.01.5. Players see "Versie 1.0" (2.02), "1.0.1" (2.02.1), "1.1" (2.03):
+   `shownVersion` in `www/js/core/save.js` for Settings and the "bijgewerkt" message, `shown_version` in `release.py` for
+   the download page and Android's versionName (what Android and Google Play show; versionCode keeps counting up).
+   Dashboards, play data and `version.json` keep the real number. Test: `t_version_name.js`.
 4. The APK signing key (`source/android/keystore/`) is never committed. Keep the same key, or installed
    apps cannot update. The Android shell is a Gradle project (`source/android/`, since December 2026).
    `release.py` raises the version in `source/android/src/main/AndroidManifest.xml`; with the key and
