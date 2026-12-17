@@ -403,8 +403,9 @@ const mmss = s => s >= 3600 ? `${Math.floor(s / 3600)}u ${pad(Math.floor(s % 360
 const mins = s => Math.round(s / 60);
 const DAYN = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
 const ago = t => { const s = (Date.now() - t) / 1000; return s < 90 ? 'net nu' : s < 3600 ? `${Math.round(s / 60)} min geleden` : s < 86400 ? `${Math.round(s / 3600)} uur geleden` : `${Math.round(s / 86400)} dagen geleden`; };
-const lvlName = e => e.m === 'd' ? `Dagpuzzel ${e.d ? e.d.slice(5).split('-').reverse().join('-') : ''}` : `Level ${e.lv}`;
-const lvlKey = e => e.m === 'd' ? 'D' + e.d : 'L' + e.lv;
+// z: a level of the sunny route (🌻, its own numbers from 1; grandma/grandma.js), apart from the steep level with the same number
+const lvlName = e => e.m === 'd' ? `Dagpuzzel ${e.d ? e.d.slice(5).split('-').reverse().join('-') : ''}` : e.z ? `🌻 Zonnige level ${e.lv}` : `Level ${e.lv}`;
+const lvlKey = e => e.m === 'd' ? 'D' + e.d : (e.z ? 'Z' : 'L') + e.lv;
 
 // ---------- data in ----------
 function events(pid) { return Object.values(PLAYS[pid] || {}).filter(e => e && e.t).sort((a, b) => a.t - b.t); }
@@ -486,7 +487,7 @@ function stuckStreak(pid) {
 function analyse(ev) {
   const levels = new Map(), days = new Map();
   const day = t => { const k = dkey(new Date(t)); if (!days.has(k)) days.set(k, { k, sec: 0, wins: 0, losses: 0, rescues: 0 }); return days.get(k); };
-  const L = e => { const k = lvlKey(e); if (!levels.has(k)) levels.set(k, { k, name: lvlName(e), lv: e.lv, daily: e.m === 'd', ends: [], hints: 0, shuf: 0, peeks: 0, undos: 0, rescues: 0, first: e.t, last: e.t, won: null, sec: 0, stars: 0, closest: null, helpTries: [], cleanTop: 0 }); const l = levels.get(k); l.last = Math.max(l.last, e.t); return l; };   // last: the latest moment she played it (also after continuing later)
+  const L = e => { const k = lvlKey(e); if (!levels.has(k)) levels.set(k, { k, name: lvlName(e), lv: e.lv, sun: !!e.z, daily: e.m === 'd', ends: [], hints: 0, shuf: 0, peeks: 0, undos: 0, rescues: 0, first: e.t, last: e.t, won: null, sec: 0, stars: 0, closest: null, helpTries: [], cleanTop: 0 }); const l = levels.get(k); l.last = Math.max(l.last, e.t); return l; };   // last: the latest moment she played it (also after continuing later)
   // Helpers used in the try that is running, per level, until that try ends (so we know which try had which help).
   const pend = new Map();
   const useHelp = (e, kind) => { const k = lvlKey(e); if (!pend.has(k)) pend.set(k, new Set()); pend.get(k).add(kind); };
@@ -536,7 +537,7 @@ function helpState(l) {
 }
 const HELP_STATE_TXT = { redo: 'later opnieuw ⭐⭐⭐ zonder hulp', kept: 'gehaald met hulp, niet opnieuw zonder hulp', lost: 'met hulp niet gehaald' };
 const tryResult = h => h.r === 'win' ? `✓ ${h.st}⭐` : h.r === 'stuck' ? '✗' : '↻';
-const shortLvl = l => l.daily ? 'dag ' + l.name.replace('Dagpuzzel ', '') : 'L' + l.lv;
+const shortLvl = l => l.daily ? 'dag ' + l.name.replace('Dagpuzzel ', '') : (l.sun ? '🌻' : 'L') + l.lv;
 
 // ---------- charts (plain SVG) ----------
 const tip = $('#tip');
@@ -662,7 +663,7 @@ function render() {
   // Recent failed attempts and hourly activity.
   // Every failed try: how much of the level was done (the higher, the closer she got)
   const stuckList = ev.filter(e => e.k === 'end' && e.r === 'stuck' && e.n).slice(-30);
-  barChart($('#chClose'), stuckList.map(e => { const pct = Math.round((e.n - e.left) / e.n * 100); return { v: pct, cls: pct >= 85 ? 'warn' : '', short: e.m === 'd' ? 'dag' : 'L' + e.lv, tip: `${lvlName(e)} · poging ${e.at || 1} · ${DAYN[new Date(e.t).getDay()]} ${hm(e.t)}: ${e.left} van ${e.n} stenen over (${pct}% af)${e.rb ? ' · na terugleggen' : ''}${e.ez >= 2 ? ' · 🌱 makkelijker' : ''}` }; }), '%', { max: 100, legend: stuckList.length ? '<div class="legend"><i class="c-acc"></i> vastgelopen <i style="background:var(--warn)"></i> bijna gehaald (85% of meer)</div>' : '' });
+  barChart($('#chClose'), stuckList.map(e => { const pct = Math.round((e.n - e.left) / e.n * 100); return { v: pct, cls: pct >= 85 ? 'warn' : '', short: e.m === 'd' ? 'dag' : (e.z ? '🌻' : 'L') + e.lv, tip: `${lvlName(e)} · poging ${e.at || 1} · ${DAYN[new Date(e.t).getDay()]} ${hm(e.t)}: ${e.left} van ${e.n} stenen over (${pct}% af)${e.rb ? ' · na terugleggen' : ''}${e.ez >= 2 ? ' · 🌱 makkelijker' : ''}` }; }), '%', { max: 100, legend: stuckList.length ? '<div class="legend"><i class="c-acc"></i> vastgelopen <i style="background:var(--warn)"></i> bijna gehaald (85% of meer)</div>' : '' });
   heatmap($('#chHeat'), ev);
   DashShop.render($('#shopStats'), ev);
 
