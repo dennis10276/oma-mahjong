@@ -8,6 +8,7 @@ const G=require('./narrow_methods');
 const F=require('../footprint');
 const L=require('../../../www/layouts');
 const {rng}=require('./remix');
+const {thawSets}=require('./ice_choices');
 
 const search={nodes:90000,ms:750};
 const faces=36;
@@ -70,6 +71,8 @@ function* finishPairs(design, seed) {
       if (!picture) continue;
       const grown = extension(design, a, b, picture.face);
       const size = design.tiles.length;
+      const game = E.game(grown, { reserveCuts: false });
+      if ([size, size+1].some(tile => thawSets(game, tile).length < 2)) continue;
       yield { ...grown, solution: [...design.solution, size, size + 1] };
     }
   }
@@ -117,6 +120,7 @@ function expandFinish(input,{target=96,seed=1,wallMs=25000,forks=[]}={}) {
         if(!F.measure(d,{minimum:53.5}).ok)continue;
         if(!P.seen(d.tiles,d.clock.i))continue;
         const game=E.game(d), shown=E.trace(game,prefix,{complete:false});
+        if ([current.tiles.length,current.tiles.length+1].some(tile => thawSets(game, tile).length < 2)) continue;
         if(!shown.ok||shown.clockStart!==route.clockStart)continue;
         if(shown.states.some(s=>!s.clockTaken&&E.flatten(E.legal(game,s)).some(i=>i>=input.tiles.length)))continue;
         const tail=E.winnable(game,shown.states.at(-1),search);

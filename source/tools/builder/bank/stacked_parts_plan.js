@@ -22,7 +22,7 @@ function sourceTotals(parts, players) {
   ]));
 }
 
-function collectCombinations(donors, players) {
+function collectCombinations(donors, players, minSourceMinutes) {
   const tiny = donors.filter(donor => donor.part.source.length >= 3 && donor.part.source.length <= 11);
   const random = rng(1216350);
   const pick = rows => rows[Math.floor(random() * rows.length)];
@@ -32,12 +32,24 @@ function collectCombinations(donors, players) {
     const key = parts.map(idOf).sort().join('|');
     if (all.has(key)) return;
     const totals = sourceTotals(parts, players);
-    if (players.every(player => totals[player] > 0)) all.set(key, { key, parts, totals });
+    if (players.every(player => totals[player] > 0 && totals[player] >= minSourceMinutes)) all.set(key, { key, parts, totals });
   }
   for (const [i, a] of tiny.entries()) {
     for (const b of tiny.slice(i + 1)) add([a, b]);
   }
-  if (tiny.length >= 3) {
+  if (minSourceMinutes > 0) {
+    // Strong choices for the two players may come from different donors. Those
+    // rare triples can be missed by a random sample even in the current archive.
+    const minutes = tiny.map(part => players.map(player => part.minutes[player] ?? 0));
+    for (let a = 0; a < tiny.length - 2; a++) for (let b = a + 1; b < tiny.length - 1; b++) {
+      if (tiny[a].level === tiny[b].level) continue;
+      for (let c = b + 1; c < tiny.length; c++) {
+        if (players.every((_, i) => roundMinutes(minutes[a][i] + minutes[b][i] + minutes[c][i]) >= minSourceMinutes)) {
+          add([tiny[a], tiny[b], tiny[c]]);
+        }
+      }
+    }
+  } else if (tiny.length >= 3) {
     for (let i = 0; i < 36000; i++) add([pick(tiny), pick(tiny), pick(tiny)]);
   }
   return [...all.values()];
@@ -111,11 +123,12 @@ function bandMedians(selected, players, read) {
   }));
 }
 
-function plan(donors, bases, players, { checkGeometry = false } = {}) {
+function plan(donors, bases, players, { checkGeometry = false, minSourceMinutes = 0 } = {}) {
   if (players.length !== 2) throw Error('Expected evidence for two players');
+  if (!Number.isFinite(minSourceMinutes) || minSourceMinutes < 0) throw Error('Expected a nonnegative source-minute floor');
   const hosts = bases.map(base => ({ trial: base.trial, big: base.design.tiles.length === 96,
     cells: outline(base.design).split(';') }));
-  const combinations = collectCombinations(donors, players);
+  const combinations = collectCombinations(donors, players, minSourceMinutes);
   const values = players.map(player => sorted(combinations.map(recipe => recipe.totals[player])));
   const scale = values.map(xs => percentile(xs, .9) || 1);
   const used = new Set(), recent = [], slots = [], summaries = [], uses = new Map();
@@ -177,12 +190,12 @@ function plan(donors, bases, players, { checkGeometry = false } = {}) {
 
 module.exports = { disjointPlacements, placeRecipes, plan, sourceTotals };
 if (require.main === module) {
-  const [evidenceFile, baseFile, output] = process.argv.slice(2);
-  if (!output) throw Error('Usage: stacked_parts_plan.js REPLAY_EVIDENCE TEN_BASES OUTPUT');
+  const [evidenceFile, baseFile, output, minimum = '0'] = process.argv.slice(2);
+  if (!output) throw Error('Usage: stacked_parts_plan.js REPLAY_EVIDENCE TEN_BASES OUTPUT [MIN_SOURCE_MINUTES_PER_PLAYER]');
   const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
   const { donors, players } = catalogue(read(evidenceFile));
   const bases = read(baseFile).bases;
-  const result = plan(donors, bases, players, { checkGeometry: true });
+  const result = plan(donors, bases, players, { checkGeometry: true, minSourceMinutes: Number(minimum) });
   fs.writeFileSync(output, JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify({ combinations: result.combinations, bands: result.bands }));
 }

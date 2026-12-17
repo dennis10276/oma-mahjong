@@ -37,3 +37,16 @@ test('creates reproducible recipes with higher source totals per player and pres
   assert.ok(['first', 'second'].every(player => result.bands.slice(1).every((band, i) =>
     band.medians[player] > result.bands[i].medians[player])));
 });
+
+test('a five-minute source filter applies to each player and leaves shortages visible', () => {
+  const { plan } = require(subject);
+  const donors = [[4, 1], [1, 4], [0.2, 0.3], [0.4, 0.2]].map(([first, second], i) => ({
+    level: 250 + i, decision: 0, minutes: { first, second }, part: { source: [1, 2, 3] },
+  }));
+  const tiles = Array.from({ length: 76 }, (_, i) => [i * 2, 0, 0]);
+  const result = plan(donors, [{ trial: 379, design: { tiles } }], ['first', 'second'], { minSourceMinutes: 5 });
+  const planned = result.rows.filter(row => row.parts);
+  assert.ok(planned.length > 0);
+  assert.ok(planned.every(row => Object.values(row.sourceMinutes).every(minutes => minutes >= 5)));
+  assert.ok(result.rows.some(row => row.status === 'shortage'));
+});

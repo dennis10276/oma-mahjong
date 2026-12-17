@@ -7,6 +7,7 @@
 // winnable and fair (fairness.js); clock at most `cap` moves. No sun check: Dennis takes the sun out of the game.
 const E = require('../engine.js'), FAIR = require('./fairness.js');
 const { stillLoses } = require('./remix.js'), { MAX_CLOCK } = require('../clock_limit.js');
+const { thawSets } = require('./ice_choices');
 
 const clone = x => JSON.parse(JSON.stringify(x));
 const BUDGET = { nodes: 200000, ms: 5000 };
@@ -63,7 +64,9 @@ function harden(design, { fatal = [], spare = 0, cap = MAX_CLOCK, steps = 6, noF
     const scored = [], apart = FAIR.keysApart(cur).ok;
     for (const e of candidates(cur, noFree || !apart)) {
       if (Date.now() - start > wallMs) break;
-      const d = edited(cur, e, cur.clock.n), c = E.clockShortest(E.game(clone(d)), BUDGET);
+      const d = edited(cur, e, cur.clock.n), game = E.game(d);
+      if (e.key === undefined && !e.lock && thawSets(game, e.i).length < 2) { fail('forcedThaw'); continue; }
+      const c = E.clockShortest(game, BUDGET);
       if (!c) { fail('dead'); continue; }
       if (c.unsure) { fail('clockUnproven'); continue; }
       if (c.k + spare > cap) { fail('overCap'); continue; }
