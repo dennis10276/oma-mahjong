@@ -109,6 +109,14 @@ function allTileHTML(list) {
     : `<span class="at-pf ghost" aria-hidden="true">${perfectSticker()}</span>`;
   const pct = Math.max(0, Math.min(100, Math.round(done / total * 100)));
   const st = h => h.replace(/⭐/g, '<i class="st">⭐</i>');   // a gold star on gold needs an edge to be seen
+  const f = typeof figOf === 'function' && figOf(me);
+  // with a figure (owner, 2026-12-17: "show the new avatars here in a cool way"): the whole figure on its own little stage,
+  // my place on a medal at its top, PERFECT at its feet; when PERFECT is mine the stage glows and a glint goes over it
+  if (f) return `<div class="week-tile all-tile with-fig"><div class="at-stage${mine ? ' on' : ''}"><span class="at-fig">${Figure.figureSVG({ ...f, face: mine ? 'smug' : 'smile' })}</span>
+      <span class="at-rank" aria-label="${tx('rankYouAre', place)}">#${place}</span>${sticker}</div>
+    <div class="at-body"><span class="at-title">${st(tx('tileTitle'))}</span><div class="gt">${st(goal)}</div>
+      <div class="at-row"><div class="at-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="width:${pct}%"></i></div><span class="at-n">${done}/${total}</span></div>
+      <button class="go" id="rkPlay">${tx('tilePlay')}</button></div></div>`;
   return `<div class="week-tile all-tile"><div class="wt-top"><span class="at-title">${st(tx('tileTitle'))}</span><span class="wt-end">${tx('rankYouAre', place)}</span></div>
     <div class="at-main"><span class="at-me${mine ? ' on' : ''}">${avatarHTML({ ...me, frame: 'none' }, 'ra at-av', false)}${sticker}</span><div class="gt">${st(goal)}</div></div>
     <div class="at-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="width:${pct}%"></i></div>

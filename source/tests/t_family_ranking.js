@@ -328,6 +328,10 @@ module.exports = [
       await p.locator('#rkMyPerfect').click();
       t.ok(/PERFECT/.test(await p.locator('#modalBox .perfect-plaque').innerText()), 'a tap on it opens my plaque');
       await p.evaluate(() => closeModal());
+      await p.evaluate(() => { S.figOn = true; S.fig = { base: 'm30' }; renderRanking(); });
+      t.eq(await p.evaluate(() => [!!$('#rankList .all-tile.with-fig .at-stage.on .at-fig svg'), $('#rankList .all-tile .at-rank').textContent, !!$('#rankList .all-tile .at-stage #rkMyPerfect')]),
+        [true, '#1', true], 'with a figure: my whole figure on a glowing stage, my place on it, PERFECT at its feet (owner: "show the new avatars here in a cool way")');
+      await p.evaluate(() => { S.figOn = false; renderRanking(); });
       await p.evaluate(() => { S.stars.L80 = 2; renderRanking(); });
       t.eq(await p.locator('#rankList .rrow.me .pf').count(), 0, 'one level with a helper: the sign is gone');
       // the oma tag: always PERFECT. A name that starts with "Oma" is not enough (this player is called Oma): her own "70 or older" is
