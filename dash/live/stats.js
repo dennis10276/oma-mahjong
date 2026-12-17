@@ -286,16 +286,12 @@ const LiveStats = (() => {
     return { ...data, known: true, t, ok, failed: !ok, err, run: String(b.run || ''), late: now - t > BACK_LATE };
   }
 
-  /* The website (the owner, 17 Dec 2026: "who did what on my site"): counts per Amsterdam day and visit trails
-     from ops/site (functions/lib/site.js has the format). uv/uc/ue/ug = per visit once, so they make the funnels.
-     Visitor matching: direct pid on the trail -> IP match (ops/site/playerIp or linked trails) -> known flag ->
-     soft time+device guess against recent game opens (last 24h) when the visit went into the game. */
+  /* The website (the owner, 17 Dec 2026: "who did what on my site"): counts per Amsterdam day and anonymous visit trails
+     from ops/site (functions/lib/site.js has the format). uv/uc/ue/ug = per visit once, so they make the funnels. */
   const AMS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' });
   const amsDay = t => AMS.format(new Date(t));
-  const GUESS_MS = 3 * MIN;
   function site(d, now) {
-    const days = (d.site && d.site.day) || {}, trails = (d.site && d.site.trail) || {}, playerIp = (d.site && d.site.playerIp) || {};
-    const scores = d.scores || {};
+    const days = (d.site && d.site.day) || {}, trails = (d.site && d.site.trail) || {};
     const today = amsDay(now);
     const back = n => amsDay(now - n * DAY);
     const num = x => Number(x) || 0;
@@ -318,57 +314,6 @@ const LiveStats = (() => {
       const k = back(i), c = days[k] || {};
       perDay.push({ day: k, visits: num(c.visits), views: num(c.views), game: num(c.ug && c.ug.game), install: num(c.ug && c.ug.install), newp: num(c.ue && c.ue.newplayer) });
     }
-    const pInfo = (pid, fallbackName) => {
-      if (!pid) return null;
-      const s = scores[pid];
-      const name = (s && s.name) ? String(s.name) : String(fallbackName || '');
-      if (hidden(pid, name)) return null;
-      return { pid, name: name || pid, level: Number(s && s.level) || 0 };
-    };
-    // build IP -> known players from ops/site/playerIp and any trails that already carry both ip and pid
-    const ipToPlayers = {}, ipCounts = {};
-    const linkIp = (ip, info) => {
-      if (!ip || !info) return;
-      const m = ipToPlayers[ip] || (ipToPlayers[ip] = new Map());
-      if (!m.has(info.pid)) m.set(info.pid, info);
-    };
-    for (const [pid, entry] of Object.entries(playerIp)) {
-      const info = pInfo(pid, entry && entry.name);
-      if (!info) continue;
-      const ips = typeof entry === 'string' ? [entry] : entry && typeof entry === 'object'
-        ? [entry.ip, ...(Array.isArray(entry.ips) ? entry.ips : Object.values(entry.ips || {}))] : [];
-      for (const raw of ips) { const ip = String(raw || '').trim(); if (ip) linkIp(ip, info); }
-    }
-    for (const list of Object.values(trails)) for (const tr of Object.values(list || {})) {
-      if (!tr || typeof tr !== 'object') continue;
-      const ip = String(tr.ip || '').trim();
-      if (ip) ipCounts[ip] = (ipCounts[ip] || 0) + 1;
-      const pid = String(tr.pid || tr.p || '').trim();
-      if (ip && pid) linkIp(ip, pInfo(pid, tr.name));
-    }
-    // recent game opens/starts for soft time+device matching (works immediately, before siteHit logs IPs or pids)
-    const opens = [];
-    for (const [pid, evs] of Object.entries(d.recent || {})) {
-      const info = pInfo(pid);
-      if (!info) continue;
-      for (const e of vals(evs)) {
-        if ((e.k === 'open' || e.k === 'start') && num(e.t)) {
-          opens.push({ ...info, t: num(e.t), dev: e.dev === 'web' ? 'desktop' : String(e.dev || '') });
-        }
-      }
-    }
-    const guessPlayer = (t0, steps, dev) => {
-      if (!opens.length || !t0) return null;
-      const hit = steps.find(s => s.k === 'e' && s.w === 'newplayer') || steps.find(s => s.k === 'c' && /^(play|family-|route-|pass-to-game$|android-app$)/.test(s.w));
-      const target = t0 + (hit ? hit.min * MIN : 0);
-      let best = null, bestDt = GUESS_MS + 1;
-      for (const o of opens) {
-        if (o.dev && dev && o.dev !== dev) continue;
-        const dt = Math.abs(o.t - target);
-        if (dt <= GUESS_MS && dt < bestDt) { best = o; bestDt = dt; }
-      }
-      return best ? { pid: best.pid, name: best.name, level: best.level } : null;
-    };
     const visits = [];
     for (const [day, list] of Object.entries(trails)) for (const [v, tr] of Object.entries(list || {})) {
       if (!tr || typeof tr !== 'object') continue;
@@ -376,43 +321,15 @@ const LiveStats = (() => {
         const p = line.split(' ');
         return { min: num(p[0]), k: p[1], w: p[2] || '', x: p.slice(3).join(' ') };
       });
-      const t = num(tr.t), dev = tr.d || '', ip = String(tr.ip || '').trim();
-      const newp = steps.some(s => s.k === 'e' && s.w === 'newplayer');
-      const paid = steps.some(s => s.k === 'e' && s.w === 'paid');
-      const game = steps.some(s => s.k === 'c' && /^(play|family-|route-|pass-to-game$|android-app$)/.test(s.w));
-      const rawPid = String(tr.pid || tr.p || '').trim();
-      let pid = '', playerName = '', playerLevel = 0, matchBy = '', players = [];
-      if (rawPid) {
-        const info = pInfo(rawPid, tr.name);
-        if (info) { pid = info.pid; playerName = info.name; playerLevel = info.level; players = [info]; matchBy = 'site'; }
-      }
-      if (!matchBy && ip && ipToPlayers[ip]) {
-        players = [...ipToPlayers[ip].values()].sort((a, b) => a.name.localeCompare(b.name));
-        if (players.length) {
-          pid = players[0].pid;
-          playerName = players.map(p => p.name).join(', ');
-          playerLevel = players.length === 1 ? players[0].level : 0;
-          matchBy = 'ip';
-        }
-      }
-      if (!matchBy && (tr.known || tr.ret)) matchBy = 'known';
-      if (!matchBy && (game || newp)) {
-        const g = guessPlayer(t, steps, dev);
-        if (g) { pid = g.pid; playerName = g.name; playerLevel = g.level; players = [g]; matchBy = 'guess'; }
-      }
-      visits.push({ v, day, t, dev, lang: tr.l || '', src: String(tr.src || 'direct'), steps, newp, paid, game,
-        ip, ipCount: ip ? (ipCounts[ip] || 1) : 0, pid, playerName, playerLevel, players, matchBy });
+      visits.push({ v, day, t: num(tr.t), dev: tr.d || '', lang: tr.l || '', src: String(tr.src || 'direct'), steps,
+        newp: steps.some(s => s.k === 'e' && s.w === 'newplayer'), paid: steps.some(s => s.k === 'e' && s.w === 'paid'),
+        game: steps.some(s => s.k === 'c' && /^(play|family-|route-|pass-to-game$|android-app$)/.test(s.w)) });
     }
     visits.sort((a, b) => b.t - a.t);
-    const hasIp = visits.some(v => v.ip);
-    const knownVisits = visits.filter(v => v.matchBy === 'site' || v.matchBy === 'ip' || v.matchBy === 'known').length;
-    const guessVisits = visits.filter(v => v.matchBy === 'guess').length;
-    const repeatIpVisits = visits.filter(v => v.ipCount > 1).length;
     return {
       known: Object.keys(days).length > 0, today: span(1), d7: span(7), d30, perDay,
       pages: sorted(d30.v), land: sorted(d30.land), src: sorted(d30.src), dev: sorted(d30.dev), lang: sorted(d30.lang), clicks: sorted(d30.c),
       visits, trailDays: Object.keys(trails).sort(),
-      hasIp, knownVisits, guessVisits, repeatIpVisits, uniqueIps: Object.keys(ipCounts).length,
     };
   }
 

@@ -58,7 +58,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `hearts.js` hearts with a message between family members
 
 ## features/figure/
-- `figure.js` the dressable figure as SVG (12 bases, skin, hair, clothes, hat, glasses, in-hand, shoes, pet), `encodeFig`/`decodeFig` for `scores/<pid>/fig` (also loads in Node)
+- `figure.js` the dressable figure as SVG (16 bases, skin, hair, clothes, hat, glasses, in-hand, shoes, pet, back), `encodeFig`/`decodeFig` for `scores/<pid>/fig` (also loads in Node)
 - `wardrobe.js` the wardrobe on the shop's Avatars tab, earning pieces (steep/sunny levels, week wins, Familiepas), `figCode`, a player's figure card, the figures on the week podium
 
 ## features/circles/
