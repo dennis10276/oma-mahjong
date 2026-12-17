@@ -47,9 +47,9 @@ Object.assign(TEXT, {
   catchUpDay: ['nog in te halen', 'still to catch up'],
   catchUpYesterday: ['Haal gisteren in', 'Catch up yesterday'],
   catchUpDate: [(d, m) => `Haal ${d} ${m} in`, (d, m) => `Catch up ${d} ${m}`],
-  how_streak7: ['7 dagen op rij de dagpuzzel', 'the daily puzzle 7 days in a row'],
-  how_streak30: ['30 dagen op rij de dagpuzzel', 'the daily puzzle 30 days in a row'],
-  how_streak100: ['100 dagen op rij de dagpuzzel', 'the daily puzzle 100 days in a row'],
+  how_streak7: ['7 dagen 🔥', '7 days 🔥'],
+  how_streak30: ['30 dagen 🔥', '30 days 🔥'],
+  how_streak100: ['100 dagen 🔥', '100 days 🔥'],
   titleHow: [h => `Deze bijnaam is niet te koop. Je krijgt hem met: ${h}`, h => `This nickname is not for sale. You get it with: ${h}`],
   // someone to beat when you play alone (family/ranking.js)
   ghostLastWeek: ['Jij, vorige week', 'You, last week'],

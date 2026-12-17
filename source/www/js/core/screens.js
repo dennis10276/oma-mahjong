@@ -102,7 +102,7 @@ function renderLevels() {
   const hold = $('#levelHold');
   hold.hidden = !levelBlocked(N);
   hold.textContent = hold.hidden ? '' : blockedMessage();
-  if (!hold.hidden) holdPointers(hold, sun);
+  holdPointers(hold, sun);
   if (sun) return renderSunLevels(N);
   const blockers = new Set(perfectBlockers());
   const filter = $('#levelsFilter'), jump = $('#lvReplay');
@@ -150,6 +150,10 @@ function renderLevels() {
 /* 2.02: at the closed levels (RULES.levels.blockedFrom), not only "closed": what is open meanwhile (levels with fewer than
    three stars, the sunny route, the daily puzzle), each a button */
 function holdPointers(hold, sun) {
+  let box = $('#levelHoldOpen');
+  if (!box) { box = document.createElement('div'); box.id = 'levelHoldOpen'; box.className = 'card level-hold-open'; hold.after(box); }
+  box.innerHTML = ''; box.hidden = true;
+  if (hold.hidden) return;
   const missing = perfectBlockers().filter(l => !levelBlocked(l)), zl = sunLevel(), daily = !S.daily[todayKey()];
   const items = [
     !sun && missing.length ? ['hpStars', tx('holdStars', missing.length), () => { onlyMissingStars = true; renderLevels(); }] : null,
@@ -157,7 +161,8 @@ function holdPointers(hold, sun) {
     daily ? ['hpDaily', tx('holdDaily'), () => startDaily(todayKey())] : null,
   ].filter(Boolean);
   if (!items.length) return;
-  hold.insertAdjacentHTML('beforeend', `<span class="hold-open">${tx('holdOpen')}</span>${items.map(([id, t]) => `<button class="hold-go" id="${id}">${t}</button>`).join('')}`);
+  box.hidden = false;
+  box.innerHTML = `<span class="hold-open">${tx('holdOpen')}</span>${items.map(([id, t]) => `<button class="hold-go" id="${id}">${t}</button>`).join('')}`;
   items.forEach(([id, , go]) => { $('#' + id).onclick = go; });
 }
 // the sunny route's levels: the same grid, without the PERFECT filter (that is for the steep route only)

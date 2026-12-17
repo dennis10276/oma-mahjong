@@ -1372,6 +1372,8 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .week-tile .track .prmark { position: absolute; bottom: 9px; transform: translateX(-50%); font-size: 17px; line-height: 1; z-index: 1; }
 .week-tile .track .prmark.beaten { opacity: .45; }
 /* the closed levels: what is open meanwhile */
-.level-hold .hold-open { display: block; margin-top: 8px; font-weight: 700; }
-.level-hold .hold-go { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 2px 0 #ddd; font: inherit; font-size: 17px; font-weight: 800; text-align: left; }
+.level-hold-open { margin: 0 12px 8px; }
+.level-hold-open[hidden] { display: none; }
+.level-hold-open .hold-open { display: block; font-weight: 700; }
+.level-hold-open .hold-go { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 2px 0 #ddd; font: inherit; font-size: 17px; font-weight: 800; text-align: left; }
 .home-tomorrow .tip-tile { background: #e8e4ff; }

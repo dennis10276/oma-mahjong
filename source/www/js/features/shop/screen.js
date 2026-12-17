@@ -38,7 +38,7 @@ function shopPage(tab) {
     + shopSec('shopSecFinish', 'theme-list', L('finish').map(finCard).join(''))
     + shopSec('shopSecTray', 'theme-list', L('tray').map(trayCard).join(''));
   if (tab === 'familie') return shopSec('shopSecFrame', 'theme-list', L('frame').map(frameCard).join(''))
-    + shopSec('shopSecTitle', 'row-list', L('title').map(titleRow).join(''))
+    + shopSec('shopSecTitle', 'row-list', L('title').filter(it => !it.earnOnly || shopOwns('title', it.id)).map(titleRow).join(''))   // (a streak title shows once earned: 2.02, rewards/streak.js)
     + shopSec('shopSecPostcard', 'row-list', paidPostcards().map(postcardRow).join(''));
   if (tab === 'avatars') {
     syncEarnedAvatars();   // family/profile.js: earned and Familiepas avatars show as owned
