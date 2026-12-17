@@ -83,6 +83,9 @@ The owner uses more than one AI agent on this project. Read this before changing
    is shown by `PushService` as one of the game's own reminders, same look and channels: that is how "someone passed
    you" can come later without a new app, cap `pushRemind`),
    `autostart()` / `autostartOpen()` (is the phone's "Autostart" switch on: 1, 0, -1 unknown; and its screen: see Reminders),
+   `battery()` / `batteryOpen()` / `appSettingsOpen()` (is the app left out of battery saving: 1, 0, -1; the phone's
+   own list for it; the app's page in the phone's settings. Never the direct "leave out of battery saving" question
+   and no exact alarms: Google Play allows those only to chat, safety, alarm and calendar apps),
    `playUpdate()` (Google Play's own update screen). Use one only behind a switch in `rules.js` and after checking
    `caps()`; push and web links need the privacy page updated when they go on.
 4. The APK signing key (`source/android/keystore/`) is never committed. Keep the same key, or installed

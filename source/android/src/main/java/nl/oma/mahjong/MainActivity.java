@@ -349,6 +349,14 @@ public class MainActivity extends Activity {
         public int autostart() { return Extras.autostartState(MainActivity.this); }
         @JavascriptInterface
         public void autostartOpen() { runOnUiThread(() -> Log.i("Omajong", "autostart screen: " + Extras.autostartOpen(MainActivity.this))); }
+        // battery saving: is this app left out of it (1, 0, -1), the phone's list where the player sets that, and the
+        // app's own page in the phone's settings (Extras.java; asleep until the game uses them)
+        @JavascriptInterface
+        public int battery() { return Extras.batteryState(MainActivity.this); }
+        @JavascriptInterface
+        public void batteryOpen() { runOnUiThread(() -> Log.i("Omajong", "battery screen: " + Extras.batteryOpen(MainActivity.this))); }
+        @JavascriptInterface
+        public void appSettingsOpen() { runOnUiThread(() -> Log.i("Omajong", "app settings: " + Extras.appSettingsOpen(MainActivity.this))); }
 
         // ---- asleep until the game uses them (Extras.java): ready for later, so new things need no new app ----
         @JavascriptInterface
