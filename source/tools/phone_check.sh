@@ -130,7 +130,7 @@ remind_xy() {
 import re, sys
 d = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
 for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', d):
-    if 'Phone check' in m.group(1):
+    if 'dagpuzzel van vandaag' in m.group(1):
         print((int(m.group(2)) + int(m.group(4))) // 2, (int(m.group(3)) + int(m.group(5))) // 2); break
 PY
 }

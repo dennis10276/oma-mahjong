@@ -23,7 +23,13 @@ public class RemindTest extends BroadcastReceiver {
             if (kind == null) kind = "daily";
             JSONObject o = new JSONObject();
             o.put("id", id); o.put("at", System.currentTimeMillis() + in * 1000L); o.put("kind", kind);
-            o.put("title", "Dagpuzzel 🌻"); o.put("text", "Phone check: de dagpuzzel van vandaag staat klaar.");
+            // the words of a real one (features/remind/remind.js), the longest daily text, so the Phone check's picture
+            // of the notification shade shows what a player gets
+            boolean week = "week".equals(kind);
+            o.put("title", week ? "Familieweek 🏆" : "Dagpuzzel 🌻");
+            o.put("text", week ? "Vanavond eindigt de week. Bij je laatste bezoek stond je bovenaan."
+                : "De dagpuzzel van vandaag staat klaar. Je reeks staat op 5 dagen.");
+            o.put("go", week ? "Ranglijst bekijken" : "Nu spelen");
             o.put("open", "week".equals(kind) ? "ranking" : "daily");
             int n = Reminders.set(ctx, new JSONArray().put(o).toString());
             Log.i(Reminders.TAG, "test plan " + id + " in " + in + " s: " + n);

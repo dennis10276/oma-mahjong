@@ -17,7 +17,7 @@ public class RemindWorker extends Worker {
         Data d = getInputData();
         try {
             Reminders.show(getApplicationContext(), d.getInt("id", 1), d.getString("kind"), d.getString("open"),
-                d.getString("title"), d.getString("text"));
+                d.getString("title"), d.getString("text"), d.getString("go"));
         } catch (Exception e) {
             android.util.Log.w(Reminders.TAG, "worker: " + e);
         }

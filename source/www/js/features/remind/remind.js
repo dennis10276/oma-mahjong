@@ -42,6 +42,8 @@ const Remind = (() => {
     weekTitle: ['Familieweek 🏆', 'Family week 🏆'],
     weekBehind: [(n, who) => `Vanavond eindigt de week. Bij je laatste bezoek stond je ${n} punten achter ${who}.`,
       (n, who) => `The week ends tonight. At your last visit you were ${n} points behind ${who}.`],
+    // the word on the button under the reminder (it does what a tap on the reminder does)
+    go: ['Nu spelen', 'Play now'], goWeek: ['Ranglijst bekijken', 'See the ranking'],
     weekLead: ['Vanavond eindigt de week. Bij je laatste bezoek stond je bovenaan.', 'The week ends tonight. At your last visit you were in first place.'],
   };
   const pad2 = n => String(n).padStart(2, '0');
@@ -80,7 +82,7 @@ const Remind = (() => {
 
   /* The notifications to hand to Android. st = { remind: S.remind, lang: 'nl'|'en', done: S.daily, streak: streak()
      now, fam: null | { wk: week id, lead, gap, name } (the family week standing the app knew, only when someone else
-     played this week) }. Returns [{ id, at, kind: daily|weekly|week, title, text, open: daily|ranking }]. */
+     played this week) }. Returns [{ id, at, kind: daily|weekly|week, title, text, open: daily|ranking, go: the button's word }]. */
   function plan(st, now) {
     const r = st && st.remind;
     if (!r || !r.on || (!r.daily && !r.week)) return [];
@@ -96,12 +98,12 @@ const Remind = (() => {
         // the streak is still alive on that day only when nothing was missed in between:
         // today (before playing it) or tomorrow when today is done
         const alive = (k === 0 || (k === 1 && done[dayKey(today)])) && (st.streak || 0) >= R.streakFrom;
-        items.push({ at: at.getTime(), kind: 'daily', title: t('dailyTitle'), text: t('daily') + (alive ? T.streak[L](st.streak) : ''), open: 'daily' });
+        items.push({ at: at.getTime(), kind: 'daily', title: t('dailyTitle'), text: t('daily') + (alive ? T.streak[L](st.streak) : ''), open: 'daily', go: t('go') });
         last = { k };
       }
       if (last) for (let w = 1; w <= R.weekly; w++) {
         const at = atHour(today, last.k + 7 * w, h);
-        items.push({ at: at.getTime(), kind: 'weekly', title: t('dailyTitle'), text: t('weekly'), open: 'daily' });
+        items.push({ at: at.getTime(), kind: 'weekly', title: t('dailyTitle'), text: t('weekly'), open: 'daily', go: t('go') });
       }
     }
     const f = st.fam;
@@ -112,7 +114,7 @@ const Remind = (() => {
         const text = f.lead ? t('weekLead') : T.weekBehind[L](Math.round(f.gap), who);
         const same = dayKey(sunday);
         for (let i = items.length - 1; i >= 0; i--) if (dayKey(new Date(items[i].at)) === same) items.splice(i, 1);
-        items.push({ at: sunday.getTime(), kind: 'week', title: t('weekTitle'), text, open: 'ranking' });
+        items.push({ at: sunday.getTime(), kind: 'week', title: t('weekTitle'), text, open: 'ranking', go: t('goWeek') });
       }
     }
     items.sort((a, b) => a.at - b.at);

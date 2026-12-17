@@ -32,6 +32,8 @@ module.exports = [
       t.eq(p[0].text, 'De dagpuzzel van vandaag staat klaar.', 'plain daily text');
       t.eq(p[3].text, 'Er staan 7 nieuwe dagpuzzels voor je klaar.', 'weekly text');
       t.ok(p.every(x => x.open === 'daily' && x.title), 'a daily reminder opens the daily screen and has a title');
+      t.ok(p.every(x => x.go === 'Nu spelen'), 'the button under a daily reminder says what the tap does', p.map(x => x.go));
+      t.eq(Remind.plan(base({ lang: 'en' }), at(7, 15))[0].go, 'Play now', 'in the language of the game');
       t.ok(p.every(x => !/kwijt|mis|laatste kans/i.test(x.text)), 'no pressure words');
     },
   },
