@@ -25,6 +25,7 @@ const PASS = {
   life: Date.UTC(9999, 0, 1),   // "until" of a lifetime pass
   lifeMore: 2,          // a lifetime pass used as "2 more families" gives two families the buyer starts later
   lifeRoom: 8,          // ... of 8 places each (the owner, 16 Dec: "one big family OR 2 more")
+  freeDays: 365,        // a founder family has a normal Familiepas for its first year (owner, 17 Dec 2026; www circles.js freeEnd)
 };
 const DAY = 864e5;
 
@@ -69,6 +70,9 @@ async function grant(db, { src, order, cid, pid, by, life, now = Date.now() }) {
     if (rec.state !== 'orphan') await db.set(`passOrders/${okey}/state`, 'orphan');
     return { okey, ...pl.who, state: 'orphan', until: 0 };
   }
+  // a founder family's free year: a bought year starts after it (the year is the circle's, from its start t)
+  const freeEnd = rec.cid && (await db.get(`circles/${rec.cid}/kind`)) === 'founder'
+    ? (Number(await db.get(`circles/${rec.cid}/t`)) || 0) + PASS.freeDays * DAY : 0;
   // 2. a year (or a life) on the circle (or the player), once per order
   const res = await db.transaction(pl.path, cur => {
     const p = cur || {};
@@ -80,7 +84,7 @@ async function grant(db, { src, order, cid, pid, by, life, now = Date.now() }) {
       const { room, ...rest } = p;
       return { ...rest, until: PASS.life, life, by, src: rec.src, orders, ...(life === 'more' ? { room: PASS.lifeRoom } : {}) };
     }
-    const base = Math.max(now, Number(p.until) || 0);
+    const base = Math.max(now, Number(p.until) || 0, freeEnd);
     return { ...p, until: base + PASS.days * DAY, by, src: rec.src, orders };
   });
   const until = Number(res.value && res.value.until) || 0;
@@ -182,7 +186,7 @@ const findOrder = (db, src, order) => db.get(`passOrders/${orderKey(src, order)}
 async function useCredit(db, { pid, cid, now = Date.now() }) {
   const c = await db.get(`circles/${cid}`);
   if (!c || !c.owner) return { state: 'gone' };
-  if (c.owner !== pid || (c.kind !== 'extra' && c.kind !== 'launch')) return { state: 'not-yours' };
+  if (c.owner !== pid || !PASS.kinds.includes(c.kind)) return { state: 'not-yours' };   // (a founder family too: a tester's lifetime pass)
   if (isLife(c)) return { state: 'has-life' };
   let took = false;
   await db.transaction(`lifeCredits/${pid}`, cur => {

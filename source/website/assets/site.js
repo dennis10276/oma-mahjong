@@ -326,8 +326,8 @@
       if (!Number.isInteger(count) || count < 0 || count > 500) return;
       var left = 500 - count;
       var text = en
-        ? (left === 0 ? 'All lifetime spots are taken.' : left === 1 ? '1 free lifetime family left.' : left + ' free lifetime families left.')
-        : (left === 0 ? 'Alle levenslange plekken zijn vergeven.' : left === 1 ? 'Nog 1 levenslang gratis familie.' : 'Nog ' + left + ' levenslang gratis families.');
+        ? (left === 0 ? 'The 500 places are taken.' : left === 1 ? '1 place left among the first 500.' : left + ' places left among the first 500.')
+        : (left === 0 ? 'De 500 plekken zijn vergeven.' : left === 1 ? 'Nog 1 plek bij de eerste 500.' : 'Nog ' + left + ' plekken bij de eerste 500.');
       labels.forEach(function (label) { label.textContent = text; });
     }).catch(function () {});
 }());

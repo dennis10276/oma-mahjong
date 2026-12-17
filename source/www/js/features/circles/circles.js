@@ -5,8 +5,10 @@
      circles/<cid>  = { name, owner, kind, cap, n, t, from?, trial?: { start }, pass?: { until },
                        bonus?: { <pid>: <cid they started> }, lastBonus?, members: { <pid>: card } }
        kind  'legacy'  today's family ranking, made once from the dashboard (no cap, closed while 8+)
-             'founder' the free-forever circle of one of the first 500 players
-             'launch'  started while new families were free (2.01 launch, before place 500): free for good
+             'founder' the own circle of one of the first 500 players: a normal Familiepas for one year from its start
+                       (t), so free, 8 places, no ads (owner, 17 Dec 2026; it was free forever in 2.01). After that year it
+                       sleeps like an extra circle until someone takes the pass.
+             'launch'  started while every new family was free (2.01, 17 Dec 2026 morning): free for good. No new ones.
              'extra'   any other circle: open until its free week starts, then it needs the Familiepas.
                        A player's own extra circle becomes 'founder' when they take a seat (freeOnSeat).
        pass  a running Familiepas (any circle but legacy): no ads for anyone in it, the family avatars.
@@ -27,7 +29,8 @@
     bonus: 2,             // extra places when someone invited from this circle starts their own
     maxCap: 20,           // [guess, the plan names no limit] a ranking must still fit a phone
     passCap: 24,          // places with a lifetime pass 'big' (Familiepas+: one family of 24, or 3 of 8; owner 17 Dec 2026, was 20)
-    founders: 500,        // the first 500 players get one circle free forever
+    founders: 500,        // the first 500 players get one circle of their own with a free year of the Familiepas
+    freeDays: 365,        // ... that year (owner, 17 Dec 2026: "een normale familypass. 1 jaar en max 8 mensen")
     seatLevel: 10,        // a place among the 500 counts once level 10 is won (level 11 open)
     trialDays: 7,         // the free week of a circle that needs the pass
     trialOne: 50,         // ... starts when one new player reaches this level
@@ -79,6 +82,10 @@
   // removed: the circle is just full until someone leaves or the next year is taken.
   const capOf = (c, now = Date.now()) => !c ? CIRCLES.cap : c.kind === 'legacy' ? Infinity
     : Math.max(Math.min(CIRCLES.maxCap, Number(c.cap) || CIRCLES.cap), passRuns(c, now) && c.pass.life === 'big' ? CIRCLES.passCap : 0);
+  // the free year of a founder circle ends here (0: not a founder circle)
+  const freeEnd = c => c && c.kind === 'founder' ? (Number(c.t) || 0) + CIRCLES.freeDays * DAY : 0;
+  // the Familiepas runs until here: a bought one, or a founder circle's free year
+  const passUntil = c => Math.max(Number(c && c.pass && c.pass.until) || 0, freeEnd(c));
   // a Familiepas for life (bought before player 500): until is 1 Jan 9999
   const isLife = c => Number(c && c.pass && c.pass.until) >= Date.UTC(9999, 0, 1);
   // the legacy family circle (today's players) has no cap; only the admin puts players in or out (dashboard)
@@ -86,16 +93,17 @@
   const isMember = (c, pid) => !!(c && c.members && c.members[pid]);
 
   /* The state of a circle at a moment:
-     free     legacy or founder circle, or one with a pass
+     free     legacy or launch circle, or one with a pass (a founder circle's free year counts as one)
      open     an extra circle before its free week starts (it works as normal)
      trial    in its free week (trialEnds says until when)
      sleeping the free week is over and nobody bought the pass: members stay, the ranking pauses */
   function state(c, now = Date.now()) {
     if (!c) return { id: 'none' };
     if (c.kind === 'legacy') return { id: 'free' };
-    const until = Number(c.pass && c.pass.until) || 0;
-    if (c.kind === 'founder' || c.kind === 'launch') return until > now ? { id: 'free', pass: true, until } : { id: 'free' };
-    if (until > now) return { id: 'free', pass: true, until };
+    const until = passUntil(c);
+    if (c.kind === 'launch') return until > now ? { id: 'free', pass: true, until } : { id: 'free' };
+    if (until > now) return { id: 'free', pass: true, until, ...(c.kind === 'founder' && !(Number(c.pass && c.pass.until) > now) ? { freeYear: true } : {}) };
+    if (c.kind === 'founder') return { id: 'sleeping', ended: until, lapsed: true };   // the free year is over
     const start = Number(c.trial && c.trial.start) || 0;
     if (!start) return { id: 'open', lapsed: until > 0 };
     const ends = start + CIRCLES.trialDays * DAY;
@@ -200,7 +208,7 @@
     }));
   }
 
-  const api = { CIRCLES, newCode, newCid, cleanCode, cleanName, codeFromUrl, doorFromUrl, DOORS, inviteLink, members, count, passRuns, isLife, capOf, isFull, isMember,
+  const api = { CIRCLES, newCode, newCid, cleanCode, cleanName, codeFromUrl, doorFromUrl, DOORS, inviteLink, members, count, passRuns, isLife, freeEnd, passUntil, capOf, isFull, isMember,
     state, trialDue, startOption, freeOnSeat, freeWrite, placesLeft, canTakeSeat, createWrite, bonusWrite, joinWrite, leaveWrite, cardWrite, seatWrite, entries };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalScope.Circles = api;

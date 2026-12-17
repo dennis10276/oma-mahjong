@@ -6,8 +6,9 @@
 'use strict';
 
 const CIRCLE_CACHE = 'omamj.circles';
-// familyLaunchOn: this build is the 2.01 family launch (entry points, website links). freeFamilyLaunch: new families are
-// free, which ends by itself once the first 500 lifetime places are taken (owner, 16 Dec 2026: "until the 500 players").
+// familyLaunchOn: this build is the 2.01 family launch (entry points, website links). freeFamilyLaunch: free places among
+// the first 500 are left. In 2.01 every new family was then free for good (kind 'launch'); since 17 Dec 2026 (owner) only
+// a player's own family is free, with a normal Familiepas for one year (kind 'founder'), and more families need the pass.
 // Selling the Familiepas does not end it: before place 500 the pass is for life: room for 24 or 2 more families, and no ads (owner, 16 Dec).
 const familyLaunchOn = () => RULES.circles.launchFree === true;
 const foundersFull = () => Number.isInteger(circleData.f.count) && circleData.f.count >= Circles.CIRCLES.founders;
@@ -15,7 +16,7 @@ const freeFamilyLaunch = () => familyLaunchOn() && !foundersFull();
 /* Is the Familiepas on sale? RULES.circles.pass (a release), or the live switch sale/pass that only the admin writes
    (dashboard or Firebase console), so the pass goes on sale the day the payments work, without a new release. */
 const passSale = () => !!(RULES.circles && RULES.circles.pass) || circleData.sale === true;
-const circleState = c => freeFamilyLaunch() && c?.kind === 'extra' ? { id: 'launch' } : Circles.state(c);
+const circleState = c => Circles.state(c);
 const circlesOn = () => !!(RULES.circles && RULES.circles.on && DB_URL);
 let circleData = (() => { try { return JSON.parse(localStorage.getItem(CIRCLE_CACHE) || 'null') || {}; } catch (e) { return {}; } })();
 circleData.list ??= {}; circleData.f ??= { count: 0, of: 0, free: '' };
@@ -74,7 +75,7 @@ function syncCircles() {
         logEvt('circle_free', { cid: firstOwn });
       }
       for (const [cid, c] of Object.entries(list)) {
-        if (!freeFamilyLaunch() && Circles.trialDue(c) && (await dbSend(`circles/${cid}/trial/start`, { '.sv': 'timestamp' }).catch(() => ({}))).ok) c.trial = { start: Date.now() };
+        if (Circles.trialDue(c) && (await dbSend(`circles/${cid}/trial/start`, { '.sv': 'timestamp' }).catch(() => ({}))).ok) c.trial = { start: Date.now() };
       }
       founderCountFresh = f.known;
       circleData = { list, f, sale: sale === true, credits: Number(credits) || 0, at: Date.now() };
@@ -151,9 +152,9 @@ function openCircles() {
     ${c ? `<p class="note">${places} · ${stateLine}</p>` : `<p>${tx(freeFamilyLaunch() ? 'familyLaunchWhat' : 'circlesWhat')}</p>`}
     <p class="note small founders-line">${familyLaunchOn() ? founderPlaceLine() : foundersLine()}</p>
     ${c && c.kind !== 'legacy' ? `<button class="big-btn play" id="ciInvite"><span class="bb-text"><b>${tx('circleInvite')}</b></span></button>` : ''}
-    ${c && owner && ['extra', 'launch'].includes(c.kind) && !Circles.isLife(c) && lifeLeft() > 0 ? `<button class="big-btn gold" id="ciLife"><span class="bb-text"><b>${tx('passLifeUse')}</b><small>${tx('passLifeLeft', lifeLeft())}</small></span></button>` : ''}
+    ${c && owner && ['extra', 'launch', 'founder'].includes(c.kind) && !Circles.isLife(c) && lifeLeft() > 0 ? `<button class="big-btn gold" id="ciLife"><span class="bb-text"><b>${tx('passLifeUse')}</b><small>${tx('passLifeLeft', lifeLeft())}</small></span></button>` : ''}
     ${c && familyPass.on() && c.kind !== 'legacy' && !['ahead', 'life'].includes(passOption(c).id) ? `<button class="big-btn gold" id="ciPass"><span class="bb-text"><b>${tx('passBuy')}</b></span></button>` : ''}
-    <div class="btn-row"><button class="btn2" id="ciNew">${tx(freeFamilyLaunch() ? 'familyLaunchCreate' : 'circleNew')}</button><button class="btn2" id="ciCode">${tx('circleCode')}</button></div>
+    <div class="btn-row"><button class="btn2" id="ciNew">${tx('circleNew')}</button><button class="btn2" id="ciCode">${tx('circleCode')}</button></div>
     ${c ? `<button class="link-btn" id="ciLeave">${tx(owner && Circles.count(c) > 1 ? 'circleLeaveOwner' : 'circleLeave')}</button>` : ''}
     <button class="link-btn" id="ciClose">${tx('close')}</button>`, true, null, 'circles-panel');
   $('#ciClose').onclick = closeModal;
@@ -172,10 +173,10 @@ const firstFamilyLater = () => !circleData.f.of && Circles.placesLeft(circleData
 function startCircle(voucher = '') {   // voucher: a pass code bought on the website, put on the new family (pass.js)
   const opt = Circles.startOption(S, circleData.f);
   const free = opt.kind === 'founder';
-  if (!free && !voucher && !firstFamilyLater() && !freeFamilyLaunch() && !familyPass.available() && !RULES.circles.extraBeforePass) { familyPass.offer(); return; }
-  openModal(`<h2>${tx(freeFamilyLaunch() ? 'familyLaunchCreate' : 'circleNew')}</h2>
+  if (!free && !voucher && !firstFamilyLater() && !familyPass.available() && !RULES.circles.extraBeforePass) { familyPass.offer(); return; }
+  openModal(`<h2>${tx('circleNew')}</h2>
     <p class="note">${voucher ? tx('passCodeNew') : free ? tx('circleNewFree', opt.seat) : lifeLeft() > 0 ? tx('circleNewLife', lifeLeft())
-      : freeFamilyLaunch() ? tx('familyLaunchWhat') : firstFamilyLater() ? tx('circleNewFirst', Circles.CIRCLES.seatLevel) : tx('circleNewExtra')}</p>
+      : firstFamilyLater() ? tx('circleNewFirst', Circles.CIRCLES.seatLevel) : tx('circleNewExtra')}</p>
     <input id="ciName" maxlength="${Circles.CIRCLES.nameMax}" placeholder="${tx('circleNamePh')}" autocomplete="off">
     <div class="heart-error" id="ciErr" role="status" hidden></div>
     <button class="big-btn play" id="ciMake"><span class="bb-text"><b>${tx('circleMake')}</b></span></button>
@@ -189,15 +190,14 @@ function startCircle(voucher = '') {   // voucher: a pass code bought on the web
     // invited from another circle? that circle gets 2 extra places (once)
     const fromCid = myCircleIds().find(id => circleData.list[id].members?.[S.pid]?.via && circleData.list[id].owner !== S.pid && !circleData.list[id].bonus?.[S.pid]);
     const from = fromCid ? circleData.list[fromCid] : null;
-    // during the free launch a family that is not the player's own lifetime one is marked 'launch': it stays free for good (owner, 16 Dec 2026)
-    const kind = opt.kind === 'extra' && freeFamilyLaunch() ? 'launch' : opt.kind;
+    const kind = opt.kind;   // (no new 'launch' families since 17 Dec 2026: see freeFamilyLaunch)
     const w = { ...Circles.createWrite({ cid, name, pid: S.pid, score: circleScore(), kind, from: fromCid, code }),
       ...(from ? Circles.bonusWrite({ from, fromCid, pid: S.pid, cid }) : {}) };
     if (await patchRoot(w)) {
       S.circleCur = cid; S.circleCodes = { ...(S.circleCodes || {}), [cid]: code }; save();
       logEvt('circle_new', { cid, kind, from: fromCid || undefined });
       if (voucher) await passRedeem(voucher, cid);
-      else if (kind !== 'founder' && lifeLeft() > 0) await passUseLife(cid);   // one of my "2 more families" (lifetime pass)
+      else if (lifeLeft() > 0) await passUseLife(cid);   // one of my "2 more families" (lifetime pass), or a tester's lifetime pass
       await fetchCircleRanking();
       closeModal(); if (curScreen === 'ranking') renderRanking();
       shareInvite(cid, circleData.list[cid]);
@@ -482,14 +482,14 @@ function wipeLocal() {
 function showSeatNews(then) {
   const n = S.seatNews; S.seatNews = 0; save();
   openModal(`<div class="heart-big sm">🎉</div><h2>${tx('seatTitle', n)}</h2><p>${tx('seatText')}</p>
-    <button class="big-btn play" id="stGo"><span class="bb-text"><b>${tx(freeFamilyLaunch() ? 'familyLaunchCreate' : 'circleNew')}</b></span></button>
+    <button class="big-btn play" id="stGo"><span class="bb-text"><b>${tx('circleNew')}</b></span></button>
     <button class="link-btn" id="stLater">${tx('notNow')}</button>`, true, then);
   $('#stLater').onclick = closeModal;
   // "start one" leaves whatever was to follow (after a win: the next level), so drop it before closing
   $('#stGo').onclick = () => { modalOnClose = null; closeModal(); show('ranking'); startCircle(); };
 }
 
-/* After a win (features/win): while families are free at launch, a short line that asks to start one, or to
+/* After a win (features/win): while free places among the first 500 are left, a short line that asks to start one, or to
    invite someone into the one you started alone. Once a day at most, from level 3, never in grandma mode,
    and not for a player whose own family already has others in it. */
 function familyWinPromo() {

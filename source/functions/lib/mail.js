@@ -43,7 +43,7 @@ function textBody({ lang, kind, life, circleName, playerName, until, paymentId, 
   if (life) {
     const en = lang === 'en';
     return en ? {
-      subject: 'Your Omajong Family Pass, for life',
+      subject: 'Your Omajong Family Pass+, for life',
       body: `Thank you for buying the Omajong Family Pass. You bought it before player 500, so it is yours for life.
 
 Family: ${circleName}
@@ -56,7 +56,7 @@ If something does not work as promised, reply to this e-mail or write to ${suppo
 
 Omajong`,
     } : {
-      subject: 'Je Omajong Familiepas, voor altijd',
+      subject: 'Je Omajong Familiepas+, voor altijd',
       body: `Bedankt voor het kopen van de Omajong Familiepas. Je kocht hem voor speler 500, dus hij is voor altijd.
 
 Familie: ${circleName}

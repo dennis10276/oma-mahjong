@@ -22,12 +22,15 @@ module.exports = [
       t.eq(db.get('founders/of/test-ann'), 1, 'her seat number');
       t.ok(/speler 1!/.test((await modal(ann) || {}).title || ''), 'she is told at home', await modal(ann));
       await click(ann, '#stGo'); await sleep(500);
-      t.ok(/Speler 1: deze familie is voor altijd gratis/.test((await modal(ann) || {}).text || ''), 'a free circle', await modal(ann));
+      t.ok(/Speler 1: deze familie krijgt een jaar gratis de Familiepas/.test((await modal(ann) || {}).text || ''), 'a free circle: a year of the Familiepas (owner, 17 Dec 2026)', await modal(ann));
       await ann.fill('#ciName', 'Familie');
       await click(ann, '#ciMake'); await sleep(900);
       const cid = await ann.evaluate(() => S.circleCur), code = await ann.evaluate(() => S.circleCodes[S.circleCur]);
       const c = db.get('circles/' + cid);
       t.ok(c && c.kind === 'founder' && c.owner === 'test-ann' && c.n === 1 && c.members['test-ann'], 'the circle in the database', c);
+      const yr = await ann.evaluate(c => { const now = Date.now(), st = Circles.state(c, now), later = Circles.state(c, c.t + 366 * 864e5);
+        return { id: st.id, pass: st.pass, free: st.freeYear, days: Math.round((st.until - c.t) / 864e5), ads: adPassCircle(), later: later.id }; }, c);
+      t.eq(yr, { id: 'free', pass: true, free: true, days: 365, ads: true, later: 'sleeping' }, 'a normal Familiepas for a year (no ads), then it sleeps until someone takes the pass');
       t.eq(db.get('invites/' + code + '/cid'), cid, 'its invite');
       t.eq(db.get('founders/free/test-ann'), cid, 'her free circle is used');
       const share = await modal(ann);

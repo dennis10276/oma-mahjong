@@ -202,3 +202,14 @@ test('a pass code that is refunded before use stops working; "more" gives the 2 
   assert.strictEqual((await db.get('circles/c1/pass')).room, 8);
   assert.strictEqual((await db.get('lifeCredits/p1')).left, 2);
 });
+
+test('a founder family: a bought year starts after its free year; a tester credit makes it a pass for life', async () => {
+  const t = NOW - 100 * DAY;
+  const db = fakeDb({ circles: { f1: circle({ kind: 'founder', t }) }, lifeCredits: { p1: { left: 1, tester: NOW } } });
+  const a = await L.grant(db, { src: 'mollie', order: 'tr_year', cid: 'f1', now: NOW });
+  assert.strictEqual(a.until, t + L.PASS.freeDays * DAY + YEAR, 'the free year is not lost');
+  const db2 = fakeDb({ circles: { f1: circle({ kind: 'founder', t }) }, lifeCredits: { p1: { left: 1, tester: NOW } } });
+  const c = await L.useCredit(db2, { pid: 'p1', cid: 'f1', now: NOW });
+  assert.strictEqual(c.state, 'granted');
+  assert.deepStrictEqual([await db2.get('circles/f1/pass/until'), await db2.get('circles/f1/pass/room'), await db2.get('lifeCredits/p1/left')], [L.PASS.life, 8, 0]);
+});

@@ -1,6 +1,6 @@
 'use strict';
 module.exports = {
-  name: 'family launch: create a free private circle, join by invite, no trial or checkout',
+  name: 'family launch: create a private circle, join by invite, no trial or checkout yet',
   async run(t, { FakeDB, sleep, modal, click }) {
     const db = new FakeDB({ founders: { count: 120 } });
     const init = () => { window.__familyLaunch = true; };
@@ -11,15 +11,15 @@ module.exports = {
     await click(host, '#btnHomeFamily');
     t.ok(/Familie/.test((await modal(host) || {}).title || ''), 'Family Pass is the circle entry point');
     await click(host, '#ciNew');
-    t.ok(/Familie of vrienden/.test((await modal(host) || {}).text || ''), 'a player can start immediately without a founder seat');
+    t.ok(/een jaar gratis de Familiepas/.test((await modal(host) || {}).text || ''), 'a player can start immediately without a founder seat; it becomes the free one at level 10');
     await host.fill('#ciName', 'De Zonnebloemen');
     await click(host, '#ciMake');
     await host.waitForSelector('#ivClose');
     const [cid, code] = await host.evaluate(() => [S.circleCur, S.circleCodes[S.circleCur]]);
     const circle = db.get('circles/' + cid);
     t.ok(circle && circle.name === 'De Zonnebloemen' && circle.owner === 'test-host', 'the named circle is persisted');
-    t.eq(circle.kind, 'launch', 'a family made during the free launch is marked to stay free');
-    t.eq(await host.evaluate(c => Circles.state(c).id, circle), 'free', 'and stays free after place 500 too');
+    t.eq(circle.kind, 'extra', 'no more free-for-good launch families (owner, 17 Dec 2026): it becomes her free one when she takes a seat');
+    t.eq(await host.evaluate(c => Circles.state(c).id, { ...circle, kind: 'launch' }), 'free', 'a launch family from 2.01 stays free for good');
     t.ok((await modal(host) || {}).text.includes('omajong.nl/uitnodiging/?c=' + code), 'the invite points to the website invite page, not the old game');
     t.eq(db.get('invites/' + code + '/cid'), cid, 'invite resolves to the correct circle');
     const guest = await t.phone({ db, init, state: { level: 3, pid: 'test-guest', name: 'Sam' } });
