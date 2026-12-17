@@ -66,7 +66,9 @@ module.exports = [
       t.eq(await modal(p), null, 'confirmed restart starts directly');
       await p.evaluate(() => { G.tray = [0, 1, 2, 3]; checkStuck(); });
       await sleep(600);
-      t.eq((await modal(p)).buttons, ['sRetry', 'sMenu'], 'loss has only retry and menu');
+      // (2.02, features/loss/loss.js: from the 3rd loss two quiet ways out, at the 5th the helper she has; never a tip or a film)
+      const b = (await modal(p)).buttons;
+      t.ok(b[0] === 'sRetry' && b[b.length - 1] === 'sMenu' && b.every(id => ['sRetry', 'lgUse', 'lxSun', 'lxDaily', 'sMenu'].includes(id)), 'loss has retry, menu and only the 2.02 ways out', b);
       await click(p, '#sRetry');
       t.eq(await modal(p), null, 'lost try restarts without a tip');
     }
