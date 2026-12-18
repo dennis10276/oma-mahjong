@@ -112,7 +112,21 @@ function fill(text, lang, key, addr, file) {
     });
 }
 
+// {{cfg:<name>}} in a page's title and description (plain text, escaped where it is written)
+const metaText = (s, file) => String(s).replace(/\{\{cfg:(\w+)\}\}/g, (_, n) => {
+  if (!(n in CFG)) throw new Error(`${file}: unknown setting {{cfg:${n}}}`);
+  return CFG[n];
+});
+// The home page tells search engines which app this is, by its Play Store name and short description (schema.org).
+const appData = (lang) => `<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'MobileApplication', name: CFG.appName, alternateName: 'Omajong',
+  description: lang === 'nl' ? CFG.shortDescNl : CFG.shortDescEn, inLanguage: lang, applicationCategory: 'GameApplication',
+  operatingSystem: 'Android, iOS, Web', url: CFG.site + '/' + PAGES.home[lang],
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+}).replace(/</g, '\\u003c')}</script>\n`;
+
 function layout(lang, key, addr, meta, body) {
+  meta = { ...meta, title: metaText(meta.title, key), desc: metaText(meta.desc, key) };
   const u = UI[lang], other = u.langCode, root = '../'.repeat(depth(addr));
   const L = k => rel(addr, PAGES[k][lang]);
   const canonical = CFG.site + '/' + addr;
@@ -133,6 +147,7 @@ function layout(lang, key, addr, meta, body) {
 ${lang === 'nl' ? langRedirect(rel(addr, PAGES[key].en)) : ''}
 <meta property="og:title" content="${esc(meta.title)}">
 <meta property="og:description" content="${esc(meta.desc)}">
+<meta property="og:site_name" content="${esc(CFG.appName)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${canonical}">
 <meta property="og:image" content="${CFG.site}/img/icon.png">
@@ -140,7 +155,7 @@ ${lang === 'nl' ? langRedirect(rel(addr, PAGES[key].en)) : ''}
 <link rel="apple-touch-icon" href="${root}img/icon180.png">
 <link rel="preload" href="${root}assets/fonts/nunito-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}assets/site.css?v=${CSS_VERSION}">
-${meta.noindex ? '<meta name="robots" content="noindex">\n' : ''}</head>
+${meta.app ? appData(lang) : ''}${meta.noindex ? '<meta name="robots" content="noindex">\n' : ''}</head>
 <body class="p-${key}">
 <a class="skip" href="#main">${u.skip}</a>
 <header class="top">
