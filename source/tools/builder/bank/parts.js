@@ -204,4 +204,4 @@ function pairs(design, route) {
   return { open, picks, easyPicks:easy, easy: picks ? +(easy / picks).toFixed(2) : 0 };
 }
 
-module.exports = { partnerSwaps, decisions, cut, places, fits, bites, geometry, seen, stays, pairs };
+module.exports = { partnerSwaps, decisions, routeSteps, cut, places, fits, bites, geometry, seen, stays, pairs };
