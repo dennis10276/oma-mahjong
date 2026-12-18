@@ -161,6 +161,9 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   "figure: nobody has a route piece before its level" (red on 1.0.1; checks every level 1-350) |
   claude/project-thread-qbmo49 | the owner's choice on 2026-12-18 ("Take them back", "first take back the stuff in a
   hotfix"); the cards look as in the stills OK'd that morning | no rules, no new APK
+
+## Since 2.02.2
+
 - 2026-12-18 | Sunny route tile size: the same rule as the steep route's refit (at most 6.5 tiles wide and 8 rows, 58 px
   or more on the 392 x 730 phone; tenth levels at most 7 x 8.5, 52 px or more). Sunny boards are made on the phone and had
   no cap (level 5 was 7 x 9 at 52 px, some 9 wide at 42 px); now ordinary levels are 58-75 px, tenth levels 54.5 px.
@@ -168,6 +171,3 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   sunny boards saved before this start that level again (sunny saves now carry a board version); progress and stars stay.
   Test t_sun_size.js | claude/sun-tile-size | stills (sunny 5, 20, 42 before/after) OK'd by the owner on 2026-12-18
   ("Yes") | no rules, no new APK
-
-## Since 2.02.2
-
