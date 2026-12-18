@@ -19,8 +19,14 @@ module.exports = names.map(name => ({
     if (fx.cur) {
       const key = sunny ? fx.cur.key.replace(/^L/, 'Z') : fx.cur.key;
       await S.resume(p, lib, key);
-        const want = sunny ? { ...fx.expect.board, key } : fx.expect.board;
-      t.eq(await S.board(p), want, 'half-played board');
+      if (sunny) {
+        // 2.02.2: sunny piles follow the size rule (t_sun_size.js), so a half-played sunny board saved before it starts
+        // the level again (its faces would land on another pile); the level and route stay
+        t.eq(await p.evaluate(() => [G.key, G.mv, G.alive.every(a => a), G.tray.length]), [key, 0, true, 0], 'an old half-played sunny board starts again');
+        await p.evaluate(() => { G.mv = 2; saveCur(); });
+        await S.resume(p, lib, key);
+        t.eq(await p.evaluate(() => G.mv), 2, 'a sunny board saved now resumes');
+      } else t.eq(await S.board(p), fx.expect.board, 'half-played board');
     }
     if (name === 'old-fields') {
       // the fields of 1.72 features stay in old saves and must not trip "erase progress"
