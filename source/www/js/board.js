@@ -67,7 +67,9 @@ function startDaily(k) {
   begin({ mode: 'daily', date: k, key: 'D' + k, track: '', title: tx('dailyTitle', d.getDate(), monthName(d.getMonth()).slice(0, 3)), fixedAspect: sameShape(''), makeSpec: a => Layouts.forDate(dnum(k), a, 1, '') });
 }
 // which version of a ready-made level a saved board belongs to (designed: its design version, early: the table's)
-const boardVer = o => o.mode !== 'level' ? null : Hard.applies(o.level, o.track) ? Hard.designVersion(o.level) : Hard.appliesEarly(o.level, o.track) ? 'e' + Hard.earlyV() : null;
+// (sunny route: 'z' + Layouts.CARE_BOARD_V; a sunny save from before the size rule of 2.02.2 has none and starts again,
+// because a resume only compares the tile count and the old faces would land on another pile)
+const boardVer = o => o.mode !== 'level' ? null : o.track === 'care' ? 'z' + Layouts.CARE_BOARD_V : Hard.applies(o.level, o.track) ? Hard.designVersion(o.level) : Hard.appliesEarly(o.level, o.track) ? 'e' + Hard.earlyV() : null;
 
 /* o = the level (kept between tries, so "Opnieuw" gives the same deal); restart = a new try */
 function begin(o, restart = false) {
@@ -104,7 +106,7 @@ function begin(o, restart = false) {
   if (cur && cur.rp && previousReplay && cur.rp.id === previousReplay.id &&
       JSON.stringify(cur.rp.last) === JSON.stringify(previousReplay.last)) cur.rp = previousReplay;
   const sameTrack = cur && (cur.tr || '') === (o.track || '') &&
-    (o.mode !== 'level' || (Hard.applies(o.level, o.track) ? o.level < RULES.hard.rebuildFrom || cur.hv === Hard.designVersion(o.level) : !Hard.appliesEarly(o.level, o.track) || cur.hv == null || cur.hv === boardVer(o)));
+    (o.mode !== 'level' || (o.track === 'care' ? cur.hv === boardVer(o) : Hard.applies(o.level, o.track) ? o.level < RULES.hard.rebuildFrom || cur.hv === Hard.designVersion(o.level) : !Hard.appliesEarly(o.level, o.track) || cur.hv == null || cur.hv === boardVer(o)));
   // (a save from before the table (no hv) resumes when its screen shape and tile count fit the level)
   // A new hard-level design starts fresh; earlier levels and grandma's saved boards still resume.
   const ez = cur && cur.key === o.key && sameTrack ? (cur.ez || 0) : 0;      // (only a level saved with an easier deal resumes easier; a new deal is never eased)
