@@ -14,13 +14,11 @@
    when the way of the lessons works on it: each tile on the clock with its twin, then the clock tile and its twin, and
    the level can still be finished after that (a free clock that loses the level when taken at once is a trap). The
    number is that way plus `slack` moves, so the first clocks leave room (about 8 moves, as before).
-   Levels 110 and up (owner, 2026-12-18: "fix the 59 buried clocks"; then "They should keep their current clock or go to
-   max 25. levels can get harder but not easier"): only a corner and at most 3 tiles on the clock are required there, so a
-   level that keeps that rule keeps its clock. A level that breaks it keeps its number of moves (at most MAX_LATER) and gets
-   the tile on which the test players do NOT better than on the buried clock (within the noise of the measurement, TOL),
-   the one closest to how hard it was. Where no tile is that hard with the same moves, one move fewer, and so on (harder is
-   allowed). The stored chances of the hand-designed boards (250 and up) stay 0: they were never
-   measured. The levels past 349 repeat 150-349 with these clocks, so the table's repeatVersion goes up too.
+   Levels 110 and up (owner, 2026-12-18): see pickLater. The clock stays on its designed spot or moves up its own pile
+   to the nearest tile that shows a corner with at most 3 on it, never face-down, with 15 to 25 moves. Boards 272 and 300
+   change places (SWAPS); 300 is then the original 272, clock and all (the boss level). The stored chances of the
+   designed boards (250 and up) stay 0. The levels past 349 repeat 150-349, so the table's repeatVersion goes up too.
+   The test players' chances are measured and reported (easier: they do better than on the buried clock), not chosen on.
 
    The run is deterministic: the same table gives the same result, so it can be run again on a newer table. A level
    that already has its ladder clock is left alone. */
@@ -36,7 +34,7 @@ const SWAPS = [[272, 300]];
 const REVISION = 14;                                  // save revision of a board whose clock moved (the table's highest was 13)
 // moves to spare after the way of the lessons (each tile on the clock with its twin, then the clock tile); null: the level's own spare
 const slack = lv => lv < 84 ? 7 : lv < 90 ? 5 : lv < 100 ? 4 : lv < 110 ? 3 : null;
-const RUNS = 200, MIN_LATER = 15, MAX_LATER = 25, TOL = 0.03;   // from 110: most moves on a clock; how much better the test players may do (noise of 200 runs)
+const RUNS = 200, MIN_LATER = 15, MAX_LATER = 25, TOL = 0.03;   // from 110: fewest and most moves on a moved clock; noise of 200 runs (what counts as easier)
 const hash = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const arg = (name, dflt) => { const k = process.argv.indexOf(name); return k < 0 ? dflt : +process.argv[k + 1]; };
 
@@ -76,39 +74,32 @@ function natural(d, g, f) {
 // from 110: the same number of moves (at most MAX_LATER), a tile that shows a corner with at most 3 on it, and the level
 // not easier for the test players (sensible + strong) than it was; the closest to how hard it was. Where no tile is that
 // hard, the hardest one (marked `easier`, the test lists those levels).
+// From 110 (owner 2026-12-18, after a first try that put clocks anywhere on the board: "And a question why you do this
+// so illogical?"): the clock stays where the designer put it. Its own tile when that shows a corner with at most 3 on it;
+// otherwise the nearest tile of its own pile (the tiles lying on it) that does; only when none of those fits, the
+// nearest tile beside it. Never a face-down tile ("We do not want face down alarms"), keys and gold stay what they are.
+// Moves: its own count, at least MIN_LATER and at most MAX_LATER ("minimum 15 moves would be nice"; "max 25").
+// In the pile the deepest tile that fits (most tiles on it, at most 3) comes first, then the nearest: the clock moves up
+// as little as it can, which keeps the most of the dig the level was made with.
 function pickLater(lv, d, g, base) {
-  // a board that moved to its own place (300: the boss level) gets the most moves, on the hardest face-up tile
-  if (SWAPS.some(([, b]) => b === lv)) { const p = pickWith(lv, d, g, -1, MAX_LATER); if (p) { p.sim = rates(g, { i: p.i, n: p.n }, lv); p.boss = true; } return p; }
-  const top = Math.max(MIN_LATER, Math.min(d.clock.n, MAX_LATER));
-  // where no tile is as hard with these moves, fewer moves (harder is allowed, easier is not), never fewer than MIN_LATER
-  let hardest = null;
-  for (let n = top; n >= MIN_LATER; n--) {
-    const p = pickWith(lv, d, g, base, n, n === top ? null : 'fewer');
-    if (!p) break;                                     // (with fewer moves no tile can be reached in time either)
-    if (!p.easier) return p;
-    if (!hardest || p.sim.sensible + p.sim.strong < hardest.sim.sensible + hardest.sim.strong) hardest = p;
-  }
-  // no tile is as hard with 15 moves or more (the buried clock itself was the difficulty): the hardest, marked easier
-  if (hardest) hardest.sim = rates(g, { i: hardest.i, n: hardest.n }, lv);
-  return hardest;
-}
-function pickWith(lv, d, g, base, n, why) {
-  const ob = d.obst || {}, special = new Set([...(ob.keys || []), ...(d.gold || [])]), found = [];
+  const ob = d.obst || {}, special = new Set([...(ob.keys || []), ...(d.gold || [])]);
+  const ci = d.clock.i, c = d.tiles[ci], pile = new Set(R.facts(d, ci).tiles), n = Math.max(MIN_LATER, Math.min(d.clock.n, MAX_LATER));
+  const dist = i => Math.abs(d.tiles[i][0] - c[0]) + Math.abs(d.tiles[i][1] - c[1]);
+  const fits = [];
   for (let i = 0; i < d.tiles.length; i++) {
-    if (special.has(i) || d.down.includes(i)) continue;        // (owner 2026-12-18: "We do not want face down alarms")
+    if (special.has(i) || d.down.includes(i)) continue;
     const f = R.facts(d, i);
     if (f.vis < 1 || f.on > R.cap(lv)) continue;
-    const nat = natural(d, g, f); if (!nat || nat.way > n) continue;
-    if (!C.validSolution({ ...g, clock: { i, n } }, nat.route)) continue;
-    const sim = { sensible: +H.rate({ ...g, clock: { i, n } }, RUNS, 9100 + lv, H.persona('sensible')).rate.toFixed(3), strong: +H.rate({ ...g, clock: { i, n } }, RUNS, 9100 + lv, H.persona('strong')).rate.toFixed(3) };
-    found.push({ i, n, route: nat.route, way: nat.way, facts: f, sim, relaxed: [] });
+    fits.push({ f, where: i === ci ? 0 : pile.has(i) ? 1 : 2 });
   }
-  if (!found.length) return null;
-  const sum = c => c.sim.sensible + c.sim.strong, ok = found.filter(c => sum(c) <= base + TOL);
-  const best = ok.length ? ok.sort((a, b) => Math.abs(sum(a) - base) - Math.abs(sum(b) - base) || a.i - b.i)[0] : { ...found.sort((a, b) => sum(a) - sum(b) || a.i - b.i)[0], easier: true };
-  if (!best.easier) best.sim = rates(g, { i: best.i, n }, lv);
-  if (why) best.fewer = true;
-  return best;
+  fits.sort((a, b) => a.where - b.where || b.f.on - a.f.on || dist(a.f.i) - dist(b.f.i) || a.f.i - b.f.i);   // as little up the pile as the rule allows
+  for (const { f, where } of fits) {
+    const nat = natural(d, g, f); if (!nat || nat.way > n) continue;
+    if (!C.validSolution({ ...g, clock: { i: f.i, n } }, nat.route)) continue;
+    const sim = rates(g, { i: f.i, n }, lv);
+    return { i: f.i, n, route: nat.route, way: nat.way, facts: f, sim, relaxed: [], where: ['own', 'pile', 'beside'][where], easier: sim.sensible + sim.strong > base + TOL };
+  }
+  return null;
 }
 
 // the best tile of this board for the clock: { i, n, route, facts, relaxed, sim } or null
@@ -171,11 +162,13 @@ function run() {
     const g = game(d), broke = R.check(lv, d), before = { clock: [d.clock.i, d.clock.n], rate: row[8], strong: row[9], proof: row[10], revision: table.boardVersions[lv] ?? null, facts: R.facts(d), sim: rates(g, d.clock, lv), hash: hash(row) };
     const out = { level: lv, tiles: d.tiles.length, broke, before };
     if (!broke.length) { out.kept = true; rows.push(out); console.log(lv, 'keeps its clock'); continue; }
+    // the boss board (owner 2026-12-18: "Keep the origional 272 as 300"): exactly as it was made, its clock included
+    if (later && SWAPS.some(([, b]) => b === lv)) { out.kept = true; out.boss = true; rows.push(out); console.log(lv, 'boss board, kept as it was'); continue; }
     let clock = null, route = d.solution, p0 = null;
     if (lv >= R.FIRST) {
       const p = p0 = pick(lv, d, g, before.sim.sensible + before.sim.strong);
       if (!p) { out.kept = true; out.note = 'no tile of this board fits the rule'; rows.push(out); console.log(lv, 'NO FIT, kept'); continue; }
-      clock = { i: p.i, n: p.n }; route = p.route; out.relaxed = p.relaxed; if (p.easier) out.easier = true; if (p.fewer) out.fewer = true; if (p.boss) out.boss = true;
+      clock = { i: p.i, n: p.n }; route = p.route; out.relaxed = p.relaxed; if (p.easier) out.easier = true; if (p.where) out.where = p.where;
     }
     if (!C.validSolution({ ...g, clock }, route)) throw Error('Invalid solution at ' + lv);
     const sim = p0 ? p0.sim : rates(g, clock, lv), model = H.ratingModel(lv);
@@ -188,7 +181,7 @@ function run() {
     out.hash = hash(next); out.row = next;
     rows.push(out);
     console.log(lv, 'was', JSON.stringify(before.clock), `on ${before.facts.on} vis ${before.facts.vis}`, '->', JSON.stringify(next[7]), clock ? `on ${out.after.facts.on} vis ${out.after.facts.vis}` : 'no clock',
-      (out.relaxed || []).length ? 'RELAXED ' + out.relaxed : '', out.easier ? 'EASIER' : '', out.fewer ? 'FEWER MOVES' : '', clock && out.after.facts.closed ? 'CLOSED ' + out.after.facts.closed : '', '| sensible', before.sim.sensible, '->', sim.sensible, '| strong', before.sim.strong, '->', sim.strong, '| focused', before.sim.focused, '->', sim.focused);
+      (out.relaxed || []).length ? 'RELAXED ' + out.relaxed : '', out.easier ? 'EASIER' : '', out.where || '', clock && out.after.facts.closed ? 'CLOSED ' + out.after.facts.closed : '', '| sensible', before.sim.sensible, '->', sim.sensible, '| strong', before.sim.strong, '->', sim.strong, '| focused', before.sim.focused, '->', sim.focused);
   }
   if (!write) return;
   const changed = rows.filter(r => r.row);
