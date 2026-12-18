@@ -3,9 +3,8 @@
    encodeFig(o) / decodeFig(code): the short code in scores/<pid>/fig (max 24 characters). The KEYS lists only ever grow at
    the end: a code is a list of positions in them, so changing their order changes everyone's figure.
    viewBox 0 0 120 160; the head sits in the top 80, so headSVG() crops it for the small ranking circle.
-   The themes (owner, 2026-12-17): sunny-route pieces are small and sweet (garden, sun, little animals); steep-route pieces
-   are big and flamboyant (mountain, show, fire, gold) and may stick out of the viewBox: the whole figure draws with
-   overflow visible. */
+   The themes (owner, 2026-12-17/18): sunny-route pieces are garden, sun and little animals, cool but never loud; steep-route
+   pieces are mountain, show, fire and gold and may stick out of the viewBox: the whole figure draws with overflow visible. */
 'use strict';
 (function (root) {
   const SKINS = {   // a separate choice, never part of the base (owner, 2026-12-15)
@@ -35,6 +34,9 @@
     bee: { nl: 'Bijenpak', main: '#ffcf2e', dark: '#3b2a14', trim: '#fff', pat: 'bee' },                      // sunny
     disco: { nl: 'Discopak', main: '#19b5a5', dark: '#0e8073', trim: '#eafffb', glit: true, collar: true },   // steep
     flame: { nl: 'Vlammenpak', main: '#1d1d24', dark: '#0c0c10', trim: '#ffc531', flames: true },             // steep
+    // sunny, later on the route (owner, 2026-12-18: "We want grandma to earn cool stuff as well on the sunny route, just less flamboyant")
+    rainbow: { nl: 'Regenboogtrui', main: '#fff8ec', dark: '#3c9ad4', trim: '#e2384f', pat: 'rainbow' },
+    sunsuit: { nl: 'Zonnepak', main: '#ffb52e', dark: '#e07a10', trim: '#fff3c4', sunray: true, shine: true },
   };
   // shoes (owner, 2026-12-16: "Schoenen"); normal = the base's own pair
   const SHOE = (fill, stroke = 'none') => `<path d="M41 146 q0 -6 9 -6 h6 v8 h-15 Z M64 140 h6 q9 0 9 6 v2 h-15 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`;
@@ -152,6 +154,16 @@
     if (f.collar) s += `<path d="M60 86 L42 70 L39 88 Z M60 86 L78 70 L81 88 Z" fill="${f.trim}" stroke="${f.dark}" stroke-width="1"/>`;
     if (f.glit) s += [[48, 90, 2.6], [70, 84, 2.2], [66, 100, 3], [52, 104, 2], [58, 94, 1.8], [73, 110, 2.2], [46, 112, 2.4]].filter(p => p[1] < bot - 2).map(([x, y, r]) => SP(x, y, r, '#fff')).join('');
     if (f.epaul) s += [40, 80].map(x => `<ellipse cx="${x}" cy="77" rx="9" ry="4.5" fill="#fff6c8" stroke="#c9900e" stroke-width="1.2"/>` + [-6, -2, 2, 6].map(d => `<path d="M${x + d} 80 v6" stroke="#c9900e" stroke-width="1.6" stroke-linecap="round"/>`).join('')).join('');
+    if (f.pat === 'rainbow') {
+      ['#e2384f', '#ff9d3c', '#ffcf2e', '#4fb86a', '#3c9ad4'].forEach((c, i) => { const y = 89 + i * 3.4, [a, b] = span(y); if (y < bot - 3) s += `<path d="M${a} ${y + 3} Q60 ${y - 5} ${b} ${y + 3}" stroke="${c}" stroke-width="3.5" fill="none"/>`; });
+      s += `<path d="M53 74 Q60 80 67 74" stroke="${f.dark}" stroke-width="3" fill="none"/>`;
+    }
+    if (f.sunray) {
+      const y = Math.min(96, bot - 14);
+      s += Array.from({ length: 12 }, (_, i) => `<path d="M60 ${y - 9.5} v-4" stroke="${f.trim}" stroke-width="2.2" stroke-linecap="round" transform="rotate(${i * 30} 60 ${y})"/>`).join('')
+        + `<circle cx="60" cy="${y}" r="7" fill="${f.trim}" stroke="${f.dark}" stroke-width="1.2"/><path d="M56.5 ${y + 1} q3.5 3.5 7 0" stroke="${f.dark}" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="57.5" cy="${y - 2}" r="1" fill="${f.dark}"/><circle cx="62.5" cy="${y - 2}" r="1" fill="${f.dark}"/>`
+        + (['polo', 'shirt', 'vest'].includes(B.top) ? '' : (([a, b]) => `<path d="M${a} ${bot - 3} H${b}" stroke="${f.trim}" stroke-width="2.2" stroke-dasharray="4 3"/>`)(span(bot - 3)));   // (not on a belt)
+    }
     if (f.flames) {
       const [a, b] = span(bot), n = 5, w = (b - a) / n;
       for (let i = 0; i < n; i++) s += FLAME(a + (i + .5) * w, bot + (dress ? 6 : 0), w * 1.25, 16 + (i % 2) * 9 + (i === 2 ? 6 : 0));
@@ -341,6 +353,34 @@
       f: [36, 43, 50, 57, 63, 70, 77, 84].map((x, i) => `<circle cx="${x}" cy="${77 + (i % 2) * 2 + Math.abs(x - 60) / 5}" r="6" fill="#fff"/>`).join('') + [40, 54, 66, 80].map(x => `<path d="M${x} ${79 + Math.abs(x - 60) / 5} v3.5" stroke="#1d1d24" stroke-width="2" stroke-linecap="round"/>`).join('') + `<circle cx="60" cy="84" r="4" fill="#ffc531" stroke="#c98c00" stroke-width="1"/>` }),
   };
 
+  // ---------- 2026-12-18: the Viking helmet moved up the steep route, a climbing helmet takes its place; cooler pieces later on the sunny route ----------
+  Object.assign(HATS, {
+    helmet: () => `<path d="M33 31 Q33 3 60 3 Q87 3 87 31 Z" fill="#f08a1a" stroke="#b8600a" stroke-width="1.5" stroke-linejoin="round"/><path d="M45 9 Q43 20 43 30 M75 9 Q77 20 77 30" stroke="#b8600a" stroke-width="1.8" fill="none" opacity=".55"/><path d="M40 12 q8 -6 14 -6" stroke="#fff" stroke-width="2.4" fill="none" opacity=".5" stroke-linecap="round"/>`
+      + `<rect x="31" y="26" width="58" height="7" rx="3" fill="#2e2c33"/><rect x="52" y="17" width="16" height="13" rx="3.5" fill="#c9c9d4" stroke="#8a8a96" stroke-width="1.2"/><circle cx="60" cy="23.5" r="4.4" fill="#fff6c8" stroke="#ffc531" stroke-width="1.6"/>` + SP(60, 23.5, 3, '#fff'),
+    suncrown: () => [-72, -48, -24, 0, 24, 48, 72].map(a => `<path d="M56.5 5 L60 -8 L63.5 5 Z" fill="#ffc531" stroke="#c98c00" stroke-width="1" stroke-linejoin="round" transform="rotate(${a} 60 19)"/>`).join('')
+      + `<path d="M46 21 A14 14 0 0 1 74 21 Z" fill="#ffcf2e" stroke="#c98c00" stroke-width="1.4"/><path d="M36 28 Q60 16 84 28 L83.5 21.5 Q60 9.5 36.5 21.5 Z" fill="#ffc531" stroke="#c98c00" stroke-width="1.4" stroke-linejoin="round"/>`
+      + [42, 51, 60, 69, 78].map(x => `<circle cx="${x}" cy="${19.3 + (x - 60) * (x - 60) / 110}" r="1.7" fill="#fff8e6"/>`).join(''),
+  });
+  Object.assign(GLASSES, {
+    aviator: () => `<path d="M39 39 h18 q1 12 -8 13 q-10 0 -10 -13 Z M63 39 h18 q0 13 -10 13 q-9 -1 -8 -13 Z" fill="#2f8f7a" opacity=".88"/><path d="M39 39 h18 q1 12 -8 13 q-10 0 -10 -13 Z M63 39 h18 q0 13 -10 13 q-9 -1 -8 -13 Z" fill="none" stroke="#c98c00" stroke-width="1.8" stroke-linejoin="round"/>`
+      + `<path d="M57 39.5 h6 M57 43 q3 -2 6 0" stroke="#c98c00" stroke-width="1.6" fill="none"/><path d="M42.5 42 l5.5 0 M66.5 42 l5.5 0" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>`,
+  });
+  Object.assign(HANDS, {
+    lantern: () => `<circle cx="104" cy="90" r="17" fill="#ffd23f" opacity=".28"/><path d="M88 106 L104 72" stroke="#8a5a2b" stroke-width="2.6" stroke-linecap="round"/><path d="M104 72 V78" stroke="#5a3418" stroke-width="1.2"/>`
+      + `<ellipse cx="104" cy="90" rx="9.500" ry="11" fill="#ff8a3c" stroke="#d9641a" stroke-width="1.2"/><path d="M104 79 V101 M99.500 80.500 Q96 90 99.500 99.500 M108.500 80.500 Q112 90 108.500 99.500" stroke="#d9641a" stroke-width="1" fill="none"/><ellipse cx="104" cy="90" rx="4.500" ry="7" fill="#ffe27a" opacity=".8"/>`
+      + `<rect x="100" y="77" width="8" height="3" rx="1" fill="#c98c00"/><rect x="100" y="100" width="8" height="3" rx="1" fill="#c98c00"/><path d="M104 103 v6" stroke="#e2384f" stroke-width="2" stroke-linecap="round"/>`,
+  });
+  Object.assign(PETS, {
+    fox: () => `<g transform="translate(20 140)"><path d="M8 10 Q25 10 19 -7" stroke="#c9601a" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M8 10 Q25 10 19 -7" stroke="#f08a3c" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M19.600 -3.500 L19 -7" stroke="#fff6f0" stroke-width="7" stroke-linecap="round"/>`
+      + `<ellipse cx="0" cy="6" rx="10.500" ry="8.500" fill="#f08a3c" stroke="#c9601a" stroke-width="1.2"/><ellipse cx="-1" cy="8.500" rx="5" ry="5.500" fill="#fff6f0"/><path d="M-12 -10 L-11 -24 L-3 -15 Z M8 -10 L7 -24 L-1 -15 Z" fill="#f08a3c" stroke="#c9601a" stroke-width="1.2" stroke-linejoin="round"/><path d="M-10.300 -14 L-9.800 -20 L-6 -15.500 Z M6.300 -14 L5.800 -20 L2 -15.500 Z" fill="${INK}"/>`
+      + `<path d="M-12.500 -8 Q-12 -17 -2 -17 Q8 -17 8.500 -8 Q5 -2 -2 2 Q-9 -2 -12.500 -8 Z" fill="#f08a3c" stroke="#c9601a" stroke-width="1.2" stroke-linejoin="round"/><path d="M-12 -7.500 Q-7 -6 -2 -2 Q3 -6 8 -7.500 Q5 -2 -2 2 Q-9 -2 -12 -7.500 Z" fill="#fff6f0"/>`
+      + `<circle cx="-2" cy="-.500" r="1.500" fill="${INK}"/><circle cx="-6.500" cy="-9.500" r="1.500" fill="${INK}"/><circle cx="2.500" cy="-9.500" r="1.500" fill="${INK}"/><circle cx="-6" cy="-10" r=".5" fill="#fff"/><circle cx="3" cy="-10" r=".5" fill="#fff"/></g>`,
+  });
+  Object.assign(BACKS, {
+    dragonfly: () => ({ b: BOTH(`<ellipse cx="20" cy="78" rx="25" ry="8.500" fill="#c8f3ea" stroke="#3fb8a0" stroke-width="1.2" transform="rotate(24 20 78)" opacity=".92"/><ellipse cx="23" cy="100" rx="21" ry="7" fill="#d9f6ff" stroke="#5fb4e6" stroke-width="1.2" transform="rotate(-16 23 100)" opacity=".92"/>`
+      + `<path d="M42 88 L-1 69 M30 86 L16 70 M20 84 L8 68 M42 94 L4 106 M30 99 L20 104" stroke="#3fb8a0" stroke-width=".8" fill="none" opacity=".7"/><path d="M4 70 q8 -2 14 2" stroke="#fff" stroke-width="2" fill="none" opacity=".8" stroke-linecap="round"/>`) + SP(2, 58, 3) + SP(118, 58, 3) + SP(8, 116, 2.4) + SP(112, 116, 2.4) }),
+  });
+
   function figureSVG(o = {}, crop = '') {
     const B = BASES[o.base] || BASES.oma;
     const f = OUTFITS[o.outfit] || OUTFITS.tulip;
@@ -375,7 +415,7 @@
   const EXT = {
     'hat.viking': [0, -20, 120, 160], 'hat.alpine': [0, -32, 120, 160], 'hat.mohawk': [0, -44, 120, 160], 'hat.feathers': [-8, -52, 128, 160], 'hat.flamecrown': [0, -48, 120, 160],
     'hand.guitar': [0, -14, 139, 160], 'pet.hedgehog': [-3, -14, 120, 160], 'pet.butterfly': [-4, -14, 120, 160], 'pet.eagle': [-3, -14, 120, 160], 'pet.dragon': [-6, -14, 120, 160],
-    'shoes.rocket': [0, -14, 120, 166],
+    'shoes.rocket': [0, -14, 120, 166], 'back.dragonfly': [-6, -14, 126, 160], 'hand.lantern': [0, -14, 123, 160],
     'back.peacock': [-40, -14, 160, 160], 'back.goldwings': [-22, -14, 142, 160], 'back.dragonwings': [-24, -14, 144, 160],
   };
   // ---- the code in scores/<pid>/fig: '1' + one base-36 position per slot ----
@@ -383,13 +423,13 @@
     base: ['oma', 'opa', 'girl', 'boy', 'w20', 'm20', 'w30', 'm30', 'w40', 'm40', 'w50', 'm50', 'wlong', 'mcurl', 'wcurl', 'mbald'],
     skin: ['s1', 's2', 's3', 's4', 's5'],
     hair: ['', 'brown', 'dark', 'blonde', 'red', 'grey', 'white', 'black', 'chestnut', 'pink', 'blue'],   // '' = the base's own colour
-    outfit: ['tulip', 'sky', 'sun', 'delft', 'sage', 'velvet', 'leather', 'gold', 'pimp', 'stripes', 'dots', 'xmas', 'overall', 'bloem', 'bee', 'disco', 'flame'],
-    hat: ['none', 'curlers', 'straw', 'crown', 'beanie', 'chef', 'party', 'flowers', 'headphones', 'cap', 'beret', 'cowboy', 'santa', 'bow', 'antennae', 'sunpin', 'alpine', 'viking', 'mohawk', 'feathers', 'flamecrown'],
-    glasses: ['', 'none', 'round', 'square', 'sun', 'star', 'heart', 'cateye', 'monocle', 'daisy', 'ski', 'flame', 'diamond'],   // '' = the base's own (oma round, opa square)
-    hand: ['none', 'coffee', 'trophy', 'knit', 'flower', 'cookie', 'phone', 'mic', 'tea', 'paper', 'tulips', 'cake', 'balloon', 'can', 'icecream', 'basket', 'flag', 'guitar', 'torch'],
-    pet: ['none', 'cat', 'dog', 'chick', 'rabbit', 'hedgehog', 'ladybug', 'bee', 'butterfly', 'snail', 'lamb', 'goat', 'eagle', 'leopard', 'dragon', 'lion'],
+    outfit: ['tulip', 'sky', 'sun', 'delft', 'sage', 'velvet', 'leather', 'gold', 'pimp', 'stripes', 'dots', 'xmas', 'overall', 'bloem', 'bee', 'disco', 'flame', 'rainbow', 'sunsuit'],
+    hat: ['none', 'curlers', 'straw', 'crown', 'beanie', 'chef', 'party', 'flowers', 'headphones', 'cap', 'beret', 'cowboy', 'santa', 'bow', 'antennae', 'sunpin', 'alpine', 'viking', 'mohawk', 'feathers', 'flamecrown', 'helmet', 'suncrown'],
+    glasses: ['', 'none', 'round', 'square', 'sun', 'star', 'heart', 'cateye', 'monocle', 'daisy', 'ski', 'flame', 'diamond', 'aviator'],   // '' = the base's own (oma round, opa square)
+    hand: ['none', 'coffee', 'trophy', 'knit', 'flower', 'cookie', 'phone', 'mic', 'tea', 'paper', 'tulips', 'cake', 'balloon', 'can', 'icecream', 'basket', 'flag', 'guitar', 'torch', 'lantern'],
+    pet: ['none', 'cat', 'dog', 'chick', 'rabbit', 'hedgehog', 'ladybug', 'bee', 'butterfly', 'snail', 'lamb', 'goat', 'eagle', 'leopard', 'dragon', 'lion', 'fox'],
     shoes: ['normal', 'sneakers', 'slippers', 'boots', 'clogs', 'gold', 'pumps', 'hiking', 'sandals', 'flowerboots', 'platform', 'rocket'],
-    back: ['none', 'backpack', 'flutter', 'angel', 'cape', 'peacock', 'goldwings', 'dragonwings', 'mantle'],   // added 2026-12-17: an older code has no 11th character
+    back: ['none', 'backpack', 'flutter', 'angel', 'cape', 'peacock', 'goldwings', 'dragonwings', 'mantle', 'dragonfly'],   // added 2026-12-17: an older code has no 11th character
   };
   const SLOTS = Object.keys(KEYS);
   function encodeFig(o) {
