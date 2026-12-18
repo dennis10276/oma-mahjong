@@ -119,6 +119,10 @@ module.exports = [
         sun: { level: 180, stars: {}, pts: {}, careAt: { 175: 30 } }, att: z(175, [2, 2, 2, 2, 2]) } });
       await startSun(g, 180);
       t.eq(await g.evaluate(() => [__mj.S.sun.careAt[180], __mj.G.o.careAt]), [35, 35], 'on from her last stored place, not 56 higher');
+      // the start event says whether the steep route was ahead (dashboard: "steile route voor")
+      const startOf = async (q, pid, lv) => { await q.waitForFunction(() => !JSON.parse(localStorage.getItem(LOGQ) || '[]').some(e => e.k === 'start')); return q.db.plays(pid).filter(e => e.k === 'start' && e.lv === lv && e.z === 1).pop(); };
+      t.eq(await startOf(h, 'test-sun-head', 101).then(e => e && [e.cp, e.sa]), [100, 1], 'steep ahead: cp and sa in the start event');
+      t.eq(await startOf(g, 'test-sun-anchor', 180).then(e => e && [e.cp, e.sa]), [35, undefined], 'steep not ahead: no sa');
       t.eq(p.errors.concat(g.errors, h.errors), [], 'no page errors');
     },
   },
