@@ -211,3 +211,11 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   and is gone once the 250 are taken. Pass screen: "Zonder Familiepas+: een jaar gratis, tot <date>". The free family of
   the first 250 stays one year (owner's card choice). Regression cases in t_family_win_promo.js |
   claude/project-thread-vspvpe | stills OK'd by the owner on 2026-12-18 ("OK", 17:54 CET) | no rules, no new APK
+- 2026-12-18 | Settings: no "Voortgang wissen" (one tap erased everything). "Mijn gegevens wissen" is a request: the phone
+  writes deletions/<pid>, settings show "Wissen aangevraagd op …", the player plays on. The owner clicks Wissen (removes
+  everything online at once, writes { t, ok }) or Afwijzen (removes the request, the button comes back) on the family
+  dashboard, section Gegevens wissen; the live dashboard counts waiting requests and puts them on the to-do list. The
+  nightly job only finishes approved ones (archive) and marks them done; the phone wipes itself once approved. Site
+  delete/privacy pages nl+en follow ("binnen 30 dagen"). Regression tests t_progress.js "no erase progress", t_circles.js
+  (dashboard, nightly job, phone flow), circles_rules_emulator.js | claude/project-thread-wqatkh | stills OK'd by the
+  owner on 2026-12-18 ("OK", 18:09 CET) | NEW rules.json (only the admin writes the approval); no new APK, no functions
