@@ -26,15 +26,29 @@ function figEarned(it) {
   if (it.pass) return inPassCircle();
   return false;
 }
+// a steep piece of a level that is not open yet (RULES.levels.blockedFrom): it waits for the new levels; the wardrobe
+// shows it under "Nieuwe levels · komen nog", and nothing counts down to it (owner, 2026-12-18: "Make sure the max isnt reached yet")
+const figSoon = it => !!(it && it.steep && levelBlocked(it.steep));
+// once (S.figV 2): a piece that 1.0 gave at a lower steep level (`was` in the catalog: the gold set at 300, the dragon set
+// at 335-349, the headphones at 150) stays with whoever had passed that level before the ladder changed
+function figKeepOld() {
+  if (!S.owned || S.figV >= 2) return;
+  const own = Array.isArray(S.owned.fig) ? S.owned.fig : (S.owned.fig = []);
+  for (const it of SHOP_CATALOG.fig) if (it.was && S.level > it.was && !own.includes(it.id)) own.push(it.id);
+  S.figV = 2;
+}
 function syncEarnedFig() {
   if (!S.owned) return;
+  figKeepOld();
   const own = Array.isArray(S.owned.fig) ? S.owned.fig : (S.owned.fig = []);
   for (const it of SHOP_CATALOG.fig) if ((it.earnOnly || it.pass) && !own.includes(it.id) && figEarned(it)) own.push(it.id);
 }
 // owned: bought, given, or earned (also before the shop has stored an earned piece in S.owned)
-const figOwns = it => !it || ShopEconomy.ownsItem(S, 'fig', it.id) || ((it.earnOnly || it.pass) && figEarned(it));
+const figOwns = it => !it || (figKeepOld(), ShopEconomy.ownsItem(S, 'fig', it.id)) || !!((it.earnOnly || it.pass) && figEarned(it));
 // what it takes, in a few words: ⛰️ Level 100 / 🌻 Level 25 / 🏆 1 week winnen / Familiepas
-const figHow = it => it.steep ? tx('figSteep', it.steep) : it.sun ? tx('figSun', it.sun) : it.weeks ? tx('figWeeks', it.weeks) : it.pass ? tx('shopAvPass') : '';
+// the level a piece shows: `label` when the catalog gives one (the level reached), else the level that must be won
+const figLvl = it => it.label || it.steep || it.sun || 0;
+const figHow = it => it.steep ? tx('figSteep', figLvl(it)) : it.sun ? tx('figSun', it.sun) : it.weeks ? tx('figWeeks', it.weeks) : it.pass ? tx('shopAvPass') : '';
 
 // my figure, with anything I no longer own taken off (a piece is only worn when it is mine)
 function myFig() {
@@ -60,10 +74,12 @@ function figOptions(slot) {
   const passOn = RULES.circles.on && familyPass.on();   // the pass looks follow the live sale switch too (circles/pass.js)
   return none.concat(SHOP_CATALOG.fig.filter(it => it.slot === slot && (!it.pass || passOn || figOwns(it))).map(it => ({ val: it.piece, it, name: figName(it) })));
 }
-// the choices of a slot in groups, each route with its own heading: free and coins first, then sunny, steep, week wins, pass
+// the choices of a slot in groups, each route with its own heading: free and coins first, then sunny, steep (lowest level
+// first), the pieces of levels that are not open yet, week wins, pass. A "soon" piece I already have sits with the steep ones.
 function figGroups(opts) {
-  const kindOf = o => !o.it ? '' : o.it.sun ? 'sun' : o.it.steep ? 'steep' : o.it.weeks ? 'weeks' : o.it.pass ? 'pass' : '';
-  return ['', 'sun', 'steep', 'weeks', 'pass'].map(kind => ({ kind, list: opts.filter(o => kindOf(o) === kind) })).filter(g => g.list.length);
+  const kindOf = o => !o.it ? '' : o.it.sun ? 'sun' : o.it.steep ? (figSoon(o.it) && !figOwns(o.it) ? 'soon' : 'steep') : o.it.weeks ? 'weeks' : o.it.pass ? 'pass' : '';
+  const at = o => o.it ? o.it.sun || o.it.steep || 0 : 0;
+  return ['', 'sun', 'steep', 'soon', 'weeks', 'pass'].map(kind => ({ kind, list: opts.filter(o => kindOf(o) === kind).sort((a, b) => kind ? at(a) - at(b) : 0) })).filter(g => g.list.length);
 }
 function figCellHTML(slot, o, cur) {
   // the card shows the piece alone, whole and close up (a pet or shoes without the figure); the stage above shows all I wear
@@ -78,25 +94,42 @@ function figCellHTML(slot, o, cur) {
   return `<button class="th fig-cell${cur[slot] === o.val ? ' on' : ''}${locked ? ' locked' : ''}" data-fslot="${slot}" data-fval="${o.val}"${it ? ` data-fid="${it.id}"` : ''}>
     ${locked ? '<span class="fig-lock">🔒</span>' : ''}<span class="fig-pv">${big}</span><span class="nm${nmCls}">${esc(o.name)}</span>${bit}</button>`;
 }
+// which picture the family sees in the ranking: the figure's head or the emoji (owner asked twice what "Veranderen" did:
+// it switched back to the emoji without saying so; now both choices are on the stage, the one in use with a tick)
+function figPicHTML(cur) {
+  const pick = (on, val, pic, lbl) => `<button class="${on ? 'on' : ''}" data-figpic="${val}" aria-pressed="${on}"><span class="fig-pic-ico">${pic}</span><small>${tx(lbl)}</small></button>`;
+  return `<div class="fig-pic"><b>${tx('figPicLbl')}</b><div class="fig-pick">${pick(!!S.figOn, 'fig', Figure.headSVG(cur), 'figPicFig')}${pick(!S.figOn, 'emo', esc(S.avatar || '😊'), 'figPicEmo')}</div></div>`;
+}
 function figWardrobeHTML() {
   syncEarnedFig();
   const cur = myFig();
   return `<h3 class="sec">${tx('figTitle')}</h3>
-    <div class="fig-stage">${Figure.figureSVG({ ...cur, face: 'smile' })}
-      ${S.figOn ? `<div class="fig-me"><b>✓ ${tx('figInUse')}</b><button class="fig-change" data-figuse="1">✏️ ${tx('figChange')}</button></div>`
-    : `<button class="fig-use" data-figuse="1">${tx('figUse')}</button>`}</div>
+    <div class="fig-stage">${Figure.figureSVG({ ...cur, face: 'smile' })}${figPicHTML(cur)}</div>
+    ${typeof figNextHTML === 'function' ? figNextHTML() : ''}
     <div class="fig-tabs">${FIG_TABS.map(t => `<button class="${t.slot === figSlot ? 'on' : ''}" data-ftab="${t.slot}"><span>${t.ico}</span>${tx('figSlot_' + t.slot)}</button>`).join('')}</div>
     ${figGroups(figOptions(figSlot)).map(g => `${g.kind ? `<h4 class="fig-grp ${g.kind}"><b>${tx('figGrp_' + g.kind)}</b><span>${tx('figGrpSub_' + g.kind)}</span><i>${g.list.filter(o => figOwns(o.it)).length}/${g.list.length}</i></h4>` : ''}
-    <div class="theme-list av-list fig-list${g.kind ? ' ' + g.kind : ''}">${g.list.map(o => figCellHTML(figSlot, o, cur)).join('')}</div>`).join('')}`;
+    <div class="theme-list av-list fig-list${g.kind === 'soon' ? ' steep soon' : g.kind ? ' ' + g.kind : ''}">${g.list.map(o => figCellHTML(figSlot, o, cur)).join('')}</div>`).join('')}`;
 }
 // a tap in the wardrobe: put it on (free or mine), buy it (coins), or say how to earn it
 function figTap(el) {
-  if (el.dataset.figuse) { S.figOn = !S.figOn; if (S.figOn && !S.fig) S.fig = { ...FIG_DEFAULT }; save(); pushScore(); Sound.select(); refreshShop(); return; }
+  if (el.dataset.figpic) {
+    const on = el.dataset.figpic === 'fig';
+    if (on === !!S.figOn) return;
+    S.figOn = on; if (on && !S.fig) S.fig = { ...FIG_DEFAULT };
+    save(); pushScore(); logEvt('fig', { slot: 'pic', v: on ? 'fig' : 'emo' }); Sound.select(); refreshShop(); return;
+  }
+  if (el.dataset.fignext) {   // "Volgende voor jou": to that piece's own card in the wardrobe
+    const it = figItem(el.dataset.fignext);
+    if (!it) return;
+    figSlot = it.slot; Sound.select(); refreshShop();
+    requestAnimationFrame(() => { const c = document.querySelector(`#shop [data-fid="${it.id}"]`); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+    return;
+  }
   if (el.dataset.ftab) { figSlot = el.dataset.ftab; refreshShop(); return; }
   const slot = el.dataset.fslot, val = el.dataset.fval, it = el.dataset.fid ? figItem(el.dataset.fid) : null;
   if (it && !figOwns(it)) {
     if (it.price) { buyPopup('fig', it.id); return; }
-    toast(it.pass ? tx('avatarPassHow') : tx('figHowToast', figHow(it))); Sound.blocked(); return;
+    toast(it.pass ? tx('avatarPassHow') : figSoon(it) ? tx('figSoonToast', figLvl(it)) : tx('figHowToast', figHow(it))); Sound.blocked(); return;
   }
   S.fig = { ...myFig(), [slot]: val }; S.figOn = true;
   save(); pushScore(); logEvt('fig', { slot, v: val || '-' }); Sound.select(); refreshShop();
@@ -136,17 +169,18 @@ function figWornHTML(e, mine) {
 }
 // why they have it, and on someone else's card my own distance to it as a goal (never a shop offer)
 function figWhy(it) {
-  return it.weeks ? tx('figWhyWeeks', it.weeks) : it.steep ? tx('figWhySteep', it.steep) : it.sun ? tx('figWhySun', it.sun) : it.pass ? tx('figWhyPass') : it.price ? tx('figWhyBought') : tx('figWhyFree');
+  return it.weeks ? tx('figWhyWeeks', it.weeks) : it.steep ? tx('figWhySteep', figLvl(it)) : it.sun ? tx('figWhySun', it.sun) : it.pass ? tx('figWhyPass') : it.price ? tx('figWhyBought') : tx('figWhyFree');
 }
 // my own distance to a piece (owner: "let this window show how far away you are"): the big line, a bar, and where I am
 function figGoal(it) {
   if (!(it.weeks || it.steep || it.sun)) return '';
   if (figOwns(it)) return `<p class="goal have">${tx('figGoalHave')}</p>`;
+  if (figSoon(it)) return `<p class="goal have">${tx('figGoalSoon')}</p>`;
   const at = it.weeks || it.steep || it.sun, need = it.weeks ? at : at + 1;   // a level piece: that level passed
   const now = it.weeks ? (S.weekWins || 0) : it.steep ? S.level : (typeof sunLevel === 'function' ? sunLevel() : 1);
   const left = Math.max(1, need - now), pct = Math.max(4, Math.min(96, Math.round(100 * now / need)));
   return `<div class="goal"><b>${tx(it.weeks ? 'figGoalWeeks' : 'figGoalLevels', left)}</b><span class="goal-bar"><i style="width:${pct}%"></i></span>
-    <small>${tx(it.weeks ? 'figGoalNowWeeks' : it.steep ? 'figGoalNowSteep' : 'figGoalNowSun', now, at)}</small></div>`;
+    <small>${tx(it.weeks ? 'figGoalNowWeeks' : it.steep ? 'figGoalNowSteep' : 'figGoalNowSun', now, it.weeks ? at : figLvl(it))}</small></div>`;
 }
 // the small pop-up about one piece, on top of whatever is open (the card stays under it)
 function openPiece(piece, e) {

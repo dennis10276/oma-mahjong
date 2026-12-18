@@ -107,3 +107,12 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   helper at loss 5" | no rules; the app part is in the NEW APK
 
 ## Since 2.02
+
+- 2026-12-18 | The figure: earning a piece is a moment. A win that earns a piece shows "Nieuw voor je poppetje!" (my
+  own figure wearing it, how it was earned, what comes next, "Aantrekken"); players from before get ONE pop-up for
+  everything they had earned; the win screen names a piece that is 3 levels or less away; the wardrobe shows "Volgende
+  voor jou" per route and a clear choice "Mijn plaatje in de ranglijst: Poppetje | Emoji" (replaces "Veranderen"). The
+  top of the ladder: gold suit and golden wings on reaching level 350 (the last open level), the dragon pieces wait
+  for the new levels (flame suit 400, dragon wings 450, flame crown 475, the dragon 500, shown under "Nieuwe levels ·
+  komen nog"), the headphones are a coin piece (140); whoever had a piece in 1.0 keeps it | claude/project-thread-qbmo49
+  | stills OK'd by the owner on 2026-12-18 ("yes this is good", then the changes asked for, "Then OK") | no rules, no new APK
