@@ -52,12 +52,19 @@ function startSun(level) {
     makeSpec: a => Layouts.forLevel(level, a, 1, 'care', careAt), makeEasy: a => Layouts.forLevel(level, a, 1, 'care', careAt) });
 }
 const startRoute = (sun, level) => sun ? startSun(level ?? sunLevel()) : startLevel(level ?? S.level);
-/* the sunny levels from Layouts.CARE_RESET.from follow how the player did on the levels before (Layouts.careFit);
-   worked out the first time a level opens and kept (S.sun.careAt), so every try of a level is the same board */
+/* the sunny levels from Layouts.CARE_CLIMB.from follow how the player did on the levels before (Layouts.careFit);
+   worked out the first time a level opens and kept (S.sun.careAt), so every try of a level is the same board. It goes on
+   from the last place stored below this level (so a climb that moved, 2026-12-18, never jumps), and has no ceiling when
+   the steep route is ahead of this sunny level (owner, 2026-12-18) */
 function careAtFor(level) {
-  if (level < Layouts.CARE_RESET.from) return undefined;
+  if (level < Layouts.CARE_CLIMB.from) return undefined;
   const z = sunState();
-  if (z.careAt[level] == null) { z.careAt[level] = Layouts.careFit(level, sunAtt()); save(); }
+  if (z.careAt[level] == null) {
+    const below = Object.keys(z.careAt).map(Number).filter(n => n < level && z.careAt[n] != null && Number.isFinite(Number(z.careAt[n])));
+    const from = below.length ? Math.max(...below) : undefined;
+    z.careAt[level] = Layouts.careFit(level, sunAtt(), { open: (Number(S.level) || 1) > level, from, at: from != null ? Number(z.careAt[from]) : undefined });
+    save();
+  }
   return z.careAt[level];
 }
 function startDaily(k) {
