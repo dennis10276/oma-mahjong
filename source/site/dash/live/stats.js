@@ -333,8 +333,9 @@ const LiveStats = (() => {
       if (!m.has(info.pid)) m.set(info.pid, info);
     };
     for (const [pid, entry] of Object.entries(playerIp)) {
-      const info = pInfo(pid, entry && entry.name);
-      if (!info) continue;
+      const base = pInfo(pid, entry && entry.name);
+      if (!base) continue;
+      const info = { ...base, app: !!(entry && entry.app) };   // app: the game was played on this network
       const ips = typeof entry === 'string' ? [entry] : entry && typeof entry === 'object'
         ? [entry.ip, ...(Array.isArray(entry.ips) ? entry.ips : Object.values(entry.ips || {}))] : [];
       for (const raw of ips) { const ip = String(raw || '').trim(); if (ip) linkIp(ip, info); }
