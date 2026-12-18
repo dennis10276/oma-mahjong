@@ -1263,13 +1263,9 @@ span.fx { font-size: inherit; }
 .fig-lock { position: absolute; top: 6px; right: 7px; font-size: 15px; line-height: 1; filter: grayscale(1); opacity: .8; }
 .av-list .fig-cell .nm.long { font-size: 13px; }
 .av-list .fig-cell .nm.xl { font-size: 11.5px; }
-.fig-grp { display: flex; align-items: baseline; gap: 8px; margin: 2px 2px 8px; color: #fff; font-size: 17px; font-weight: 900; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
-.fig-grp span { font-size: 13px; font-weight: 800; opacity: .85; }
-.fig-grp.soon { opacity: .9; }
-.fig-grp i { margin-left: auto; font-style: normal; font-size: 13px; background: rgba(0,0,0,.22); border-radius: 999px; padding: 2px 9px; text-shadow: none; }
-.fig-list.steep .fig-cell .fig-pv { height: 104px; }   /* the steep pieces are bigger, so they get more room */
-.fig-list.steep .fig-cell:not(.locked) { background: linear-gradient(#fff6d6, #ffe9a6); box-shadow: 0 6px 0 var(--gold-d), 0 8px 12px rgba(0,0,0,.2); }
-.fig-list.steep .fig-cell.on { box-shadow: 0 6px 0 var(--green-d), 0 0 0 5px var(--green), 0 8px 14px rgba(0,0,0,.25); }
+.fig-list.tall .fig-cell .fig-pv { height: 96px; }   /* one list per place: every card the same, with room for the big pieces */
+.fig-list .fig-cell.won { background: linear-gradient(#fff6d6, #ffe9a6); box-shadow: 0 6px 0 var(--gold-d), 0 8px 12px rgba(0,0,0,.2); }
+.fig-list .fig-cell.won.on { box-shadow: 0 6px 0 var(--green-d), 0 0 0 5px var(--green), 0 8px 14px rgba(0,0,0,.25); }
 .pvbig .fig-pv svg { height: 150px; width: auto; }
 .fig-card svg { height: 190px; width: auto; max-width: 100%; display: block; margin: 0 auto -4px; }
 .fig-worn { margin: 0 0 10px; text-align: left; }
