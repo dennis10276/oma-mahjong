@@ -735,7 +735,7 @@ const TEXT = {
   passNextFrom: [d => `Een jaar erbij kan vanaf ${d}.`, d => `You can add another year from ${d}.`],
   passFreeCircle: ['Deze familie is gratis. Hier is geen pas voor nodig.', 'This family is free. It does not need a pass.'],
   passLifeCount: [n => `⏳ Alleen voor de eerste 250: nog ${n} plekken`, n => `⏳ Only for the first 250: ${n} places left`],
-  passFreeNow: [d => `Nu gratis tot ${d}`, d => `Free now until ${d}`],
+  passFreeNow: [d => `Zonder Familiepas+: een jaar gratis, tot ${d}`, d => `Without the Family Pass+: free for a year, until ${d}`],
   passTickNoAds: ['🚫 Geen reclame voor de hele familie, voor altijd', '🚫 No ads ever, for the whole family'],
   passTick24: ['👨‍👩‍👧‍👦 24 spelers: één familie van 24 of drie families van 8', '👨‍👩‍👧‍👦 24 players: one family of 24 or three families of 8'],
   passTick24Play: ['👨‍👩‍👧‍👦 Plek voor 24 spelers, voor altijd', '👨‍👩‍👧‍👦 Room for 24 players, for life'],
