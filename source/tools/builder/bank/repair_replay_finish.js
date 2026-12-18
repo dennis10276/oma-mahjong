@@ -1,7 +1,7 @@
 'use strict';
 
 const E=require('../engine');
-const {decisions,pairs,stays}=require('./parts');
+const {decisions,pairs,stays,traySwitches}=require('./parts');
 const {guessFree}=require('./fairness');
 const {separate}=require('./separate');
 const {tuneFeel}=require('./feel_retune');
@@ -38,7 +38,7 @@ function polishDraft(record,{seed=1,wallMs=6500}={}) {
     const min=E.clockShortest(E.game(d),{nodes:180000,ms:Math.min(850,remaining)});
     if(!min||min.unsure||min.k!==initial.minimum) return {ok:false,why:'clock'};
     const pairStats=pairs(d,d.solution),waits=stays(d,d.solution);
-    if(!pairStats||pairStats.open>1||pairStats.easyPicks>pairStats.picks*.4||!waits||waits.s2>=.6)
+    if(!pairStats||pairStats.open>1||pairStats.easyPicks>pairStats.picks*.4||!traySwitches(waits))
       return {ok:false,why:'tray'};
     if(guessFree(d,{ms:Math.max(1,Math.min(950,deadline-Date.now()))}).result!=='yes') return {ok:false,why:'guess'};
     return {ok:true};

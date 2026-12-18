@@ -7,7 +7,7 @@
 const { otherMelters } = require('./place_together');
 const E = require('../engine.js'), P = require('./parts.js'), FAIR = require('./fairness.js'), { harden, openingSpecials } = require('./harden.js');
 const clone = x => JSON.parse(JSON.stringify(x));
-const PICTURES = 36, MIN_CLOCK = 15, CAP = 30, MAX_SECOND_WAIT = 0.6, MAX_OPEN = 1, MAX_EASY = 0.4;   // 17 hardest live levels: never 0.6; 381 was 0.7
+const PICTURES = 36, MIN_CLOCK = 15, CAP = 30, MAX_OPEN = 1, MAX_EASY = 0.4;
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296); }
 const pick = (xs, r) => xs[Math.floor(r() * xs.length)];
@@ -171,7 +171,7 @@ function judge(d, placed, minClock, maxClock, spare, multipleDecisions, keepGuid
     board.solution = E.flatten(w.path);
   }
   const st = P.stays(board, board.solution);
-  if (!st || st.s2 >= MAX_SECOND_WAIT) return null;   // the tray must keep switching (Dennis on 381)
+  if (!P.traySwitches(st)) return null;   // the tray must keep switching (Dennis on 381; at most 7 moves the same two)
   const choices=placed.map(q=>q.part.choice.map(k=>q.slots[k]));
   const evidence=multipleDecisions ? P.decisions(board,choices) : [];
   const res=placed.map((q,i)=>multipleDecisions ?
@@ -284,7 +284,7 @@ function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown
   const hardenedGates = openingSpecials(h.design);
   if (hardenedGates.clockFree || hardenedGates.freeKeys.length) return { fail: 'harden:freeAtStart', ...out() };
   best = { ...best, board: h.design, k: h.clock.min, res: placed.map(q => P.bites(h.design, q.slots, q.part.choice.map(k => q.slots[k]))) };
-  if (!calm(h.design) || (P.stays(h.design,h.design.solution)?.s2 ?? 1)>=MAX_SECOND_WAIT) return {fail:'finalRoute', ...out()};
+  if (!calm(h.design) || !P.traySwitches(P.stays(h.design,h.design.solution))) return {fail:'finalRoute', ...out()};
   const choices=placed.map(q=>q.part.choice.map(i=>q.slots[i]));
   const evidence=multipleDecisions ? P.decisions(h.design,choices) : [];
   if (multipleDecisions && !evidence.some(a=>evidence.some(b=>a.part!==b.part && a.at!==b.at))) {

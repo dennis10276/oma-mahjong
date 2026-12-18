@@ -50,20 +50,31 @@ function stays(design, route) {
   const g = E.game(JSON.parse(JSON.stringify(design)));
   let s = E.start(g);
   if (!route) { const w = E.winnable(g, s, { nodes: 300000, ms: 8000 }); if (w.result !== 'win') return null; route = E.flatten(w.path); }
-  const since = {}, done = [];
+  const since = {}, done = [], together = {};
+  let same = 0;
   for (const {state,next} of routeSteps(g,route)) {
     const before = state.tray.map(i => g.faces[i]);
     s = next;
     const now = s.tray.map(i => g.faces[i]);
     for (const f of now) if (!(f in since)) since[f] = s.moves;
     for (const f of before) if (!now.includes(f)) { done.push(s.moves - since[f]); delete since[f]; }
+    // every two pictures that wait together: for how many moves the same two stay
+    const pairs = new Set([...new Set(now)].flatMap((a, i, list) => list.slice(i + 1).map(b => Math.min(a, b) + ':' + Math.max(a, b))));
+    for (const key of Object.keys(together)) if (!pairs.has(key)) { same = Math.max(same, s.moves - together[key]); delete together[key]; }
+    for (const key of pairs) if (!(key in together)) together[key] = s.moves;
   }
+  for (const key in together) same = Math.max(same, s.moves - together[key]);
   if (!s.clockTaken) return null;
   for (const f in since) done.push(s.moves - since[f]);
   done.sort((a, b) => b - a);
   const share = x => +((x || 0) / Math.max(1, s.moves)).toFixed(2);
-  return { k: s.moves, s1: share(done[0]), s2: share(done[1]) };
+  return { k: s.moves, s1: share(done[0]), s2: share(done[1]), same };
 }
+
+// The tray must keep switching on the way to the clock. Dennis on 381 (2026-12-14): no second picture waits 60% of the way
+// (the 17 hardest live levels never do). Dennis 2026-12-18: "no more then 7 moves of the same 2 tiles in the tray".
+const MAX_SECOND_WAIT = 0.6, MAX_SAME_TWO = 7;
+const traySwitches = waits => Boolean(waits) && waits.s2 < MAX_SECOND_WAIT && waits.same <= MAX_SAME_TWO;
 
 const geometry = tiles => E.game({ tiles, faces: tiles.map((_, i) => i >> 1), down: tiles.map(() => 0), clock: { i: 0, n: 99 }, obst: {} });
 const rel = (g, a, b) => (g.nb.above[b].includes(a) ? 1 : 0) | ((g.nb.left[b] || []).includes(a) ? 2 : 0);
@@ -204,4 +215,4 @@ function pairs(design, route) {
   return { open, picks, easyPicks:easy, easy: picks ? +(easy / picks).toFixed(2) : 0 };
 }
 
-module.exports = { partnerSwaps, decisions, routeSteps, cut, places, fits, bites, geometry, seen, stays, pairs };
+module.exports = { partnerSwaps, decisions, routeSteps, cut, places, fits, bites, geometry, seen, stays, traySwitches, pairs };

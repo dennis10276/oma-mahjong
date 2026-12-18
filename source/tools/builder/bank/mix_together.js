@@ -102,7 +102,7 @@ function separateTwins(design, mix, players, slots, { seed, wallMs }) {
     const evidence = P.decisions(candidate, choices, { budget: { nodes: 20000, ms: 1500 }, until: Date.now() + 8000 });
     if (!denseEvidence(evidence, mix.parts, players, route.clockStart, FLOOR_MINUTES)) return { ok: false, why: 'parts' };
     const pairs = P.pairs(candidate, candidate.solution), waits = P.stays(candidate, candidate.solution);
-    if (!pairs || pairs.open > MAX_OPEN || pairs.easyPicks > pairs.picks * MAX_EASY || !waits || waits.s2 >= 0.6) return { ok: false, why: 'tray' };
+    if (!pairs || pairs.open > MAX_OPEN || pairs.easyPicks > pairs.picks * MAX_EASY || !P.traySwitches(waits)) return { ok: false, why: 'tray' };
     return FAIR.guessFree(candidate, { ms: 950 }).result === 'yes' ? { ok: true } : { ok: false, why: 'guess' };
   };
   // Dennis 2026-12-18: first trade touching tiles with tiles taken after the clock (part tiles keep their picture), then the general pass.

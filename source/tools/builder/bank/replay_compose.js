@@ -101,7 +101,7 @@ function restack(tiles,r,{repairTowers=false}={}) {
 function pairStats(d) {
   const pairs=P.pairs(d,d.solution), waits=P.stays(d,d.solution);
   return pairs && waits ? {pairs,waits,
-    pass:pairs.open<=1 && pairs.easyPicks<=pairs.picks*.4 && waits.s2<.6} : null;
+    pass:pairs.open<=1 && pairs.easyPicks<=pairs.picks*.4 && P.traySwitches(waits)} : null;
 }
 
 function timeDeal(d, spare, maxClock, budget) {

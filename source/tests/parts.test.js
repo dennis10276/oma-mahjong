@@ -82,3 +82,22 @@ test('a part carries the face-down tiles of its source level', () => {
   const p = cut(src.design, src.fatal[0], { level: 272 });
   p.source.forEach((s, k) => assert.equal(p.down[k], src.design.down.includes(s), 'tile ' + s));
 });
+
+// Dennis 2026-12-18: "We want no more then 7 moves of the same 2 tiles in the tray. More switching is better." Only on the
+// way to the clock. 381 ("the same 2 tiles in the tray the whole way") holds one pair for 20 of 30 moves, 379 (4 stars) for 4.
+test('stays gives the longest stretch the same two pictures wait together on the way to the clock', () => {
+  const { stays } = require('../tools/builder/bank/parts.js');
+  const d379 = require('./fixtures/parts-trial-379.json').design, d381 = require('./fixtures/parts-trial-381.json').design;
+  assert.equal(stays(d379, d379.solution).same, 4);
+  assert.equal(stays(d381, d381.solution).same, 20);
+});
+
+test('the tray switches enough when the same two tiles wait at most 7 moves and no second picture waits 60% of the way', () => {
+  const { traySwitches, stays } = require('../tools/builder/bank/parts.js');
+  assert.equal(traySwitches({ s2: 0.3, same: 7 }), true);
+  assert.equal(traySwitches({ s2: 0.3, same: 8 }), false);
+  assert.equal(traySwitches({ s2: 0.6, same: 3 }), false);
+  assert.equal(traySwitches(null), false);
+  const d381 = require('./fixtures/parts-trial-381.json').design;
+  assert.equal(traySwitches(stays(d381, d381.solution)), false);
+});

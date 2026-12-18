@@ -129,7 +129,7 @@ function inspect(record,model) {
   }
   const pairs=P.pairs(d,d.solution),waits=P.stays(d,d.solution);
   if(!pairs||pairs.open>1||pairs.easyPicks>pairs.picks*.4) problem('easyPairs');
-  if(!waits||waits.s2>=.6) problem('stagnantTray');
+  if(!P.traySwitches(waits)) problem('stagnantTray');
   if(!Fair.keysApart(d).ok) problem('keysTogether');
   if(Fair.guessFree(d,{ms:5000}).result!=='yes') problem('guessFreeUnproven');
   const twins=closeTwins(d);

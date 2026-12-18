@@ -47,12 +47,12 @@ function attempt(mix, layout, players, { seed, wallMs, iters, twinsMs = 120000, 
   Object.assign(record, { design, clock: built.clock, clockTakenAt: route.clockStart,
     bites: parts.map((_, i) => evidence.filter(row => row.part === i && row.runway >= 3 && row.at < route.clockStart).map(row => row.at)),
     provedMinutes: proof?.sourceMinutes ?? null, fiveMinutes: Boolean(proof && Math.min(...Object.values(proof.sourceMinutes)) >= 5),
-    easy: pairs?.easy ?? null, open: pairs?.open ?? null, secondWait: waits?.s2 ?? null,
+    easy: pairs?.easy ?? null, open: pairs?.open ?? null, secondWait: waits?.s2 ?? null, sameTwo: waits?.same ?? null, traySwitches: P.traySwitches(waits),
     twinsApart: closeTwins(design).meets, touching: closeTwins(design).close.length, touchingBefore,
     layoutOk: F.measureForBuild(design, { targets }).ok && !F.layoutFailure(design, { targets }), clockCorners: P.seen(design.tiles, design.clock.i) });
   if (mix.fresh != null) Object.assign(record, { fresh: idOf(mix.parts[mix.fresh]), freshName: mix.parts[mix.fresh].name, freshBites: record.bites[mix.fresh],
     ideaHolds: route.ok ? require('./new_traps').ideaHolds(design, parts[mix.fresh], joint.slots[mix.fresh]) : null });
-  record.qualified = record.result === 'built' && record.fiveMinutes && record.twinsApart && record.layoutOk && record.clockCorners >= 1 && newTrapCounts(record);
+  record.qualified = record.result === 'built' && record.fiveMinutes && record.twinsApart && record.layoutOk && record.clockCorners >= 1 && record.traySwitches && newTrapCounts(record);
   return record;
 }
 
