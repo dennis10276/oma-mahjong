@@ -18,7 +18,7 @@ const figLevelOf = kind => kind === 'sun' ? (typeof sunLevel === 'function' ? su
 function figNewsList() {
   if (typeof SHOP_CATALOG === 'undefined' || !S || !S.owned) return [];
   const seen = Array.isArray(S.figSeen) ? S.figSeen : [];
-  return SHOP_CATALOG.fig.filter(it => (it.earnOnly || it.pass) && !seen.includes(it.id) && figEarned(it)).sort((a, b) => figPieceRank(b) - figPieceRank(a));
+  return SHOP_CATALOG.fig.filter(it => (it.earnOnly || it.pass) && !seen.includes(it.id) && figOwns(it)).sort((a, b) => figPieceRank(b) - figPieceRank(a));
 }
 const figNewsDue = () => figNewsList().length > 0;
 // take them: told from now on (also when the pop-up is closed without a tap)
@@ -37,7 +37,7 @@ const figWearing = pieces => ({ ...myFig(), ...Object.fromEntries(pieces.map(it 
 // the next piece of a route that I do not have yet, and how many levels to go: { it, left, at, now } or null
 function figNext(kind) {
   const now = figLevelOf(kind);
-  const it = SHOP_CATALOG.fig.filter(x => x[kind] && !figEarned(x)).sort((a, b) => a[kind] - b[kind])[0];
+  const it = SHOP_CATALOG.fig.filter(x => x[kind] && !figOwns(x) && !figSoon(x)).sort((a, b) => a[kind] - b[kind])[0];   // (not the pieces of levels that are not open yet)
   return it ? { it, kind, at: it[kind], now, left: Math.max(1, it[kind] + 1 - now) } : null;
 }
 // the wardrobe's strip "Volgende voor jou": one card per route, a tap goes to that piece's own card
@@ -67,13 +67,15 @@ function showFigNews(list, then) {
   const chips = many ? `<div class="fn-chips">${list.slice(0, FIG_NEWS.chips).map(it => `<span class="fig-wp${it.weeks ? ' weeks' : it.steep ? ' steep' : it.sun ? ' sun' : ''}"><span class="fig-pv">${figPieceSVG(f, it)}</span></span>`).join('')}</div>` : '';
   // what comes next on the route of the newest piece: the chain goes on
   const kind = list[0].steep ? 'steep' : list[0].sun ? 'sun' : '', nx = !many && kind ? figNext(kind) : null;
+  // the last piece there is on the steep route for now: say that more comes with the new levels
+  const topNow = !many && kind === 'steep' && !nx && SHOP_CATALOG.fig.some(x => figSoon(x) && !figOwns(x));
   const done = how => { logEvt('fig_new', { n: list.length, a: how, id: list[0].id }); };
   let acted = false;
   Sound.unlock(); FX.confetti(); buzz([20, 40, 20, 40, 40]);
   openModal(`<div class="fn-kick">${many ? '🎁' : '✨'}</div><h2>${many ? tx('figNewsCatch', list.length) : list.length > 1 ? tx('figNewsMany', list.length) : tx('figNewsOne')}</h2>
     <div class="fn-stage${steep ? ' steep' : ''}">${Figure.figureSVG({ ...f, face: 'smile' })}</div>
     ${many ? `<p class="fn-sub">${tx('figNewsCatchSub')}</p>${chips}` : `<div class="fn-list">${names}</div>`}
-    ${nx ? `<p class="fn-next">${tx('figNewsNext', esc(figName(nx.it)), nx.left)}</p>` : ''}
+    ${nx ? `<p class="fn-next">${tx('figNewsNext', esc(figName(nx.it)), nx.left)}</p>` : topNow ? `<p class="fn-next">${tx('figNewsTop')}</p>` : ''}
     <button class="big-btn play" id="fnWear"><span class="bb-text"><b>${tx(many || list.length > 1 ? 'figWearAll' : 'figWear')}</b></span></button>
     <div class="win-links">${many ? `<button class="link-btn" id="fnSee">${tx('figSeeAll')}</button>` : ''}<button class="link-btn" id="fnLater">${tx('notNow')}</button></div>`,
     true, () => { if (!acted) done('close'); if (then) then(); });
@@ -94,6 +96,7 @@ Object.assign(TEXT, {
   figNewsCatch: [n => `${n} stukken voor je poppetje!`, n => `${n} pieces for your figure!`],
   figNewsCatchSub: ['Verdiend met alles wat je al gehaald hebt. Dit zijn de mooiste.', 'Earned with everything you have won so far. These are the best ones.'],
   figNewsNext: [(name, k) => `Volgende: <b>${name}</b>, nog ${k} ${k === 1 ? 'level' : 'levels'}`, (name, k) => `Next: <b>${name}</b>, ${k} more ${k === 1 ? 'level' : 'levels'}`],
+  figNewsTop: ['Het mooiste dat er nu is. Nieuwe levels brengen nog mooiers.', 'The best there is for now. New levels will bring even better.'],
   figWear: ['Aantrekken', 'Put it on'], figWearAll: ['Alles aantrekken', 'Put it all on'],
   figSeeAll: ['Bekijk mijn kast', 'See my wardrobe'],
   figWornToast: ['Staat je goed! 😎', 'Looks good on you! 😎'],

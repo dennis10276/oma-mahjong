@@ -138,3 +138,15 @@ Winkel > Avatars and the right tab, so "something to earn" was invisible.
 - The win screen names a piece that is at most 3 levels away; the wardrobe has "Volgende voor jou" per route.
 - The wardrobe's stage offers both pictures, Poppetje and Emoji, instead of the button "Veranderen".
 - Code `www/js/features/figure/news.js`, save field `S.figSeen`. No rules, no new app.
+
+### The owner's comments on the stills (18 Dec 2026)
+
+"yes this is good. The golden wings and golden suite should be from the latest current level on the steep rout which is
+350 now. When new levels come out we need cooler things then that for 500 or so. Make sure the max isnt reached yet and
+the new levels could still add stuff thats worth getting (in terms of looking cool). The headphones look basic and should
+just be buyable."
+
+- Gold suit + golden wings: 300 -> 349 (the last open level). Dragon set: 335-349 -> 400, 450, 475, 500, shown as
+  "Nieuwe levels · komen nog" while those levels are closed. Headphones: steep 150 -> 140 coins.
+- A player who had passed the old level keeps the piece.
+- Still to do when the 350+ levels come: draw more pieces for 350-500 so every stretch has something worth getting.

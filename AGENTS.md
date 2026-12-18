@@ -772,6 +772,16 @@ The owner uses more than one AI agent on this project. Read this before changing
   `rules-transition.json` and `rules_circles.js`: the owner must publish the new rules.json; until then the phone sends without
   `fig`. The head shows in every avatar ring, a tap on a family row opens the figure card (with circles on: the circle player
   card shows it), the week podium puts the top three on blocks. Telemetry `lookInfo().fg`. Test: `t_figure.js`.
+- The top of the figure's ladder (owner, 2026-12-18: "The golden wings and golden suite should be from the latest current
+  level on the steep rout which is 350 now. When new levels come out we need cooler things then that for 500 or so. Make
+  sure the max isnt reached yet"): the gold suit and the golden wings are the prize of the LAST open steep level (349;
+  350 and up are closed, `RULES.levels.blockedFrom`). The dragon set waits above it for the new levels (flame suit 400,
+  dragon wings 450, flame crown 475, the dragon 500): `figSoon(it)` = a steep piece of a closed level; the wardrobe shows
+  those under "✨ Nieuwe levels · komen nog", a tap says so, and nothing counts down to them. When levels are added, keep
+  something cooler above the last open level: the best piece must never be reachable while more levels are planned
+  (`t_figure.js` checks that pieces wait above the last open level). The headphones are a plain coin piece (140; owner:
+  "look basic and should just be buyable"). Whoever had passed a piece's 1.0 level keeps it (`was` in the catalog,
+  `figKeepOld`, once per save: `S.figV` 2).
 - Earning a piece is a moment (owner, 2026-12-18: "avatars and the dress-up figure now"; `features/figure/news.js`). Before,
   the win that earned a piece said nothing. Now the rewards after the win screen (or the home screen, as one of the
   "other" pop-ups, at most one per app open) show "Nieuw voor je poppetje!": my own figure wearing the piece, how it was
