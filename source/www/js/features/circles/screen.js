@@ -172,7 +172,7 @@ function openCircles() {
   const stateLine = !c ? '' : st.id === 'free' ? (st.pass ? (Circles.isLife(c) ? tx('circlePassLife') : st.freeYear ? tx('circleFreeYear', dateYear(st.until)) : tx('circlePassUntil', dateText(st.until))) : tx('circleFree'))
     : st.id === 'launch' ? tx('familyLaunchBadge') : st.id === 'open' ? tx('circleOpen') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends)) : tx('circleSleeping');
   openModal(`<h2>${c ? esc(c.name) : tx(familyLaunchOn() ? 'familyLaunchTitle' : 'circlesTitle')}</h2>
-    ${c ? `<p class="note">${places} · ${stateLine}</p>` : `<p>${tx(freeFamilyLaunch() ? 'familyLaunchWhat' : 'circlesWhat')}</p>`}
+    ${c ? `<p class="note">${places} · ${stateLine}</p>` : `<p>${hasPlus() ? tx('circleNewLife', lifeLeft()) : tx(freeFamilyLaunch() ? 'familyLaunchWhat' : 'circlesWhat')}</p>`}
     <p class="note small founders-line">${familyLaunchOn() ? founderPlaceLine() : foundersLine()}</p>
     ${c && (c.kind === 'legacy' || Circles.isLife(c) && owner) ? testerLine() : ''}
     ${c && c.kind !== 'legacy' ? `<button class="big-btn play" id="ciInvite"><span class="bb-text"><b>${tx('circleInvite')}</b></span></button>` : ''}
@@ -360,12 +360,23 @@ function renderHomeFamily() {
   $('#home').classList.toggle('has-fam', !box.hidden);   // (style.css: a short screen makes room for the bar)
   if (box.hidden) return;
   const st = homeFamilyState(), invite = $('#btnHomeInvite');
-  box.dataset.state = st.id;
-  $('#homeFamilyIcon').textContent = st.id === 'alone' ? '📨' : '🌻';
-  $('#homeFamilyTitle').textContent = st.id === 'none' ? tx('familyHomeTitle') : st.id === 'alone' ? tx('familyHomeInvite') : st.c.name || tx('familyLaunchTitle');
-  $('#homeFamilyCount').textContent = st.id === 'none' ? founderAvailability() : st.id === 'alone' ? st.c.name || '' : tx('circleMembers', Circles.count(st.c));
+  // a Familiepas+ holder with a family going (owner, 18 Dec 2026: "for a holder just show how many places still for the
+  // first 250 and when filled the button should go for them"): the places left under the family's name, and no button
+  // at all once the 250 are taken. (A holder who has yet to make or fill a family keeps the button: it is their way in.)
+  const holder = st.id === 'family' && hasPlus();
+  if (holder && founderCountFresh && foundersFull()) { box.hidden = true; $('#home').classList.remove('has-fam'); return; }
+  // a family with others in it and no Familiepas+ yet: the button offers the Familiepas+ instead of the family's name
+  // (owner, 18 Dec 2026: the ranking is full enough; "it can go on the homescreen instead of the play with your family
+  // button for non familypass+ players"). The invite button beside it stays, and the ranking has its own tile below.
+  const plus = st.id === 'family' && !!plusPromoFamily();
+  box.dataset.state = st.id; box.dataset.plus = plus ? '1' : '';
+  $('#homeFamilyIcon').textContent = plus ? '⭐' : st.id === 'alone' ? '📨' : '🌻';
+  $('#homeFamilyTitle').textContent = plus ? tx('plusPromoTitle') : st.id === 'none' ? tx('familyHomeTitle') : st.id === 'alone' ? tx('familyHomeInvite') : st.c.name || tx('familyLaunchTitle');
+  $('#homeFamilyCount').textContent = plus ? tx('plusPromoHome', Circles.placesLeft(circleData.f)) : st.id === 'none' ? (hasPlus() ? tx('familyHomePlus') : founderAvailability()) : st.id === 'alone' ? st.c.name || ''
+    : holder && founderCountFresh ? tx('familyHomeLeft', Circles.placesLeft(circleData.f)) : tx('circleMembers', Circles.count(st.c));
   $('#btnHomeFamily').onclick = () => {
-    logEvt('family_home', { st: st.id });
+    logEvt('family_home', { st: plus ? 'plus' : st.id });
+    if (plus) return openPlusPromo('home');
     if (st.id === 'none') return openCircles();
     if (st.id === 'alone') return shareInvite(st.cid, st.c);
     S.circleCur = st.cid; save(); show('ranking');
@@ -505,6 +516,7 @@ function wipeLocal() {
 // a seat among the first 250 was just taken: say so once
 function showSeatNews(then) {
   const n = S.seatNews; S.seatNews = 0; save();
+  if (hasPlus()) { if (then) then(); return; }   // the Familiepas+ is for life: "a year free" is not news for its holder
   openModal(`<div class="heart-big sm">🎉</div><h2>${tx('seatTitle', n)}</h2><p>${tx('seatText')}</p>
     <button class="big-btn play" id="stGo"><span class="bb-text"><b>${tx('circleNew')}</b></span></button>
     <button class="link-btn" id="stLater">${tx('notNow')}</button>`, true, then);
@@ -557,17 +569,48 @@ function maybePlayTest() {
   return true;
 }
 
+// I hold a Familiepas+ (for life): on a family of my own, or waiting as a credit for a family I have yet to make
+// (a buyer's "2 more families", a tester's gift). Nothing about the free year of the first 250 is for me.
+const hasPlus = () => lifeLeft() > 0 || ownFamilies().some(cid => Circles.isLife(circleData.list[cid]));
+
 /* After a win (features/win): while free places among the first 250 are left, a short line that asks to start one, or to
    invite someone into the one you started alone. Once a day at most, from level 3, never in grandma mode,
-   and not for a player whose own family already has others in it. */
+   and not for a player whose own family already has others in it.
+   Never for a Familiepas+ holder, and "start one" never for a player who already plays in a family, the test family
+   included (hotfix 18 Dec 2026: the owner, a tester with the Familiepas+, was offered "a year free"). */
 function familyWinPromo() {
-  if (!circlesOn() || !freeFamilyLaunch() || careMode() || topLevel() < 3) return '';
+  if (!circlesOn() || !freeFamilyLaunch() || careMode() || topLevel() < 3 || hasPlus()) return '';
   const own = myCircleIds().map(cid => circleData.list[cid]).filter(c => c && c.owner === S.pid && c.kind !== 'legacy');
-  if (own.some(c => Circles.count(c) > 1)) return '';
+  const plus = plusPromoFamily(), busy = own.some(c => Circles.count(c) > 1);
+  if ((busy || !own.length && myCircleIds().length) && !plus) return '';
   const today = todayKey();
   if (S.famPromoDay === today) return '';
   S.famPromoDay = today; save();
   const left = founderCountFresh ? Circles.placesLeft(circleData.f) : -1;
-  const count = left > 0 && !circleData.f.of ? ' · ' + tx(left === 1 ? 'familyCountOne' : 'familyCountMany', left) : '';
-  return `<button class="link-btn fam-promo" id="wFamPromo">🌻 ${tx(own.length ? 'familyPromoInvite' : 'familyPromoCreate')}${count}</button>`;
+  // a button, not a line of text (owner, 18 Dec 2026: "make it a nice button"). Alone in my own family the invite comes
+  // first; in a family with others, or in somebody else's, it is the Familiepas+ while that is sold.
+  if (!busy && own.length || !plus) {
+    const count = left > 0 && !circleData.f.of ? ' · ' + tx('familyPromoLeft', left) : '';
+    return famPromoBtn('family', '🌻', tx(own.length ? 'familyHomeInvite' : 'familyHomeTitle'), own.length ? tx('familyPromoInviteSub') : tx('familyPromoCreateSub') + count);
+  }
+  logEvt('plus_promo', { at: 'win' });
+  return famPromoBtn('plus', '⭐', tx('plusPromoTitle'), tx('plusPromoSub', left));
 }
+const famPromoBtn = (go, ico, title, sub) => `<button class="fam-promo${go === 'plus' ? ' plus' : ''}" id="wFamPromo" data-go="${go}"><span class="fp-ico" aria-hidden="true">${ico}</span><span class="fp-text"><b>${title}</b><small>${sub}</small></span><span class="fp-go" aria-hidden="true">›</span></button>`;
+
+/* Where the Familiepas+ may be promoted (owner, 18 Dec 2026: "promote family pass + in other screens (not to holders
+   already)"): the family it would go on, or ''. Shown after a win (familyWinPromo) and on the home screen's family button (renderHomeFamily). Only while it is really for sale here (the sale is on, this device can
+   pay, places among the first 250 are left), never in grandma mode, never to a holder, and only on a family that has
+   no Familiepas+ yet. My own family first, else the one on screen, else any other I play in. Never the test family. */
+function plusPromoFamily() {
+  if (!circlesOn() || !familyPass.on() || !familyPass.way() || !plusOnSale() || hasPlus()) return '';
+  const ok = cid => { const c = circleData.list[cid]; return !!c && c.kind !== 'legacy' && !Circles.isLife(c) && circleState(c).id !== 'sleeping'; };
+  return ownFamilies().find(ok) || (ok(curCircleId()) ? curCircleId() : '') || myCircleIds().find(ok) || '';
+}
+function openPlusPromo(at) {
+  const cid = plusPromoFamily();
+  if (!cid) return openCircles();
+  logEvt('plus_promo_tap', { at });
+  familyPass.offer(cid, circleData.list[cid]);
+}
+
