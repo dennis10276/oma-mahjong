@@ -37,7 +37,7 @@ module.exports = [
         const undrawn = SHOP_CATALOG.fig.filter(it => !Figure.FIG_KEYS[it.slot].includes(it.piece) || (it.piece !== 'normal' && it.piece !== 'tulip' && Figure.figureSVG({ base: 'w30', [it.slot]: it.piece }) === plain)).map(it => it.id);
         const unlisted = Figure.FIG_SLOTS.filter(s => !['base', 'skin', 'hair'].includes(s)).flatMap(s => Figure.FIG_KEYS[s].filter(k => k && k !== 'none' && !SHOP_CATALOG.fig.some(it => it.slot === s && it.piece === k)).map(k => s + '_' + k));
         const count = k => SHOP_CATALOG.fig.filter(it => it[k]).length;
-        const top = SHOP_CATALOG.fig.filter(it => it.steep >= 300).map(it => it.id).sort().join();
+        const top = SHOP_CATALOG.fig.filter(it => it.steep >= 300 && it.steep < 599).map(it => it.id).sort().join();   // (the three sets above the dragon have a test of their own)
         // every figure's box holds all it wears: nothing is cut off
         const cut = [];
         for (const s of Figure.FIG_SLOTS.slice(3)) for (const k of Figure.FIG_KEYS[s]) for (const crop of ['', s === 'hat' ? 'hat' : s === 'pet' ? 'pet' : s === 'shoes' ? 'feet' : '']) {
@@ -54,23 +54,42 @@ module.exports = [
     },
   },
   {
-    name: 'figure: a piece not earned yet is a grey card with a lock; the routes have their own headings',
+    name: 'figure: a piece not earned yet is a grey card with a lock; a place is ONE list, every card says how it is earned, and no words about what a group of pieces is meant to be',
     async run(t, { click, sleep }) {
       const p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-fg1c', level: 95, econV: 2, coins: 50, sun: { level: 30, stars: {}, pts: {}, careAt: {} } } });
       await openAvatars(p, click, sleep);
       await p.evaluate(() => document.querySelector('[data-ftab="hat"]').click()); await sleep(200);
       const r = await p.evaluate(() => {
         const cell = id => document.querySelector(`[data-fid="${id}"]`), grey = el => getComputedStyle(el.querySelector('.fig-pv')).filter.includes('grayscale');
-        return [[...document.querySelectorAll('.fig-grp b')].map(b => b.textContent.replace(/^\S+ /, '')), document.querySelector('.fig-grp.steep i').textContent,
-          ['hat_viking', 'hat_mohawk', 'hat_straw', 'hat_party', 'hat_cap'].map(id => [cell(id).classList.contains('locked'), !!cell(id).querySelector('.fig-lock'), grey(cell(id))]),
-          cell('hat_mohawk').querySelector('.earn-only').textContent, cell('hat_viking').querySelector('.earn-only.got').textContent, !!cell('hat_cap').querySelector('.earn-only')];
+        return [document.querySelectorAll('#shop .fig-grp, #shop h4.fig-grp').length, document.querySelectorAll('#shop .fig-list').length,
+          ['hat_helmet', 'hat_viking', 'hat_straw', 'hat_party', 'hat_cap'].map(id => [cell(id).classList.contains('locked'), !!cell(id).querySelector('.fig-lock'), grey(cell(id))]),
+          cell('hat_viking').querySelector('.earn-only').textContent, cell('hat_helmet').querySelector('.earn-only.got').textContent, !!cell('hat_cap').querySelector('.earn-only'),
+          [cell('hat_helmet').classList.contains('won'), cell('hat_cap').classList.contains('won'), cell('hat_viking').classList.contains('won')]];
       });
-      t.eq(r, [['Zonnige route', 'Steile route', 'Nieuwe levels', 'Week gewonnen'], '2/4', [[false, false, false], [true, true, true], [false, false, false], [true, true, true], [false, false, false]], '⛰️ level 225', '✓ ⛰️ level 75', false],
-        'earned and coin pieces in colour; unearned grey with a lock and what it takes; an earned piece says how it was earned');
-      t.eq(await p.evaluate(() => { const g = document.querySelector('.fig-grp.soon'), c = document.querySelector('[data-fid="hat_flamecrown"]'), h = document.querySelector('[data-fid="hat_headphones"]');
-        return [[...g.children].map(x => x.textContent).join(' '), c.closest('.fig-list').classList.contains('soon'), c.classList.contains('locked'), c.querySelector('.earn-only').textContent,
-          h.classList.contains('locked'), h.querySelector('.price').textContent.trim(), !!h.closest('.fig-list.steep')]; }),
-        ['✨ Nieuwe levels komen nog 0/1', true, true, '⛰️ level 475', false, '140 🪙', false], 'the flame crown waits under "Nieuwe levels · komen nog"; the headphones are a coin piece with a price');
+      t.eq(r, [0, 1, [[false, false, false], [true, true, true], [false, false, false], [true, true, true], [false, false, false]], '⛰️ level 150', '✓ ⛰️ level 75', false, [true, false, false]],
+        'no headings, one list; earned and coin pieces in colour; unearned grey with a lock and what it takes; an earned piece says how it was earned');
+      // (owner, 2026-12-18: "we can just show in the card how to earn so we can stack it all under eachother")
+      t.eq(await p.evaluate(() => [...document.querySelectorAll('#shop .fig-list [data-fid]')].map(c => c.dataset.fid.replace('hat_', '')).join()),
+        'curlers,santa,cap,beret,beanie,chef,cowboy,headphones,bow,straw,alpine,helmet,party,viking,antennae,sunpin,mohawk,suncrown,feathers,flamecrown,starhalo,crystalcrown,tilecrown,crown',
+        'coin pieces first, then both routes together by level, then the week win');
+      t.eq(await p.evaluate(() => [...document.querySelectorAll('#shop .fig-list [data-fid]')].filter(c => { const it = findCatalogItem('fig', c.dataset.fid); return (it.sun || it.steep || it.weeks) && !/[🌻⛰️🏆]/u.test(c.querySelector('.earn-only').textContent); }).length), 0,
+        'every earned piece says on its own card how: 🌻 level, ⛰️ level or 🏆 weeks');
+      // (owner, same day: "We should stop with saying in the app what I want outfits to do. Like groot en opvallend en lief en klein.")
+      const words = /lief en klein|groot en opvallend|small and sweet|big and bold|flamboyant/i;
+      const said = [];
+      for (const lang of ['nl', 'en']) {
+        await p.evaluate(lang => { __mj.S.lang = lang; refreshShop(); }, lang);
+        for (const slot of ['outfit', 'hat', 'glasses', 'hand', 'shoes', 'pet', 'back']) {
+          await p.evaluate(slot => document.querySelector(`[data-ftab="${slot}"]`).click(), slot); await sleep(120);
+          if (words.test(await p.evaluate(() => document.querySelector('#shop').textContent))) said.push(lang + ':' + slot);
+        }
+      }
+      t.eq([said, await p.evaluate(src => Object.keys(TEXT).filter(k => new RegExp(src, 'i').test(JSON.stringify(TEXT[k].map(x => typeof x === 'function' ? String(x) : x)))), words.source)], [[], []],
+        'no place of the wardrobe and no text of the game says what a group of pieces is meant to look like');
+      await p.evaluate(() => { __mj.S.lang = 'nl'; refreshShop(); document.querySelector('[data-ftab="hat"]').click(); }); await sleep(200);
+      t.eq(await p.evaluate(() => { const c = document.querySelector('[data-fid="hat_flamecrown"]'), h = document.querySelector('[data-fid="hat_headphones"]');
+        return [c.classList.contains('locked'), c.querySelector('.earn-only').textContent, h.classList.contains('locked'), h.querySelector('.price').textContent.trim()]; }),
+        [true, '⛰️ level 475', false, '140 🪙'], 'the flame crown is a grey card with its level; the headphones are a coin piece with a price');
       await p.evaluate(() => document.querySelector('[data-fid="hat_flamecrown"]').click()); await sleep(200);
       t.ok(await p.evaluate(() => /Komt met de nieuwe levels: ⛰️ level 475/.test(document.querySelector('.toast, #toast')?.textContent || '')), 'a tap says it comes with the new levels');
       await p.evaluate(() => document.querySelector('[data-ftab="back"]').click()); await sleep(200);
@@ -93,11 +112,11 @@ module.exports = [
       t.eq(await owns(['outfit_gold', 'back_goldwings']), [false, false], 'at level 349, not yet won: no gold');
       await p.evaluate(() => { __mj.S.level = 350; });
       t.eq(await owns(['outfit_gold', 'back_goldwings', 'outfit_flame', 'back_dragonwings', 'hat_flamecrown', 'pet_dragon']), [true, true, false, false, false, false], 'level 349 won: the gold suit and the golden wings; the dragon set is not reached');
-      t.eq(await p.evaluate(() => { const soon = SHOP_CATALOG.fig.filter(figSoon), open = SHOP_CATALOG.fig.filter(it => it.steep && !figSoon(it));
+      t.eq(await p.evaluate(() => { const soon = SHOP_CATALOG.fig.filter(it => figSoon(it) && it.steep < 599), open = SHOP_CATALOG.fig.filter(it => it.steep && !figSoon(it));
         return [soon.map(it => it.id + ':' + figHow(it)).sort().join(), Math.max(...open.map(it => it.steep)), open.filter(it => it.steep === 349).map(it => it.id + ':' + figHow(it)).sort().join(), RULES.levels.blockedFrom, figNext('steep')]; }),
         ['back_dragonwings:⛰️ level 450,hat_flamecrown:⛰️ level 475,outfit_flame:⛰️ level 400,pet_dragon:⛰️ level 500', 349, 'back_goldwings:⛰️ level 350,outfit_gold:⛰️ level 350', 350, null], 'the best piece that can be earned today is the gold set, shown as level 350 (349 won); the dragon set waits spread over the new levels (400, 450, 475, the dragon last at 500); nothing counts down to it');
       await p.evaluate(() => { RULES.levels.blockedFrom = 501; __mj.S.level = 401; });
-      t.eq(await p.evaluate(() => [SHOP_CATALOG.fig.filter(figSoon).map(it => it.id).join(), ['outfit_flame', 'back_dragonwings', 'hat_flamecrown', 'pet_dragon'].map(id => figEarned(findCatalogItem('fig', id))).join(), figNext('steep').it.id, figNext('steep').left,
+      t.eq(await p.evaluate(() => [SHOP_CATALOG.fig.filter(it => figSoon(it) && it.steep < 599).map(it => it.id).join(), ['outfit_flame', 'back_dragonwings', 'hat_flamecrown', 'pet_dragon'].map(id => figEarned(findCatalogItem('fig', id))).join(), figNext('steep').it.id, figNext('steep').left,
         (__mj.S.level = 499, figEarned(findCatalogItem('fig', 'pet_dragon'))), (__mj.S.level = 500, figEarned(findCatalogItem('fig', 'pet_dragon')))]), ['', 'true,false,false,false', 'back_dragonwings', 49, false, true],
         'once the new levels are open: at 401 the flame suit (400) is earned, the dragon wings are 49 levels away, and the dragon itself comes last, on reaching level 500');
       await p.evaluate(() => { RULES.levels.blockedFrom = 350; __mj.S.level = 326; });
@@ -123,7 +142,7 @@ module.exports = [
         fig: { base: 'boy', outfit: 'flame', hat: 'flamecrown', back: 'dragonwings', pet: 'dragon' } } });
       t.eq(await owns(p), [true, true, true, false, false, false, false], 'at level 350: the headphones (a coin piece now) and the gold set (level 350) are mine, no dragon piece');
       t.eq(await p.evaluate(() => { const f = Figure.decodeFig(figCode()), S = __mj.S; return [f.outfit, f.back, f.hat, f.pet, S.figV, ['outfit_flame', 'back_dragonwings', 'hat_flamecrown', 'pet_dragon'].filter(id => S.figSeen.includes(id) || S.owned.fig.includes(id))]; }),
-        ['gold', 'goldwings', 'feathers', 'leopard', 3, []], 'the figure wears the best piece that IS earned in each place; the dragon pieces are out of the save and will be told as new when they are earned');
+        ['gold', 'goldwings', 'feathers', 'leopard', 4, []], 'the figure wears the best piece that IS earned in each place; the dragon pieces are out of the save and will be told as new when they are earned');
       await openAvatars(p, click, sleep);
       const bad = [];
       for (const slot of ['outfit', 'hat', 'glasses', 'hand', 'pet', 'shoes', 'back']) {
@@ -132,8 +151,8 @@ module.exports = [
       }
       t.eq(bad, [], 'no card in any place has a tick with a level above my own');
       await p.evaluate(() => document.querySelector('[data-ftab="back"]').click()); await sleep(150);
-      t.eq(await p.evaluate(() => { const c = document.querySelector('[data-fid="back_dragonwings"]'); return [c.classList.contains('locked'), c.closest('.fig-list').classList.contains('soon'), c.querySelector('.earn-only').textContent, !!c.querySelector('.earn-only.got')]; }),
-        [true, true, '⛰️ level 450', false], 'the dragon wings are a grey card under "Nieuwe levels", level 450, no tick');
+      t.eq(await p.evaluate(() => { const c = document.querySelector('[data-fid="back_dragonwings"]'); return [c.classList.contains('locked'), c.querySelector('.earn-only').textContent, !!c.querySelector('.earn-only.got')]; }),
+        [true, '⛰️ level 450', false], 'the dragon wings are a grey card, level 450, no tick');
       await p.evaluate(() => { RULES.levels.blockedFrom = 501; __mj.S.level = 400; });
       t.eq(await p.evaluate(() => [figOwns(findCatalogItem('fig', 'outfit_flame')), figNewsList().map(it => it.id).join()]), [true, 'outfit_flame'], 'on reaching level 400 the flame suit is earned and told as new');
       // between 300 and 349: the gold set was kept too
@@ -154,9 +173,112 @@ module.exports = [
         return [of(340), of(350), of(500)]; }),
         ['pimp,feathers,peacock,leopard,sun,true,false', 'gold,feathers,goldwings,leopard,sun,true,false', 'gold,flamecrown,dragonwings,dragon,sun,true,true'],
         'a line at level 340 shows the fur coat, at 350 the gold set, never a dragon piece; the ring shows the same head; at 500 everything is theirs');
+      // the Viking helmet moved from level 75 to 150 (owner, 2026-12-18: "looks too cool already for level 75"): a 1.0.2 save below 150 hands it in
+      const viking = async (lv, pid) => { const q = await t.phone({ size: [392, 785], state: { name: 'Daan', pid, level: lv, econV: 2, figV: 3, figOn: true, owned: { fig: ['hat_alpine', 'hat_viking'] }, fig: { base: 'opa', hat: 'viking' } } });
+        return q.evaluate(() => { const S = __mj.S, it = id => findCatalogItem('fig', id); return [Figure.decodeFig(figCode()).hat, figOwns(it('hat_viking')), figOwns(it('hat_helmet')), S.figSeen.includes('hat_viking'), S.figV]; }); };
+      t.eq([await viking(100, 'test-fgk6'), await viking(151, 'test-fgk7')], [['helmet', false, true, false, 4], ['viking', true, true, true, 4]],
+        'at level 100 the Viking helmet goes back and the figure wears the climbing helmet of level 75; past level 150 it stays');
       // every level: what is in the save is what the ladder gives
-      t.eq(await p.evaluate(() => { const S = __mj.S, bad = []; for (let lv = 1; lv <= 350; lv++) { S.level = lv; S.figV = 2; S.owned.fig = SHOP_CATALOG.fig.filter(it => it.steep).map(it => it.id); syncEarnedFig();
+      t.eq(await p.evaluate(() => { const S = __mj.S, bad = []; for (let lv = 1; lv <= 350; lv++) { S.level = lv; S.figV = 2 + lv % 2; S.owned.fig = SHOP_CATALOG.fig.filter(it => it.steep).map(it => it.id); syncEarnedFig();
         for (const id of S.owned.fig) { const it = findCatalogItem('fig', id); if (it.steep && !(lv > it.steep)) bad.push(lv + ':' + id); } } return bad; }), [], 'at no level does a save keep a steep piece of a level that is not won');
+    },
+  },
+  {
+    // owner, 2026-12-18: "I want a developer outfit which can be earned in level 999 for normal players. Should be very cool", "everyone
+    // should want it. And a code themed suite isnt cool for everyone", "not just a suite but a full outfit for future 999 as well",
+    // and on the three drawn looks: "Make C more themed in my mahjong game. I like B and A as well for 600-800 range"; on the stills:
+    // "The tiles of the grootmeester should be the real tiles. swap A and B on when earned."
+    name: 'figure: three whole sets above the dragon (night sky 600-700, diamond 720-800, the grandmaster of Omajong at 999, made of the real tiles of the game); the dashboard switch "Ontwikkelaar" gives the 999 set to the developer, never with a level tick',
+    async run(t, { click, sleep, FakeDB, cfgEvents, cfgPath }) {
+      const SLOTS = ['outfit', 'hat', 'back', 'hand', 'pet', 'shoes'];
+      const SETS = { diamond: ['diamond', 'crystalcrown', 'crystalwings', 'bigdiamond', 'icewolf', 'crystal'], sky: ['galaxy', 'starhalo', 'moon', 'starstaff', 'planet', 'star'], master: ['master', 'tilecrown', 'tilefan', 'goldtile', 'turtle', 'goldslip'] };
+      // a normal player, at the top of what there is
+      let p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-dv1', level: 350, econV: 2, coins: 9000, figOn: true } });
+      t.eq(await p.evaluate(([SLOTS, SETS]) => Object.entries(SETS).map(([k, set]) => { const its = set.map((piece, i) => figItemOf(SLOTS[i], piece));
+        return [k, its.every(Boolean), its.map(it => figLvl(it)).join(), its.every(it => it.earnOnly && !it.price && figSoon(it) && !figOwns(it)), its.filter(it => it.dev).length]; }), [SLOTS, SETS]),
+        [['diamond', true, '800,775,790,760,740,720', true, 0], ['sky', true, '700,660,680,640,620,600', true, 0], ['master', true, '999,999,999,999,999,999', true, 6]],
+        'each set is a suit, hat, back, hand, pet and shoes; the night sky 600-700, diamond 720-800, the whole grandmaster set at 999; all wait for the new levels');
+      t.eq(await p.evaluate(() => { const svg = o => Figure.figureSVG({ base: 'opa', ...o }); const m = svg({ outfit: 'master', back: 'tilefan', hand: 'goldtile', pet: 'turtle', hat: 'tilecrown' });
+        return [(m.match(/#5c9e34/g) || []).length >= 10, /#b9772e/.test(svg({ outfit: 'master' })), /3dff9a|&lt;\/&gt;/.test(m), Figure.FIG_KEYS.outfit.includes('dev')]; }), [true, true, false, false],
+        'the grandmaster set is made of the game\'s own tiles (their green side) and its wooden tray; nothing of the code suit is left');
+      // the real tiles: the faces of the Zonnebloem tiles, the board's own colours, the board's golden tile; and each picture paints its own
+      t.eq(await p.evaluate(() => { const set = { base: 'opa', outfit: 'master', back: 'tilefan', hand: 'goldtile', pet: 'turtle', hat: 'tilecrown' }, m = Figure.figureSVG(set), m2 = Figure.figureSVG(set);
+        const faces = [...m.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map(x => x[1]).filter(f => f !== '✨'), css = [...document.styleSheets].flatMap(sh => [...sh.cssRules]).map(r => r.cssText).filter(c => /^body\.sunny \.tile \{|^#board \.tile\.gold:not\(\.back\) \{/.test(c)).join(' ');
+        const rgb = h => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`, cols = ['#fffef4', '#fff6d0', '#f9e39a', '#efd27a', '#5c9e34', '#fff8d0', '#ffe680', '#f2c230', '#e0a800'];
+        const id = x => (x.match(/id="(otf\d+)"/) || [])[1];
+        return [faces.length, faces.every(f => Tiles.THEMES.sunflower.faces.includes(f)) && [...new Set(faces)].sort().join('') === ['🌻', '🐝', '🐞', '🍀', '🍉'].sort().join(''), cols.filter(c => !m.includes(c)), cols.filter(c => !css.includes(c) && !css.includes(rgb(c))), /✨/.test(m), /url\(#OT/.test(m), !!id(m) && id(m) !== id(m2)]; }),
+        [15, true, [], [], true, false, true], '15 tiles (fan 6, crown 3, turtle 3, tray 2, the golden one), every face a Zonnebloem tile face and only the five the owner chose (sunflower, bee, ladybird, clover, watermelon; no rainbow), the colours are those of style.css, and two pictures never share a gradient');
+      t.eq(await p.evaluate(async () => { const set = { base: 'opa', pet: 'turtle' }, a = document.createElement('div'), b = document.createElement('div'); a.style.display = 'none'; a.innerHTML = Figure.figureSVG(set); b.innerHTML = Figure.figureSVG(set); b.style.cssText = 'position:fixed;left:0;top:0;width:300px;z-index:99999;background:#000';
+        document.body.append(a, b); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const face = [...b.querySelectorAll('rect')].find(r => /otf/.test(r.getAttribute('fill'))), bb = face.getBoundingClientRect(), fill = getComputedStyle(face).fill, def = b.querySelector(fill.match(/#otf\d+/)[0]);
+        const r = [!!def && b.contains(def), bb.width > 10 && Math.abs(bb.width / bb.height - 57.2 / 71.2) < .02]; a.remove(); b.remove(); return r; }),
+        [true, true], 'a tile paints from its own picture also when the same figure sits in a hidden screen; it has the board tile\'s shape (57 by 71)');
+      await openAvatars(p, click, sleep);
+      await p.evaluate(() => document.querySelector('[data-ftab="outfit"]').click()); await sleep(200);
+      t.eq(await p.evaluate(() => { const c = document.querySelector('[data-fid="outfit_master"]'), ids = [...document.querySelectorAll('.fig-list [data-fid]')].map(x => x.dataset.fid);
+        return [c.classList.contains('locked'), c.querySelector('.earn-only').textContent, ShopEconomy.buyItem(__mj.S, 'fig', 'outfit_master', {}).ok, ShopEconomy.canGiftShopItem('fig', 'outfit_master'), ids.slice(-4).join(),
+          [...document.querySelectorAll('.fig-list .fig-cell')].filter(x => x.querySelector('.nm').scrollWidth > x.clientWidth + 1).length]; }),
+        [true, '⛰️ level 999', false, false, 'outfit_flame,outfit_galaxy,outfit_diamond,outfit_master', 0], 'a player: grey cards at the end of the list, level 999 last, not for sale, not to give; every name fits its card');
+      await p.evaluate(() => { RULES.levels.blockedFrom = 1001; __mj.S.level = 999; });
+      t.eq(await p.evaluate(() => [figOwns(findCatalogItem('fig', 'outfit_master')), figOwns(findCatalogItem('fig', 'outfit_galaxy')), figOwns(findCatalogItem('fig', 'shoes_crystal'))]), [false, true, true], 'at level 999, not yet won: the two lower sets, not the grandmaster');
+      await p.evaluate(() => { __mj.S.level = 1000; syncEarnedFig(); });
+      t.eq(await p.evaluate(() => { const it = findCatalogItem('fig', 'outfit_master'); return [SHOP_CATALOG.fig.filter(x => x.dev).every(figOwns), __mj.S.owned.fig.includes('outfit_master'), figHow(it), figWhy(it)]; }),
+        [true, true, '⛰️ level 999', '⛰️ Verdiend op de steile route: level 999'], 'level 999 won: the whole set, earned like any steep piece');
+      // the developer: the switch on the dashboard
+      const db = new FakeDB({ plays: { [cfgPath('test-dv2')]: cfgEvents({ dev: true }) } });
+      p = await t.phone({ size: [392, 785], db, state: { name: 'Daan', pid: 'test-dv2', level: 350, econV: 2, figOn: true, figSeen: [], fig: { base: 'boy' } } });
+      for (let i = 0; i < 30 && !(await p.evaluate(() => !!(__mj.S.cfg && __mj.S.cfg.dev))); i++) await sleep(100);
+      t.eq(await p.evaluate(() => { const it = findCatalogItem('fig', 'outfit_master'); return [SHOP_CATALOG.fig.filter(x => x.dev).every(figOwns), figOwns(findCatalogItem('fig', 'outfit_galaxy')), figNewsList().filter(x => x.dev).length, figWhy(it), figHow(it)]; }),
+        [true, false, 6, '💻 Van de maker van Omajong. Spelers verdienen het op level 999.', '💻 Ontwikkelaar'], 'the developer has the 999 set (not the other two), it is told as new, and it says whose it is');
+      await p.evaluate(() => { figNewsTake(); if (!document.querySelector('#modal').classList.contains('hidden')) closeModal(); });
+      await openAvatars(p, click, sleep);
+      await p.evaluate(() => document.querySelector('[data-ftab="outfit"]').click()); await sleep(200);
+      t.eq(await p.evaluate(() => { const c = document.querySelector('[data-fid="outfit_master"]'); return [c.classList.contains('locked'), c.querySelector('.earn-only.got').textContent, /level/.test(c.querySelector('.earn-only.got').textContent)]; }),
+        [false, '✓ 💻 Ontwikkelaar', false], 'the card is in colour with "Ontwikkelaar", no level');
+      await p.evaluate(() => document.querySelector('[data-fid="outfit_master"]').click()); await sleep(300);
+      t.eq(await p.evaluate(() => [Figure.decodeFig(figCode()).outfit, __mj.S.owned.fig.some(id => findCatalogItem('fig', id).dev), __mj.S.figV]), ['master', false, 4], 'a tap puts it on and into the code; it is never stored as owned, and the take-back leaves it alone');
+      t.eq(await p.evaluate(() => { __mj.S.cfg = {}; const r = [figOwns(findCatalogItem('fig', 'outfit_master')), Figure.decodeFig(figCode()).outfit]; __mj.S.cfg = { dev: true }; return r; }), [false, 'tulip'], 'switch off: the set is gone from the figure');
+      // others see it on the developer's card
+      t.eq(await p.evaluate(() => { const it = findCatalogItem('fig', 'pet_turtle'), code = Figure.encodeFig({ ...FIG_DEFAULT, outfit: 'master', pet: 'turtle', hat: 'starhalo' }), e = { id: 'x', name: 'Maker', fig: code, level: 350 };
+        return [figOf(e).outfit, figOf(e).pet, figOf(e).hat, figWhy(it, e), figWhy(it, { ...e, level: 1000 }), Figure.FIG_KEYS.outfit.indexOf('flame'), Figure.FIG_KEYS.hat.indexOf('flamecrown')]; }),
+        ['master', 'turtle', 'feathers', '💻 Van de maker van Omajong. Spelers verdienen het op level 999.', '⛰️ Verdiend op de steile route: level 999', 16, 20],
+        'in the ranking the developer wears the 999 set at any level, with the reason, but a piece of another set above their level is not shown; old codes keep their meaning (the new pieces are appended)');
+    },
+  },
+  {
+    // owner, 2026-12-18: "The familiepass things should be unlocked for poeple with familypass and familypass+". Before, only a
+    // member of a family that has the pass got them: a Familiepas+ that is on no family yet (the testers' gift, or bought
+    // without a family) gave nothing.
+    name: 'figure: the Familiepas pieces and avatars are for everyone with a pass: a family of mine has it, or my Familiepas+ is on no family yet',
+    async run(t, { FakeDB, click, sleep }) {
+      const DAY = 864e5, NOW = Date.parse('2026-10-07T15:00:00');
+      const card = (name, level) => ({ name, avatar: '😊', points: level * 100, level, j: 3, t: NOW - 30 * DAY });
+      const on = [[/\/js\/rules\.js/, async route => { const res = await route.fetch(); route.fulfill({ response: res, body: (await res.text()) + '\nRULES.circles.on = true; RULES.circles.pass = true;\n' }); }]];
+      const legacy = { name: 'De testfamilie', owner: 'admin', kind: 'legacy', t: NOW - 90 * DAY, members: { 'test-bo': card('Bo', 30), 'test-cas': card('Cas', 30), 'test-dee': card('Dee', 30) } };
+      const has = p => p.evaluate(() => [['hat_flowers', 'pet_chick', 'back_angel'].map(id => figOwns(findCatalogItem('fig', id))), ['👨‍👩‍👧', '🦚', '🧚'].map(a => myAvatars().includes(a))]);
+      const open = async (pid, name, db) => { const p = await t.phone({ size: [392, 785], db, routes: on, state: { level: 30, pid, name, circleCur: 'cfamily', econV: 2, seenTester: true } });
+        await p.evaluate(() => window.__mjBoot); await sleep(400); await p.evaluate(() => closeModal()); return p; };
+      // a Familiepas+ that waits for a family (a lifetime credit)
+      const bo = await open('test-bo', 'Bo', new FakeDB({ founders: { count: 40, of: { 'test-bo': 4 } }, scores: {}, lifeCredits: { 'test-bo': { left: 1, big: 1 } }, circles: { cfamily: legacy }, myCircles: { 'test-bo': { cfamily: NOW } } }));
+      t.eq(await has(bo), [[true, true, true], [true, true, true]], 'a Familiepas+ holder without a family of their own has the pass pieces and the pass avatars');
+      await openAvatars(bo, click, sleep);
+      await bo.evaluate(() => document.querySelector('[data-ftab="hat"]').click()); await sleep(200);
+      t.eq(await bo.evaluate(() => { const c = document.querySelector('[data-fid="hat_flowers"]'); return [c.classList.contains('locked'), c.querySelector('.earn-only.got')?.textContent, c === [...document.querySelectorAll('.fig-list [data-fid]')].pop()]; }),
+        [false, '✓ Familiepas', true], 'the flower crown is an open card with a tick, last in the list');
+      await bo.evaluate(() => document.querySelector('[data-fid="hat_flowers"]').click()); await sleep(200);
+      t.eq(await bo.evaluate(() => Figure.decodeFig(figCode()).hat), 'flowers', 'and it goes on');
+      // no pass at all: the same pieces are grey cards
+      const cas = await open('test-cas', 'Cas', new FakeDB({ founders: { count: 40, of: { 'test-cas': 5 } }, scores: {}, circles: { cfamily: legacy }, myCircles: { 'test-cas': { cfamily: NOW } } }));
+      t.eq(await has(cas), [[false, false, false], [false, false, false]], 'without a pass: none of them');
+      await openAvatars(cas, click, sleep);
+      await cas.evaluate(() => document.querySelector('[data-ftab="hat"]').click()); await sleep(200);
+      t.eq(await cas.evaluate(() => { const c = document.querySelector('[data-fid="hat_flowers"]'); return [c.classList.contains('locked'), c.querySelector('.earn-only').textContent]; }), [true, 'Familiepas'], 'a grey card that says Familiepas');
+      // a member (not the owner) of a family with a one-year pass
+      const dee = await open('test-dee', 'Dee', new FakeDB({ founders: { count: 40, of: { 'test-dee': 6 } }, scores: {},
+        circles: { cfamily: legacy, cx: { name: 'Bridgeclub', owner: 'test-ann', kind: 'extra', cap: 8, n: 2, t: NOW - 30 * DAY, pass: { until: NOW + 200 * DAY }, members: { 'test-ann': card('Ann', 40), 'test-dee': card('Dee', 30) } } },
+        myCircles: { 'test-dee': { cfamily: NOW, cx: NOW } } }));
+      t.eq(await has(dee), [[true, true, true], [true, true, true]], 'a member of a family with the Familiepas has them, as before');
+      t.eq([bo.errors, cas.errors, dee.errors], [[], [], []], 'no errors');
     },
   },
   {
@@ -300,7 +422,7 @@ module.exports = [
       t.eq(await near(), [['hat_alpine', 3], ['hat_bow', 3], 'Nog 3 levels: <b>Berghoed met veer</b> voor je poppetje', 'Nog 3 levels: <b>Strik</b> voor je poppetje'], 'level 23: the hat of level 25 is three wins away (23, 24, 25)');
       await p.evaluate(() => { __mj.S.level = 22; __mj.S.sun.level = 10; });
       t.eq(await near(), [['hat_alpine', 4], ['hat_bow', 1], '', 'Nog 1 level: <b>Strik</b> voor je poppetje'], 'four away: no line; one away: "1 level"');
-      await p.evaluate(() => { __mj.S.level = 350; __mj.S.sun.level = 231; });
+      await p.evaluate(() => { __mj.S.level = 350; __mj.S.sun.level = 271; });
       t.eq(await near(), [null, null, '', ''], 'everything earned: nothing');
       await p.evaluate(() => { __mj.S.level = 23; __mj.S.sun.level = 8; });
       await startLevel(p, 23); await solve(p, 1200);
@@ -325,14 +447,14 @@ module.exports = [
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => [...document.querySelectorAll('#shop .shop-tabs button')].find(b => b.textContent === 'Avatars').click()); await sleep(500);
       t.eq(await p.evaluate(() => [document.querySelector('.fig-next h4').textContent, [...document.querySelectorAll('.fig-nx')].map(b => [b.dataset.fignext, b.querySelector('b').textContent, b.querySelector('small').textContent])]),
-        ['Volgende voor jou', [['hand_flower', 'Zonnebloem', '🌻 nog 15 levels'], ['glasses_ski', 'Skibril', '⛰️ nog 38 levels']]], 'the wardrobe names the next piece of each route and how far it is');
+        ['Volgende voor jou', [['hand_flower', 'Zonnebloem', '🌻 nog 15 levels'], ['hand_mic', 'Microfoon', '⛰️ nog 13 levels']]], 'the wardrobe names the next piece of each route and how far it is');
       await p.evaluate(() => document.querySelector('.fig-nx.steep').click()); await sleep(400);
-      t.eq(await p.evaluate(() => [document.querySelector('.fig-tabs button.on').dataset.ftab, document.querySelector('[data-fid="glasses_ski"]').classList.contains('locked')]), ['glasses', true], 'a tap goes to that piece\'s own (still grey) card');
+      t.eq(await p.evaluate(() => [document.querySelector('.fig-tabs button.on').dataset.ftab, document.querySelector('[data-fid="hand_mic"]').classList.contains('locked')]), ['hand', true], 'a tap goes to that piece\'s own (still grey) card');
       // "Alles aantrekken": the best new piece of each slot, and the figure becomes my picture
       p = await t.phone({ size: [392, 785], state: { ...st, pid: 'test-fgn3b', figOn: true, fig: { base: 'opa', outfit: 'sky', pet: 'cat' } } });
       await p.waitForSelector('#fnWear');
       await p.evaluate(() => document.querySelector('#fnWear').click()); await sleep(300);
-      t.eq(await p.evaluate(() => { const f = __mj.S.fig; return [f.base, f.hat, f.glasses, f.hand, f.back, f.pet, f.outfit, __mj.S.figOn]; }), ['opa', 'viking', 'sun', 'trophy', 'cape', 'goat', 'disco', true],
+      t.eq(await p.evaluate(() => { const f = __mj.S.fig; return [f.base, f.hat, f.glasses, f.hand, f.back, f.pet, f.outfit, __mj.S.figOn]; }), ['opa', 'helmet', 'sun', 'trophy', 'cape', 'goat', 'disco', true],
         'the trophy before any level piece in the hand, the highest steep piece per slot, my own figure kept');
       // the last level there is gives the gold set, and says that more comes with the new levels
       const CAT = require('../www/js/features/shop/catalog.js').SHOP_CATALOG.fig;

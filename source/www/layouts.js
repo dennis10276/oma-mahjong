@@ -262,37 +262,35 @@ const Layouts = (() => {
   const careEff = level => level <= 6 ? level : 6 + (level - 6) / 4;
   const careDownN = level => level < 10 ? 0 : Math.min(6, 2 + Math.floor((level - 10) / 15));
   const careRate = level => level <= 50 ? 0.88 : Math.max(0.75, 0.88 - (level - 50) * 0.0026);
-  /* Catching up with the family (owner decision 2026-10-24, release 1.61): she plays well now, so
-     from level 119 her face-down tiles follow the family's rule (any tile, a share of the pile) and
-     her deals aim at the family's first-try target, both climbing evenly from where she was at 118
-     (8% face-down, 75% first try) to the family's values (40%, 42%) at level 143. Pile sizes stay
-     hers. Levels 1-118 are not changed (her stars and recordings). */
-  const CARE_CATCHUP = { from: 119, full: 143, down0: 0.08, rate0: 0.75 };
-  const careCatchup = level => level < CARE_CATCHUP.from ? null
-    : Math.min(1, (level - CARE_CATCHUP.from + 1) / (CARE_CATCHUP.full - CARE_CATCHUP.from + 1));
-  /* A fresh start (owner decision 2026-11-30, release 1.88): the catch-up went too fast (level 156 took her
-     36 tries, 157 over 50). From level 157 her face-down share and first-try target go back to where she
-     was at 118 (8%, 75%) and climb evenly to the family's values over 100 levels (257). On top of that
-     the climb follows how she does (careFit): a level that took her 4+ tries puts the next levels
-     `back` levels lower on this climb; 3 first-try wins in a row move it `up` levels higher (at most
-     `ahead` levels ahead of plan). Levels 119-156 are not changed (her stars and recordings). */
-  const CARE_RESET = { from: 157, span: 100, down0: 0.08, rate0: 0.75, hard: 4, back: 10, run: 3, up: 3, ahead: 20 };
-  // where level `level` sits on the new climb (0 = the gentle start, span = family level), from her
-  // tries on levels CARE_RESET.from .. level-1 (att: tries per level, { 157: 3, ... } or S.att's 'L157')
-  function careFit(level, att = {}) {
-    const R = CARE_RESET;
+  /* The climb (owner, 2026-12-18: "We want to fix 1-100 and then let the climb adapt like it does now. If the player has
+     a higher level on steep route then current sunny then I want it to be made harder and harder without limit if they
+     keep winning"; design source/analysis/sun-climb-2026-12-18.md). Levels 1-100 stay as they were. From 101 every level
+     has a place on a climb: 0 = 8% face-down (family rule: any tile) and a 75% first-try target, `span` = the family's
+     values. One place per level by plan; a level that took 4+ tries puts the next ones `back` places lower, 3 first-try
+     wins in a row `up` higher; at most `ahead` ahead of plan and never past the family. When the player's steep level is
+     higher (`open`), neither limit holds: past the family the face-down share and the target move evenly over the next
+     `span` places to the end point (`endDown`, `endRate`) and stay there. Before 2026-12-18 levels 119-143 caught up with
+     the family (1.61) and the climb started at 157 (1.88, "She's struggling too much"). */
+  const CARE_CLIMB = { from: 101, span: 100, down0: 0.08, rate0: 0.75, hard: 4, back: 10, run: 3, up: 3, ahead: 20, endDown: 0.70, endRate: 0.15 };
+  // the place of level `level` on the climb, from the tries on the levels before it (att: { 101: 3, ... } or 'L101');
+  // o.open: the steep route is ahead (no limits up); o.from + o.at: a place already stored for level o.from, go on from
+  // there (a stored place never changes, so the climb carries on from what the player really played)
+  function careFit(level, att = {}, o = {}) {
+    const R = CARE_CLIMB;
     if (level < R.from) return null;
     const tries = n => Number(att[n] ?? att['L' + n]) || 0;
-    let adj = 0, run = 0;
-    for (let n = R.from; n < level; n++) {
+    const start = o.from != null && o.from >= R.from && o.from < level ? o.from : R.from;
+    let pos = start === R.from ? 0 : Number(o.at) || 0, run = 0;
+    for (let n = start; n < level; n++) {
       const t = tries(n);
-      if (t >= R.hard) { adj -= R.back; run = 0; }
-      else if (t === 1) { if (++run >= R.run) { adj += R.up; run = 0; } }
+      pos += 1;
+      if (t >= R.hard) { pos -= R.back; run = 0; }
+      else if (t === 1) { if (++run >= R.run) { pos += R.up; run = 0; } }
       else run = 0;
-      const plan = n + 1 - R.from;
-      adj = Math.max(-plan, Math.min(R.ahead, R.span - plan, adj));
+      pos = Math.max(0, pos);
+      if (!o.open) pos = Math.min(pos, R.span, n + 1 - R.from + R.ahead);
     }
-    return Math.max(0, Math.min(R.span, level - R.from + adj));
+    return pos;
   }
   const familyDiff = level => difficultyFor(effLevel(level));
   // the steep route's pile before 2.02 (points are measured against it, so the small first levels keep their points)
@@ -306,7 +304,7 @@ const Layouts = (() => {
      most 6.5 tiles wide and 8 rows high (58 px or more on the 392 x 730 reference phone), a tenth level's party pile at
      most 7 x 8.5 (52 px or more). Up to 2.02.2 sunny boards had no cap (some 9 wide, 42 px). Test: t_sun_size.js. */
   const CARE_SIZE = { maxW: 6.5, maxH: 8 }, CARE_SIZE_TEN = { maxW: 7, maxH: 8.5 };
-  const CARE_BOARD_V = 2;   // the saved sunny boards' version (board.js boardVer): raise it when sunny piles change
+  const CARE_BOARD_V = 3;   // the saved sunny boards' version (board.js boardVer): raise it when sunny piles or deals change (2: tile size, 3: climb from 101)
   const careSize = level => level >= 10 && level % 10 === 0 ? CARE_SIZE_TEN : CARE_SIZE;
   function forCare(level, aspect, scale, careAt) {
     const e = careEff(level);
@@ -314,12 +312,12 @@ const Layouts = (() => {
     target = Math.max(8, Math.round(target * scale)); target -= target % 2;
     const res = buildPiles(level * 7919 + 999331, target, layersFor(e), aspect, level, careSize(level));
     const d = difficultyFor(e);
-    const fam = familyDiff(level), fresh = level >= CARE_RESET.from;
+    const R = CARE_CLIMB, fam = familyDiff(level), fresh = level >= R.from;
     const at = fresh ? (careAt ?? careFit(level)) : null;
-    const c = fresh ? Math.max(0, Math.min(1, at / CARE_RESET.span)) : careCatchup(level), mix = (a, b) => a + (b - a) * c;
-    const base = fresh ? CARE_RESET : CARE_CATCHUP;
-    const diff = c == null ? { ...d, down: 0, downN: careDownN(level), target: Math.max(d.target, careRate(level)) }
-      : { ...d, down: mix(base.down0, fam.down), target: mix(base.rate0, fam.target) };
+    const mix = (a, b, c) => a + (b - a) * Math.max(0, Math.min(1, c));
+    const diff = !fresh ? { ...d, down: 0, downN: careDownN(level), target: Math.max(d.target, careRate(level)) }
+      : at <= R.span ? { ...d, down: mix(R.down0, fam.down, at / R.span), target: mix(R.rate0, fam.target, at / R.span) }
+      : { ...d, down: mix(fam.down, R.endDown, (at - R.span) / R.span), target: mix(fam.target, R.endRate, (at - R.span) / R.span) };
     return { ...res, kinds: kindsFor(res.tiles.length / 2, e, diff), seed: level * 104729 + 333, diff, track: 'care',
       ptsScale: oldSize(level, scale) / res.tiles.length, ...(fresh ? { careAt: at } : {}) };
   }
@@ -674,6 +672,6 @@ const Layouts = (() => {
     return ok ? path : null;
   }
 
-  return { SLOTS, MECH, CARE_BOARD_V, effLevel, careEff, careDownN, careCatchup, CARE_RESET, careFit, rng, shuffleArr, targetFor, forLevel, forDate, ease, makeDeal, deal, botWinRate, neighbors, isFree, iceNeighbors, takeable, obstacles, solve, buildPiles, difficultyFor, kindsFor, pairFacesFor, layersFor };
+  return { SLOTS, MECH, CARE_BOARD_V, effLevel, careEff, careDownN, CARE_CLIMB, careFit, rng, shuffleArr, targetFor, forLevel, forDate, ease, makeDeal, deal, botWinRate, neighbors, isFree, iceNeighbors, takeable, obstacles, solve, buildPiles, difficultyFor, kindsFor, pairFacesFor, layersFor };
 })();
 if (typeof module !== 'undefined') module.exports = Layouts;

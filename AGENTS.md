@@ -181,19 +181,20 @@ The owner uses more than one AI agent on this project. Read this before changing
   for shape 1.6 (`RULES.levels.aspect`). Grandma's own track still follows her screen. The
   extra-large tiles setting is removed (it changed the level). Keep the table: changing it changes
   levels people are playing.
-- Grandma catches up with the family (owner, 2026-10-24; from 1.61): her own track keeps levels 1-118
-  exactly as they were. From 119 her face-down tiles follow the family's rule (any tile, a share of
-  the pile, both twins possible) and her deal target follows the family's; both climb evenly from
-  8% / 75% at 118 to the family's 40% / 42% at 143 (`CARE_CATCHUP` in `www/layouts.js`). Her pile
-  sizes stay her own. Long term the owner wants her fully at family level, maybe ~100 levels on.
-- Grandma starts afresh at 157 (owner, 2026-11-30, release 1.88: "She's struggling too much"; she needed 36 tries
-  on 156 and 50+ on 157). From 157 her face-down share and deal target go back to her 118 values (8% / 75%, family
-  face-down rule) and climb evenly to the family's 40% / 42% over 100 levels (`CARE_RESET` in `www/layouts.js`).
-  The climb follows her: a level that took 4+ tries puts the next levels 10 levels lower on the climb, 3 first-try
-  wins in a row 3 higher (at most 20 ahead of plan, never past the family; `Layouts.careFit` from `S.att`). Worked
-  out once when a level first opens and kept in `S.careAt`, so every try is the same board; logged as `cp` in the
-  start event. Her track never has the alarm clock (designed levels are not on it; `t_layouts.js` checks). Ice and
-  locks stay. 119-156 are unchanged. OmajongTEST follows its own tries on this climb, not grandma's.
+- The sunny route's climb (owner, 2026-12-18: "We want to fix 1-100 and then let the climb adapt like it does now. If the
+  player has a higher level on steep route then current sunny then I want it to be made harder and harder without limit if
+  they keep winning"; design and plan `source/analysis/sun-climb-2026-12-18*.md`). Sunny levels 1-100 are fixed (the old
+  care rule: a few face-down tiles on top, high first-try target). From 101 every level has a place on a climb
+  (`CARE_CLIMB`, `Layouts.careFit` from the sunny tries `S.att.Z<n>`): 0 = 8% face-down (family rule) / 75% target,
+  100 = the family's 40% / 42%; one place per level, 10 back after a level of 4+ tries, 3 up after 3 first-try wins in a
+  row, at most 20 ahead of plan and never past the family. Steep ahead (`S.level` above the sunny level when it first
+  opens): neither limit; past the family the share and target move over the next 100 places to the end point 70% / 15%
+  and stay there. Worked out once when a level first opens and kept in `S.sun.careAt` (every try the same board; logged
+  as `cp`), going on from the last stored place below it (`careAtFor` in board.js), so grandma's climb, which started at
+  157 before, carries on without a jump. Pile sizes follow the sunny tile rule (`t_sun_size.js`). Never the alarm clock;
+  ice and locks stay. Tests: `t_layouts.js`, `t_grandma.js`. History: 1.61 caught her up with the family over 119-143,
+  1.88 restarted the climb at 157 ("She's struggling too much": 36 tries on 156, 50+ on 157).
+  OmajongTEST follows its own tries on this climb, not grandma's.
 
 - Two routes (owner, 2026-12-15: "build it like this. The perfect is only obtainable from the steile route. For normal players
   the steile route is the spelen button and the zonnige route under it. No clock on the sunny route"). ⛰️ Steile route = the levels
@@ -806,8 +807,8 @@ The owner uses more than one AI agent on this project. Read this before changing
   sure the max isnt reached yet"; then "Make it 350 and 500 for dragon" and "Spread them"): the gold suit and the golden wings come on
   reaching level 350 (level 349 won, the LAST open steep level; 350 and up are closed, `RULES.levels.blockedFrom`). The
   dragon set is spread over the new levels (flame suit 400, dragon wings 450, flame crown 475, the dragon last, on
-  reaching level 500) and waits for them: `figSoon(it)` = a steep piece of a closed level; the wardrobe shows those under "✨ Nieuwe levels · komen
-  nog", a tap says so, and nothing counts down to them. In the catalog `steep` is the level that must be won and
+  reaching level 500) and waits for them: `figSoon(it)` = a steep piece of a closed level; its card is a locked card like any other ("⛰️ Level 450"),
+  a tap says the level is not there yet, and nothing counts down to it. In the catalog `steep` is the level that must be won and
   `label` the level shown when that is the level reached (349/350, 399/400 ... 499/500). When levels are added, keep something
   cooler above the last open level: the best piece must never be reachable while more levels are planned
   (`t_figure.js` checks that pieces wait above the last open level). The headphones are a plain coin piece (140; owner:
@@ -819,6 +820,32 @@ The owner uses more than one AI agent on this project. Read this before changing
   same for someone else's score line (by its `level`), so the ranking never shows a steep piece above a player's own
   level. Only the headphones stay with whoever had passed level 150 in 1.0 (`was: 150`). Never let a save keep a route
   piece that the ladder does not give: when a level moves up, the piece goes back (`t_figure.js` checks every level).
+- The wardrobe is ONE list per place (owner, 2026-12-18: "We should stop with saying in the app what I want outfits to do.
+  Like groot en opvallend en lief en klein" and "we can just show in the card how to earn so we can stack it all under
+  eachother"): no headings per route, no subtitles; `figOrder` puts free and coin pieces first, then the earned pieces by
+  level with both routes together (the card says 🌻 or ⛰️ and the level), then week wins, then the Familiepas. An earned
+  piece has a gold card (`.won`). RULE: what the owner wants a group of pieces to be (small, sweet, big, bold, flamboyant)
+  is never text in the app; `t_figure.js` looks for those words in every tab and in `TEXT`. The Familiepas pieces and
+  avatars are for everyone with a pass (`hasPass()`, profile.js): a family of mine has the pass, or my Familiepas+ credit
+  is on no family yet. The ladder has no holes: climbing helmet at steep 75, the Viking helmet moved to 150 ("looks too
+  cool already for level 75"; `figKeepOld` `S.figV` 4 takes it back below 150 and the figure wears the climbing helmet),
+  the microphone at 140; the sunny route earns cool pieces too, only calmer (pilot glasses 120, rainbow jumper 145,
+  lantern 225, dragonfly wings 240, sun crown 250, fox 260, sun suit 270).
+- Three whole sets above the dragon (owner, 2026-12-18: "not just a suite but a full outfit for future 999", then on the
+  drawings: "Make C more themed in my mahjong game. I like B and A as well for 600-800 range but a but tuned down on the
+  A one"; on the stills: "The tiles of the grootmeester should be the real tiles. swap A and B on when earned"). Each set
+  is six pieces (shoes, pet, hand, hat, back, suit). Night sky: 600, 620, 640, 660, 680, suit 700. Diamond, calm: 720,
+  740, 760, 775, 790, suit 800. The Grandmaster of Omajong, all six on reaching level 999: a green and
+  gold suit with the wooden tray as its belt and sunflowers on the hem, a crown and a fan of Omajong's own sunflower
+  tiles, the golden tile, a golden turtle that carries a small pile, gold slippers. `TILE()` in figure.js is the board's
+  real tile, by the numbers of style.css (`body.sunny .tile`: 57 by 71, corners 14%, the cream gradient, yellow rim, green
+  side, the emoji of the Zonnebloem faces; gold = `.tile.gold` with ✨). When the tile's look changes in style.css, change
+  `TILE()` with it (`t_figure.js` compares the colours). Each picture gets gradient ids of its own (`tilePics`): a
+  gradient that sits in a hidden screen's picture does not paint another picture's tiles. A code-themed suit was drawn first and taken out again (the owner:
+  "a code themed suite isnt cool for everyone"). The 999 set has `dev: true` in the catalog: the dashboard switch
+  "Ontwikkelaar" (`PARTS` id `dev`, `solo`, group Bijzonder; on only when a player's own cfg has `dev: true`, never by
+  the "all players" row) gives it to the developer now. It is never stored in `S.owned`, its card says "💻 Ontwikkelaar"
+  without a level tick, and `figOf` leaves it on in a score line. The switch needs the dashboard published.
 - Earning a piece is a moment (owner, 2026-12-18: "avatars and the dress-up figure now"; `features/figure/news.js`). Before,
   the win that earned a piece said nothing. Now the rewards after the win screen (or the home screen, as one of the
   "other" pop-ups, at most one per app open) show "Nieuw voor je poppetje!": my own figure wearing the piece, how it was

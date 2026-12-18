@@ -185,3 +185,20 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   dit netwerk"). Privacy page nl/en says so. Tests t_site_visits.js + functions/test/site.test.js |
   claude/project-thread-a22sq3 | still OK'd by the owner on 2026-12-18 ("OK") | no rules, no new APK; FUNCTIONS
   DEPLOY of siteHit (Cloud Shell) needed with the release
+- 2026-12-18 | Sunny route climb: levels 1-100 fixed; from 101 the adaptive climb (it started at 157): 8% face-down / 75%
+  first-try target at 101 up to the family's 40% / 42% over 100 places, 10 back after a level of 4+ tries, 3 up after 3
+  first-try wins in a row, at most 20 ahead, never past the family. A player whose steep level is higher than the sunny
+  level has no ceiling: past the family up to 70% face-down / 15% target. Grandma's climb carries on from her last stored
+  place (no jump). Sunny 101+ get new boards for whoever has not played them; a half-played sunny board starts again
+  (sunny board version 3); progress and stars stay | claude/sun-climb | owner approved the design on 2026-12-18 ("Your
+  design it good", "build it"); no screen changes, so no stills | no rules, no new APK
+- 2026-12-18 | The figure's wardrobe and three top sets. The wardrobe is one list per place: no route headings and no
+  words about what a group of pieces is meant to be; each card says how it is earned, an earned piece has a gold card.
+  The Familiepas pieces and avatars are for everyone with a pass (also a Familiepas+ that is on no family yet). The
+  ladder's holes are filled: climbing helmet at steep 75, the Viking helmet moved to 150 (players between 75 and 150
+  hand it back and wear the climbing helmet), microphone at 140, and seven calm cool pieces on the sunny route (120 to
+  270). Three whole sets of six pieces wait for the new levels: Night sky 600-700, Diamond 720-800, and the
+  Grandmaster of Omajong at level 999, made of the board's real tiles. The dashboard switch "Ontwikkelaar" (per
+  player, off for everyone) gives the 999 set to the developer now. Tests t_figure.js, t_dash.js |
+  claude/project-thread-qbmo49 | stills OK'd by the owner on 2026-12-18 ("Ok in next") | no rules, no new APK; the
+  switch "Ontwikkelaar" needs the family dashboard published (comes with the release, or `release.py --dashboard-only`)

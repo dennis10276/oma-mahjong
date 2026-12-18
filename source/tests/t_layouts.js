@@ -140,64 +140,76 @@ module.exports = [
     },
   },
   {
-    name: 'grandma catches up from level 119: family face-down share and first-try target by 143',
+    name: 'sunny climb: 1-100 fixed, from 101 a climb of 100 places to the family values',
     async run(t) {
-      const bad = [];
-      t.eq(Layouts.careCatchup(118), null, 'level 118 and below unchanged');
-      const at = lv => Layouts.forLevel(lv, 1.6, 1, 'care').diff;
-      t.ok(at(118).downN === 6 && at(119).downN === undefined, 'from 119 a share of the pile instead of a few on top');
-      let prev = at(118);
-      for (let lv = 119; lv <= 143; lv++) {
-        const d = at(lv), fam = Layouts.difficultyFor(Layouts.effLevel(lv));
-        if (lv > 119 && (d.down < prev.down - 1e-9 || d.target > prev.target + 1e-9)) bad.push(`L${lv}: not steadily harder`);
-        if (d.down > fam.down + 1e-9 || d.target < fam.target - 1e-9) bad.push(`L${lv}: harder than the family`);
-        prev = d;
+      const R = Layouts.CARE_CLIMB, at = (lv, cp) => Layouts.forLevel(lv, 1.6, 1, 'care', cp).diff, bad = [];
+      t.eq([R.from, R.span], [101, 100], 'the climb starts at 101 and takes 100 places');
+      for (let lv = 1; lv <= 100; lv++) {
+        const s = Layouts.forLevel(lv, 1.6, 1, 'care'), s2 = Layouts.forLevel(lv, 1.6, 1, 'care', 77);
+        if (s.careAt !== undefined || JSON.stringify(s.diff) !== JSON.stringify(s2.diff)) bad.push(`L${lv}: not fixed`);
+        if (s.diff.downN === undefined) bad.push(`L${lv}: not the old care rule`);
       }
-      for (const lv of [143, 150, 156]) {
-        const d = at(lv), fam = Layouts.difficultyFor(Layouts.effLevel(lv));
-        if (Math.abs(d.down - fam.down) > 1e-9 || Math.abs(d.target - fam.target) > 1e-9) bad.push(`L${lv}: not the family's values`);
-      }
-      const spec = Layouts.forLevel(143, 1.6, 1, 'care'), deal = Layouts.makeDeal(spec, 24, true), nb = Layouts.neighbors(spec.tiles);
-      if (!deal.down.some(i => nb.above[i].length)) bad.push('L143: no face-down tile under another one (family rule: anywhere)');
-      t.eq(bad, [], 'levels 119-156');
-    },
-  },
-  {
-    name: 'grandma starts afresh at 157: back to 8% face-down / 75%, family values only 100 levels later',
-    async run(t) {
-      const R = Layouts.CARE_RESET, at = (lv, cp) => Layouts.forLevel(lv, 1.6, 1, 'care', cp).diff, bad = [];
-      const d0 = at(157);
-      t.ok(Math.abs(d0.down - 0.08) < 1e-9 && Math.abs(d0.target - 0.75) < 1e-9, 'level 157: where she was at 118', [d0.down, d0.target]);
+      t.eq(Layouts.careFit(100, {}), null, 'no place on the climb below 101');
+      const d0 = at(101);
+      t.ok(Math.abs(d0.down - 0.08) < 1e-9 && Math.abs(d0.target - 0.75) < 1e-9 && d0.downN === undefined, 'level 101: 8% face-down, 75% target', [d0.down, d0.target]);
       let prev = d0;
-      for (let lv = 158; lv <= 257; lv++) {
+      for (let lv = 102; lv <= 201; lv++) {
         const d = at(lv), fam = Layouts.difficultyFor(Layouts.effLevel(lv));
         if (d.down < prev.down - 1e-9 || d.target > prev.target + 1e-9) bad.push(`L${lv}: not steadily harder`);
         if (d.down > fam.down + 1e-9 || d.target < fam.target - 1e-9) bad.push(`L${lv}: harder than the family`);
         if (d.down - prev.down > 0.005) bad.push(`L${lv}: too big a step`);
         prev = d;
       }
-      for (const lv of [257, 300]) {
+      for (const lv of [201, 300]) {
         const d = at(lv), fam = Layouts.difficultyFor(Layouts.effLevel(lv));
         if (Math.abs(d.down - fam.down) > 1e-9 || Math.abs(d.target - fam.target) > 1e-9) bad.push(`L${lv}: not the family's values`);
       }
-      t.eq(bad, [], 'levels 157-300');
+      t.eq(bad, [], 'levels 1-300');
       t.ok(at(200, 0).down < at(200).down, 'a lower place on the climb gives fewer face-down tiles');
       t.eq(Layouts.forLevel(200, 1.6, 1, 'care', 5).tiles.length, Layouts.forLevel(200, 1.6, 1, 'care').tiles.length, 'same pile, only the deal changes');
     },
   },
   {
-    name: 'grandma\'s climb follows how she does: 4+ tries back, 3 first tries in a row up',
+    name: 'sunny climb follows the player: 4+ tries back, 3 first tries in a row up, capped at the family',
     async run(t) {
-      const R = Layouts.CARE_RESET, fit = Layouts.careFit, run = (from, list) => Object.fromEntries(list.map((v, i) => ['L' + (from + i), v]));
-      t.eq(fit(156, {}), null, 'not before 157');
-      t.eq(fit(157, { L157: 50 }), 0, 'her current level: the gentle start (its own tries do not count)');
-      t.eq(fit(170, run(157, Array(13).fill(2))), 13, 'two tries a level: on plan');
-      t.eq(fit(170, run(157, [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 6])), 13 - R.back, 'a level with 4+ tries: the next levels step back');
-      t.eq(fit(161, run(157, [9, 9, 9, 9])), 0, 'never below the gentle start');
-      t.eq(fit(163, run(157, [1, 1, 1, 2, 1, 1])), 6 + R.up, '3 first tries in a row: a small step up');
-      t.eq(fit(200, run(157, Array(43).fill(1))), 43 + R.ahead, 'at most ' + R.ahead + ' levels ahead of plan');
-      t.eq(fit(400, run(157, Array(243).fill(1))), R.span, 'never past the family level');
-      t.eq(fit(160, { 157: 1, 158: 5, 159: 1 }), 1, 'also takes plain level numbers');
+      const R = Layouts.CARE_CLIMB, fit = Layouts.careFit, run = (from, list) => Object.fromEntries(list.map((v, i) => ['L' + (from + i), v]));
+      t.eq(fit(101, { L101: 50 }), 0, 'the first climb level: the gentle start (its own tries do not count)');
+      t.eq(fit(114, run(101, Array(13).fill(2))), 13, 'two tries a level: on plan');
+      t.eq(fit(114, run(101, [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 6])), 13 - R.back, 'a level with 4+ tries: the next levels step back');
+      t.eq(fit(105, run(101, [9, 9, 9, 9])), 0, 'never below the gentle start');
+      t.eq(fit(107, run(101, [1, 1, 1, 2, 1, 1])), 6 + R.up, '3 first tries in a row: a small step up');
+      t.eq(fit(144, run(101, Array(43).fill(1))), 43 + R.ahead, 'at most ' + R.ahead + ' levels ahead of plan');
+      t.eq(fit(400, run(101, Array(299).fill(1))), R.span, 'never past the family level');
+      t.eq(fit(104, { 101: 1, 102: 5, 103: 1 }), 1, 'also takes plain level numbers');
+    },
+  },
+  {
+    name: 'sunny climb, steep route ahead: no ceiling while winning, up to the end point',
+    async run(t) {
+      const R = Layouts.CARE_CLIMB, fit = Layouts.careFit, run = (from, list) => Object.fromEntries(list.map((v, i) => ['L' + (from + i), v]));
+      const all1 = run(101, Array(299).fill(1));
+      t.ok(fit(400, all1, { open: true }) > R.span + 100, 'past the family and on', fit(400, all1, { open: true }));
+      t.ok(fit(144, run(101, Array(43).fill(1)), { open: true }) > 43 + R.ahead, 'no "20 ahead" limit');
+      t.eq(fit(105, run(101, [9, 9, 9, 9]), { open: true }), 0, 'still never below the gentle start');
+      t.eq(fit(114, run(101, [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 6]), { open: true }), 13 - R.back, 'still steps back after 4+ tries');
+      const d = cp => Layouts.forLevel(250, 1.6, 1, 'care', cp).diff, fam = Layouts.difficultyFor(Layouts.effLevel(250));
+      t.ok(d(150).down > fam.down + 0.1 && d(150).down < R.endDown - 0.1, 'place 150: between the family and the end point', d(150).down);
+      t.ok(d(150).target < fam.target - 0.1 && d(150).target > R.endRate + 0.1, 'place 150: a tighter deal', d(150).target);
+      t.eq([d(200).down, d(200).target, d(500).down, d(500).target].map(x => Math.round(x * 1000) / 1000), [R.endDown, R.endRate, R.endDown, R.endRate], 'from place 200: the end point (70% / 15%), no further');
+      t.eq([R.endDown, R.endRate], [0.7, 0.15], 'the agreed end point');
+    },
+  },
+  {
+    name: 'sunny climb continues from a stored place (grandma: no jump when the climb moved to 101)',
+    async run(t) {
+      const fit = Layouts.careFit;
+      t.eq(fit(180, { L175: 2, L176: 2, L177: 2, L178: 2, L179: 2 }, { from: 175, at: 30 }), 35, 'on from her last stored place');
+      t.eq(fit(180, { L175: 2, L176: 2, L177: 6, L178: 2, L179: 2 }, { from: 175, at: 30 }), 25, 'with a hard level in between: 10 back');
+      t.eq(fit(176, {}, { from: 175, at: 30 }), 31, 'one level on');
+      t.eq(fit(301, {}, { from: 300, at: 100 }), 100, 'not open: never past the family');
+      t.eq(fit(176, {}, { from: 175, at: 100 }), 95, 'not open: at most 20 ahead of plan (176 - 101 + 20)');
+      t.eq(fit(301, {}, { from: 300, at: 140, open: true }), 141, 'open: on past the family');
+      t.eq(fit(301, {}, { from: 300, at: 140 }), 100, 'no longer ahead on steep: back under the ceiling');
     },
   },
   {

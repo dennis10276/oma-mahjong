@@ -23,7 +23,8 @@ module.exports = [
       t.eq(await p.evaluate(() => __mj.S.fails.Z12), 1, 'one failed try counted (on the sunny route)');
       for (let k = 0; k < 3; k++) { await click(p, '#sRetry'); await sleep(900); t.eq(await p.evaluate(() => __mj.G.ez), 0, 'retries stay as they were'); await fillTray(p); }
       t.eq(await p.evaluate(() => [Object.keys(help()).sort().join(), help().lucky.fromLevel, help().toolsGoneFrom]), ['comboMs,jokersGoneFrom,lucky,toolsGoneFrom', 10, 50], 'she gets the help everyone gets');
-      t.eq(await p.evaluate(() => PARTS.map(x => x.id)), ['levels', 'perfect'], 'two parts: her route, and always PERFECT');
+      t.eq(await p.evaluate(() => [PARTS.filter(x => !x.solo).map(x => x.id), PARTS.filter(x => x.solo).map(x => x.id), partOn('dev', __mj.S.pid, __mj.S.name, { super: true })]), [['levels', 'perfect'], ['dev'], false],
+        'two parts: her route, and always PERFECT; the developer switch stands alone and never comes with Super-omamodus');
       t.eq(p.errors, [], 'no page errors');
     },
   },
@@ -69,7 +70,7 @@ module.exports = [
     },
   },
   {
-    name: 'grandma levels from 157: the climb follows her tries and stays the same for every try of a level',
+    name: 'grandma levels from 101: the climb follows her tries and stays the same for every try of a level',
     async run(t, { startSun, sleep }) {
       const att = { L157: 40, L158: 2, L159: 2, L160: 2 };
       const p = await t.phone({ state: { ...OMA, level: 161, att } });
@@ -85,6 +86,36 @@ module.exports = [
       await startSun(p, 161, false);
       t.eq(await p.evaluate(() => [__mj.G.o.careAt, __mj.G.tiles.map(t => t.face).join()]), [want, faces0], 'opened again later: still the same board');
       t.eq(p.errors, [], 'no page errors');
+    },
+  },
+  {
+    name: 'sunny climb in the game: no ceiling when the steep route is ahead, and on from the last stored place',
+    async run(t, { startSun }) {
+      const z = (from, list) => Object.fromEntries(list.map((v, i) => ['Z' + (from + i), v]));
+      // a strong player: steep level 300, sunny 131, every sunny level from 101 won at the first try
+      const p = await t.phone({ state: { name: 'Daan', pid: 'test-sun-open', level: 300, sunV: 1,
+        sun: { level: 131, stars: {}, pts: {}, careAt: {} }, att: z(101, Array(30).fill(1)) } });
+      await startSun(p, 131);
+      const [got, open, shut] = await p.evaluate(() => {
+        const a = {}; for (let n = 101; n <= 130; n++) a[n] = 1;
+        return [__mj.S.sun.careAt[131], Layouts.careFit(131, a, { open: true }), Layouts.careFit(131, a)];
+      });
+      t.eq(got, open, 'steep ahead: the open climb');
+      t.ok(got > shut, 'further than the "20 ahead" limit allows', [got, shut]);
+      t.eq(await p.evaluate(() => __mj.G.o.careAt), got, 'the board is dealt with that place');
+      // a half-played sunny board from the build with the tile-size rule only (board version z2) starts again: the climb changed it
+      await p.evaluate(() => { __mj.G.mv = 2; saveCur(); const c = JSON.parse(localStorage.getItem(CUR)); c.hv = 'z2'; localStorage.setItem(CUR, JSON.stringify(c)); });
+      await startSun(p, 131, false);
+      t.eq(await p.evaluate(() => __mj.G.mv), 0, 'a z2 save starts the level again');
+      await p.evaluate(() => { __mj.G.mv = 2; saveCur(); });
+      await startSun(p, 131, false);
+      t.eq(await p.evaluate(() => __mj.G.mv), 2, 'a save made now resumes');
+      // grandma's case: steep level 1, a place stored for 175 by the old climb; 180 goes on from there
+      const g = await t.phone({ state: { name: 'Riet', pid: 'test-sun-anchor', level: 1, sunV: 1,
+        sun: { level: 180, stars: {}, pts: {}, careAt: { 175: 30 } }, att: z(175, [2, 2, 2, 2, 2]) } });
+      await startSun(g, 180);
+      t.eq(await g.evaluate(() => [__mj.S.sun.careAt[180], __mj.G.o.careAt]), [35, 35], 'on from her last stored place, not 56 higher');
+      t.eq(p.errors.concat(g.errors), [], 'no page errors');
     },
   },
   { name: 'oma tag: "70 or older?" is asked once on the home screen; oma or opa gives the mark and the PERFECT sign for good, Settings can change it',
