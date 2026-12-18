@@ -106,7 +106,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   the owner in words and the stills on 2026-12-17 ("OK, release 1.0"); "Make them only on sunny" + his card pick "Only the
   helper at loss 5" | no rules; the app part is in the NEW APK
 
-## Since 2.02
+## Since 2.02 (released as 2.02.1, shown as Versie 1.0.1, on 2026-12-18)
 
 - 2026-12-18 | The figure: earning a piece is a moment. A win that earns a piece shows "Nieuw voor je poppetje!" (my
   own figure wearing it, how it was earned, what comes next, "Aantrekken"); players from before get ONE pop-up for
@@ -137,3 +137,6 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   OFF until the closed test has a build: RULES.playTest.on (game update, no APK) | claude/project-thread-w5kh14 |
   stills OK'd by the owner on 2026-12-18 ("Ok on the test card but make sure only android user get this") | no rules,
   no new APK
+
+## Since 2.02.1
+
