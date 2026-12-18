@@ -13,14 +13,10 @@ const withTable = (T, f) => { const live = global.HARD_LEVELS; global.HARD_LEVEL
 // This list may only shrink: a board that is re-made must meet the whole rule.
 const RELAXED = { 97: ['pairs'], 98: ['twin'], 103: ['twin'], 104: ['pairs', 'twin'] };
 
-// Levels from 110 that still break "a corner shows" or "at most 3 tiles on the clock" (survey of 2026-12-16, the
-// boards as released in 2.0). They are NOT approved: the list is here so it can only get shorter. A level that is not
-// on it (every level from 350, and every board that is re-made) must pass.
-const KNOWN = {
-  corner: [110, 120, 128, 149, 152, 202, 215, 248, 264],
-  few: [114, 121, 122, 127, 135, 136, 140, 151, 156, 157, 158, 160, 164, 167, 169, 170, 178, 179, 182, 186, 190, 195, 198, 200, 207, 208, 209, 212, 220, 222, 231, 240, 242, 246, 247, 255, 272, 283, 289],
-  'corner+few': [133, 201, 213, 224, 228, 230, 232, 257, 269, 273, 280],
-};
+// The 59 levels from 110 that hid the clock's corner or had more than 3 tiles on it as released in 1.0 (2.02). Their
+// clocks moved on 2026-12-18 (owner: "fix the 59 buried clocks"); nothing is excused any more, in any level.
+const MOVED = [110, 114, 120, 121, 122, 127, 128, 133, 135, 136, 140, 149, 151, 152, 156, 157, 158, 160, 164, 167, 169, 170, 178, 179, 182, 186, 190, 195, 198, 200,
+  201, 202, 207, 208, 209, 212, 213, 215, 220, 222, 224, 228, 230, 231, 232, 240, 242, 246, 247, 248, 255, 257, 264, 269, 272, 273, 280, 283, 289];
 
 module.exports = [
   { name: 'clock rule: level 80 has no clock, 81-109 look like level 81 did (free, then lightly covered, face-up, twins in reach)', cpu: true, async run(t) {
@@ -57,19 +53,41 @@ module.exports = [
     });
     t.eq(old.boardVersions[80] === Ladder.REVISION, false, 'the released table does not carry the ladder generation');
   } },
-  { name: 'clock rule: from 110 a clock shows a corner with at most 3 tiles on it; the known breakers are a list that only shrinks', cpu: true, async run(t) {
-    const T = load(), last = T.from + T.levels.length - 1, known = new Map();
-    for (const [what, list] of Object.entries(KNOWN)) for (const lv of list) known.set(lv, what);
+  { name: 'clock rule: from 110 every clock shows a corner with at most 3 tiles on it, also in the repeated levels past the table (no level is excused)', cpu: true, async run(t) {
+    const T = load(), last = T.from + T.levels.length - 1;
     withTable(T, () => {
-      for (let lv = R.FULL_UNTIL + 1; lv <= last; lv++) {
-        const d = H.unpack(lv, T.levels[lv - T.from]), bad = R.check(lv, d).join('+');
-        if (!known.has(lv)) t.eq(bad, '', 'level ' + lv + ': the clock shows a corner and has at most ' + R.cap(lv) + ' tiles on it');
-        else {
-          t.ok(bad, 'level ' + lv + ' now meets the rule: take it off the KNOWN list in tests/t_clock_rule.js');
-          t.ok(bad.split('+').every(x => known.get(lv).split('+').includes(x)), 'level ' + lv + ' breaks nothing new (was ' + known.get(lv) + ', is ' + bad + ')');
-        }
+      for (let lv = R.FULL_UNTIL + 1; lv <= last + 250; lv++) {
+        const d = lv <= last ? H.unpack(lv, T.levels[lv - T.from]) : H.get(lv);
+        if (!d.clock) continue;
+        t.eq(R.check(lv, d).join('+'), '', 'level ' + lv + ': the clock shows a corner and has at most ' + R.cap(lv) + ' tiles on it');
+        if (lv <= last) t.ok(C.validSolution({ ...game(d), clock: d.clock }, d.solution), 'the stored solution catches the clock in time: ' + lv);
       }
     });
-    t.ok(known.size <= 59, 'the list of known breakers only gets shorter');
+    // the same check on the levels as they were released in 1.0: it must name exactly the 59 buried clocks
+    const old = Ladder.released(T), bad = [];
+    withTable(old, () => { for (let lv = R.FULL_UNTIL + 1; lv <= last; lv++) { const d = H.unpack(lv, old.levels[lv - old.from]); if (R.check(lv, d).length) bad.push(lv); } });
+    t.eq(bad, MOVED, 'the rule finds the 59 buried clocks of 1.0');
+  } },
+  { name: 'clock rule: the 59 clocks moved from 110 are the measured ones on the same boards, start saved games afresh, and the released rows can be given back', cpu: true, async run(t) {
+    const T = load(), rep = JSON.parse(fs.readFileSync(Ladder.REPORT_LATER, 'utf8')), old = Ladder.released(T), last = T.from + T.levels.length - 1;
+    t.eq(rep.rows.filter(r => r.after).map(r => r.level), MOVED, 'the moved levels are the 59 that broke the rule');
+    t.ok(rep.rows.every(r => r.after || (r.kept && !r.broke.length)), 'every other clock level from 110 kept its clock because it already met the rule');
+    withTable(T, () => {
+      for (const r of rep.rows) {
+        const row = T.levels[r.level - T.from], was = old.levels[r.level - T.from];
+        if (!r.after) { t.eq(Ladder.hash(row), r.before.hash, 'an untouched row: ' + r.level); t.eq(Ladder.hash(was), r.before.hash, 'untouched in the released table too: ' + r.level); continue; }
+        t.eq(Ladder.hash(row), r.hash, 'the row in the table is the measured one: ' + r.level);
+        t.eq(Ladder.hash(was), r.before.hash, 'the released row comes back: ' + r.level);
+        t.eq([0, 1, 2, 3, 4, 5, 6].map(k => JSON.stringify(row[k])), [0, 1, 2, 3, 4, 5, 6].map(k => JSON.stringify(was[k])), 'only the clock moved, the board is the same: ' + r.level);
+        t.eq(row[7], r.after.clock, 'clock as measured: ' + r.level);
+        t.ok(r.after.facts.vis >= 1 && r.after.facts.on <= 3, 'a corner shows and at most 3 lie on it: ' + r.level);
+        t.eq(H.designVersion(r.level), Ladder.REVISION, 'a saved game on the old clock starts afresh: ' + r.level);
+        if (r.level >= T.designedFrom) t.eq([row[8], row[9]], [was[8], was[9]], 'a hand-designed board keeps its (unmeasured) chances: ' + r.level);
+        // as hard as it was or easier for the two honest test players together; the one board where no tile managed that is named
+        t.eq(r.after.sim.sensible + r.after.sim.strong >= r.before.sim.sensible + r.before.sim.strong - 0.06, !r.harder, 'not harder than before: ' + r.level);
+      }
+      t.eq(rep.rows.filter(r => r.harder).map(r => r.level), [167], 'only level 167 has no tile that is as easy as its buried clock was');
+      t.eq([H.designVersion(last + 1), old.repeatVersion, rep.repeat], [Ladder.REVISION, 13, { before: 13, after: Ladder.REVISION }], 'the repeated levels past the table start afresh too; the released table keeps its repeat revision');
+    });
   } },
 ];

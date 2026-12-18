@@ -5,14 +5,21 @@
      node source/tools/sim/clock_ladder.js              report only (prints; nothing is written)
      node source/tools/sim/clock_ladder.js --write      rewrites www/levels-hard.js (levels 80-109), their save
                                                         revisions, and analysis/clock-ladder-2026-12-16.json
+     node source/tools/sim/clock_ladder.js --from 110 --to 349 --write
+                                                        the same for the levels from 110 (1.0.1), with their own report
+                                                        analysis/clock-ladder-2026-12-18.json
 
    Levels 80-109 (the full rule):  80 loses its clock; 81-83 a clock that lies free; 84-89 one tile on it; 90-109 one or
    two. Where no tile of the board can carry such a clock with a tile on it, the clock lies free. A tile only fits
    when the way of the lessons works on it: each tile on the clock with its twin, then the clock tile and its twin, and
    the level can still be finished after that (a free clock that loses the level when taken at once is a trap). The
    number is that way plus `slack` moves, so the first clocks leave room (about 8 moves, as before).
-   Levels 110 and up are only listed (corner and at most 3 on it): `--from 110 --to 249` shows what would move. They are
-   not written: the designed boards from 250 build their trap on the clock, and the levels past 349 repeat 150-349.
+   Levels 110 and up (owner, 2026-12-18: "fix the 59 buried clocks"): only a corner and at most 3 tiles on the clock are
+   required there, so a level that keeps that rule keeps its clock. A level that breaks it gets the tile that leaves the
+   level as hard as it was for the test players, never harder (the level order was measured with the old clocks): as many
+   tiles on it as it had (at most 3), then fewer; a tile with a face-down, locked or frozen tile on it only when no open
+   one fits. The stored chances of the hand-designed boards (250 and up) stay 0: they were never measured. The levels
+   past 349 repeat 150-349 with these clocks, so the table's repeatVersion goes up too.
 
    The run is deterministic: the same table gives the same result, so it can be run again on a newer table. A level
    that already has its ladder clock is left alone. */
@@ -22,6 +29,7 @@ const H = require('../../www/hard'), L = require('../../www/layouts'), C = requi
 const { game } = require('./tighten_clocks');
 
 const FILE = path.join(__dirname, '../../www/levels-hard.js'), REPORT = path.join(__dirname, '../../analysis/clock-ladder-2026-12-16.json');
+const REPORT_LATER = path.join(__dirname, '../../analysis/clock-ladder-2026-12-18.json'), LATER = 110;      // the levels from 110 have their own report
 const REVISION = 14;                                  // save revision of a board whose clock moved (the table's highest was 13)
 // moves to spare after the way of the lessons (each tile on the clock with its twin, then the clock tile); null: the level's own spare
 const slack = lv => lv < 84 ? 7 : lv < 90 ? 5 : lv < 100 ? 4 : lv < 110 ? 3 : null;
@@ -71,18 +79,18 @@ function pick(lv, d, g, base) {
   for (let i = 0; i < d.tiles.length; i++) {
     if (special.has(i)) continue;
     const f = R.facts(d, i);
-    if (f.vis < 1 || f.on > cap || f.closed) continue;        // a corner shows, few tiles on it, all of them open
+    if (f.vis < 1 || f.on > cap || (full && f.closed)) continue;        // a corner shows, few tiles on it, all of them open (from 110: open ones first)
     all.push(f);
   }
   // most wanted first: the full rule with as many tiles on it as the level allows (from 110: as many as it had, at most 3),
   // then fewer; a clock without an open twin or with a lone tile on it only when nothing else fits. Among equals: the
   // tile on which the test players do best.
   const want = full ? cap : Math.min(cap, now.on);
-  const group = f => (full && (f.lone || !f.twin) ? 100 : 0) + Math.abs(want - f.on) * 2 + (f.on > want ? 1 : 0);
-  const groups = [...new Set(all.map(group))].sort((a, b) => a - b);
+  const group = f => (full && (f.lone || !f.twin) ? 100 : 0) + (f.closed ? 50 : 0) + Math.abs(want - f.on) * 2 + (f.on > want ? 1 : 0);
+  const groups = [...new Set(all.map(group))].sort((a, b) => a - b), spare = [];
   for (const k of groups) {
     const found = [];
-    for (const f of all.filter(f => group(f) === k).sort((a, b) => b.vis - a.vis || a.i - b.i).slice(0, 10)) {
+    for (const f of all.filter(f => group(f) === k).sort((a, b) => b.vis - a.vis || a.i - b.i).slice(0, full ? 10 : 16)) {
       const nat = natural(d, g, f); if (!nat) continue;
       const n = nat.way + (slack(lv) ?? Math.max(1, d.clock.n - stored));
       if (!C.validSolution({ ...g, clock: { i: f.i, n } }, nat.route)) continue;
@@ -91,16 +99,22 @@ function pick(lv, d, g, base) {
     }
     // never a clock on which the test players do clearly worse than on the old one (then: fewer tiles on it)
     const ok = found.filter(c => c.sim.sensible + c.sim.strong >= base - 0.06);
-    if (ok.length) return ok.sort((a, b) => (b.sim.sensible + b.sim.strong) - (a.sim.sensible + a.sim.strong) || a.i - b.i)[0];
+    const sum = c => c.sim.sensible + c.sim.strong;
+    if (ok.length) return ok.sort(full ? (a, b) => sum(b) - sum(a) || a.i - b.i : (a, b) => Math.abs(sum(a) - base) - Math.abs(sum(b) - base) || a.i - b.i)[0];   // from 110: as hard as it was
+    spare.push(...found);
   }
+  // from 110 the corner comes first: when every tile that fits is harder for the test players, the least hard one
+  if (!full && spare.length) return { ...spare.sort((a, b) => (b.sim.sensible + b.sim.strong) - (a.sim.sensible + a.sim.strong) || a.i - b.i)[0], harder: true };
   return null;
 }
 
 function run() {
   const { head, table } = load(), write = process.argv.includes('--write');
   const from = arg('--from', 80), to = arg('--to', write ? 109 : 109);
-  if (write && to > 109) throw Error('Only levels 80-109 are written (see the note at the top).');
-  const prev = fs.existsSync(REPORT) ? JSON.parse(fs.readFileSync(REPORT, 'utf8')) : { rows: [] };
+  const later = from >= LATER, report = later ? REPORT_LATER : REPORT;
+  if (write && !later && to > 109) throw Error('Levels 80-109 and the levels from 110 are written in two runs (see the note at the top).');
+  if (to > table.from + table.levels.length - 1) throw Error('The table ends at ' + (table.from + table.levels.length - 1));
+  const prev = fs.existsSync(report) ? JSON.parse(fs.readFileSync(report, 'utf8')) : { rows: [] };
   const done = new Map(prev.rows.map(r => [r.level, r])), rows = [];
   for (let lv = from; lv <= to; lv++) {
     const row = table.levels[lv - table.from], was = done.get(lv);
@@ -114,11 +128,11 @@ function run() {
     if (lv >= R.FIRST) {
       const p = p0 = pick(lv, d, g, before.sim.sensible + before.sim.strong);
       if (!p) { out.kept = true; out.note = 'no tile of this board fits the rule'; rows.push(out); console.log(lv, 'NO FIT, kept'); continue; }
-      clock = { i: p.i, n: p.n }; route = p.route; out.relaxed = p.relaxed;
+      clock = { i: p.i, n: p.n }; route = p.route; out.relaxed = p.relaxed; if (p.harder) out.harder = true;
     }
     if (!C.validSolution({ ...g, clock }, route)) throw Error('Invalid solution at ' + lv);
     const sim = p0 ? p0.sim : rates(g, clock, lv), model = H.ratingModel(lv);
-    const next = row.slice(); next[7] = clock ? [clock.i, clock.n] : 0; next[8] = +sim.sensible.toFixed(2); next[9] = +sim[model].toFixed(2); next[10] = H.pack({ ...d, clock, solution: route })[10];
+    const next = row.slice(); next[7] = clock ? [clock.i, clock.n] : 0; if (!(table.designedFrom && lv >= table.designedFrom)) { next[8] = +sim.sensible.toFixed(2); next[9] = +sim[model].toFixed(2); } next[10] = H.pack({ ...d, clock, solution: route })[10];
     const d2 = H.unpack(lv, next);
     if (JSON.stringify([d2.tiles, d2.faces, d2.down, d2.gold, d2.obst]) !== JSON.stringify([d.tiles, d.faces, d.down, d.gold, d.obst])) throw Error('Board changed at ' + lv);
     const left = R.check(lv, d2).filter(x => !(out.relaxed || []).includes(x));
@@ -127,29 +141,36 @@ function run() {
     out.hash = hash(next); out.row = next;
     rows.push(out);
     console.log(lv, 'was', JSON.stringify(before.clock), `on ${before.facts.on} vis ${before.facts.vis}`, '->', JSON.stringify(next[7]), clock ? `on ${out.after.facts.on} vis ${out.after.facts.vis}` : 'no clock',
-      (out.relaxed || []).length ? 'RELAXED ' + out.relaxed : '', '| sensible', before.sim.sensible, '->', sim.sensible, '| strong', before.sim.strong, '->', sim.strong, '| focused', before.sim.focused, '->', sim.focused);
+      (out.relaxed || []).length ? 'RELAXED ' + out.relaxed : '', out.harder ? 'HARDER' : '', clock && out.after.facts.closed ? 'CLOSED ' + out.after.facts.closed : '', '| sensible', before.sim.sensible, '->', sim.sensible, '| strong', before.sim.strong, '->', sim.strong, '| focused', before.sim.focused, '->', sim.focused);
   }
   if (!write) return;
   const changed = rows.filter(r => r.row);
   for (const r of changed) { table.levels[r.level - table.from] = r.row; table.boardVersions[r.level] = REVISION; }
+  const repeat = later && changed.some(r => r.level >= table.cycleFrom) && table.repeatVersion < REVISION ? { before: table.repeatVersion, after: REVISION } : prev.repeat;
+  if (repeat) table.repeatVersion = repeat.after;        // the levels past the table repeat cycleFrom and up: their saved games start afresh too
   fs.writeFileSync(FILE, head + 'const HARD_LEVELS = ' + JSON.stringify(table) + ';\n');
   const keep = prev.rows.filter(r => r.level < from || r.level > to);
-  fs.writeFileSync(REPORT, JSON.stringify({ made: 'tools/sim/clock_ladder.js', revision: REVISION, runs: RUNS,
+  fs.writeFileSync(report, JSON.stringify({ made: 'tools/sim/clock_ladder.js', revision: REVISION, runs: RUNS, ...(repeat ? { repeat } : {}),
     note: 'before.clock/rate/strong/proof are fields 7-10 of the packed row as released in 2.0; row is the packed row now', rows: keep.concat(rows.map(({ row, ...r }) => r)).sort((a, b) => a.level - b.level) }, null, 1) + '\n');
   console.log('written:', changed.length, 'levels');
 }
 // The table as it was released before the ladder (2.0): the older release gates (t_gate2_versions, t_refit_versions,
 // t_reorder_honest) keep judging those rows; the ladder's own rows are pinned by tests/t_clock_rule.js.
 function released(table) {
-  const T = JSON.parse(JSON.stringify(table)), rep = JSON.parse(fs.readFileSync(REPORT, 'utf8'));
-  for (const r of rep.rows) {
+  const T = JSON.parse(JSON.stringify(table));
+  for (const file of [REPORT, REPORT_LATER]) {
+    if (!fs.existsSync(file)) continue;
+    const rep = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (rep.repeat && T.repeatVersion === rep.repeat.after) T.repeatVersion = rep.repeat.before;
+    for (const r of rep.rows) {
     const row = T.levels[r.level - T.from];
     if (!r.after || hash(row) !== r.hash) continue;
     row[7] = r.before.clock; row[8] = r.before.rate; row[9] = r.before.strong; row[10] = r.before.proof;
     if (hash(row) !== r.before.hash) throw Error('The ladder report does not give back level ' + r.level);
     if (r.before.revision === null) delete T.boardVersions[r.level]; else T.boardVersions[r.level] = r.before.revision;
+    }
   }
   return T;
 }
 if (require.main === module) run();
-module.exports = { REVISION, REPORT, hash, released };
+module.exports = { REVISION, REPORT, REPORT_LATER, hash, released };

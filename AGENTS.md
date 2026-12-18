@@ -319,11 +319,17 @@ The owner uses more than one AI agent on this project. Read this before changing
   `t_reorder_honest`) judge the rows as released, through `clock_ladder.released()`. Test player's first-try win over 80-109:
   sensible 24% -> 42%, strong 41% -> 61%. Boards 80, 82, 84 and 86 stay hard with any clock (the tray, not the clock):
   easing them means swapping pictures, which is not done.
-- NOT done from 110: 59 levels there still hide the clock's corner or have more than 3 tiles on it (9 of them hand-designed
-  boards in 250-349, whose trap is built on the clock). They are the `KNOWN` list in `tests/t_clock_rule.js`, which may only
-  get shorter; `node source/tools/sim/clock_ladder.js --from 110 --to 249` reports them without writing.
+- Clocks from 110 moved on 2026-12-18 (owner: "fix the 59 buried clocks"; `node source/tools/sim/clock_ladder.js --from 110
+  --to 349 --write`, report `source/analysis/clock-ladder-2026-12-18.json`): the 59 levels that hid the clock's corner or had
+  more than 3 tiles on it (9 of them hand-designed boards in 250-349) have the clock on another tile of the SAME board, by
+  the same way as 80-109. The tile is the one that leaves the level as hard as it was for the test players, never harder
+  (only 167 has no such tile and is a little harder: 0.24/0.43 -> 0.20/0.24); as many tiles on it as it had, at most 3. Some
+  levels got clearly easier because their whole difficulty was the digging (133, 207, 231, 240, 272, 273). The stored chances
+  of the designed boards stay 0. Saved games on those levels and on every level past 349 (they repeat 150-349) start again
+  (`boardVersions` 14, `repeatVersion` 14); progress and stars stay: say so in the release notes. No level is excused any
+  more: `tests/t_clock_rule.js` checks every level from 110, the repeats too, and that the 1.0 rows fail.
 - For whoever makes levels (350+, a re-made board) or a new mechanic: every clock level must pass
-  `clock_rule.check(level, d)` (the test fails otherwise: a level that is not on the KNOWN list has no excuse), and every
+  `clock_rule.check(level, d)` (the test fails otherwise: no level has an excuse), and every
   clock level keeps a stored solution that reaches the clock in time. A new mechanic that can lie on a clock tile counts as
   "closed" in `facts()`; teach it with a played lesson (`LESSONS.<kind>`), not a film.
 - Mockups and screenshots for the owner are always in the sunflower look, never the classic tiles (owner, 2026-12-16).
