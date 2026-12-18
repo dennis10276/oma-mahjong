@@ -87,8 +87,8 @@ module.exports = { attempt, withExtras, withFresh, newTrapCounts };
 if (require.main === module) {
   const { values } = parseArgs({ options: { minutes: { type: 'string' }, bases: { type: 'string' }, out: { type: 'string' }, seed: { type: 'string', default: '1' },
     hours: { type: 'string', default: '8' }, 'job-minutes': { type: 'string', default: '8' }, iters: { type: 'string', default: '150' },
-    'min-clock': { type: 'string', default: '20' }, 'max-clock': { type: 'string', default: '25' }, 'extra-parts': { type: 'string', default: '2' }, fresh: { type: 'string' } } });
-  if (!values.minutes || !values.out) throw Error('Use --minutes trap-minutes-per-move.json --out folder [--bases bases.json] [--seed N] [--hours 8] [--job-minutes 8] [--iters 150] [--fresh folder of idea boards]');
+    'min-clock': { type: 'string', default: '20' }, 'max-clock': { type: 'string', default: '25' }, 'extra-parts': { type: 'string', default: '2' }, fresh: { type: 'string' }, 'twins-minutes': { type: 'string', default: '2' } } });
+  if (!values.minutes || !values.out) throw Error('Use --minutes trap-minutes-per-move.json --out folder [--bases bases.json] [--seed N] [--hours 8] [--job-minutes 8] [--iters 150] [--fresh folder of idea boards] [--twins-minutes 2]');
   const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
   const { donors, players, layouts } = catalogue(read(values.minutes));
   const mixes = fiveMinuteMixes(donors, players);
@@ -108,7 +108,7 @@ if (require.main === module) {
     if (mix.parts.some(donor => donor.level === layout.level)) continue;   // never a part on its own level's layout
     const jobSeed = Math.floor(random() * 1e9);
     const wallMs = Math.min(Number(values['job-minutes']) * 60000, until - Date.now());
-    const { design, ...line } = attempt(mix, layout, players, { seed: jobSeed, wallMs, iters: Number(values.iters),
+    const { design, ...line } = attempt(mix, layout, players, { seed: jobSeed, wallMs, iters: Number(values.iters), twinsMs: Number(values['twins-minutes']) * 60000,
       minClock: Number(values['min-clock']), maxClock: Number(values['max-clock']) });
     if (design) {
       line.board = 'boards/' + seed + '-' + job + '.json';
