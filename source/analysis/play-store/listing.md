@@ -1,16 +1,17 @@
 # Google Play store listing: draft (2026-12-14)
 
 Draft texts for the Play Console, Dutch (main language, nl-NL) and English (en-US). Facts come from the
-game as it is in 1.97 and the download page. **[GUESS]** marks wording or claims the owner should check.
+game as it is in 1.97 and the download page. The title and short descriptions are also on omajong.nl's home page
+(source/website/config.json appName, shortDescEn/Nl): change both together. **[GUESS]** marks wording or claims the owner should check.
 Limits: title 30, short description 80, full description 4,000 characters. Play bans "free", "best",
 "#1", emoji, ALL CAPS and calls to action ("download now") in the title and short description.
 
 ## Nederlands (nl-NL)
 
-**Titel** (7 chars): `Omajong` (plain name, decided 14 Dec)
+**Titel** (29 chars): `Omajong: Oma's Mahjong Puzzle` (as in Play Console, owner 18 Dec; was plain `Omajong`)
 
-**Korte beschrijving** (76 chars):
-`Rustig Mahjong puzzelen: tik paren, houd 4 vakjes vrij, speel met de familie`
+**Korte beschrijving** (70 chars, as in Play Console, owner 18 Dec):
+`Rustige & slimme Mahjong puzzels met sleutels, ijs en verborgen stenen`
 
 **Volledige beschrijving** (1343 chars):
 
@@ -37,10 +38,10 @@ Omajong is in de familie gemaakt, voor oma en iedereen die met haar meespeelt.
 
 ## English (en-US)
 
-**Title** (7 chars): `Omajong` (plain name, decided 14 Dec)
+**Title** (29 chars): `Omajong: Oma's Mahjong Puzzle` (as in Play Console, owner 18 Dec; was plain `Omajong`)
 
-**Short description** (80 chars):
-`Calm mahjong tile matching: pair tiles, keep 4 slots free, play with your family`
+**Short description** (66 chars, as in Play Console, owner 18 Dec):
+`Cozy & clever mahjong tile puzzles with keys, ice and hidden tiles`
 
 **Full description** (1249 chars):
 
