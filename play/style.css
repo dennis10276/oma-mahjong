@@ -650,7 +650,7 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .rk-tabs button.on { background: var(--cream); color: var(--ink); box-shadow: 0 3px 0 var(--cream2); }
 .wk-info { text-align: center; color: #fff; font-size: 15px; font-weight: 700; margin: 0 0 10px; text-shadow: 0 1px 2px rgba(0,0,0,.4); line-height: 1.35; }
 .wk-info b { color: #ffe27a; }
-.rank-list { display: grid; gap: 8px; }
+.rank-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .rrow { display: grid; grid-template-columns: 46px 40px 1fr auto; align-items: center; gap: 6px; background: var(--cream); color: var(--ink); border-radius: 16px; padding: 6px 12px; height: 52px; box-shadow: 0 3px 0 var(--cream2); }
 .rrow .rk { font-size: 20px; font-weight: 900; text-align: center; color: var(--muted); }
 .rrow .rn { font-size: 18px; font-weight: 900; line-height: 1.1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -802,7 +802,7 @@ body.sunny .how-tray .hm { background: linear-gradient(#fffef4, #f9e39a); }
 .compact .climb-up { font-size: 24px; }
 
 /* ========== 11 tasks, stats, special tiles ========== */
-.task-list { display: grid; gap: 10px; margin: 12px 0; text-align: left; }
+.task-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 12px 0; text-align: left; }
 .task { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; background: #fff; border-radius: 16px; padding: 10px 12px; box-shadow: 0 3px 0 var(--cream2); }
 .task .t-ico { font-size: 30px; text-align: center; }
 .task b { display: block; font-size: 18px; line-height: 1.2; }
@@ -1098,7 +1098,9 @@ span.fx { font-size: inherit; }
 .pf-nudge { font-size: 25px; }   /* the plaque's "Nog 3 levels voor jouw" line: big enough to read as the same badge */
 /* the block: at most 412 px, rows scroll inside (390 px) and snap to whole rows; with a few players it ends after the last row (owner 2026-12-16) */
 .rank-block { box-sizing: border-box; max-height: 412px; padding: 8px 6px; border: 3px solid #ff7aa8; border-radius: 24px; background: linear-gradient(135deg, #ffe9f1, #ffd6e6); box-shadow: 0 5px 0 #e85d8f; overflow: hidden; }
-.rank-block .rl-scroll { max-height: 390px; overflow-y: auto; display: grid; gap: 6px; align-content: start; overscroll-behavior: contain; scroll-snap-type: y mandatory; scroll-padding: 0; }
+/* one column that never grows past the block (minmax(0, 1fr)): a long line of family news on top made the column, and with
+   it every row, wider than the block, so the hearts were cut off on the right (hotfix after 1.0.1, owner 2026-12-18) */
+.rank-block .rl-scroll { max-height: 390px; overflow-y: auto; overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; overscroll-behavior: contain; scroll-snap-type: y mandatory; scroll-padding: 0; }
 .rank-block .rl-scroll::-webkit-scrollbar { display: none; }
 .rank-block .rl-scroll .rrow { scroll-snap-align: start; }
 #ranking .rrow.tight { display: grid; min-height: 0; height: 60px; padding: 6px 4px; grid-template-columns: 31px 44px minmax(0, 1fr) auto 34px; grid-template-rows: auto; align-items: center; gap: 0 3px; position: relative; border: 0; border-radius: 16px; background: #fff5f8; box-shadow: 0 2px 0 #edb9cc; }
@@ -1610,12 +1612,12 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .riser { flex: none; padding: 1px 5px; border-radius: 8px; background: #1d6b3f; color: #fff; font-size: 11px; font-weight: 900; white-space: nowrap; }
 .riser-line { margin: 8px 0 4px; font-weight: 900; color: #1d6b3f; }
 /* one line of family news on top of the list, and the sheet with the rest */
-.rk-news { scroll-snap-align: start; display: flex; align-items: center; gap: 6px; min-height: 42px; box-sizing: border-box; padding: 4px 4px 4px 12px; border-radius: 14px; background: rgba(255,255,255,.85); color: #5a2a45; font-size: 15px; font-weight: 900; }
+.rk-news { scroll-snap-align: start; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 42px; box-sizing: border-box; padding: 4px 4px 4px 12px; border-radius: 14px; background: rgba(255,255,255,.85); color: #5a2a45; font-size: 15px; font-weight: 900; }
 .rk-news .nw-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rk-news .heart-btn { position: static; display: inline-grid; place-items: center; flex: none; margin: 0; padding: 0; min-width: 34px; height: 34px; background: #ffe3a0; box-shadow: 0 2px 0 #dfb85c; font-size: 19px; }
 .rk-news .heart-btn.sent { background: #e9f7df; box-shadow: none; }
 .rk-news .nw-more { flex: none; border: 0; background: none; padding: 6px 6px; color: #ad4870; font: inherit; font-size: 14px; font-weight: 900; white-space: nowrap; }
-.news-sheet .news-list { display: grid; gap: 8px; margin: 6px 0 10px; text-align: left; }
+.news-sheet .news-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 6px 0 10px; text-align: left; }
 .news-sheet .nw-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: #fff5f8; font-size: 17px; font-weight: 800; }
 .news-sheet .nw-row .nw-txt { flex: 1; min-width: 0; }
 .news-sheet .nw-heart { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #ffe3a0; box-shadow: 0 2px 0 #dfb85c; font-size: 22px; }
