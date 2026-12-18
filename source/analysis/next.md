@@ -202,3 +202,12 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   player, off for everyone) gives the 999 set to the developer now. Tests t_figure.js, t_dash.js |
   claude/project-thread-qbmo49 | stills OK'd by the owner on 2026-12-18 ("Ok in next") | no rules, no new APK; the
   switch "Ontwikkelaar" needs the family dashboard published (comes with the release, or `release.py --dashboard-only`)
+- 2026-12-18 | HOTFIX family promo + the family button. A Familiepas+ holder (owner on 1.0.1, a tester with the pass:
+  "I don't want to see this as a family pass+ holder") gets no "start a family, a year free" line after a win, no
+  "you are player N" news, and nobody who already plays in a family (the test family included) is asked to start one.
+  The line after a win is a gold button now (start / invite / "Familiepas+ kopen"). The Familiepas+ is promoted where it
+  can be bought, never to holders, in grandma mode or on the test family: after a win and on the home screen's family
+  button ("Familiepas+ kopen · Voor altijd · nog N"), not on the ranking. A holder's home button shows "Nog N van de 250"
+  and is gone once the 250 are taken. Pass screen: "Zonder Familiepas+: een jaar gratis, tot <date>". The free family of
+  the first 250 stays one year (owner's card choice). Regression cases in t_family_win_promo.js |
+  claude/project-thread-vspvpe | stills OK'd by the owner on 2026-12-18 ("OK", 17:54 CET) | no rules, no new APK
