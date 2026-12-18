@@ -78,20 +78,37 @@ function figCellHTML(slot, o, cur) {
   return `<button class="th fig-cell${cur[slot] === o.val ? ' on' : ''}${locked ? ' locked' : ''}" data-fslot="${slot}" data-fval="${o.val}"${it ? ` data-fid="${it.id}"` : ''}>
     ${locked ? '<span class="fig-lock">🔒</span>' : ''}<span class="fig-pv">${big}</span><span class="nm${nmCls}">${esc(o.name)}</span>${bit}</button>`;
 }
+// which picture the family sees in the ranking: the figure's head or the emoji (owner asked twice what "Veranderen" did:
+// it switched back to the emoji without saying so; now both choices are on the stage, the one in use with a tick)
+function figPicHTML(cur) {
+  const pick = (on, val, pic, lbl) => `<button class="${on ? 'on' : ''}" data-figpic="${val}" aria-pressed="${on}"><span class="fig-pic-ico">${pic}</span><small>${tx(lbl)}</small></button>`;
+  return `<div class="fig-pic"><b>${tx('figPicLbl')}</b><div class="fig-pick">${pick(!!S.figOn, 'fig', Figure.headSVG(cur), 'figPicFig')}${pick(!S.figOn, 'emo', esc(S.avatar || '😊'), 'figPicEmo')}</div></div>`;
+}
 function figWardrobeHTML() {
   syncEarnedFig();
   const cur = myFig();
   return `<h3 class="sec">${tx('figTitle')}</h3>
-    <div class="fig-stage">${Figure.figureSVG({ ...cur, face: 'smile' })}
-      ${S.figOn ? `<div class="fig-me"><b>✓ ${tx('figInUse')}</b><button class="fig-change" data-figuse="1">✏️ ${tx('figChange')}</button></div>`
-    : `<button class="fig-use" data-figuse="1">${tx('figUse')}</button>`}</div>
+    <div class="fig-stage">${Figure.figureSVG({ ...cur, face: 'smile' })}${figPicHTML(cur)}</div>
+    ${typeof figNextHTML === 'function' ? figNextHTML() : ''}
     <div class="fig-tabs">${FIG_TABS.map(t => `<button class="${t.slot === figSlot ? 'on' : ''}" data-ftab="${t.slot}"><span>${t.ico}</span>${tx('figSlot_' + t.slot)}</button>`).join('')}</div>
     ${figGroups(figOptions(figSlot)).map(g => `${g.kind ? `<h4 class="fig-grp ${g.kind}"><b>${tx('figGrp_' + g.kind)}</b><span>${tx('figGrpSub_' + g.kind)}</span><i>${g.list.filter(o => figOwns(o.it)).length}/${g.list.length}</i></h4>` : ''}
     <div class="theme-list av-list fig-list${g.kind ? ' ' + g.kind : ''}">${g.list.map(o => figCellHTML(figSlot, o, cur)).join('')}</div>`).join('')}`;
 }
 // a tap in the wardrobe: put it on (free or mine), buy it (coins), or say how to earn it
 function figTap(el) {
-  if (el.dataset.figuse) { S.figOn = !S.figOn; if (S.figOn && !S.fig) S.fig = { ...FIG_DEFAULT }; save(); pushScore(); Sound.select(); refreshShop(); return; }
+  if (el.dataset.figpic) {
+    const on = el.dataset.figpic === 'fig';
+    if (on === !!S.figOn) return;
+    S.figOn = on; if (on && !S.fig) S.fig = { ...FIG_DEFAULT };
+    save(); pushScore(); logEvt('fig', { slot: 'pic', v: on ? 'fig' : 'emo' }); Sound.select(); refreshShop(); return;
+  }
+  if (el.dataset.fignext) {   // "Volgende voor jou": to that piece's own card in the wardrobe
+    const it = figItem(el.dataset.fignext);
+    if (!it) return;
+    figSlot = it.slot; Sound.select(); refreshShop();
+    requestAnimationFrame(() => { const c = document.querySelector(`#shop [data-fid="${it.id}"]`); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+    return;
+  }
   if (el.dataset.ftab) { figSlot = el.dataset.ftab; refreshShop(); return; }
   const slot = el.dataset.fslot, val = el.dataset.fval, it = el.dataset.fid ? figItem(el.dataset.fid) : null;
   if (it && !figOwns(it)) {

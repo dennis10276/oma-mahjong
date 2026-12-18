@@ -126,3 +126,15 @@ the steep pieces far bigger and more flamboyant than the sunny ones, and really 
 - Wardrobe: a heading per route with a count, steep cards larger and gold; a piece not earned yet is a grey card with a
   lock and what it takes; each card shows the piece alone and close up.
 - Big pieces stick out of the figure's box (the whole figure draws with overflow visible).
+
+## Earning is a moment (18 Dec 2026, branch claude/project-thread-qbmo49; waits for the owner's OK on the stills)
+
+Found after 1.0: winning the level that earns a piece showed nothing. A piece only appeared for whoever opened
+Winkel > Avatars and the right tab, so "something to earn" was invisible.
+
+- "Nieuw voor je poppetje!" after the win that earns a piece (or on home): the figure wearing it, how it was earned,
+  the next piece of that route, one button "Aantrekken".
+- Players from before this get one pop-up for everything they already earned (count + the best seven).
+- The win screen names a piece that is at most 3 levels away; the wardrobe has "Volgende voor jou" per route.
+- The wardrobe's stage offers both pictures, Poppetje and Emoji, instead of the button "Veranderen".
+- Code `www/js/features/figure/news.js`, save field `S.figSeen`. No rules, no new app.

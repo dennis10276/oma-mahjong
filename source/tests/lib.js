@@ -8,6 +8,7 @@ const ROOT = path.resolve(__dirname, '..');
 const WWW = path.join(ROOT, 'www');
 const CHROME = process.env.CHROME || ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome'].find(f => fs.existsSync(f));
 const TODAY = '2026-10-07';
+const FIG_TOLD = require(path.join(WWW, 'js/features/shop/catalog.js')).SHOP_CATALOG.fig.filter(it => it.earnOnly || it.pass).map(it => it.id);
 const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const realToday = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -165,7 +166,8 @@ async function phone(opts = {}) {
     // were open, it could save its own state over ours while reloading
     await page.goto(url.startsWith('file:') ? 'file://' + BLANK : new URL('__blank__', url).href);
     // (sunV: 1 = the one-time move of a grandma's levels to her sunny route is done; tests of that move leave it out)
-    const st = Object.assign({ name: 'Tester', sunV: 1, seenIntro: true, seenTray: true, seenDown: true, toolsSeen: true, ckCards: 99, oma70: false, sfx: false, music: false, vibrate: false, level: 5, since: TODAY, iosTip: true, giftDay: opts.clock === false ? realToday() : DAY, wbDay: opts.clock === false ? realToday() : DAY, seenSp: { gold: 1, gift: 1, joker: 1, joker2: 1, ice: 1, lock: 1, clock: 1, clockMoves: 1, trayPair: 1 } }, opts.state || {});
+    // (figSeen: every earned piece of the figure was told already, so "Nieuw voor je poppetje!" stays away; its own tests set figSeen)
+    const st = Object.assign({ name: 'Tester', figSeen: FIG_TOLD, sunV: 1, seenIntro: true, seenTray: true, seenDown: true, toolsSeen: true, ckCards: 99, oma70: false, sfx: false, music: false, vibrate: false, level: 5, since: TODAY, iosTip: true, giftDay: opts.clock === false ? realToday() : DAY, wbDay: opts.clock === false ? realToday() : DAY, seenSp: { gold: 1, gift: 1, joker: 1, joker2: 1, ice: 1, lock: 1, clock: 1, clockMoves: 1, trayPair: 1 } }, opts.state || {});
     await page.evaluate(([st, lb, today]) => {
       localStorage.clear(); localStorage.setItem('omamj.reset', today);
       localStorage.setItem('omamj.v1', JSON.stringify(st));

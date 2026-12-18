@@ -772,5 +772,16 @@ The owner uses more than one AI agent on this project. Read this before changing
   `rules-transition.json` and `rules_circles.js`: the owner must publish the new rules.json; until then the phone sends without
   `fig`. The head shows in every avatar ring, a tap on a family row opens the figure card (with circles on: the circle player
   card shows it), the week podium puts the top three on blocks. Telemetry `lookInfo().fg`. Test: `t_figure.js`.
+- Earning a piece is a moment (owner, 2026-12-18: "avatars and the dress-up figure now"; `features/figure/news.js`). Before,
+  the win that earned a piece said nothing. Now the rewards after the win screen (or the home screen, as one of the
+  "other" pop-ups, at most one per app open) show "Nieuw voor je poppetje!": my own figure wearing the piece, how it was
+  earned, what comes next on that route, and "Aantrekken" (puts it on and makes the figure my picture). `S.figSeen` holds
+  the pieces a player was told about; a player from before this (many earned, none told) gets ONE pop-up with the count and
+  the best seven, never a row of pop-ups (`FIG_NEWS.show`). The win screen names a piece of the route just played that is
+  at most 3 levels away (`figNearHTML`); the wardrobe shows the next piece of each route with a bar ("Volgende voor jou",
+  a tap goes to its card). The wardrobe's stage has both pictures to choose from, "Poppetje" and "Emoji" (the button
+  "Veranderen" switched back to the emoji without saying so). Nothing is uploaded and no rule changes. Event
+  `fig_new { n, a: wear|later|see|close, id }`. A new earned piece needs nothing here: it is told by itself. Tests:
+  `t_figure.js` ("figure news"), `t_popups.js`. Test players are "told about everything" by default (`tests/lib.js`).
 - OmajongTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.
