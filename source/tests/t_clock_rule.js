@@ -15,6 +15,7 @@ const RELAXED = { 97: ['pairs'], 98: ['twin'], 103: ['twin'], 104: ['pairs', 'tw
 
 // The 59 levels from 110 that hid the clock's corner or had more than 3 tiles on it as released in 1.0 (2.02). Their
 // clocks moved on 2026-12-18 (owner: "fix the 59 buried clocks"); nothing is excused any more, in any level.
+const EASIER = [122,160,201,213,222,224,280];   // picture swaps could not bring these back to how hard they were (next: tiles added on the route)
 const BESIDE = [128,136,152,178,202,220,222,231,248,280];   // the pile above the clock had no tile that shows a corner with at most 3 on it
 const MOVED = [110, 114, 120, 121, 122, 127, 128, 133, 135, 136, 140, 149, 151, 152, 156, 157, 158, 160, 164, 167, 169, 170, 178, 179, 182, 186, 190, 195, 198, 200,
   201, 202, 207, 208, 209, 212, 213, 215, 220, 222, 224, 228, 230, 231, 232, 240, 242, 246, 247, 248, 255, 257, 264, 269, 272, 273, 280, 283, 289];
@@ -90,7 +91,11 @@ module.exports = [
         if (!r.after) { t.eq(Ladder.hash(row), r.before.hash, 'an untouched row: ' + r.level); t.eq(Ladder.hash(was), r.before.hash, 'untouched in the released table too: ' + r.level); continue; }
         t.eq(Ladder.hash(row), r.hash, 'the row in the table is the measured one: ' + r.level);
         t.eq(Ladder.hash(was), r.before.hash, 'the released row comes back: ' + r.level);
-        t.eq([0, 1, 2, 3, 4, 5, 6].map(k => JSON.stringify(row[k])), [0, 1, 2, 3, 4, 5, 6].map(k => JSON.stringify(was[k])), 'only the clock moved, the board is the same: ' + r.level);
+        t.eq([0, 2, 3, 4, 5, 6].map(k => JSON.stringify(row[k])), [0, 2, 3, 4, 5, 6].map(k => JSON.stringify(was[k])), 'the same tiles, piles, face-down tiles, ice, locks and keys: ' + r.level);
+        // pictures only change by the listed swaps (owner 2026-12-18: a longer route to the clock instead of a shorter clock)
+        const fNow = H.unpack(r.level, row).faces, fWas = H.unpack(r.level, was).faces.slice();
+        for (const [j, k] of r.swaps || []) [fWas[j], fWas[k]] = [fWas[k], fWas[j]];
+        t.eq(fNow, fWas, 'the pictures are the old ones' + (r.swaps ? ' with ' + r.swaps.length + ' swap(s) on the route' : '') + ': ' + r.level);
         t.eq(row[7], r.after.clock, 'clock as measured: ' + r.level);
         const d = H.unpack(r.level, row);
         t.ok(r.after.facts.vis >= 1 && r.after.facts.on <= 3, 'a corner shows and at most 3 lie on it: ' + r.level);
@@ -104,6 +109,7 @@ module.exports = [
         t.eq(r.where === 'pile', pile.includes(r.after.clock[0]), 'the clock lies on its own pile where the report says so: ' + r.level);
         t.eq(r.after.sim.sensible + r.after.sim.strong > r.before.sim.sensible + r.before.sim.strong + 0.03, !!r.easier, 'easier for the test players where the report says so: ' + r.level);
       }
+      t.eq(rep.rows.filter(r => r.easier).map(r => r.level), EASIER, 'only the listed levels are easier than in 1.0 (picture swaps could not make up for it)');
       t.eq(rep.rows.filter(r => r.where === 'beside').map(r => r.level), BESIDE, 'only these clocks left their pile (no tile of it shows a corner with at most 3 on it)');
       t.eq([H.designVersion(last + 1), old.repeatVersion, rep.repeat], [Ladder.REVISION, 13, { before: 13, after: Ladder.REVISION }], 'the repeated levels past the table start afresh too; the released table keeps its repeat revision');
     });

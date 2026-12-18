@@ -97,9 +97,49 @@ function pickLater(lv, d, g, base) {
     const nat = natural(d, g, f); if (!nat || nat.way > n) continue;
     if (!C.validSolution({ ...g, clock: { i: f.i, n } }, nat.route)) continue;
     const sim = rates(g, { i: f.i, n }, lv);
-    return { i: f.i, n, route: nat.route, way: nat.way, facts: f, sim, relaxed: [], where: ['own', 'pile', 'beside'][where], easier: sim.sensible + sim.strong > base + TOL };
+    const p = { i: f.i, n, route: nat.route, way: nat.way, facts: f, sim, relaxed: [], where: ['own', 'pile', 'beside'][where], easier: sim.sensible + sim.strong > base + TOL };
+    return p.easier ? deepen(lv, d, base, p) : p;
   }
   return null;
+}
+
+// A longer route to the clock without moving it (owner 2026-12-18: "If the clock can be reached to quicly we dont make the
+// clock lower but put on tiles on the route to the clock"; first try: pictures, "A"). The route is the tiles on the clock
+// and the clock itself: their partners (the other tile with the same picture) are given the picture of a tile that lies
+// deeper, so freeing the clock costs moves elsewhere first. Only pictures swap places: every tile, pile, face-down tile,
+// ice, lock and key stays where it is (keys and gold keep their pictures). Greedy, a swap at a time: the one that lands
+// nearest to how hard it was without being easier, else the one that comes closest; until it is as hard as it was (or no swap helps any more, at most SWAPS_MAX): `p.faces` and `p.swaps`.
+const SWAPS_MAX = 6, SCREEN = 100;
+function deepen(lv, d, base, p) {
+  const ob = d.obst || {}, special = new Set([...(ob.keys || []), ...(d.gold || [])]);
+  const score = (dd, n, runs) => { const g = game(dd); return H.rate({ ...g, clock: { i: p.i, n } }, runs, 9100 + lv, H.persona('sensible')).rate + H.rate({ ...g, clock: { i: p.i, n } }, runs, 9100 + lv, H.persona('strong')).rate; };
+  const route = [p.i, ...R.facts(d, p.i).tiles];
+  let cur = { ...d, faces: d.faces.slice() }, best = { faces: cur.faces, sum: p.sim.sensible + p.sim.strong, nat: { route: p.route, way: p.way } };
+  const swaps = [];
+  const depth = k => R.facts(cur, k).on;                     // how much lies on a tile
+  for (let step = 0; step < SWAPS_MAX && best.sum > base + TOL; step++) {
+    let pick = null;
+    for (const t of route) {
+      const partners = cur.faces.map((f, j) => j).filter(j => j !== t && cur.faces[j] === cur.faces[t] && !special.has(j));
+      for (const j of partners) for (let k = 0; k < cur.faces.length; k++) {
+        if (k === j || special.has(k) || route.includes(k) || cur.faces[k] === cur.faces[j] || depth(k) <= depth(j)) continue;
+        const faces = cur.faces.slice(); [faces[j], faces[k]] = [faces[k], faces[j]];
+        const dd = { ...cur, faces }, g = game(dd), f = R.facts(dd, p.i);
+        const nat = natural(dd, g, f); if (!nat || nat.way > p.n || !C.validSolution({ ...g, clock: { i: p.i, n: p.n } }, nat.route)) continue;
+        const sum = score(dd, p.n, SCREEN);
+        // a swap that lands as hard as it was (not easier), the nearest to that; else the one that brings it most closer
+        const ok = sum <= base + TOL, gap = Math.abs(sum - base);
+        if (!pick || (ok && (!pick.ok || gap < pick.gap)) || (!ok && !pick.ok && sum < pick.sum)) pick = { faces, sum, nat, swap: [j, k], ok, gap };
+      }
+    }
+    if (!pick) break;
+    const sum = score({ ...cur, faces: pick.faces }, p.n, RUNS);     // the careful measurement
+    if (sum >= best.sum - 0.01) break;                                // no swap helps any more
+    cur = { ...cur, faces: pick.faces }; swaps.push(pick.swap); best = { faces: pick.faces, sum, nat: pick.nat };
+  }
+  if (!swaps.length) return p;
+  const sim = rates(game(cur), { i: p.i, n: p.n }, lv);
+  return { ...p, route: best.nat.route, way: best.nat.way, faces: best.faces, swaps, sim, easier: sim.sensible + sim.strong > base + TOL };
 }
 
 // the best tile of this board for the clock: { i, n, route, facts, relaxed, sim } or null
@@ -159,29 +199,31 @@ function run() {
     if (was && hash(row) === was.hash) { rows.push(was); continue; }       // already on the ladder
     const d = H.unpack(lv, row);
     if (!d.clock) continue;
-    const g = game(d), broke = R.check(lv, d), before = { clock: [d.clock.i, d.clock.n], rate: row[8], strong: row[9], proof: row[10], revision: table.boardVersions[lv] ?? null, facts: R.facts(d), sim: rates(g, d.clock, lv), hash: hash(row) };
+    let g = game(d); const broke = R.check(lv, d), before = { clock: [d.clock.i, d.clock.n], rate: row[8], strong: row[9], proof: row[10], revision: table.boardVersions[lv] ?? null, facts: R.facts(d), sim: rates(g, d.clock, lv), hash: hash(row) };
     const out = { level: lv, tiles: d.tiles.length, broke, before };
     if (!broke.length) { out.kept = true; rows.push(out); console.log(lv, 'keeps its clock'); continue; }
     // the boss board (owner 2026-12-18: "Keep the origional 272 as 300"): exactly as it was made, its clock included
     if (later && SWAPS.some(([, b]) => b === lv)) { out.kept = true; out.boss = true; rows.push(out); console.log(lv, 'boss board, kept as it was'); continue; }
-    let clock = null, route = d.solution, p0 = null;
+    let clock = null, route = d.solution, p0 = null, faces = d.faces;
     if (lv >= R.FIRST) {
       const p = p0 = pick(lv, d, g, before.sim.sensible + before.sim.strong);
       if (!p) { out.kept = true; out.note = 'no tile of this board fits the rule'; rows.push(out); console.log(lv, 'NO FIT, kept'); continue; }
-      clock = { i: p.i, n: p.n }; route = p.route; out.relaxed = p.relaxed; if (p.easier) out.easier = true; if (p.where) out.where = p.where;
+      clock = { i: p.i, n: p.n }; route = p.route; if (p.faces) { faces = p.faces; out.swaps = p.swaps; } out.relaxed = p.relaxed; if (p.easier) out.easier = true; if (p.where) out.where = p.where;
     }
+    if (faces !== d.faces) g = game({ ...d, faces });
     if (!C.validSolution({ ...g, clock }, route)) throw Error('Invalid solution at ' + lv);
     const sim = p0 ? p0.sim : rates(g, clock, lv), model = H.ratingModel(lv);
-    const next = row.slice(); next[7] = clock ? [clock.i, clock.n] : 0; if (!(table.designedFrom && lv >= table.designedFrom)) { next[8] = +sim.sensible.toFixed(2); next[9] = +sim[model].toFixed(2); } next[10] = H.pack({ ...d, clock, solution: route })[10];
+    const next = row.slice(); next[7] = clock ? [clock.i, clock.n] : 0; if (!(table.designedFrom && lv >= table.designedFrom)) { next[8] = +sim.sensible.toFixed(2); next[9] = +sim[model].toFixed(2); } const packed = H.pack({ ...d, faces, clock, solution: route }); next[1] = packed[1]; next[10] = packed[10];
     const d2 = H.unpack(lv, next);
-    if (JSON.stringify([d2.tiles, d2.faces, d2.down, d2.gold, d2.obst]) !== JSON.stringify([d.tiles, d.faces, d.down, d.gold, d.obst])) throw Error('Board changed at ' + lv);
+    if (JSON.stringify([d2.tiles, d2.down, d2.gold, d2.obst]) !== JSON.stringify([d.tiles, d.down, d.gold, d.obst])) throw Error('Board changed at ' + lv);
+    if (JSON.stringify(d2.faces.slice().sort()) !== JSON.stringify(d.faces.slice().sort())) throw Error('Pictures changed, not only swapped, at ' + lv);
     const left = R.check(lv, d2).filter(x => !(out.relaxed || []).includes(x));
     if (left.length) throw Error('Still breaks ' + left + ' at ' + lv);
     out.after = { clock: next[7], rate: next[8], strong: next[9], facts: clock ? R.facts(d2) : null, way: p0 ? p0.way : null, sim };
     out.hash = hash(next); out.row = next;
     rows.push(out);
     console.log(lv, 'was', JSON.stringify(before.clock), `on ${before.facts.on} vis ${before.facts.vis}`, '->', JSON.stringify(next[7]), clock ? `on ${out.after.facts.on} vis ${out.after.facts.vis}` : 'no clock',
-      (out.relaxed || []).length ? 'RELAXED ' + out.relaxed : '', out.easier ? 'EASIER' : '', out.where || '', clock && out.after.facts.closed ? 'CLOSED ' + out.after.facts.closed : '', '| sensible', before.sim.sensible, '->', sim.sensible, '| strong', before.sim.strong, '->', sim.strong, '| focused', before.sim.focused, '->', sim.focused);
+      (out.relaxed || []).length ? 'RELAXED ' + out.relaxed : '', out.easier ? 'EASIER' : '', out.where || '', out.swaps ? 'SWAPS ' + out.swaps.length : '', clock && out.after.facts.closed ? 'CLOSED ' + out.after.facts.closed : '', '| sensible', before.sim.sensible, '->', sim.sensible, '| strong', before.sim.strong, '->', sim.strong, '| focused', before.sim.focused, '->', sim.focused);
   }
   if (!write) return;
   const changed = rows.filter(r => r.row);
@@ -207,6 +249,7 @@ function released(table) {
     const row = T.levels[r.level - T.from];
     if (!r.after || hash(row) !== r.hash) continue;
     row[7] = r.before.clock; row[8] = r.before.rate; row[9] = r.before.strong; row[10] = r.before.proof;
+    if (r.swaps) { const f = [...row[1]]; for (const [j, k] of r.swaps.slice().reverse()) [f[j], f[k]] = [f[k], f[j]]; row[1] = f.join(''); }   // (one character per picture)
     if (hash(row) !== r.before.hash) throw Error('The ladder report does not give back level ' + r.level);
     if (r.before.revision === null) delete T.boardVersions[r.level]; else T.boardVersions[r.level] = r.before.revision;
     }

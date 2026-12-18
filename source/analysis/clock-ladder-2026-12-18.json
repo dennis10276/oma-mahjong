@@ -57,16 +57,21 @@
     },
     "hash": "c043962ceab891041c7a453abdd93296766ff21c97488e0eaa28a8ca09af2417"
    },
+   "swaps": [
+    [
+     90,
+     54
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      91,
      15
     ],
-    "rate": 0.46,
-    "strong": 0.48,
+    "rate": 0.32,
+    "strong": 0.42,
     "facts": {
      "i": 91,
      "vis": 4,
@@ -78,12 +83,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.455,
-     "strong": 0.48,
-     "focused": 0.415
+     "sensible": 0.32,
+     "strong": 0.425,
+     "focused": 0.26
     }
    },
-   "hash": "f3a77c614d25f0dac3b8c75bff4f346d6815efc1af82cb671eebf7efee00e9ec"
+   "hash": "d32711ac8b010f13a5b0226b18cbe7522ea47915ae928376d60b284b7abd3dfe"
   },
   {
    "level": 111,
@@ -222,16 +227,25 @@
     },
     "hash": "5a5f2c219d159cd1a49bb24df737ba50e15b81449782170f0c098e6f998db854"
    },
+   "swaps": [
+    [
+     84,
+     62
+    ],
+    [
+     62,
+     12
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      83,
      15
     ],
-    "rate": 0.38,
-    "strong": 0.53,
+    "rate": 0.2,
+    "strong": 0.4,
     "facts": {
      "i": 83,
      "vis": 4,
@@ -239,16 +253,16 @@
      "tiles": [],
      "closed": 0,
      "lone": 0,
-     "twin": true
+     "twin": false
     },
     "way": 1,
     "sim": {
-     "sensible": 0.38,
-     "strong": 0.525,
-     "focused": 0.695
+     "sensible": 0.195,
+     "strong": 0.395,
+     "focused": 0.36
     }
    },
-   "hash": "518b165c1ed0f5d23b207b94ef15c44daaafbf1d3b009a79b704231a8d65c285"
+   "hash": "80a2c5088086e1be6ac3fa13e7224a8b28f32da4c4eb9281ff002cb9d469ef2d"
   },
   {
    "level": 115,
@@ -456,16 +470,21 @@
     },
     "hash": "592620af503b43cbdae36a3cabde297d12d49ac206774d27fa1b28b688e4b5ef"
    },
+   "swaps": [
+    [
+     23,
+     42
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      80,
      15
     ],
-    "rate": 0.39,
-    "strong": 0.43,
+    "rate": 0.12,
+    "strong": 0.23,
     "facts": {
      "i": 80,
      "vis": 4,
@@ -473,16 +492,16 @@
      "tiles": [],
      "closed": 0,
      "lone": 0,
-     "twin": true
+     "twin": false
     },
     "way": 1,
     "sim": {
-     "sensible": 0.385,
-     "strong": 0.435,
-     "focused": 0.65
+     "sensible": 0.115,
+     "strong": 0.235,
+     "focused": 0.435
     }
    },
-   "hash": "00111ab7937796dfacf211c3afcb4a19a2c82141660a7539d057670c448c8b97"
+   "hash": "b03dc017773b260757f2fd42a4558bc31bf043ab33b3d99eabb387ebe7f78d9e"
   },
   {
    "level": 121,
@@ -521,16 +540,21 @@
     },
     "hash": "575afdf1085376196ecadbf839ab82398fd3d7708af28969860919fd3bfb37ed"
    },
+   "swaps": [
+    [
+     67,
+     5
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      54,
      15
     ],
-    "rate": 0.23,
-    "strong": 0.38,
+    "rate": 0.18,
+    "strong": 0.36,
     "facts": {
      "i": 54,
      "vis": 2,
@@ -542,16 +566,16 @@
      ],
      "closed": 1,
      "lone": 1,
-     "twin": true
+     "twin": false
     },
     "way": 4,
     "sim": {
-     "sensible": 0.23,
-     "strong": 0.38,
+     "sensible": 0.185,
+     "strong": 0.36,
      "focused": 0.905
     }
    },
-   "hash": "da7ba3a9d7896418295a80d9645855f87606b8861d28e22905129db0d6d40f03"
+   "hash": "fc1719d8d053b6085745a70c557503c92b2fadc3791c153fc5c28e19aa929fce"
   },
   {
    "level": 122,
@@ -589,6 +613,12 @@
     },
     "hash": "7086e539af77d6a373fe0eb52abc9961f07fd8167b541273b1f04aa7ea760b00"
    },
+   "swaps": [
+    [
+     43,
+     12
+    ]
+   ],
    "relaxed": [],
    "easier": true,
    "where": "pile",
@@ -597,8 +627,8 @@
      67,
      15
     ],
-    "rate": 0.37,
-    "strong": 0.69,
+    "rate": 0.14,
+    "strong": 0.39,
     "facts": {
      "i": 67,
      "vis": 4,
@@ -610,12 +640,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.37,
-     "strong": 0.685,
-     "focused": 0.945
+     "sensible": 0.145,
+     "strong": 0.39,
+     "focused": 0.82
     }
    },
-   "hash": "06cb61a9a1d2edba90eec8a609747f04b423f1bc69b1eafe832ef2fc16ee1c82"
+   "hash": "71d24e4e5a1d87e971501f721cb498bb2fedd829dc182b8cb0a180f9a6218248"
   },
   {
    "level": 123,
@@ -789,16 +819,21 @@
     },
     "hash": "6be2eb93f1c51a6b3de85e96a40d69970cee13fdcb8f3648f9661646b6ef79ea"
    },
+   "swaps": [
+    [
+     0,
+     14
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      70,
      15
     ],
-    "rate": 0.7,
-    "strong": 0.82,
+    "rate": 0.13,
+    "strong": 0.4,
     "facts": {
      "i": 70,
      "vis": 4,
@@ -810,12 +845,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.7,
-     "strong": 0.82,
-     "focused": 0.985
+     "sensible": 0.125,
+     "strong": 0.395,
+     "focused": 0.315
     }
    },
-   "hash": "46614e62e151b3651ef832fac8387dcc6bc9b3d999cc35e55cae1c3be46cca14"
+   "hash": "38867c7a575b241ab32b3e19a9662737afb4a15951d5d38f79296ca8a4d3ac6c"
   },
   {
    "level": 128,
@@ -851,16 +886,21 @@
     },
     "hash": "071f9a17737bf2d17bb176a70467ebfcb05da74efdd629d9fb509e084e9ed7d1"
    },
+   "swaps": [
+    [
+     61,
+     35
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "beside",
    "after": {
     "clock": [
      29,
      15
     ],
-    "rate": 0.49,
-    "strong": 0.61,
+    "rate": 0.11,
+    "strong": 0.35,
     "facts": {
      "i": 29,
      "vis": 2,
@@ -874,12 +914,12 @@
     },
     "way": 3,
     "sim": {
-     "sensible": 0.495,
-     "strong": 0.615,
-     "focused": 0.42
+     "sensible": 0.11,
+     "strong": 0.355,
+     "focused": 0.66
     }
    },
-   "hash": "f678f22545887810720e36bd221a10a055f8e74120dc026ba165fa7616a7146e"
+   "hash": "d20dd5a43b8d9fc6e36e57352937bd03f19d328783b5499e4bcc105983b2ae7d"
   },
   {
    "level": 129,
@@ -1054,16 +1094,21 @@
     },
     "hash": "b616f38e4fc987b12d37716d9166b8ba829746b5e10a83420bb980f440f94bc6"
    },
+   "swaps": [
+    [
+     70,
+     9
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      72,
      15
     ],
-    "rate": 0.83,
-    "strong": 0.94,
+    "rate": 0.12,
+    "strong": 0.33,
     "facts": {
      "i": 72,
      "vis": 4,
@@ -1075,12 +1120,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.83,
-     "strong": 0.945,
-     "focused": 1
+     "sensible": 0.12,
+     "strong": 0.325,
+     "focused": 0.705
     }
    },
-   "hash": "5ccb2732a529a8d0e1879d7669d97b5ee208d8cfaad1d6cb3ca2d46edb64a199"
+   "hash": "a92fbc9a92df367c637cbca701a152dafce90bf462302d1a60cb1d3fed3bfbce"
   },
   {
    "level": 134,
@@ -1154,16 +1199,21 @@
     },
     "hash": "8f9fdb9a54570b9fb455d803ce5d1eca56cf2bb1f3f202862b1d308be93feef7"
    },
+   "swaps": [
+    [
+     78,
+     25
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      56,
      15
     ],
-    "rate": 0.38,
-    "strong": 0.68,
+    "rate": 0.07,
+    "strong": 0.31,
     "facts": {
      "i": 56,
      "vis": 2,
@@ -1179,12 +1229,12 @@
     },
     "way": 5,
     "sim": {
-     "sensible": 0.38,
-     "strong": 0.675,
-     "focused": 0.925
+     "sensible": 0.065,
+     "strong": 0.31,
+     "focused": 0.705
     }
    },
-   "hash": "e1f6d66e773b60058fccf2d2511bb4e0d68da455f6e3a808d16e43c95d6a3f03"
+   "hash": "271df4a4d636208635f05c1caa3a4f06897b223b5c964c03dfe9741e3e06c9a1"
   },
   {
    "level": 136,
@@ -1222,16 +1272,21 @@
     },
     "hash": "73c6fe99ed90d3da2a1420bcf60b5ad391fd89cf631186ae948a00d8e79f2425"
    },
+   "swaps": [
+    [
+     40,
+     24
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "beside",
    "after": {
     "clock": [
      11,
      15
     ],
-    "rate": 0.57,
-    "strong": 0.65,
+    "rate": 0.38,
+    "strong": 0.49,
     "facts": {
      "i": 11,
      "vis": 3,
@@ -1246,12 +1301,12 @@
     },
     "way": 3,
     "sim": {
-     "sensible": 0.575,
-     "strong": 0.645,
-     "focused": 0.465
+     "sensible": 0.375,
+     "strong": 0.495,
+     "focused": 0.45
     }
    },
-   "hash": "936a1ec50c240825bacdb5e0a03a74b67e42ef5400c4de523f609cf083dba191"
+   "hash": "00cf01a462a00f15b8991f485d944d4a5471511fbfc3f77123c2a44f9b83c23b"
   },
   {
    "level": 137,
@@ -1389,16 +1444,21 @@
     },
     "hash": "47ec132dbf2b3718f1e60e1920dcc32b60087a84c05b28f852e8786b0c4f0137"
    },
+   "swaps": [
+    [
+     66,
+     11
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      74,
      15
     ],
-    "rate": 0.23,
-    "strong": 0.35,
+    "rate": 0.14,
+    "strong": 0.28,
     "facts": {
      "i": 74,
      "vis": 2,
@@ -1413,12 +1473,12 @@
     },
     "way": 4,
     "sim": {
-     "sensible": 0.235,
-     "strong": 0.35,
-     "focused": 0.465
+     "sensible": 0.135,
+     "strong": 0.275,
+     "focused": 0.62
     }
    },
-   "hash": "bf4be4c8c2b101bff7a67fff44fe9b27844b206ed33a8ec3f85a7e46ba4d33de"
+   "hash": "5577d6a6b98599fad15797da9e385a968afe59e1824c628e6f9cafb398b5b156"
   },
   {
    "level": 141,
@@ -1725,16 +1785,21 @@
     },
     "hash": "6b5eaa83b3fcb1b47b9a3414ef9b20fc8379e43a364310c9d51ecde9868166a1"
    },
+   "swaps": [
+    [
+     85,
+     61
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      71,
      15
     ],
-    "rate": 0.31,
-    "strong": 0.56,
+    "rate": 0.07,
+    "strong": 0.2,
     "facts": {
      "i": 71,
      "vis": 4,
@@ -1742,16 +1807,16 @@
      "tiles": [],
      "closed": 0,
      "lone": 0,
-     "twin": true
+     "twin": false
     },
     "way": 1,
     "sim": {
-     "sensible": 0.31,
-     "strong": 0.56,
-     "focused": 0.75
+     "sensible": 0.07,
+     "strong": 0.195,
+     "focused": 0.575
     }
    },
-   "hash": "f2c10de96587f342269fc01dcd7d85f2a863c60a47e977e31fe24c312faf3a47"
+   "hash": "233f5c8b94dfacdd38c53c2ce636d30c2ea2daa3f79f3e40ce5b27ddbbb72867"
   },
   {
    "level": 150,
@@ -1824,16 +1889,21 @@
     },
     "hash": "d53c2a5220b5b429a0f3edf02e59e73719dfae14fc68dedd4af4d4bad0f0826d"
    },
+   "swaps": [
+    [
+     47,
+     43
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      70,
      15
     ],
-    "rate": 0.39,
-    "strong": 0.64,
+    "rate": 0.1,
+    "strong": 0.3,
     "facts": {
      "i": 70,
      "vis": 4,
@@ -1845,12 +1915,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.385,
-     "strong": 0.635,
-     "focused": 0.745
+     "sensible": 0.105,
+     "strong": 0.3,
+     "focused": 0.48
     }
    },
-   "hash": "13060954b097ff032adea2e2bc09ebd5e0587f434bb730c48456fbc155e35684"
+   "hash": "423e7cfb79b2d408ffb6cccf95cad0e0126d2746e672187a1772d0bd88aed30d"
   },
   {
    "level": 152,
@@ -1886,16 +1956,21 @@
     },
     "hash": "351afeb26a5ab95decf114c986b088150fb990be96522c55cdffb2d440dd12ff"
    },
+   "swaps": [
+    [
+     31,
+     18
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "beside",
    "after": {
     "clock": [
      77,
      15
     ],
-    "rate": 0.58,
-    "strong": 0.75,
+    "rate": 0.09,
+    "strong": 0.25,
     "facts": {
      "i": 77,
      "vis": 4,
@@ -1903,16 +1978,16 @@
      "tiles": [],
      "closed": 0,
      "lone": 0,
-     "twin": true
+     "twin": false
     },
     "way": 1,
     "sim": {
-     "sensible": 0.585,
-     "strong": 0.75,
-     "focused": 0.94
+     "sensible": 0.085,
+     "strong": 0.25,
+     "focused": 0.43
     }
    },
-   "hash": "430402bf1020e43cd9954093b549818cb0413b065fde4c36c052d52c5e8d8333"
+   "hash": "8168ed555c9cf6a283e09f42af1c92928dbdd8163d478b8f8706cf4f34efb0b8"
   },
   {
    "level": 153,
@@ -2056,16 +2131,21 @@
     },
     "hash": "f90fe4fd7649bfb2cf7aed37dff9d0a1c6616969cc77ec650d2e270279819666"
    },
+   "swaps": [
+    [
+     66,
+     15
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      61,
      15
     ],
-    "rate": 0.15,
-    "strong": 0.18,
+    "rate": 0.06,
+    "strong": 0.1,
     "facts": {
      "i": 61,
      "vis": 2,
@@ -2074,17 +2154,17 @@
       73
      ],
      "closed": 1,
-     "lone": 0,
+     "lone": 1,
      "twin": true
     },
-    "way": 3,
+    "way": 2,
     "sim": {
-     "sensible": 0.155,
-     "strong": 0.18,
-     "focused": 0.485
+     "sensible": 0.055,
+     "strong": 0.1,
+     "focused": 0.41
     }
    },
-   "hash": "3f3517d8a583c7e899d2408e199c426a947fd2de2f43d7a9d0473b8bb5f1a912"
+   "hash": "ad55c0e63b3026573a94b52d537bbe052ef11e55166245388bf98e85cca127fb"
   },
   {
    "level": 157,
@@ -2122,16 +2202,21 @@
     },
     "hash": "4b6318e4f8ed938e692595132dda277956f2b469038468dccb3563ce3ae986b7"
    },
+   "swaps": [
+    [
+     39,
+     8
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      82,
      15
     ],
-    "rate": 0.35,
-    "strong": 0.4,
+    "rate": 0.14,
+    "strong": 0.34,
     "facts": {
      "i": 82,
      "vis": 3,
@@ -2145,12 +2230,12 @@
     },
     "way": 3,
     "sim": {
-     "sensible": 0.35,
-     "strong": 0.395,
-     "focused": 0.37
+     "sensible": 0.145,
+     "strong": 0.34,
+     "focused": 0.6
     }
    },
-   "hash": "0ee10b8336fee64f62d5a7fd6f0e332bcc25a378da19e8451f40ec8543786197"
+   "hash": "4acbef7fddaf2635770fec341281398af144db641cc4ca40fc977fb55dbff271"
   },
   {
    "level": 158,
@@ -2188,16 +2273,21 @@
     },
     "hash": "86a62166903ffb583f197b6b2d561760c18ab37d8490a341f35a54c2a20a5fa5"
    },
+   "swaps": [
+    [
+     70,
+     3
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      78,
      15
     ],
-    "rate": 0.27,
-    "strong": 0.34,
+    "rate": 0.08,
+    "strong": 0.18,
     "facts": {
      "i": 78,
      "vis": 2,
@@ -2212,12 +2302,12 @@
     },
     "way": 4,
     "sim": {
-     "sensible": 0.265,
-     "strong": 0.34,
-     "focused": 0.295
+     "sensible": 0.08,
+     "strong": 0.18,
+     "focused": 0.195
     }
    },
-   "hash": "e877bee1e5cc3b593e651350cd21bf31c65a64b28fcf0471d7a6dc8ddd496177"
+   "hash": "2d335f2632e7091776855d49d6021b9f91b71ef7ede419dd97d9f4da67515834"
   },
   {
    "level": 159,
@@ -2288,6 +2378,12 @@
     },
     "hash": "53805041f1184d675e2bdf4854e3c70166180b053b5b3a04281a7ee029fdf03f"
    },
+   "swaps": [
+    [
+     76,
+     57
+    ]
+   ],
    "relaxed": [],
    "easier": true,
    "where": "pile",
@@ -2296,8 +2392,8 @@
      92,
      15
     ],
-    "rate": 0.41,
-    "strong": 0.52,
+    "rate": 0.2,
+    "strong": 0.27,
     "facts": {
      "i": 92,
      "vis": 4,
@@ -2305,16 +2401,16 @@
      "tiles": [],
      "closed": 0,
      "lone": 0,
-     "twin": true
+     "twin": false
     },
     "way": 1,
     "sim": {
-     "sensible": 0.41,
-     "strong": 0.515,
-     "focused": 0.865
+     "sensible": 0.205,
+     "strong": 0.27,
+     "focused": 0.48
     }
    },
-   "hash": "fc0a335e77cd69555ab6800ff384733940a52745c79017eef4834f89bc4ab048"
+   "hash": "df1b8099568ed24eb616bccea765475e87c916ac5c5ca4197d7d2d7ac5ece7cb"
   },
   {
    "level": 161,
@@ -2454,16 +2550,21 @@
     },
     "hash": "4cb045bb756b3ba047ffdd323a654618c368d3041613ba431a5ed2d9fad3c708"
    },
+   "swaps": [
+    [
+     75,
+     68
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      59,
      15
     ],
-    "rate": 0.41,
-    "strong": 0.19,
+    "rate": 0.32,
+    "strong": 0.12,
     "facts": {
      "i": 59,
      "vis": 3,
@@ -2473,17 +2574,17 @@
       75
      ],
      "closed": 2,
-     "lone": 0,
+     "lone": 2,
      "twin": true
     },
     "way": 3,
     "sim": {
-     "sensible": 0.415,
-     "strong": 0.19,
-     "focused": 0.11
+     "sensible": 0.315,
+     "strong": 0.12,
+     "focused": 0.19
     }
    },
-   "hash": "9e766ada0f0db160b9c6087f00938a3c0d760ab1bcd23d8d77f0417096fe3f82"
+   "hash": "74cc23e5a0befc853e885b3f72d8d2e4b61734b7a0eff29ef849ec4cd87cd429"
   },
   {
    "level": 165,
@@ -2691,16 +2792,25 @@
     },
     "hash": "4cb8ba838d1a4ffb34c60e2c91d2deb847ec5fae2a4b4aa73838a74f9b322598"
    },
+   "swaps": [
+    [
+     6,
+     29
+    ],
+    [
+     79,
+     16
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      69,
      15
     ],
-    "rate": 0.19,
-    "strong": 0.41,
+    "rate": 0.04,
+    "strong": 0.15,
     "facts": {
      "i": 69,
      "vis": 3,
@@ -2711,16 +2821,16 @@
      ],
      "closed": 1,
      "lone": 1,
-     "twin": true
+     "twin": false
     },
     "way": 4,
     "sim": {
-     "sensible": 0.19,
-     "strong": 0.405,
-     "focused": 0.505
+     "sensible": 0.045,
+     "strong": 0.155,
+     "focused": 0.34
     }
    },
-   "hash": "b1d3e8bc93019c81a53dd49b55934c62543cd866d42ff4a97daa0b5ace9c7dfe"
+   "hash": "f8d9e21dcf309fd9bd4488e2c90de765701f67cfb09bcbf3496d07d5ed32efb2"
   },
   {
    "level": 170,
@@ -2758,16 +2868,21 @@
     },
     "hash": "bab18bc1f487151e27b3b99911b494061afe8cd8b6afb428aac1be43f3a83480"
    },
+   "swaps": [
+    [
+     20,
+     19
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      95,
      15
     ],
-    "rate": 0.23,
-    "strong": 0.42,
+    "rate": 0.16,
+    "strong": 0.36,
     "facts": {
      "i": 95,
      "vis": 4,
@@ -2779,12 +2894,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.23,
-     "strong": 0.425,
-     "focused": 0.76
+     "sensible": 0.16,
+     "strong": 0.36,
+     "focused": 0.675
     }
    },
-   "hash": "56a302cc9f532cc144ce2fa300556630ead8cd03290489941ab6dad8c23840e4"
+   "hash": "ec4b2ae35ea47f1b0e0655ad391bb5bd37636dcd0fde9025be0033179ccfcb95"
   },
   {
    "level": 171,
@@ -3063,16 +3178,29 @@
     },
     "hash": "03742a21c6e98ba82c747f51a77c0d9d46d7db90e2ededddd10a70fa41e73458"
    },
+   "swaps": [
+    [
+     21,
+     48
+    ],
+    [
+     56,
+     61
+    ],
+    [
+     61,
+     3
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "beside",
    "after": {
     "clock": [
      85,
      15
     ],
-    "rate": 0.76,
-    "strong": 0.96,
+    "rate": 0.16,
+    "strong": 0.47,
     "facts": {
      "i": 85,
      "vis": 4,
@@ -3080,16 +3208,16 @@
      "tiles": [],
      "closed": 0,
      "lone": 0,
-     "twin": true
+     "twin": false
     },
     "way": 1,
     "sim": {
-     "sensible": 0.76,
-     "strong": 0.96,
-     "focused": 1
+     "sensible": 0.16,
+     "strong": 0.465,
+     "focused": 0.755
     }
    },
-   "hash": "d7e0e406714d8e1cb7b82d28b8880b4b148ab691a41f0c95eee8b6feb90bcfba"
+   "hash": "9ee24555855c643ca8b453ce5cc3c0f6ce29c8c5ebcb3c4234a1cc39e042d70c"
   },
   {
    "level": 179,
@@ -3128,16 +3256,21 @@
     },
     "hash": "1ea3d8d0a2b92bc3f0ef64fcc5b15a572a6adb9a8cea66ff292004901d252cd5"
    },
+   "swaps": [
+    [
+     73,
+     72
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      60,
      15
     ],
-    "rate": 0.43,
-    "strong": 0.43,
+    "rate": 0.12,
+    "strong": 0.06,
     "facts": {
      "i": 60,
      "vis": 3,
@@ -3151,12 +3284,12 @@
     },
     "way": 3,
     "sim": {
-     "sensible": 0.43,
-     "strong": 0.43,
-     "focused": 0.4
+     "sensible": 0.12,
+     "strong": 0.06,
+     "focused": 0.005
     }
    },
-   "hash": "514c6010687716348c82915aeab7d67fa8f3a93d09c085dbb5f8780baddab8c5"
+   "hash": "d9bff9db8d8713c7c804c5644a1c7cf28a313888cb0c28ee0e9d3cb2e007c48b"
   },
   {
    "level": 180,
@@ -3263,16 +3396,21 @@
     },
     "hash": "0ae571d6b2dc6817b753dc5e377c38b764d936d164cfabbdf659239fb8e11918"
    },
+   "swaps": [
+    [
+     53,
+     29
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      79,
      15
     ],
-    "rate": 0.49,
-    "strong": 0.65,
+    "rate": 0.41,
+    "strong": 0.59,
     "facts": {
      "i": 79,
      "vis": 2,
@@ -3287,12 +3425,12 @@
     },
     "way": 3,
     "sim": {
-     "sensible": 0.49,
-     "strong": 0.645,
-     "focused": 0.735
+     "sensible": 0.41,
+     "strong": 0.59,
+     "focused": 0.71
     }
    },
-   "hash": "35b3b6e788c14dc5003bace7661cff22317b5df86571ab7a6ca503d00d2a8d17"
+   "hash": "569a2a8a4e4faafb6b6b1ae2ece290cd0b1fef955d78a797da371c22e492d4cd"
   },
   {
    "level": 183,
@@ -3434,16 +3572,21 @@
     },
     "hash": "8e939a7d974b59791eeb6ba55f9759112e6c846a4f60fd20838d5d40b456a8ed"
    },
+   "swaps": [
+    [
+     64,
+     17
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      78,
      15
     ],
-    "rate": 0.22,
-    "strong": 0.34,
+    "rate": 0.15,
+    "strong": 0.2,
     "facts": {
      "i": 78,
      "vis": 2,
@@ -3458,12 +3601,12 @@
     },
     "way": 3,
     "sim": {
-     "sensible": 0.22,
-     "strong": 0.345,
-     "focused": 0.195
+     "sensible": 0.15,
+     "strong": 0.205,
+     "focused": 0.16
     }
    },
-   "hash": "b832a4d80d29f464136f5b56758d595611c4027f7a98d1ab3e4ff048daa51350"
+   "hash": "747e00ed39aa4a19d1e1b89aaab319e8309cd0c413179f55ae6e280a8af2e39b"
   },
   {
    "level": 187,
@@ -3604,16 +3747,21 @@
     },
     "hash": "9ed57eeaa78c487600f2983294d7773238efaf742cece10f3707d704f4c6b2c9"
    },
+   "swaps": [
+    [
+     21,
+     29
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      69,
      15
     ],
-    "rate": 0.12,
-    "strong": 0.23,
+    "rate": 0.1,
+    "strong": 0.14,
     "facts": {
      "i": 69,
      "vis": 2,
@@ -3628,12 +3776,12 @@
     },
     "way": 5,
     "sim": {
-     "sensible": 0.115,
-     "strong": 0.23,
-     "focused": 0.285
+     "sensible": 0.095,
+     "strong": 0.135,
+     "focused": 0.295
     }
    },
-   "hash": "27136dc5aaaa621ff7b018c3c7e1d0fb28bfa7ac96e6fa30c1e0de774188e672"
+   "hash": "705bcb1dd24319f6f35fd398bcdd0cd86d3d204e75864b85e89bca6d5e91d01c"
   },
   {
    "level": 191,
@@ -3810,16 +3958,21 @@
     },
     "hash": "d8400f58e896e668d8beb99f1142d876c474bfe0039ec324b97e49ac7643cf39"
    },
+   "swaps": [
+    [
+     71,
+     43
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      69,
      16
     ],
-    "rate": 0.18,
-    "strong": 0.24,
+    "rate": 0.05,
+    "strong": 0.14,
     "facts": {
      "i": 69,
      "vis": 2,
@@ -3829,16 +3982,16 @@
      ],
      "closed": 0,
      "lone": 1,
-     "twin": true
+     "twin": false
     },
     "way": 2,
     "sim": {
-     "sensible": 0.18,
-     "strong": 0.245,
-     "focused": 0.25
+     "sensible": 0.05,
+     "strong": 0.14,
+     "focused": 0.23
     }
    },
-   "hash": "fced2f258d66f4bf196a5553ed22ad942140b6197f8aae72f6411b76245fe6e1"
+   "hash": "fe491f255b2d049ee46574b0e98fa0ff75462479baf5cdf1e440820192085e32"
   },
   {
    "level": 196,
@@ -3944,16 +4097,21 @@
     },
     "hash": "8db73440943aaaaf9114cf7775a27903c62e0858be8ebf3f48ab05bb1a2a20a8"
    },
+   "swaps": [
+    [
+     61,
+     17
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      61,
      15
     ],
-    "rate": 0.39,
-    "strong": 0.56,
+    "rate": 0.1,
+    "strong": 0.13,
     "facts": {
      "i": 61,
      "vis": 3,
@@ -3963,16 +4121,16 @@
      ],
      "closed": 1,
      "lone": 1,
-     "twin": true
+     "twin": false
     },
     "way": 2,
     "sim": {
-     "sensible": 0.385,
-     "strong": 0.565,
-     "focused": 0.87
+     "sensible": 0.1,
+     "strong": 0.125,
+     "focused": 0.53
     }
    },
-   "hash": "6e281284df82fefd612431683c1199943cb47e55545b3c5ab6f136d9f4b376f0"
+   "hash": "5d5271a3db31a6d74dbff631278c4c171b248af934bdcac73a100664d41f819b"
   },
   {
    "level": 199,
@@ -4044,16 +4202,21 @@
     },
     "hash": "889a6416eb42fb60ddc266a0ad93980c4c62109d0367b8857af72018c14c01d1"
    },
+   "swaps": [
+    [
+     91,
+     80
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      89,
      15
     ],
-    "rate": 0.32,
-    "strong": 0.35,
+    "rate": 0.17,
+    "strong": 0.23,
     "facts": {
      "i": 89,
      "vis": 2,
@@ -4064,16 +4227,16 @@
      ],
      "closed": 1,
      "lone": 1,
-     "twin": true
+     "twin": false
     },
     "way": 4,
     "sim": {
-     "sensible": 0.315,
-     "strong": 0.35,
-     "focused": 0.345
+     "sensible": 0.175,
+     "strong": 0.225,
+     "focused": 0.33
     }
    },
-   "hash": "38388a634ec44980cdb7afb42e0206eafbf08689bdade53a4c78e13b5ff72883"
+   "hash": "23a22c2d84b270f3ec4e9cd304aa03c86fdeaa1b42377fcb2ffe543fe4f37068"
   },
   {
    "level": 201,
@@ -4174,16 +4337,21 @@
     },
     "hash": "5d021b9a9ef8d07510b9b2a785fa15e0f199b97ef8dd15f640edcc35382338dd"
    },
+   "swaps": [
+    [
+     39,
+     25
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "beside",
    "after": {
     "clock": [
      70,
      15
     ],
-    "rate": 0.38,
-    "strong": 0.68,
+    "rate": 0.04,
+    "strong": 0.24,
     "facts": {
      "i": 70,
      "vis": 4,
@@ -4191,16 +4359,16 @@
      "tiles": [],
      "closed": 0,
      "lone": 0,
-     "twin": true
+     "twin": false
     },
     "way": 1,
     "sim": {
-     "sensible": 0.38,
-     "strong": 0.675,
-     "focused": 0.965
+     "sensible": 0.045,
+     "strong": 0.245,
+     "focused": 0.54
     }
    },
-   "hash": "c103d570cec52c077d4d627bdf1df8572fce6a35b8f09c0e2c588f1486af1793"
+   "hash": "84d3136788e0aa5f0272ffb6fa25abdcdb1d22cc8f9d4232d6ae9869685dbb94"
   },
   {
    "level": 203,
@@ -4370,16 +4538,21 @@
     },
     "hash": "2fde44d6a103391e6411bcc46714a9b308bc41f52c377b7a02c324caa32ecacb"
    },
+   "swaps": [
+    [
+     83,
+     4
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      84,
      15
     ],
-    "rate": 0.54,
-    "strong": 0.67,
+    "rate": 0.24,
+    "strong": 0.48,
     "facts": {
      "i": 84,
      "vis": 4,
@@ -4391,12 +4564,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.535,
-     "strong": 0.665,
-     "focused": 0.63
+     "sensible": 0.24,
+     "strong": 0.48,
+     "focused": 0.775
     }
    },
-   "hash": "18c00e11b12e0d5724aec01c9f81a4fe79903720e7067da375ffab3b62acb31a"
+   "hash": "e944b25a1b0054daa620ac4bb65ea6ccf8aa8db01fc429bd4cd414c54e823512"
   },
   {
    "level": 208,
@@ -4436,16 +4609,21 @@
     },
     "hash": "bf305ed98d5c2ebe24f9105d697938859a0e7863e5778340c9f31a1ae88ba554"
    },
+   "swaps": [
+    [
+     44,
+     29
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      53,
      15
     ],
-    "rate": 0.44,
-    "strong": 0.55,
+    "rate": 0.19,
+    "strong": 0.36,
     "facts": {
      "i": 53,
      "vis": 2,
@@ -4459,12 +4637,12 @@
     },
     "way": 3,
     "sim": {
-     "sensible": 0.44,
-     "strong": 0.55,
-     "focused": 0.65
+     "sensible": 0.19,
+     "strong": 0.36,
+     "focused": 0.575
     }
    },
-   "hash": "f9ab4ee51122dd5a5cb8893157759197f3e1d187065997497d7855ce929a5613"
+   "hash": "f5754e92563b7a062a273c038f7f277377d7f00f5417b83590fc9052dcb62ab2"
   },
   {
    "level": 209,
@@ -4503,16 +4681,21 @@
     },
     "hash": "dd6e5ef92a13081c9501040f22af75db7beda8bed34f2f00ea3f30f4ab528ded"
    },
+   "swaps": [
+    [
+     75,
+     7
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      83,
      15
     ],
-    "rate": 0.53,
-    "strong": 0.8,
+    "rate": 0.15,
+    "strong": 0.23,
     "facts": {
      "i": 83,
      "vis": 4,
@@ -4524,12 +4707,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.525,
-     "strong": 0.8,
-     "focused": 0.85
+     "sensible": 0.155,
+     "strong": 0.235,
+     "focused": 0.21
     }
    },
-   "hash": "d0d94ee19cb7dcce45be3a393afb45b16501cc5ed9b6f0e3f605b44d74afa8d4"
+   "hash": "7aeea6f6c19bf845c19abaa8394e8b997a31b17a36ac3d4907eb4591ce9a3369"
   },
   {
    "level": 210,
@@ -4634,16 +4817,21 @@
     },
     "hash": "049305516c0cf8ce24b1ae427ccb24e703b3d6db60b1b50026a63b08ce52e1d4"
    },
+   "swaps": [
+    [
+     78,
+     41
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      79,
      15
     ],
-    "rate": 0.6,
-    "strong": 0.8,
+    "rate": 0.11,
+    "strong": 0.25,
     "facts": {
      "i": 79,
      "vis": 4,
@@ -4655,12 +4843,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.6,
-     "strong": 0.8,
-     "focused": 0.975
+     "sensible": 0.11,
+     "strong": 0.25,
+     "focused": 0.37
     }
    },
-   "hash": "da07c71955e768e4e5fe5551d36e4f9ffac9bfb8a116e20bc07beb90c325120b"
+   "hash": "3474c69a6b2249b24d7149a30e0cc86af74d22ba41ea3f87e1e729239b9108e2"
   },
   {
    "level": 213,
@@ -4700,6 +4888,12 @@
     },
     "hash": "82abdd4dfb13e046ed5f9b7742242f625929147a3caec421b3e73f60401cf4cf"
    },
+   "swaps": [
+    [
+     54,
+     31
+    ]
+   ],
    "relaxed": [],
    "easier": true,
    "where": "pile",
@@ -4708,8 +4902,8 @@
      72,
      15
     ],
-    "rate": 0.27,
-    "strong": 0.14,
+    "rate": 0.15,
+    "strong": 0.15,
     "facts": {
      "i": 72,
      "vis": 4,
@@ -4717,16 +4911,16 @@
      "tiles": [],
      "closed": 0,
      "lone": 0,
-     "twin": true
+     "twin": false
     },
     "way": 1,
     "sim": {
-     "sensible": 0.265,
-     "strong": 0.14,
-     "focused": 0.285
+     "sensible": 0.155,
+     "strong": 0.15,
+     "focused": 0.275
     }
    },
-   "hash": "5a5ef10faadef2a74cff86f6c8db381ef7af16d6dcc90aabd654521390709436"
+   "hash": "65106ed4a2d865942246caae4590149b210c70652ef721074704858169c29643"
   },
   {
    "level": 214,
@@ -4797,16 +4991,21 @@
     },
     "hash": "306f0da533b1dbc0ccdb0c4f3067aaad8392c62032671590a03e77b92b6b05de"
    },
+   "swaps": [
+    [
+     9,
+     15
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      61,
      15
     ],
-    "rate": 0.04,
-    "strong": 0.14,
+    "rate": 0.01,
+    "strong": 0.08,
     "facts": {
      "i": 61,
      "vis": 4,
@@ -4818,12 +5017,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.035,
-     "strong": 0.14,
-     "focused": 0.415
+     "sensible": 0.015,
+     "strong": 0.08,
+     "focused": 0.33
     }
    },
-   "hash": "33a2914fee9abf9b6da4d9785b6cbda533a03f927012598c76f6ebdd7a8d284c"
+   "hash": "34b9767862703f9e86e48a9f555d3bb42e2d724b30944c16ea3a8cce5f2dd6d9"
   },
   {
    "level": 216,
@@ -5202,6 +5401,12 @@
     },
     "hash": "eb5dae90283402492a95e668a230d1a652d4e79ac9f2bd69c66c3d0df1640068"
    },
+   "swaps": [
+    [
+     7,
+     47
+    ]
+   ],
    "relaxed": [],
    "easier": true,
    "where": "pile",
@@ -5210,8 +5415,8 @@
      70,
      15
     ],
-    "rate": 0.73,
-    "strong": 0.93,
+    "rate": 0.48,
+    "strong": 0.58,
     "facts": {
      "i": 70,
      "vis": 4,
@@ -5223,12 +5428,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.73,
-     "strong": 0.93,
-     "focused": 1
+     "sensible": 0.48,
+     "strong": 0.585,
+     "focused": 0.855
     }
    },
-   "hash": "e8ff53600455fa8fbfa73a322101d121c50a76adcb17604db3189e22a4240301"
+   "hash": "87addeba62c91c319ccd96c46b01ee7666c2bd1eaa5e0c33dcb7c8c022015eac"
   },
   {
    "level": 225,
@@ -5373,16 +5578,21 @@
     },
     "hash": "65f2aefd9ce4d81825554fe1a4a48865eeb4c5f022f2c0850dc28add5d98b6f4"
    },
+   "swaps": [
+    [
+     70,
+     13
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      72,
      15
     ],
-    "rate": 0.4,
-    "strong": 0.85,
+    "rate": 0.01,
+    "strong": 0.01,
     "facts": {
      "i": 72,
      "vis": 4,
@@ -5394,12 +5604,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.395,
-     "strong": 0.855,
-     "focused": 0.985
+     "sensible": 0.015,
+     "strong": 0.01,
+     "focused": 0
     }
    },
-   "hash": "54bdd280f4198f0ba4645e8a81a13bbdd96ae4a02f56aee5944a857c18a1dc04"
+   "hash": "81aa85f012931de6cb83c940d49e3af2c4de3ec19d9fd01e2960ad58943e2a2d"
   },
   {
    "level": 229,
@@ -5472,16 +5682,25 @@
     },
     "hash": "888320d8fc2999078cfd277cad8d88ed60f02ed63554f55a395936e1dc77795d"
    },
+   "swaps": [
+    [
+     61,
+     52
+    ],
+    [
+     81,
+     16
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      86,
      15
     ],
-    "rate": 0.08,
-    "strong": 0.25,
+    "rate": 0.04,
+    "strong": 0.12,
     "facts": {
      "i": 86,
      "vis": 4,
@@ -5493,12 +5712,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.08,
-     "strong": 0.25,
-     "focused": 0.58
+     "sensible": 0.045,
+     "strong": 0.115,
+     "focused": 0.235
     }
    },
-   "hash": "5970a775a5d6301b08df8af2fa940bfd3cb156781f2603fee5beb3a915ca4511"
+   "hash": "5e0e6d445cc1681bfebfc7e3b9d8a6f741c99b85215d281fdd068a69262ca491"
   },
   {
    "level": 231,
@@ -5536,16 +5755,21 @@
     },
     "hash": "171b02df1b5a94d7b810b8652e2077df1b1136082e2547c5fdb7a041b665f8a0"
    },
+   "swaps": [
+    [
+     70,
+     21
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "beside",
    "after": {
     "clock": [
      49,
      15
     ],
-    "rate": 0.92,
-    "strong": 1,
+    "rate": 0.17,
+    "strong": 0.25,
     "facts": {
      "i": 49,
      "vis": 2,
@@ -5555,17 +5779,17 @@
       70
      ],
      "closed": 1,
-     "lone": 0,
+     "lone": 2,
      "twin": true
     },
     "way": 3,
     "sim": {
-     "sensible": 0.92,
-     "strong": 1,
-     "focused": 1
+     "sensible": 0.17,
+     "strong": 0.25,
+     "focused": 0.385
     }
    },
-   "hash": "46918495b2c473f86e0753c56ddaf3654ad30f40760768519212efde5ceacb52"
+   "hash": "b5283f11dc7ed869e77fd92fdc90bd78216abee1f04ca24117119b495a189465"
   },
   {
    "level": 232,
@@ -5910,16 +6134,21 @@
     },
     "hash": "e79ebcec276f742b14771f62413e1ac99da3c376ea63cad719e9d1497f5b685c"
    },
+   "swaps": [
+    [
+     42,
+     55
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      95,
      15
     ],
-    "rate": 0.57,
-    "strong": 0.71,
+    "rate": 0.07,
+    "strong": 0.14,
     "facts": {
      "i": 95,
      "vis": 4,
@@ -5927,16 +6156,16 @@
      "tiles": [],
      "closed": 0,
      "lone": 0,
-     "twin": true
+     "twin": false
     },
     "way": 1,
     "sim": {
-     "sensible": 0.57,
-     "strong": 0.715,
-     "focused": 0.935
+     "sensible": 0.075,
+     "strong": 0.145,
+     "focused": 0.3
     }
    },
-   "hash": "2e57244f23508ee5484b2202ce30168cf57ba88aa8b378c4aaf444fc842da541"
+   "hash": "10b9d609f42a6d4bbebd80ff7fcf9017e3f84341e423152e282ad6c0da4b499b"
   },
   {
    "level": 241,
@@ -6008,16 +6237,21 @@
     },
     "hash": "be58c0202b186db5d7bbd222fb48a5875ed5bcbff08f4fc52bc72c236248b88d"
    },
+   "swaps": [
+    [
+     62,
+     23
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      70,
      15
     ],
-    "rate": 0.21,
-    "strong": 0.46,
+    "rate": 0.12,
+    "strong": 0.36,
     "facts": {
      "i": 70,
      "vis": 3,
@@ -6031,12 +6265,12 @@
     },
     "way": 2,
     "sim": {
-     "sensible": 0.215,
-     "strong": 0.455,
-     "focused": 0.86
+     "sensible": 0.115,
+     "strong": 0.365,
+     "focused": 0.85
     }
    },
-   "hash": "eb5e78bff63d5a0412ab1323e140fa6908b0f9af8fd72d92ff63f14e20259570"
+   "hash": "d100f801521d162aba783770379da3884929ba81e4e7d815334964a42b199b2e"
   },
   {
    "level": 243,
@@ -6175,16 +6409,21 @@
     },
     "hash": "d02d6da50921316e61762125c1a22bcc0e853120a0d3974b0b3639a70fe43449"
    },
+   "swaps": [
+    [
+     70,
+     56
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      44,
      15
     ],
-    "rate": 0.14,
-    "strong": 0.38,
+    "rate": 0.03,
+    "strong": 0.23,
     "facts": {
      "i": 44,
      "vis": 2,
@@ -6195,17 +6434,17 @@
       80
      ],
      "closed": 1,
-     "lone": 1,
+     "lone": 3,
      "twin": false
     },
-    "way": 5,
+    "way": 6,
     "sim": {
-     "sensible": 0.135,
-     "strong": 0.38,
-     "focused": 0.76
+     "sensible": 0.03,
+     "strong": 0.225,
+     "focused": 0.645
     }
    },
-   "hash": "6983cd6ff1c9e4f1179ca29ee61c0e53493dd1b6a4ae87a0d5f7701f0d2f3829"
+   "hash": "7a9a0c025d09850f51ae6256198fe676d083d9f6dfae6231106c3f919c4cdd58"
   },
   {
    "level": 247,
@@ -6243,16 +6482,21 @@
     },
     "hash": "ab8f674362d77028821858435403a67a2e0275fb68451ba2b3bf05e17e9412f1"
    },
+   "swaps": [
+    [
+     75,
+     16
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      80,
      15
     ],
-    "rate": 0.04,
-    "strong": 0.15,
+    "rate": 0.01,
+    "strong": 0.04,
     "facts": {
      "i": 80,
      "vis": 4,
@@ -6264,12 +6508,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.045,
-     "strong": 0.155,
-     "focused": 0.235
+     "sensible": 0.005,
+     "strong": 0.04,
+     "focused": 0.155
     }
    },
-   "hash": "bf5344006020ff0a9ac56c0d23e640ca9c95eb6a89eb040be42ac23d4afe81ba"
+   "hash": "6a2a9c9c03daed1dce74327291cc135b73d3c79249154cbf5d944614e5c4b6ab"
   },
   {
    "level": 248,
@@ -6305,16 +6549,21 @@
     },
     "hash": "29e23e852933770b2ca65c7d5ebc389b2044f6758c746632a52e8d91e34aa23f"
    },
+   "swaps": [
+    [
+     53,
+     68
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "beside",
    "after": {
     "clock": [
      78,
      15
     ],
-    "rate": 0.41,
-    "strong": 0.67,
+    "rate": 0.24,
+    "strong": 0.14,
     "facts": {
      "i": 78,
      "vis": 4,
@@ -6326,12 +6575,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.41,
-     "strong": 0.67,
-     "focused": 0.97
+     "sensible": 0.24,
+     "strong": 0.14,
+     "focused": 0
     }
    },
-   "hash": "e00213148071937a50b9e636d26c992eda25c12d7f7e0fda7fc8caea6f98b1c1"
+   "hash": "abdfec3e217291363c761ade2e1fe7809f8904813e6c64333e4f8b570e9e01ba"
   },
   {
    "level": 249,
@@ -6570,8 +6819,13 @@
     },
     "hash": "613957a77f0fe74b674f46cd90cfd87762b4aef0ffd384a49c73bf73f6ea58e8"
    },
+   "swaps": [
+    [
+     76,
+     59
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
@@ -6589,16 +6843,16 @@
      ],
      "closed": 0,
      "lone": 1,
-     "twin": true
+     "twin": false
     },
     "way": 2,
     "sim": {
-     "sensible": 0.58,
-     "strong": 0.855,
-     "focused": 0.97
+     "sensible": 0.09,
+     "strong": 0.16,
+     "focused": 0.43
     }
    },
-   "hash": "cbe83d8721fe2c4ed9b0cdfbb9c566b5b40e92d78270110e023c66fa7031995b"
+   "hash": "8564b6245dbf04ea9c9d7d1429d4451201f7162ef3faf73ae39683df4db50502"
   },
   {
    "level": 256,
@@ -6932,8 +7186,13 @@
     },
     "hash": "4d3a906e2858441a67531e512e1f8abce7cb80d4a9d42979ba030dc12f49133d"
    },
+   "swaps": [
+    [
+     70,
+     39
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
@@ -6949,16 +7208,16 @@
      "tiles": [],
      "closed": 0,
      "lone": 0,
-     "twin": true
+     "twin": false
     },
     "way": 1,
     "sim": {
-     "sensible": 0.06,
-     "strong": 0.18,
-     "focused": 0.22
+     "sensible": 0,
+     "strong": 0,
+     "focused": 0.035
     }
    },
-   "hash": "e898eb1f31ed8ec8a3fc28b232209a853913fb42ff34fbe6123294e364e2b813"
+   "hash": "28d33ec9753d36642f199a6333da309fc28b476d906e529f0e655c73e671dcb3"
   },
   {
    "level": 265,
@@ -7134,8 +7393,13 @@
     },
     "hash": "e4ae5427acf12ac7378884ee0f175283679da438e9b70d1ae0c460b1dde2cd95"
    },
+   "swaps": [
+    [
+     53,
+     14
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
@@ -7157,12 +7421,12 @@
     },
     "way": 2,
     "sim": {
-     "sensible": 0.075,
-     "strong": 0.2,
-     "focused": 0.77
+     "sensible": 0.045,
+     "strong": 0.085,
+     "focused": 0.375
     }
    },
-   "hash": "7c7692da00de1db98e0699b04dc3ed8ccc783ae00f060d0e82c9ee82ffe37da9"
+   "hash": "733136401709b23485d1d5795b79e53865f3da1f62f2a6b6b54cedc1f8ab2f79"
   },
   {
    "level": 270,
@@ -7298,8 +7562,13 @@
     },
     "hash": "0bad646679c9743c130b32aa5eb14ec4c49ab7d4463d366a5722dc7a3959719a"
    },
+   "swaps": [
+    [
+     54,
+     22
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
@@ -7319,12 +7588,12 @@
     },
     "way": 1,
     "sim": {
-     "sensible": 0.075,
-     "strong": 0.015,
+     "sensible": 0.02,
+     "strong": 0,
      "focused": 0
     }
    },
-   "hash": "d65f96255b4dc3072ab43e544d433b0731fd733137a8caf7712e996a58360e2c"
+   "hash": "3317ffa306308a78906a946df0c22997e7527989a782e8044fe2bfc8571390a2"
   },
   {
    "level": 274,
@@ -7553,6 +7822,12 @@
     },
     "hash": "95c6316d3c77325131124809e7cdf2f81ef2232b1accb0304791ce2d0b0fb3d3"
    },
+   "swaps": [
+    [
+     51,
+     0
+    ]
+   ],
    "relaxed": [],
    "easier": true,
    "where": "beside",
@@ -7570,16 +7845,16 @@
      "tiles": [],
      "closed": 0,
      "lone": 0,
-     "twin": true
+     "twin": false
     },
     "way": 1,
     "sim": {
-     "sensible": 0.075,
+     "sensible": 0.035,
      "strong": 0.08,
-     "focused": 0.115
+     "focused": 0.105
     }
    },
-   "hash": "e6825ed4b9c1d85cc87ce9274e8a6f00882411edb004a8d5398823b08d1b0526"
+   "hash": "4eef8f3d4268ce0e34bfe1304b3f91df8bae4b72ce096cd9e719848c3bb93079"
   },
   {
    "level": 281,
@@ -7680,8 +7955,13 @@
     },
     "hash": "dec7201a87c6e8f602d215eb32f64160283ab1ffffb50586443dffd799e21ce2"
    },
+   "swaps": [
+    [
+     66,
+     19
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
@@ -7703,12 +7983,12 @@
     },
     "way": 2,
     "sim": {
-     "sensible": 0.135,
-     "strong": 0.25,
-     "focused": 0.59
+     "sensible": 0.01,
+     "strong": 0.01,
+     "focused": 0
     }
    },
-   "hash": "7e505151230b21ff530a4ba2a59bb3561a9cfa54677c1212bac6aac4b460c3c7"
+   "hash": "573ac878250beb746e65cc8b7b39b9f4eb4891b05743524246e1ac7b118c29b5"
   },
   {
    "level": 284,
@@ -7905,8 +8185,13 @@
     },
     "hash": "a8195f28732497b112ac87e0ce425c2432343f190e9739b344ee5271f12ef6aa"
    },
+   "swaps": [
+    [
+     59,
+     33
+    ]
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
@@ -7929,12 +8214,12 @@
     },
     "way": 3,
     "sim": {
-     "sensible": 0.25,
-     "strong": 0.335,
-     "focused": 0.745
+     "sensible": 0.035,
+     "strong": 0.015,
+     "focused": 0
     }
    },
-   "hash": "9667bfca6d0284b2f255b8210b0e5c8524721bf76b96c13a1d73b93867437add"
+   "hash": "8a974abcc33521779e48d4fa98e7cd385149d2513474904f78bb0539eb0ad8f7"
   },
   {
    "level": 290,
