@@ -185,4 +185,26 @@ module.exports = [
       t.eq(await q.evaluate(() => [S.oma70, isPerfect(), omaAskDue()]), [false, false, false], '"Toch niet": off, not asked again');
       t.eq([p.errors, q.errors], [[], []], 'no page errors');
     } },
+  // owner, 2026-12-18, on 1.0.3: "I cannot wear the 999 stuff as developer in the new update": the game read the settings of a
+  // player who follows grandma (GRANDMA.like, the test account) from grandma's record only, so its own "Ontwikkelaar" never arrived
+  { name: 'developer switch: the test account that follows grandma\'s settings reads its OWN "Ontwikkelaar"; grandma\'s switch is not its',
+    async run(t, { FakeDB, sleep, cfgEvents }) {
+      const LIKE = 'pmuxw2uqkzcnbgx', GM = 'pmuy4wmdp17hbws';
+      const db = new FakeDB({ plays: { ['cfg-' + GM]: cfgEvents({ levels: true, dev: true }) } });
+      const p = await t.phone({ db, state: { name: 'OmajongTEST', pid: LIKE, level: 350, econV: 2, figOn: true, figSeen: [], fig: { base: 'boy' } } });
+      for (let i = 0; i < 30 && !(await p.evaluate(() => !!(S.cfg && 'levels' in S.cfg))); i++) await sleep(100);
+      const now = () => p.evaluate(() => [S.cfg.levels, S.cfg.dev === true, figOwns(findCatalogItem('fig', 'outfit_master')), figOwns(findCatalogItem('fig', 'outfit_galaxy'))]);
+      t.eq(await now(), [true, false, false, false], 'grandma\'s parts are followed, her developer switch is not: no 999 set');
+      db.set(`plays/cfg-${LIKE}/own1`, { k: 'cfg', t: 2000, dev: true });
+      await p.evaluate(() => loadCfg());
+      t.eq(await now(), [true, true, true, false], 'its own switch on: the 999 set is the test account\'s, grandma\'s parts still followed');
+      db.set(`plays/cfg-${LIKE}/own2`, { k: 'cfg', t: 3000, dev: false });
+      await p.evaluate(() => loadCfg());
+      t.eq(await now(), [true, false, false, false], 'and off again with the switch');
+      // an ordinary player: one record, as before
+      const q = await t.phone({ db: new FakeDB({ plays: { 'test-cfg-dv9': cfgEvents({ dev: true }) } }), state: { name: 'Daan', pid: 'test-dv9', level: 350, econV: 2 } });
+      for (let i = 0; i < 30 && !(await q.evaluate(() => !!(S.cfg && S.cfg.dev))); i++) await sleep(100);
+      t.eq(await q.evaluate(() => [S.cfg.dev, figOwns(findCatalogItem('fig', 'outfit_master'))]), [true, true], 'a player of their own: the switch in their own record');
+      t.eq([p.errors, q.errors], [[], []], 'no page errors');
+    } },
 ];
