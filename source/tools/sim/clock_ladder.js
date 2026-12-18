@@ -92,7 +92,7 @@ function pickLater(lv, d, g, base) {
     if (f.vis < 1 || f.on > R.cap(lv)) continue;
     fits.push({ f, where: i === ci ? 0 : pile.has(i) ? 1 : 2 });
   }
-  fits.sort((a, b) => a.where - b.where || b.f.on - a.f.on || dist(a.f.i) - dist(b.f.i) || a.f.i - b.f.i);   // as little up the pile as the rule allows
+  fits.sort((a, b) => a.where - b.where || (a.where === 2 ? dist(a.f.i) - dist(b.f.i) || b.f.on - a.f.on : b.f.on - a.f.on || dist(a.f.i) - dist(b.f.i)) || a.f.i - b.f.i);   // in the pile: as little up as the rule allows; beside it: the nearest   // as little up the pile as the rule allows
   for (const { f, where } of fits) {
     const nat = natural(d, g, f); if (!nat || nat.way > n) continue;
     if (!C.validSolution({ ...g, clock: { i: f.i, n } }, nat.route)) continue;
