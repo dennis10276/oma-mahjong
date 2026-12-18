@@ -148,7 +148,7 @@ const rankPageHTML = mode => {
   const rows = list.map((e, i) => ({ pts: e.points, html: rankRowHTML(e, i + 1, mode, risers) }));
   const ghost = week && ghostEntry(list);
   if (ghost) { const at = rows.findIndex(r => r.pts < ghost.points); rows.splice(at < 0 ? rows.length : at, 0, { html: ghostRowHTML(ghost) }); }
-  return `${week ? raceTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${week ? raceNewsHTML() : ''}${rows.map(r => r.html).join('')}${salt}${raceHintHTML(list)}</div></div>`;
+  return `${week ? raceTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${week ? raceNewsHTML() : ''}${rows.map(r => r.html).join('')}${salt}</div></div>`;
 };
 // the buttons inside a page (hearts, Speel)
 function bindRankPage(root) {

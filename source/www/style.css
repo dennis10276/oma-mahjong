@@ -1539,8 +1539,6 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .race-tile .rfig.rival .ra, .race-tile .rfig.rival .ra.fr-none { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ff8a1f, 0 4px 0 3px rgba(90,58,0,.42); }
 .race-tile .track { height: 12px; margin: 0 0 21px; }
 .race-tile .track > i { position: relative; z-index: 1; transform-origin: 0 50%; }
-/* what is left to my goal: a striped piece from me to it */
-.race-tile .rgap { position: absolute; top: 0; height: 100%; border-radius: 0 9px 9px 0; background: repeating-linear-gradient(115deg, #ff8a1f 0 6px, #ffd08a 6px 12px); background-size: 200% 100%; opacity: .9; }
 .race-tile .track .cupmark { bottom: auto; top: -4px; font-size: 17px; z-index: 2; filter: drop-shadow(0 1px 0 rgba(255,255,255,.7)); }
 .race-tile .track .cupmark.not { filter: grayscale(1); opacity: .6; }
 .race-tile .track .cupmark.aim { filter: none; opacity: 1; }
@@ -1549,38 +1547,30 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .race-tile .rtap { position: absolute; left: 50%; top: 14px; z-index: 3; font-size: 20px; line-height: 1; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); transform-origin: 30% 0; animation: raceTap 2.6s ease-in-out calc(1500ms + var(--el, 0ms)) infinite backwards; }
 .race-tile .rfig.me .rtap { top: 20px; }
 @keyframes raceTap { 0%, 55%, 100% { opacity: 0; transform: translate(8px, 14px) scale(1); } 65% { opacity: 1; transform: translate(8px, 14px) scale(1); } 74% { opacity: 1; transform: translate(2px, 4px) scale(.86); } 82% { opacity: 1; transform: translate(6px, 10px) scale(1); } 90% { opacity: 1; transform: translate(2px, 4px) scale(.86); } }
-/* always: my picture bobs a little, the striped piece runs toward the goal, the rim of the one I chase beats */
+/* always: my picture bobs a little, the rim of the one I chase beats */
 .race-tile .rfig.me .ra { animation: raceBob 2.4s ease-in-out infinite; }
-.race-tile .rgap { animation: raceStripes 1.1s linear infinite; }
 .race-tile .rfig.rival .ra { animation: raceRival 1.6s ease-in-out infinite; }
 .race-tile .track .cupmark.aim { animation: raceAim 1.6s ease-in-out infinite; }
 @keyframes raceBob { 50% { transform: translateY(-3px); } }
-@keyframes raceStripes { to { background-position: -24px 0; } }
 @keyframes raceRival { 50% { box-shadow: 0 0 0 2px #fff, 0 0 0 6px #ff8a1f, 0 4px 0 3px rgba(90,58,0,.42); } }
 @keyframes raceAim { 50% { transform: translateX(-50%) scale(1.3); } }
-/* the moves of a visit (race.js raceIntro): the bar fills, I run to my place, the others pop up, the gap lights up */
+/* the moves of a visit (race.js raceIntro): the bar fills, I run to my place, the others pop up */
 .race-tile.intro .track > i { animation: raceFill .8s cubic-bezier(.2,.8,.3,1) calc(150ms + var(--el, 0ms)) backwards; }
 .race-tile.intro .rfig.me { animation: raceRun .8s cubic-bezier(.2,.8,.3,1) calc(150ms + var(--el, 0ms)) backwards; }
 .race-tile.intro .rfig:not(.me) { animation: racePop .45s cubic-bezier(.3,1.5,.5,1) calc(700ms + var(--k, 0) * 110ms + var(--el, 0ms)) backwards; }
-.race-tile.intro .rgap { animation: raceGapIn .5s ease-out calc(950ms + var(--el, 0ms)) backwards, raceStripes 1.1s linear infinite; transform-origin: 0 50%; }
 .race-tile.intro .ryou { animation: raceYou .5s cubic-bezier(.3,1.6,.5,1) calc(950ms + var(--el, 0ms)) backwards; }
 @keyframes raceFill { from { transform: scaleX(0); } }
 @keyframes raceRun { from { left: 0; } }
 @keyframes racePop { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(.3); } }
-@keyframes raceGapIn { from { opacity: 0; transform: scaleX(0); } }
 @keyframes raceYou { from { opacity: 0; transform: translateX(-50%) scale(.2); } }
-/* ... and in the list: my own row pulses once the list has glided to it, the row of the one I chase nods,
-   and "🎯 nog 40 pt" sits between the two for a moment */
+/* ... and in the list: my own row pulses once the list has glided to it, the row of the one I chase nods */
 .rl-scroll.intro .rrow.me { animation: rowSpot 1.5s ease-in-out calc(1300ms + var(--el, 0ms)) backwards; position: relative; z-index: 1; }
 .rl-scroll.intro .rrow.rival-row { animation: rowNod .6s ease-in-out calc(1900ms + var(--el, 0ms)) 2 backwards; position: relative; z-index: 2; }
-.rk-gap { position: absolute; left: 50%; bottom: -15px; z-index: 3; padding: 3px 10px; border-radius: 999px; background: #ff8a1f; color: #fff; font-size: 13px; font-weight: 900; white-space: nowrap; box-shadow: 0 2px 0 #c86200; pointer-events: none; transform: translateX(-50%); opacity: 0; animation: gapChip 2.6s ease-in-out calc(1900ms + var(--el, 0ms)) both; }
 @keyframes rowSpot { 0%, 100% { transform: scale(1); } 20%, 60% { transform: scale(1.035); box-shadow: 0 3px 0 #d99a00, 0 0 0 3px #ffb300, 0 0 16px 6px rgba(255,190,40,.9); } 40%, 80% { transform: scale(1); } }
 @keyframes rowNod { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-4px); } 70% { transform: translateX(4px); } }
-@keyframes gapChip { 0% { opacity: 0; transform: translateX(-50%) scale(.4); } 10% { opacity: 1; transform: translateX(-50%) scale(1.12); } 16%, 86% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(.8); } }
 @media (prefers-reduced-motion: reduce) {
   .race-tile *, .rl-scroll.intro .rrow { animation: none !important; }
   .race-tile .rtap { opacity: 1; transform: translate(6px, 10px); }
-  .rk-gap { display: none; }
 }
 /* the rows: what each did today, my climb since the last look, the Stijger */
 #ranking .rrow.tight .rn small .rday, #ranking .rrow.tight .rn small .rup { color: #1d6b3f; font-weight: 900; }
@@ -1603,7 +1593,6 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 #ranking .rrow.tight .nm1 .nmt.lg { min-width: min(7.6ch, 100%); }   /* a long name keeps its first 8 letters; the mark and PERFECT get smaller below 380 px instead */
 #ranking .rrow.tight .rn small .rris { color: #1d6b3f; font-weight: 900; }
 #ranking .rrow.tight .rp .rsun { font-size: 13px; margin-right: 2px; vertical-align: 2px; }
-.rk-hint { margin: 10px 0 4px; text-align: center; color: #ad4870; font-size: 15px; font-weight: 900; }
 /* 2.02 H: the card behind a tap (family/card.js) */
 .rank-card { text-align: center; }
 /* 2b: a tall sheet, nearly the whole screen; the heart and the links sit at the bottom (fitBox makes it smaller, it does not scroll) */

@@ -120,7 +120,6 @@ function openRankCard(pid) {
       : `<button class="big-btn play" id="rcHeart"><span class="bb-text"><b>${tx('sendHeartLbl')} 💛</b></span></button>`}
     <div class="rc-links">${links}</div></div></div>`, true, null, 'rank-card-box');
   logEvt('card', { w });
-  rkSeenCardDone();
   $('#rcClose').onclick = closeModal;
   if ($('#rcGo')) $('#rcGo').onclick = () => { logEvt('race_go', { g: 'card' }); closeModal(); startRoute(playSun()); };
   if ($('#rcPerfect')) $('#rcPerfect').onclick = () => showPerfectPlaque(e);   // the plaque says why (closing it ends there)
@@ -133,5 +132,3 @@ function openRankCard(pid) {
     else toast(tx('circleFail'));
   };
 }
-// a card was opened: the "tap someone" hint has done its job
-function rkSeenCardDone() { if (S.rkSeen && S.rkSeen.card !== 2) { S.rkSeen.card = 2; save(); } }

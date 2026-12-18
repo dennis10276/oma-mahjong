@@ -26,7 +26,7 @@ async function open(t, FakeDB, sleep, { state = {}, scores = FAMILY, size = [392
   return p;
 }
 // the moves of a visit are over (race.js raceIntro): figures on their places, the list where it glided to
-const settled = p => p.waitForFunction(() => performance.now() - raceVisit.t0 > 1900 && !document.getAnimations().some(a => a.effect?.target?.closest?.('.rfig') && a.effect.getComputedTiming().iterations !== Infinity && a.playState === 'running'), null, { timeout: 8000 });
+const settled = p => p.waitForFunction(() => performance.now() - raceVisit.t0 > 700 && !document.getAnimations().some(a => a.effect?.target?.closest?.('#ranking') && a.effect.getComputedTiming().iterations !== Infinity && a.playState === 'running'), null, { timeout: 9000 });
 const tileText = p => p.evaluate(() => document.querySelector('#rankList .race-tile').innerText.replace(/\s+/g, ' '));
 // what was logged so far: sent to the database or still waiting on the phone
 const evts = async (p, k) => [...Object.values(p.db.get('plays/test-race') || {}), ...await p.evaluate(() => readQ())].filter(e => e.k === k);
@@ -100,6 +100,7 @@ module.exports = [
       t.ok(!/▲/.test(await rowSub(p, 'Daan')), 'the next look: no change, no arrow');
       const down = await open(t, FakeDB, sleep, { state: { rkSeen: { wk: WK, r: 1 } } });
       t.ok(!/▲|▼/.test(await rowSub(down, 'Daan')), 'lower than last time: nothing');
+      await settled(p);   // my own row pulses (a little larger) during the moves of a visit
       const rows = await p.evaluate(() => [...document.querySelectorAll('#rankList .rrow')].map(r => [Math.round(r.getBoundingClientRect().height), r.querySelector('.rn small').getBoundingClientRect().height < 24]));
       t.ok(rows.every(([h, one]) => h === rows[0][0] && one), 'every row the same height, one line under the name', rows);
     },
@@ -139,17 +140,13 @@ module.exports = [
     },
   },
   {
-    name: 'cards H: the all-time page keeps one line (nickname first); the "tap someone" hint shows on one visit only',
+    name: 'cards H: the all-time page keeps one line (nickname first); no "tap someone" line under the list (owner, 2026-12-18)',
     async run(t, { FakeDB, sleep }) {
       const p = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pTom: { ...FAMILY.pTom, title: 'ttl_cookie' } } });
-      t.ok(/Tik op iemand voor de hele kaart/.test(await p.evaluate(() => document.querySelector('#rankList .rk-hint')?.textContent || '')), 'first visit: the hint under the list');
-      await p.evaluate(() => renderRanking()); await sleep(100);
-      t.ok(await p.evaluate(() => !!document.querySelector('#rankList .rk-hint')), 'a redraw in the same visit keeps it');
+      t.eq(await p.evaluate(() => [document.querySelectorAll('#ranking .rk-hint').length, /Tik op iemand/.test(document.querySelector('#ranking').innerText)]), [0, false], 'first visit: no line of explanation under the list');
       await p.evaluate(() => { rankMode = 'all'; renderRanking(); }); await sleep(100);
       const tom = await rowSub(p, 'Tom');
       t.eq(tom, '🍪 Koekjesmonster', 'all-time: one thing under the name (the nickname), not the day line');
-      await p.evaluate(() => { rankMode = 'week'; __mj.show('home'); }); await p.evaluate(() => __mj.show('ranking')); await sleep(200);
-      t.eq(await p.evaluate(() => [!!document.querySelector('#rankList .rk-hint'), S.rkSeen.card]), [false, 2], 'the next visit: gone for good');
     },
   },
   {
@@ -201,7 +198,6 @@ module.exports = [
       t.ok(/#1 deze week/.test(c) && !/Stijger/.test(c), 'first this week: the pill; Wednesday: no Stijger', c);
       t.ok(!/Blokkeren|Melden/.test(c) && await p.locator('#rcHeart').count() === 1, 'without circles: a heart and Sluiten');
       t.eq((await evts(p, 'card')).map(e => e.w), ['up'], 'logged card {w: up}');
-      t.eq(await p.evaluate(() => S.rkSeen.card), 2, 'the tap hint has done its job');
       await p.click('#rcGo');
       t.ok(await p.waitForFunction(() => __mj.G && __mj.G.key === 'L12', null, { timeout: 8000 }).then(() => true, () => false), 'Speel starts what the tile\'s Speel starts');
       t.eq((await evts(p, 'race_go')).map(e => e.g), ['card'], 'logged race_go {g: card}');
@@ -422,15 +418,15 @@ module.exports = [
       await settled(p);
       const m = await p.evaluate(() => {
         const me = document.querySelector('#rankList .rfig.me'), rival = document.querySelector('#rankList .rfig.rival');
-        const fill = document.querySelector('#rankList .track > i').getBoundingClientRect(), gap = document.querySelector('#rankList .rgap')?.getBoundingClientRect();
+        const fill = document.querySelector('#rankList .track > i').getBoundingClientRect();
         const big = me.querySelector('.ra').offsetWidth, rest = [...document.querySelectorAll('#rankList .rfig:not(.me) .ra')].map(e => e.offsetWidth);
         return { tag: me.tagName, you: me.querySelector('.ryou').textContent, rival: rival?.getAttribute('aria-label'), tapOn: document.querySelector('#rankList .rtap')?.parentElement.getAttribute('aria-label'),
-          taps: document.querySelectorAll('#rankList .rtap').length, bigger: rest.every(w => w < big), gapFromMe: !!gap && Math.abs(gap.left - fill.right) < 2 && gap.width > 4,
+          taps: document.querySelectorAll('#rankList .rtap').length, bigger: rest.every(w => w < big), barAtMe: Math.abs(fill.right - (me.getBoundingClientRect().left + me.getBoundingClientRect().width / 2)) < 3,
           buttons: [...document.querySelectorAll('#rankList .rfig')].every(f => f.tagName === 'BUTTON') };
       });
       t.eq([m.tag, m.you], ['BUTTON', 'jij · 125'], 'my picture is a button with "jij" and my points under it');
       t.ok(m.bigger && m.buttons, 'mine is the biggest; every family picture is a button', m);
-      t.ok(/^Marjan/.test(m.rival || '') && m.gapFromMe, 'Marjan (15 above) is marked as the one I chase; the striped piece runs from me toward her', m);
+      t.ok(/^Marjan/.test(m.rival || '') && m.barAtMe, 'Marjan (15 above) is marked as the one I chase; the white bar ends at my picture', m);
       t.ok(m.taps === 1 && /^Marjan/.test(m.tapOn || ''), 'one finger, tapping her picture', m);
       await p.click('#rankList .rfig.me .ra'); await sleep(300);
       t.ok(/Daan/.test(await cardText(p)) && /Poppetje aankleden|Kleed/.test(await cardText(p)), 'a tap on my own picture: my own card', await cardText(p));
@@ -443,7 +439,7 @@ module.exports = [
   },
   {
     // owner, 2026-12-18: "more animations ... like showing where you are on the ranking if a bit down and who you are competing with"
-    name: 'ranking: far down the list it glides to my own row (week and All-time), the row above me is marked with what is left; a redraw does not start the moves over',
+    name: 'ranking: far down the list it glides to my own row (week and All-time), the row above me nods; a redraw does not start the moves over',
     async run(t, { FakeDB, sleep }) {
       const scores = {};
       ['Elisabeth', 'Opa Kees', 'Mama', 'Papa', 'Wilhelmina', 'Sanne', 'Bram', 'Noor', 'Puk', 'Wies'].forEach((name, i) => { scores['pX' + i] = line(name, '😺', 400 - i * 25, { level: 40 - i, dPts: T + ':' + i * 5 }); });
@@ -452,14 +448,14 @@ module.exports = [
       t.eq(await p.evaluate(() => document.querySelector('#rankList .rl-scroll').scrollTop), 0, 'the visit starts at the top of the list');
       t.eq(await seen(), false, '(my row is below the fold there)');
       t.ok(await p.waitForFunction(() => { const rows = document.querySelector('#rankList .rl-scroll').getBoundingClientRect(), me = document.querySelector('#rankList .rrow.me').getBoundingClientRect(); return me.bottom <= rows.bottom + 1; }, null, { timeout: 6000 }).then(() => true, () => false), 'the list glided to my own row');
-      const m = await p.evaluate(() => { const r = document.querySelector('#rankList .rrow.rival-row'); return { who: r?.querySelector('.nmt').textContent, chip: r?.querySelector('.rk-gap')?.textContent, next: r?.nextElementSibling.classList.contains('me') }; });
-      t.eq(m, { who: 'Wies', chip: '🎯 nog 50 pt', next: true }, 'the row right above mine is the one I chase, with what is left');
+      const m = await p.evaluate(() => { const r = document.querySelector('#rankList .rrow.rival-row'); return { who: r?.querySelector('.nmt').textContent, words: document.querySelectorAll('#ranking .rk-gap, #ranking .rgap').length, next: r?.nextElementSibling.classList.contains('me') }; });
+      t.eq(m, { who: 'Wies', words: 0, next: true }, 'the row right above mine is the one I chase: it nods; no chip between the rows, no striped piece on the track (owner, 2026-12-18: "I dont like this")');
       // fresh scores come in during the moves: they go on (a negative delay), they do not start again
       const el = await p.evaluate(() => { renderRanking(); return parseInt(document.querySelector('#rankList .race-tile').style.getPropertyValue('--el')); });
       t.ok(el < -300, 'a redraw during the moves carries how far they are', el);
       t.eq(await seen(), true, 'and the list stays where it glided to');
       await p.evaluate(() => { raceVisit.t0 = -1e9; renderRanking(); });
-      t.eq(await p.evaluate(() => [document.querySelectorAll('#rankList .intro').length, document.querySelectorAll('#rankList .rk-gap').length]), [0, 0], 'after the moves a redraw is still');
+      t.eq(await p.evaluate(() => [document.querySelectorAll('#rankList .intro').length, document.querySelectorAll('#rankList .rival-row').length]), [0, 0], 'after the moves a redraw is still');
       await p.click('#rkAll');
       await p.waitForFunction(() => rankMode === 'all' && !document.querySelector('#rankViewport').classList.contains('rank-moving'), null, { timeout: 5000 });
       t.ok(await p.waitForFunction(() => { const rows = document.querySelector('#rankList .rl-scroll').getBoundingClientRect(), me = document.querySelector('#rankList .rrow.me').getBoundingClientRect(); return me.bottom <= rows.bottom + 1 && me.top >= rows.top - 1; }, null, { timeout: 6000 }).then(() => true, () => false), 'All-time: the list glides to my row there too');

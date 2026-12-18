@@ -4,7 +4,7 @@
    one honest line ("Eén winst is genoeg"), the family stands on one zoomed track, every row says what that person
    did today, the Stijger, and one line of family news. Real players only: never an invented one.
    RaceCalc is plain logic (Node tests load this file: tests/t_f_race.js); the rest draws it.
-   Save (all optional): S.rkSeen { wk, r, card } my week place at my last look (card: the tap hint, 1 shown, 2 done); S.rkSnap the family as this phone saw it
+   Save (all optional): S.rkSeen { wk, r } my week place at my last look; S.rkSnap the family as this phone saw it
    last (for the news); S.rkNews [items] today's news; S.rkHist { pid: { weekId: pts } } three weeks per player (the
    Stijger on Monday); S.riserPaid the week whose Stijger prize was paid; S.rkTap 1 = a picture on the track was tapped once (the finger stops). Score line: dPts "YYYY-MM-DD:n". */
 'use strict';
@@ -191,8 +191,6 @@ if (typeof TEXT !== 'undefined') Object.assign(TEXT, {
   raceUp: [n => `▲ ${n} ${pl(n, 'plek', 'plekken')}`, n => `▲ ${n} ${pl(n, 'place', 'places')}`],
   raceRiser: ['📈 Stijger', '📈 Climber'],
   raceYou: ['jij', 'you'],
-  raceGapChip: [n => `🎯 nog ${n} pt`, n => `🎯 ${n} pt to go`],
-  raceCardHint: ['👆 Tik op iemand voor de hele kaart', '👆 Tap someone to see their whole card'],
   raceRiserHow: ['Stijger: de meeste punten erbij vergeleken met de eigen vorige week', 'Climber: the most points gained on their own last week'],
   newsTitle: ['Vandaag in de familie', 'Today in the family'],
   newsMore: ['meer ›', 'more ›'],
@@ -261,7 +259,8 @@ function raceEnoughLine(need) {
 /* The tile: the goal with a Speel button, one honest line, the track with the cups and the family.
    Owner, 2026-12-18: it is as tall as the All-time tile (184 px, so swiping between the two does not jump and more rows
    fit under it), it must be plain where I am (my picture is the big one with "jij" under it, the white bar ends at me,
-   the striped piece is what is left to my goal, the one I chase has an orange ring) and that the pictures can be tapped
+   the one I chase has an orange ring; how far it is stays in the headline only: the owner took a striped piece on
+   the track out on 2026-12-18, "I dont like this way of showing how far till the next person") and that the pictures can be tapped
    (mine too: every picture is a button with a button's edge, and a finger taps one until a card was opened that way,
    S.rkTap). The moves of a visit are in raceIntro. */
 function raceTileHTML(list) {
@@ -284,21 +283,20 @@ function raceTileHTML(list) {
       : isFam(e) ? `<button class="${cls}" style="${css}" data-pid="${esc(e.id)}" aria-label="${esc(e.name)} · ${fmtN(e.points)}">${pic}<i></i>${tap}</button>`
       : `<span class="${cls}" style="${css}" aria-label="${esc(e.name)} · ${fmtN(e.points)}">${pic}<i></i></span>`;
   }).join('');
-  const at = pct(me.points), to = pct(me.points + goal.need);
-  const gap = to > at ? `<b class="rgap" style="left:${at}%;width:${Math.round((to - at) * 10) / 10}%"></b>` : '';
+  const at = pct(me.points);
   const chip = new Date().getDay() === 0 ? tx('raceLastDay') : tx('raceEnds');
   // the top line: the honest line (or my lead) when there is one today, otherwise the week's points; my points are always under my picture
   const head = line ? `<span class="now race-line${goal.lead ? ' lead' : ''}">${line}</span>` : `<span class="now">${tx('raceHead', fmtN(g.pts))}</span>`;
   return `<div class="week-tile race-tile"><div class="wt-top">${head}<span class="wt-end">${chip}</span></div>
-    <div class="wgoal race-goal goal-${goal.k}" data-need="${goal.need}"><span class="next">${ico}</span><div class="gt"><b>${tx('cupToGo', fmtN(goal.need))}</b><small>${until}</small></div><button class="go race-go" id="rkGo">${tx('racePlay')}</button></div>
-    <div class="race-track"><div class="race-figs">${figs}</div><div class="track"><i style="width:${at}%"></i>${gap}${flag}${cups}</div></div></div>`;
+    <div class="wgoal race-goal goal-${goal.k}"><span class="next">${ico}</span><div class="gt"><b>${tx('cupToGo', fmtN(goal.need))}</b><small>${until}</small></div><button class="go race-go" id="rkGo">${tx('racePlay')}</button></div>
+    <div class="race-track"><div class="race-figs">${figs}</div><div class="track"><i style="width:${at}%"></i>${flag}${cups}</div></div></div>`;
 }
 
 /* The moves of a visit (owner, 2026-12-18: "more animations are always good like showing where you are on the ranking
    if a bit down and who you are competing with"). On the week tile my picture runs along the track to its place, the
-   others pop up, the piece to my goal lights up. In the list the rows glide until my own row shows (rankSpotMe, on
-   both pages), my row pulses, the row of the one I chase nods and a small "🎯 nog 40 pt" sits between the two for a
-   moment. It is all CSS on the classes set here; --el is how far the visit already is, so a redraw during the moves
+   others pop up. In the list the rows glide until my own row shows (rankSpotMe, on
+   both pages), my row pulses and the row of the one I chase nods (no words: the owner took the "🎯 nog 40 pt" chip
+   and the "tap someone" line out on 2026-12-18, "This doesnt need explaining"). It is all CSS on the classes set here; --el is how far the visit already is, so a redraw during the moves
    (fresh scores come in) goes on where they were instead of starting over. Nothing moves with reduced motion. */
 function raceIntro(root, newVisit = false) {
   if (newVisit) {
@@ -314,10 +312,7 @@ function raceIntro(root, newVisit = false) {
   const goal = tile && tile.querySelector('.race-goal.goal-person');
   let above = mine.previousElementSibling;
   while (above && !above.matches('.rrow:not(.ghost)')) above = above.previousElementSibling;
-  if (goal && above) {
-    above.classList.add('rival-row');
-    above.insertAdjacentHTML('beforeend', `<span class="rk-gap" aria-hidden="true">${tx('raceGapChip', fmtN(Number(goal.dataset.need) || 0))}</span>`);
-  }
+  if (goal && above) above.classList.add('rival-row');
 }
 if (typeof document !== 'undefined') document.addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('#ranking .rl-scroll')) raceVisit.touched = true; }, { passive: true, capture: true });
 /* The list glides until my own row shows, with the row above it on top (once per page per visit, and not when she
@@ -353,12 +348,6 @@ function raceRowLine(e, rank, risers = []) {
     else if (d && !d.today && !out.length) out.push(`<span class="rnot">${tx('raceNotYet')}</span>`);
   }
   return out.join(' · ');
-}
-// once: "👆 Tik op iemand voor de hele kaart" under the list, the first visit with family in it (2.02 H)
-function raceHintHTML(list) {
-  if (!list.some(isFam) || (S.rkSeen && S.rkSeen.card === 2)) return '';
-  if (S.rkSeen && !S.rkSeen.card) S.rkSeen.card = 1;
-  return `<p class="rk-hint">${tx('raceCardHint')}</p>`;
 }
 // the Stijger pill on someone's card (family/card.js)
 const riserBadge = () => `<span class="riser" title="${tx('raceRiserHow')}">${tx('raceRiser')}</span>`;
@@ -400,9 +389,7 @@ function raceNote(newVisit = false) {
   const today = raceToday(), week = weekInfo().id, lines = onlineEntries('all');
   const wl = ranking(undefined, 'week'), rank = wl.findIndex(e => e.me) + 1;
   if (newVisit) raceVisit.from = S.rkSeen && S.rkSeen.wk === week ? Number(S.rkSeen.r) || 0 : 0;
-  // rkSeen.card: the "tap someone" hint under the list (1 = shown this visit, 2 = done)
-  const card = S.rkSeen && S.rkSeen.card;
-  S.rkSeen = { wk: week, r: rank, ...(card ? { card: newVisit || card === 2 ? 2 : 1 } : {}) };
+  S.rkSeen = { wk: week, r: rank };
   const ris = raceRisers(wl), now = Date.now();
   const fresh = RaceCalc.news(S.rkSnap || null, lines, { today, week, me: S.pid, riser: ris, tiers: SHOP_RULES.cups.tiers });
   S.rkNews = RaceCalc.keepNews(S.rkNews, fresh.map((i, k) => ({ ...i, t: now + k })), today);
