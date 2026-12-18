@@ -6,7 +6,7 @@
    RaceCalc is plain logic (Node tests load this file: tests/t_f_race.js); the rest draws it.
    Save (all optional): S.rkSeen { wk, r, card } my week place at my last look (card: the tap hint, 1 shown, 2 done); S.rkSnap the family as this phone saw it
    last (for the news); S.rkNews [items] today's news; S.rkHist { pid: { weekId: pts } } three weeks per player (the
-   Stijger on Monday); S.riserPaid the week whose Stijger prize was paid. Score line: dPts "YYYY-MM-DD:n". */
+   Stijger on Monday); S.riserPaid the week whose Stijger prize was paid; S.rkTap 1 = a picture on the track was tapped once (the finger stops). Score line: dPts "YYYY-MM-DD:n". */
 'use strict';
 
 // numbers the owner may want to change
@@ -22,6 +22,8 @@ const RACE_RULES = Object.freeze({
   newsKeep: 10,        // news items kept for today
   newsSheet: 5,        // items in the "meer" sheet
   histWeeks: 3,        // weeks of points kept per family member
+  introMs: 4500,       // the opening moves of a visit (the run along the track, the list gliding to my row) last this long
+  spotMs: 650,         // ... and the list glides to my own row this long after the screen opened
 });
 
 const RaceCalc = (() => {
@@ -173,19 +175,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { RaceCalc
 if (typeof TEXT !== 'undefined') Object.assign(TEXT, {
   raceHead: [n => `🏁 ${n} punten`, n => `🏁 ${n} points`],   // (the tab above says "Deze week")
   raceLastDay: ['⏳ Laatste dag', '⏳ Last day'],
+  raceEnds: ['⏳ tot zondag', '⏳ until Sunday'],   // (short: the honest line needs the room beside it)
   racePlay: ['▶ Speel', '▶ Play'],
   raceRecord: ['tot je record', 'to your record'],   // (the number beats it: a tie is no record)
   raceGhostLast: ['tot vorige week', 'to last week'],
   raceGhostBest: ['tot je beste week', 'to your best week'],
-  raceOne: [n => `✔ Eén winst is genoeg (+${n} punten)`, n => `✔ One win is enough (+${n} points)`],
+  raceOne: [n => `✔ Eén winst is genoeg (+${n})`, n => `✔ One win is enough (+${n})`],   // (short: it shares the tile's top line with the chip)
   raceDaily: [n => `✔ De dagpuzzel is genoeg (+${n})`, n => `✔ The daily puzzle is enough (+${n})`],
   raceTwo: ['✔ Twee winsten en je bent er', '✔ Two wins and you are there'],
   raceThree: ['✔ Drie winsten en je bent er', '✔ Three wins and you are there'],
   raceLead: [(n, who) => `Je staat ${n} pt voor op ${who}`, (n, who) => `You are ${n} pt ahead of ${who}`],
+  raceLeadShort: [(n, who) => `🥇 ${n} pt voor op ${who}`, (n, who) => `🥇 ${n} pt ahead of ${who}`],   // (the tile's top line: short, a long name ends in …)
   raceToday: [n => `+${n} vandaag`, n => `+${n} today`],
   raceNotYet: ['vandaag nog niet gespeeld', 'not played yet today'],
   raceUp: [n => `▲ ${n} ${pl(n, 'plek', 'plekken')}`, n => `▲ ${n} ${pl(n, 'place', 'places')}`],
   raceRiser: ['📈 Stijger', '📈 Climber'],
+  raceYou: ['jij', 'you'],
+  raceGapChip: [n => `🎯 nog ${n} pt`, n => `🎯 ${n} pt to go`],
   raceCardHint: ['👆 Tik op iemand voor de hele kaart', '👆 Tap someone to see their whole card'],
   raceRiserHow: ['Stijger: de meeste punten erbij vergeleken met de eigen vorige week', 'Climber: the most points gained on their own last week'],
   newsTitle: ['Vandaag in de familie', 'Today in the family'],
@@ -241,9 +247,10 @@ function raceGoalBits(list) {
     : [g.nextTier.ico, tx('cupUntil', cupName(g.nextTier))];
   // the one line under it: the lead when first, otherwise how little it takes today (only when true)
   const line = goal.lead ? tx('raceLead', fmtN(goal.lead.by), esc(goal.lead.who)) : raceEnoughLine(goal.need);
-  return { v, g, me, best, goal, ico, until, line, shadow };
+  const top = goal.lead ? tx('raceLeadShort', fmtN(goal.lead.by), esc(goal.lead.who)) : line;   // the same, as the tile's top line says it
+  return { v, g, me, best, goal, ico, until, line, top, shadow };
 }
-// "✔ Eén winst is genoeg (+15 punten)", the daily puzzle, two or three wins; '' when today cannot close the gap
+// "✔ Eén winst is genoeg (+15)", the daily puzzle, two or three wins; '' when today cannot close the gap
 function raceEnoughLine(need) {
   const today = raceToday();
   const daily = !S.daily?.[today] && WeekEconomy.dailyCounts(S.wk || {}, today) ? SHOP_RULES.week.dailyPt : 0;
@@ -251,25 +258,81 @@ function raceEnoughLine(need) {
   return !e ? '' : e.k === 'one' ? tx('raceOne', e.n) : e.k === 'daily' ? tx('raceDaily', e.n) : tx(e.k === 'two' ? 'raceTwo' : 'raceThree');
 }
 
-/* The tile: the goal with a Speel button, one honest line, the track with the cups and the family. */
+/* The tile: the goal with a Speel button, one honest line, the track with the cups and the family.
+   Owner, 2026-12-18: it is as tall as the All-time tile (184 px, so swiping between the two does not jump and more rows
+   fit under it), it must be plain where I am (my picture is the big one with "jij" under it, the white bar ends at me,
+   the striped piece is what is left to my goal, the one I chase has an orange ring) and that the pictures can be tapped
+   (mine too: every picture is a button with a button's edge, and a finger taps one until a card was opened that way,
+   S.rkTap). The moves of a visit are in raceIntro. */
 function raceTileHTML(list) {
-  const { v, g, me, best, goal, ico, until, line, shadow } = raceGoalBits(list);
+  const { v, g, me, best, goal, ico, until, top: line, shadow } = raceGoalBits(list);
   // the track: from 0 to the first cup above me and the one I chase
   const top = Math.max(me.points, v.above ? v.above.points : 0, v.ghost ? v.ghost.points : 0);
   const scale = RaceCalc.cupScale(top, SHOP_RULES.cups);
+  const pct = n => Math.round(Math.min(100, Math.max(0, n / scale * 100)) * 10) / 10;
   const cups = RaceCalc.cupsOn(scale, SHOP_RULES.cups, me.points).map(c =>
-    `<span class="cupmark${c.got ? '' : ' not'}" style="left:${c.pct}%">${c.ico}</span>`).join('');
+    `<span class="cupmark${c.got ? '' : ' not'}${goal.k === 'cup' && c.id === g.nextTier.id ? ' aim' : ''}" style="left:${c.pct}%">${c.ico}</span>`).join('');
   const flag = g.prMarkPct != null && best <= scale ? `<span class="prmark${g.pts > best ? ' beaten' : ''}" style="left:${Math.round(best / scale * 1000) / 10}%" aria-label="${tx('prSmall')}">🏁</span>` : '';
-  const figs = RaceCalc.figures(v.order, v.order.indexOf(me), scale, raceNear()).map(f => {
-    const e = v.order[f.i], cls = `rfig lane${f.lane}${e.me ? ' me' : ''}${e.ghost ? ' ghost' : ''}`, pic = e.ghost ? shadow(e) : avatarHTML(e, 'ra rf');
-    return isFam(e) ? `<button class="${cls}" style="left:${f.pct}%" data-pid="${esc(e.id)}" aria-label="${esc(e.name)} · ${fmtN(e.points)}">${pic}<i></i></button>`
-      : `<span class="${cls}" style="left:${f.pct}%" aria-label="${esc(e.name)} · ${fmtN(e.points)}">${pic}<i></i></span>`;
+  const shown = RaceCalc.figures(v.order, v.order.indexOf(me), scale, raceNear());
+  // the finger taps the one I chase when that is a person on the track, otherwise my own picture
+  const rival = goal.k === 'person' && shown.some(f => v.order[f.i] === v.above) ? v.above : null;
+  const tapOn = S.rkTap ? null : rival && isFam(rival) ? rival : me;
+  const figs = shown.map((f, k) => {
+    const e = v.order[f.i], cls = `rfig lane${f.lane}${e.me ? ' me' : ''}${e.ghost ? ' ghost' : ''}${e === rival ? ' rival' : ''}`, pic = e.ghost ? shadow(e) : avatarHTML(e, 'ra rf');
+    const css = `left:${f.pct}%;--k:${k}`, tap = e === tapOn ? '<span class="rtap" aria-hidden="true">👆</span>' : '';
+    return e.me ? `<button class="${cls}" style="${css}" data-pid="${esc(S.pid)}" aria-label="${esc(e.name)} · ${fmtN(e.points)}">${pic}<i></i><b class="ryou">${tx('raceYou')} · ${fmtN(e.points)}</b>${tap}</button>`
+      : isFam(e) ? `<button class="${cls}" style="${css}" data-pid="${esc(e.id)}" aria-label="${esc(e.name)} · ${fmtN(e.points)}">${pic}<i></i>${tap}</button>`
+      : `<span class="${cls}" style="${css}" aria-label="${esc(e.name)} · ${fmtN(e.points)}">${pic}<i></i></span>`;
   }).join('');
-  const chip = new Date().getDay() === 0 ? tx('raceLastDay') : tx('cupEnds');
-  return `<div class="week-tile race-tile"><div class="wt-top"><span class="now">${tx('raceHead', fmtN(g.pts))}</span><span class="wt-end">${chip}</span></div>
-    <div class="wgoal race-goal goal-${goal.k}"><span class="next">${ico}</span><div class="gt"><b>${tx('cupToGo', fmtN(goal.need))}</b><small>${until}</small></div><button class="go race-go" id="rkGo">${tx('racePlay')}</button></div>
-    <div class="race-line${goal.lead ? ' lead' : ''}">${line || '&nbsp;'}</div>
-    <div class="race-track"><div class="race-figs">${figs}</div><div class="track"><i style="width:${Math.min(100, me.points / scale * 100)}%"></i>${flag}${cups}</div></div></div>`;
+  const at = pct(me.points), to = pct(me.points + goal.need);
+  const gap = to > at ? `<b class="rgap" style="left:${at}%;width:${Math.round((to - at) * 10) / 10}%"></b>` : '';
+  const chip = new Date().getDay() === 0 ? tx('raceLastDay') : tx('raceEnds');
+  // the top line: the honest line (or my lead) when there is one today, otherwise the week's points; my points are always under my picture
+  const head = line ? `<span class="now race-line${goal.lead ? ' lead' : ''}">${line}</span>` : `<span class="now">${tx('raceHead', fmtN(g.pts))}</span>`;
+  return `<div class="week-tile race-tile"><div class="wt-top">${head}<span class="wt-end">${chip}</span></div>
+    <div class="wgoal race-goal goal-${goal.k}" data-need="${goal.need}"><span class="next">${ico}</span><div class="gt"><b>${tx('cupToGo', fmtN(goal.need))}</b><small>${until}</small></div><button class="go race-go" id="rkGo">${tx('racePlay')}</button></div>
+    <div class="race-track"><div class="race-figs">${figs}</div><div class="track"><i style="width:${at}%"></i>${gap}${flag}${cups}</div></div></div>`;
+}
+
+/* The moves of a visit (owner, 2026-12-18: "more animations are always good like showing where you are on the ranking
+   if a bit down and who you are competing with"). On the week tile my picture runs along the track to its place, the
+   others pop up, the piece to my goal lights up. In the list the rows glide until my own row shows (rankSpotMe, on
+   both pages), my row pulses, the row of the one I chase nods and a small "🎯 nog 40 pt" sits between the two for a
+   moment. It is all CSS on the classes set here; --el is how far the visit already is, so a redraw during the moves
+   (fresh scores come in) goes on where they were instead of starting over. Nothing moves with reduced motion. */
+function raceIntro(root, newVisit = false) {
+  if (newVisit) {
+    raceVisit.t0 = performance.now(); raceVisit.spot = {}; raceVisit.touched = false;
+    clearTimeout(raceVisit.timer);
+    raceVisit.timer = setTimeout(() => { if (curScreen === 'ranking') rankSpotMe($('#rankList'), rankMode); }, RACE_RULES.spotMs);
+  }
+  const el = performance.now() - (raceVisit.t0 || -1e9);
+  if (el > RACE_RULES.introMs) return;
+  const tile = root.querySelector('.race-tile'), rows = root.querySelector('.rl-scroll'), mine = rows && rows.querySelector('.rrow.me');
+  for (const x of [tile, rows]) if (x) { x.style.setProperty('--el', -Math.round(el) + 'ms'); x.classList.add('intro'); }
+  if (!mine) return;
+  const goal = tile && tile.querySelector('.race-goal.goal-person');
+  let above = mine.previousElementSibling;
+  while (above && !above.matches('.rrow:not(.ghost)')) above = above.previousElementSibling;
+  if (goal && above) {
+    above.classList.add('rival-row');
+    above.insertAdjacentHTML('beforeend', `<span class="rk-gap" aria-hidden="true">${tx('raceGapChip', fmtN(Number(goal.dataset.need) || 0))}</span>`);
+  }
+}
+if (typeof document !== 'undefined') document.addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('#ranking .rl-scroll')) raceVisit.touched = true; }, { passive: true, capture: true });
+/* The list glides until my own row shows, with the row above it on top (once per page per visit, and not when she
+   already moved the list herself). Both pages: Deze week and All-time. */
+function rankSpotMe(root, mode) {
+  if (!root || !raceVisit.spot || raceVisit.spot[mode]) return;
+  raceVisit.spot[mode] = true;
+  const rows = root.querySelector('.rl-scroll'), mine = rows && rows.querySelector('.rrow.me');
+  if (!mine || rows.scrollTop > 0 || raceVisit.touched) return;   // her finger is on the list: it is hers
+  const box = rows.getBoundingClientRect(), m = mine.getBoundingClientRect();
+  if (m.bottom <= box.bottom + 1) return;   // already in view
+  let first = mine.previousElementSibling;
+  while (first && !first.matches('.rrow')) first = first.previousElementSibling;
+  const top = (first || mine).getBoundingClientRect().top - box.top;
+  rows.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
 // the one line under a name on the week page (2.02 H), the first that applies: "📈 Stijger · +55 vandaag",
@@ -353,7 +416,11 @@ function raceRemember(lines) { S.rkHist = RaceCalc.remember(S.rkHist, lines); }
 function bindRace(root) {
   const go = root.querySelector('#rkGo');
   if (go) go.onclick = () => { logEvt('race_go', { g: (root.querySelector('.race-goal')?.className.match(/goal-(\w+)/) || [])[1] }); startRoute(playSun()); };
-  root.querySelectorAll('.rfig[data-pid]').forEach(b => b.onclick = () => openRankCard(b.dataset.pid));   // family/card.js
+  // a picture on the track: the card (family/card.js); the tapping finger has done its job
+  root.querySelectorAll('.rfig[data-pid]').forEach(b => b.onclick = () => {
+    if (!S.rkTap) { S.rkTap = 1; save(); document.querySelectorAll('#ranking .rtap').forEach(x => x.remove()); }
+    openRankCard(b.dataset.pid);
+  });
   const more = root.querySelector('#rkNewsMore');
   if (more) more.onclick = openRaceNews;
 }

@@ -247,6 +247,7 @@ function bindRankingNavigation() {
     cur().style.removeProperty('transform'); nxt().style.removeProperty('transform');
     nxt().hidden = true;
     showTabs();
+    if (curScreen === 'ranking') setTimeout(() => { if (!motion && curScreen === 'ranking') rankSpotMe(cur(), rankMode); }, 150);   // the page arrived: its list glides to my row too
     if (missed || nxt().dataset.mode !== other()) { missed = false; if (curScreen === 'ranking') renderRanking(); }
   }
   function settle(commit) {
@@ -338,12 +339,13 @@ function renderRanking(newVisit = false) {
 
   const bar = $('#circleBar');
   if (bar) { bar.innerHTML = circleBarHTML(); bindCircleBar(bar); }
-  const rankList = $('#rankList'), keep = rankList.querySelector('.rl-scroll')?.scrollTop || 0;
+  const rankList = $('#rankList'), keep = newVisit ? 0 : rankList.querySelector('.rl-scroll')?.scrollTop || 0;   // a new visit starts at the top and glides to my row
   rankList.innerHTML = rankPageHTML(rankMode);
   bindRankPage(rankList);
   const rows = rankList.querySelector('.rl-scroll');
   fitRankBlock(rankList);
   if (rows) rows.scrollTop = keep;
+  raceIntro(rankList, newVisit);   // the moves of a visit: the run along the track, the list gliding to my row (family/race.js)
   RankNav.stale();   // the other page is drawn again ahead, while the phone is idle
   const online = !!DB_URL;
   $('#rankName').innerHTML = avatarHTML(myEntry(0), 'ra small');

@@ -1499,40 +1499,88 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rem-hour > span:first-child { white-space: nowrap; }
 /* ===== 2.02 F ===== */
 /* the week tile as a race (family/race.js): the goal with Speel, one honest line, the track with the family */
-.week-tile.race-tile { height: auto; padding-bottom: 4px; }
-.race-tile .wt-top { gap: 6px; }
-.race-tile .wt-top .now { opacity: 1; font-size: 15px; font-weight: 900; }
-.race-tile .wt-top .wt-end { flex: none; white-space: nowrap; }
-.race-tile .race-goal { margin-top: 6px; gap: 10px; }
-.race-tile .race-goal .next { font-size: 44px; flex: none; }
+/* Owner, 2026-12-18: as tall as the All-time tile (.week-tile, 184 px), so more rows fit under it and a swipe between
+   the two pages does not jump. Everything in it is measured to fit that height: change one size, check the others
+   (test "race tile: as tall as the All-time tile"). */
+.week-tile.race-tile { display: flex; flex-direction: column; padding: 9px 14px 0; overflow: hidden; }
+.race-tile .wt-top { gap: 6px; font-size: 14px; }
+.race-tile .wt-top .now { opacity: 1; font-size: 14px; font-weight: 900; }
+.race-tile .wt-top .wt-end { flex: none; white-space: nowrap; font-size: 12.5px; padding: 2px 8px; }
+.race-tile .race-goal { margin-top: 3px; gap: 9px; }
+.race-tile .race-goal .next { font-size: 36px; flex: none; }
+.race-tile .race-goal .gt b { font-size: 23px; }
+.race-tile .race-goal .gt small { font-size: 15px; margin-top: 1px; }
 .race-tile .race-goal .gt b, .race-tile .race-goal .gt small { overflow: hidden; text-overflow: ellipsis; }
-.race-tile .race-goal .ra.rg { width: 46px; height: 46px; font-size: 30px; background: #fff; filter: none; box-shadow: 0 3px 0 rgba(90,58,0,.3); }
+.race-tile .race-goal .ra.rg { width: 38px; height: 38px; font-size: 25px; background: #fff; filter: none; box-shadow: 0 3px 0 rgba(90,58,0,.3); }
 .race-tile .race-goal .ra.rg.fr-none { box-shadow: 0 3px 0 rgba(90,58,0,.3); }
 .ra.ghost { filter: grayscale(1); opacity: .75; }
-.race-tile .race-go { flex: none; border: 0; padding: 10px 15px; border-radius: 16px; background: linear-gradient(#45d28a, var(--green)); color: #fff; font: inherit; font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 var(--green-d); text-shadow: 0 1px 0 rgba(0,0,0,.18); white-space: nowrap; }
-.race-tile .race-line { margin: 6px 0 0; min-height: 20px; font-size: 16px; font-weight: 900; color: #1d6b3f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.race-tile .race-line.lead { color: #5a3a00; }
-.race-tile .race-track { position: relative; margin: 2px 12px 0; }
+.race-tile .race-go { flex: none; border: 0; padding: 8px 13px; border-radius: 15px; background: linear-gradient(#45d28a, var(--green)); color: #fff; font: inherit; font-size: 18px; font-weight: 900; box-shadow: 0 4px 0 var(--green-d); text-shadow: 0 1px 0 rgba(0,0,0,.18); white-space: nowrap; }
+.race-tile .wt-top .race-line { color: #1d6b3f; font-size: 13.5px; }   /* the honest line ("✔ Eén winst is genoeg (+15)") takes the place of the points */
+.race-tile .wt-top .race-line.lead { color: #5a3a00; }
+.race-tile .race-track { position: relative; margin: auto 14px 0; }
 .race-tile .race-figs { position: relative; height: 74px; }
-.race-tile .rfig { position: absolute; bottom: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; margin: 0; padding: 0; border: 0; background: none; line-height: 1; z-index: 1; pointer-events: none; }
+.race-tile .rfig { position: absolute; bottom: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; margin: 0; padding: 0; border: 0; background: none; font: inherit; line-height: 1; z-index: 1; pointer-events: none; }
 .race-tile button.rfig .ra { pointer-events: auto; }   /* only the picture is tapped: a long stalk never takes a neighbour's tap */
-.race-tile .rfig .ra { width: 30px; height: 30px; font-size: 19px; background: #fff; }
-.race-tile .rfig .ra.fr-none { box-shadow: 0 2px 0 rgba(90,58,0,.35); }
+.race-tile .rfig .ra { width: 28px; height: 28px; font-size: 18px; background: #fff; }
+/* every picture on the track is a button and looks like one: a white rim and a button's dark edge under it */
+.race-tile button.rfig .ra, .race-tile button.rfig .ra.fr-none { box-shadow: 0 0 0 2px #fff, 0 4px 0 1px rgba(90,58,0,.42); }
+.race-tile button.rfig:active .ra { transform: translateY(2px); box-shadow: 0 0 0 2px #fff, 0 2px 0 1px rgba(90,58,0,.42); }
+.race-tile span.rfig .ra.fr-none { box-shadow: 0 2px 0 rgba(90,58,0,.35); }
+.race-tile .rfig i { display: block; width: 2px; height: 6px; background: rgba(90,58,0,.45); }
+.race-tile .rfig.lane1 i { height: 46px; }
+/* me: the big one, a pink rim, "jij" under the track */
 .race-tile .rfig.me { z-index: 2; }
-.race-tile .rfig.me .ra { width: 38px; height: 38px; font-size: 24px; outline: 3px solid #e85d9a; outline-offset: 1px; }
-.race-tile .rfig i { display: block; width: 2px; height: 5px; background: rgba(90,58,0,.45); }
-.race-tile .rfig.lane1 i { height: 44px; }
-.race-tile .track { margin: 0 0 26px; }
-.race-tile .track .cupmark { bottom: auto; top: 17px; font-size: 18px; }
-.race-tile .track .prmark { bottom: auto; top: 18px; font-size: 15px; }
-@media (max-height: 700px) {
-  .race-tile .race-goal .next { font-size: 38px; }
-  .race-tile .race-goal .ra.rg { width: 40px; height: 40px; font-size: 26px; }
-  .race-tile .race-go { padding: 8px 12px; font-size: 18px; }
-  .race-tile .race-figs { height: 66px; }
-  .race-tile .rfig.lane1 i { height: 38px; }
-  .race-tile .rfig.me .ra { width: 32px; height: 32px; font-size: 21px; }
-  .race-tile .rfig .ra { width: 26px; height: 26px; font-size: 17px; }
+.race-tile .rfig.me .ra, .race-tile .rfig.me .ra.fr-none { width: 36px; height: 36px; font-size: 23px; box-shadow: 0 0 0 2px #fff, 0 0 0 5px #e85d9a, 0 5px 0 4px rgba(120,30,70,.45); }
+.race-tile .rfig.me i { width: 3px; background: #e85d9a; }
+.race-tile .rfig.me.lane1 i { height: 36px; }
+.race-tile .ryou { position: absolute; top: calc(100% + 13px); left: 50%; transform: translateX(-50%); padding: 1px 7px 2px; border-radius: 8px; background: #e85d9a; color: #fff; font-size: 11px; font-weight: 900; line-height: 1.1; letter-spacing: .02em; white-space: nowrap; box-shadow: 0 2px 0 #b83a72; }
+.race-tile .ryou::before { content: ''; position: absolute; left: 50%; top: -4px; margin-left: -4px; border: 4px solid transparent; border-top: 0; border-bottom-color: #e85d9a; }
+/* the one I chase: an orange rim */
+.race-tile .rfig.rival .ra, .race-tile .rfig.rival .ra.fr-none { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ff8a1f, 0 4px 0 3px rgba(90,58,0,.42); }
+.race-tile .track { height: 12px; margin: 0 0 21px; }
+.race-tile .track > i { position: relative; z-index: 1; transform-origin: 0 50%; }
+/* what is left to my goal: a striped piece from me to it */
+.race-tile .rgap { position: absolute; top: 0; height: 100%; border-radius: 0 9px 9px 0; background: repeating-linear-gradient(115deg, #ff8a1f 0 6px, #ffd08a 6px 12px); background-size: 200% 100%; opacity: .9; }
+.race-tile .track .cupmark { bottom: auto; top: -4px; font-size: 17px; z-index: 2; filter: drop-shadow(0 1px 0 rgba(255,255,255,.7)); }
+.race-tile .track .cupmark.not { filter: grayscale(1); opacity: .6; }
+.race-tile .track .cupmark.aim { filter: none; opacity: 1; }
+.race-tile .track .prmark { bottom: auto; top: -3px; font-size: 14px; z-index: 2; }
+/* the finger that taps a picture (until one was tapped) */
+.race-tile .rtap { position: absolute; left: 50%; top: 14px; z-index: 3; font-size: 20px; line-height: 1; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); transform-origin: 30% 0; animation: raceTap 2.6s ease-in-out calc(1500ms + var(--el, 0ms)) infinite backwards; }
+.race-tile .rfig.me .rtap { top: 20px; }
+@keyframes raceTap { 0%, 55%, 100% { opacity: 0; transform: translate(8px, 14px) scale(1); } 65% { opacity: 1; transform: translate(8px, 14px) scale(1); } 74% { opacity: 1; transform: translate(2px, 4px) scale(.86); } 82% { opacity: 1; transform: translate(6px, 10px) scale(1); } 90% { opacity: 1; transform: translate(2px, 4px) scale(.86); } }
+/* always: my picture bobs a little, the striped piece runs toward the goal, the rim of the one I chase beats */
+.race-tile .rfig.me .ra { animation: raceBob 2.4s ease-in-out infinite; }
+.race-tile .rgap { animation: raceStripes 1.1s linear infinite; }
+.race-tile .rfig.rival .ra { animation: raceRival 1.6s ease-in-out infinite; }
+.race-tile .track .cupmark.aim { animation: raceAim 1.6s ease-in-out infinite; }
+@keyframes raceBob { 50% { transform: translateY(-3px); } }
+@keyframes raceStripes { to { background-position: -24px 0; } }
+@keyframes raceRival { 50% { box-shadow: 0 0 0 2px #fff, 0 0 0 6px #ff8a1f, 0 4px 0 3px rgba(90,58,0,.42); } }
+@keyframes raceAim { 50% { transform: translateX(-50%) scale(1.3); } }
+/* the moves of a visit (race.js raceIntro): the bar fills, I run to my place, the others pop up, the gap lights up */
+.race-tile.intro .track > i { animation: raceFill .8s cubic-bezier(.2,.8,.3,1) calc(150ms + var(--el, 0ms)) backwards; }
+.race-tile.intro .rfig.me { animation: raceRun .8s cubic-bezier(.2,.8,.3,1) calc(150ms + var(--el, 0ms)) backwards; }
+.race-tile.intro .rfig:not(.me) { animation: racePop .45s cubic-bezier(.3,1.5,.5,1) calc(700ms + var(--k, 0) * 110ms + var(--el, 0ms)) backwards; }
+.race-tile.intro .rgap { animation: raceGapIn .5s ease-out calc(950ms + var(--el, 0ms)) backwards, raceStripes 1.1s linear infinite; transform-origin: 0 50%; }
+.race-tile.intro .ryou { animation: raceYou .5s cubic-bezier(.3,1.6,.5,1) calc(950ms + var(--el, 0ms)) backwards; }
+@keyframes raceFill { from { transform: scaleX(0); } }
+@keyframes raceRun { from { left: 0; } }
+@keyframes racePop { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(.3); } }
+@keyframes raceGapIn { from { opacity: 0; transform: scaleX(0); } }
+@keyframes raceYou { from { opacity: 0; transform: translateX(-50%) scale(.2); } }
+/* ... and in the list: my own row pulses once the list has glided to it, the row of the one I chase nods,
+   and "🎯 nog 40 pt" sits between the two for a moment */
+.rl-scroll.intro .rrow.me { animation: rowSpot 1.5s ease-in-out calc(1300ms + var(--el, 0ms)) backwards; position: relative; z-index: 1; }
+.rl-scroll.intro .rrow.rival-row { animation: rowNod .6s ease-in-out calc(1900ms + var(--el, 0ms)) 2 backwards; position: relative; z-index: 2; }
+.rk-gap { position: absolute; left: 50%; bottom: -15px; z-index: 3; padding: 3px 10px; border-radius: 999px; background: #ff8a1f; color: #fff; font-size: 13px; font-weight: 900; white-space: nowrap; box-shadow: 0 2px 0 #c86200; pointer-events: none; transform: translateX(-50%); opacity: 0; animation: gapChip 2.6s ease-in-out calc(1900ms + var(--el, 0ms)) both; }
+@keyframes rowSpot { 0%, 100% { transform: scale(1); } 20%, 60% { transform: scale(1.035); box-shadow: 0 3px 0 #d99a00, 0 0 0 3px #ffb300, 0 0 16px 6px rgba(255,190,40,.9); } 40%, 80% { transform: scale(1); } }
+@keyframes rowNod { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-4px); } 70% { transform: translateX(4px); } }
+@keyframes gapChip { 0% { opacity: 0; transform: translateX(-50%) scale(.4); } 10% { opacity: 1; transform: translateX(-50%) scale(1.12); } 16%, 86% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(.8); } }
+@media (prefers-reduced-motion: reduce) {
+  .race-tile *, .rl-scroll.intro .rrow { animation: none !important; }
+  .race-tile .rtap { opacity: 1; transform: translate(6px, 10px); }
+  .rk-gap { display: none; }
 }
 /* the rows: what each did today, my climb since the last look, the Stijger */
 #ranking .rrow.tight .rn small .rday, #ranking .rrow.tight .rn small .rup { color: #1d6b3f; font-weight: 900; }
