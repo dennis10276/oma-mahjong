@@ -132,7 +132,7 @@ function circleBarHTML() {
   const note = !ids.length ? tx('circleNone')
     : st.id === 'sleeping' ? tx('circleSleeping') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends))
     : st.pass && !Circles.isLife(c) && st.until - Date.now() < 30 * 864e5 && !careMode() ? tx('passEndsSoon', dateText(st.until)) : '';
-  return `<div class="circle-bar">${chips}<button class="cb-chip cb-more" id="cbMore" aria-label="${tx('circlesTitle')}">${ids.length ? '⚙️' : '＋'} ${tx(familyLaunchOn() ? 'familyLaunchTitle' : 'circlesBtn')}</button></div>${plusStripHTML()}${note ? `<p class="note small circle-note">${note}</p>` : ''}`;
+  return `<div class="circle-bar">${chips}<button class="cb-chip cb-more" id="cbMore" aria-label="${tx('circlesTitle')}">${ids.length ? '⚙️' : '＋'} ${tx(familyLaunchOn() ? 'familyLaunchTitle' : 'circlesBtn')}</button></div>${note ? `<p class="note small circle-note">${note}</p>` : ''}`;
 }
 function bindCircleBar(root) {
   root.querySelectorAll('.cb-chip[data-cid]').forEach(b => b.onclick = () => {
@@ -142,8 +142,6 @@ function bindCircleBar(root) {
   });
   const more = root.querySelector('#cbMore');
   if (more) more.onclick = () => openCircles();
-  const plus = root.querySelector('#cbPlus');
-  if (plus) plus.onclick = () => openPlusPromo('ranking');
 }
 const dateText = t => { const d = new Date(t); return `${d.getDate()} ${tx('months')[d.getMonth()]}`; };
 const dateYear = t => `${dateText(t)} ${new Date(t).getFullYear()}`;
@@ -362,12 +360,17 @@ function renderHomeFamily() {
   $('#home').classList.toggle('has-fam', !box.hidden);   // (style.css: a short screen makes room for the bar)
   if (box.hidden) return;
   const st = homeFamilyState(), invite = $('#btnHomeInvite');
-  box.dataset.state = st.id;
-  $('#homeFamilyIcon').textContent = st.id === 'alone' ? '📨' : '🌻';
-  $('#homeFamilyTitle').textContent = st.id === 'none' ? tx('familyHomeTitle') : st.id === 'alone' ? tx('familyHomeInvite') : st.c.name || tx('familyLaunchTitle');
-  $('#homeFamilyCount').textContent = st.id === 'none' ? (hasPlus() ? tx('familyHomePlus') : founderAvailability()) : st.id === 'alone' ? st.c.name || '' : tx('circleMembers', Circles.count(st.c));
+  // a family with others in it and no Familiepas+ yet: the button offers the Familiepas+ instead of the family's name
+  // (owner, 18 Dec 2026: the ranking is full enough; "it can go on the homescreen instead of the play with your family
+  // button for non familypass+ players"). The invite button beside it stays, and the ranking has its own tile below.
+  const plus = st.id === 'family' && !!plusPromoFamily();
+  box.dataset.state = st.id; box.dataset.plus = plus ? '1' : '';
+  $('#homeFamilyIcon').textContent = plus ? '⭐' : st.id === 'alone' ? '📨' : '🌻';
+  $('#homeFamilyTitle').textContent = plus ? tx('passTitlePlus') : st.id === 'none' ? tx('familyHomeTitle') : st.id === 'alone' ? tx('familyHomeInvite') : st.c.name || tx('familyLaunchTitle');
+  $('#homeFamilyCount').textContent = plus ? tx('plusPromoHome', Circles.placesLeft(circleData.f)) : st.id === 'none' ? (hasPlus() ? tx('familyHomePlus') : founderAvailability()) : st.id === 'alone' ? st.c.name || '' : tx('circleMembers', Circles.count(st.c));
   $('#btnHomeFamily').onclick = () => {
-    logEvt('family_home', { st: st.id });
+    logEvt('family_home', { st: plus ? 'plus' : st.id });
+    if (plus) return openPlusPromo('home');
     if (st.id === 'none') return openCircles();
     if (st.id === 'alone') return shareInvite(st.cid, st.c);
     S.circleCur = st.cid; save(); show('ranking');
@@ -590,7 +593,7 @@ function familyWinPromo() {
 const famPromoBtn = (go, ico, title, sub) => `<button class="fam-promo${go === 'plus' ? ' plus' : ''}" id="wFamPromo" data-go="${go}"><span class="fp-ico" aria-hidden="true">${ico}</span><span class="fp-text"><b>${title}</b><small>${sub}</small></span><span class="fp-go" aria-hidden="true">›</span></button>`;
 
 /* Where the Familiepas+ may be promoted (owner, 18 Dec 2026: "promote family pass + in other screens (not to holders
-   already)"): the family it would go on, or ''. Only while it is really for sale here (the sale is on, this device can
+   already)"): the family it would go on, or ''. Shown after a win (familyWinPromo) and on the home screen's family button (renderHomeFamily). Only while it is really for sale here (the sale is on, this device can
    pay, places among the first 250 are left), never in grandma mode, never to a holder, and only on a family that has
    no Familiepas+ yet. My own family first, else the one on screen, else any other I play in. Never the test family. */
 function plusPromoFamily() {
@@ -604,9 +607,4 @@ function openPlusPromo(at) {
   logEvt('plus_promo_tap', { at });
   familyPass.offer(cid, circleData.list[cid]);
 }
-// the strip under the family buttons on the ranking: only when the family on screen is the one the pass would go on
-function plusStripHTML() {
-  const cid = plusPromoFamily();
-  if (!cid || cid !== curCircleId()) return '';
-  return `<button class="plus-strip" id="cbPlus"><span aria-hidden="true">⭐</span><span class="fp-text"><b>${tx('plusPromoTitle')}</b><small>${tx('plusPromoSub', Circles.placesLeft(circleData.f))}</small></span><span class="fp-go" aria-hidden="true">›</span></button>`;
-}
+

@@ -660,6 +660,7 @@ const TEXT = {
   familyPromoInviteSub: ['Stuur de uitnodiging voor jullie ranglijst', 'Send the invite to your leaderboard'],
   familyPromoLeft: [n => `nog ${n} ${n === 1 ? 'plek' : 'plekken'}`, n => `${n} ${n === 1 ? 'place' : 'places'} left`],
   plusPromoTitle: ['Familiepas+ · voor altijd', 'Family Pass+ · for life'],
+  plusPromoHome: [n => `Voor altijd · nog ${n}`, n => `For life · ${n} left`],
   plusPromoSub: [n => `Nooit reclame · 24 spelers${n > 0 ? ` · nog ${n} ${n === 1 ? 'plek' : 'plekken'}` : ''}`, n => `Never ads · 24 players${n > 0 ? ` · ${n} ${n === 1 ? 'place' : 'places'} left` : ''}`],
   familyLaunchWhat: ['Familie of vrienden: geef jullie groep een naam en nodig tot zeven anderen uit voor jullie eigen ranglijst. Je eigen familie is een jaar gratis, en meedoen blijft altijd gratis.', 'Family or friends: give your group a name and invite up to seven others to your own leaderboard. Your own family is free for a year, and joining always stays free.'],
   circlesBtn: ['Familie', 'Family'],

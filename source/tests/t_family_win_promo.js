@@ -96,8 +96,13 @@ module.exports = {
       const q = await t.phone({ db: new FakeDB({ founders: { count: 120, of: { [pid]: 12 } }, sale: { pass: sale }, ...seed }), init, state: { level: 20, pid, name: 'Ria', seen: { fam: 1 }, ...state } });
       await q.evaluate(() => window.__mjBoot);
       await q.waitForFunction(() => circleData.at > 0, null, { timeout: 8000 });
-      await q.evaluate(() => { closeModal(); show('ranking'); }); await sleep(600);
-      const strip = await q.evaluate(() => document.querySelector('#cbPlus')?.innerText.replace(/\s+/g, ' ') || '');
+      // the home screen's family button, and the ranking (which stays free of it: the owner finds it full enough)
+      const home = await q.evaluate(() => { closeModal(); show('home'); renderHomeFamily(); const b = document.querySelector('#homeFamily'); return b.hidden ? '' : b.innerText.replace(/\s+/g, ' '); });
+      let homeTap = '';
+      if (/Familiepas\+/.test(home)) { await click(q, '#btnHomeFamily'); await sleep(500); homeTap = await q.evaluate(() => document.querySelector('#modalBox #psClose') ? document.querySelector('#modalBox').innerText.replace(/\s+/g, ' ') : ''); await q.evaluate(() => closeModal()); }
+      await q.evaluate(() => show('ranking')); await sleep(600);
+      const strip = await q.evaluate(() => /Familiepas\+/.test(document.querySelector('#circleBar').innerText) ? 'on the ranking' : '');
+      await q.evaluate(() => show('home'));
       await startLevel(q, 20); await winScreen(q);
       const line = await q.evaluate(() => document.querySelector('#wFamPromo')?.innerText.replace(/\s+/g, ' ') || '');
       let opened = '';
@@ -107,30 +112,32 @@ module.exports = {
         opened = await q.evaluate(() => document.querySelector('#modalBox')?.innerText.replace(/\s+/g, ' ') || '');
       }
       await q.close();
-      return { strip, line, opened };
+      return { strip, line, opened, home, homeTap };
     };
-    const fam = (owner, n, extra = {}) => ({ name: 'Wij', owner, kind: 'founder', n, t: Date.now(), ...extra,
-      members: Object.fromEntries([owner, 'pB', 'pC'].slice(0, n).map(id => [id, card(id === owner ? 'Ria' : id, 20)])) });
+    const fam = (owner, n, extra = {}) => ({ name: 'Wij', owner, kind: 'founder', n, t: Date.now(),
+      members: Object.fromEntries([owner, 'pB', 'pC'].slice(0, n).map(id => [id, card(id === owner ? 'Ria' : id, 20)])), ...extra });
     const mine = (pid, c) => ({ circles: { cw: c }, myCircles: { [pid]: { cw: true } }, invites: { ABC234: { cid: 'cw', by: c.owner, t: 1 } } });
     // my own family with others in it: the Familiepas+ after a win and on the ranking, and the tap opens its screen
     let q = await plusOf({ ...mine('test-buy', fam('test-buy', 3)), founders: { count: 120, of: { 'test-buy': 12 }, free: { 'test-buy': 'cw' } } }, 'test-buy');
     t.ok(/Familiepas\+ · voor altijd/.test(q.line) && /Nooit reclame · 24 spelers · nog 130 plekken/.test(q.line), 'after a win: the Familiepas+, with what it is and the places left', q.line);
-    t.ok(/Familiepas\+ · voor altijd/.test(q.strip) && /nog 130 plekken/.test(q.strip), 'and on the ranking, under the family buttons', q.strip);
+    t.ok(/Familiepas\+/.test(q.home) && /Voor altijd · nog 130/.test(q.home) && /Uitnodigen/.test(q.home), 'and on the home screen, in place of the family name, with the invite button still beside it', q.home);
+    t.ok(/€\s?19,99/.test(q.homeTap), 'the home button opens the Familiepas+ screen too', q.homeTap);
+    t.eq(q.strip, '', 'not on the ranking (owner, 18 Dec 2026: "already pretty full")');
     t.ok(/Familiepas\+/.test(q.opened) && /€\s?19,99/.test(q.opened), 'the tap opens the Familiepas+ screen with its price', q.opened);
     // a holder never sees it: the Familiepas+ on my family, or a lifetime credit waiting
     q = await plusOf({ ...mine('test-has', fam('test-has', 3, { pass: { until: LIFE, life: 'big' } })) }, 'test-has');
-    t.eq([q.line, q.strip], ['', ''], 'never to a player whose family has the Familiepas+');
+    t.ok(q.line === '' && !/Voor altijd · nog/.test(q.home) && /Wij/.test(q.home), 'never to a player whose family has the Familiepas+: home keeps the family name', q);
     q = await plusOf({ ...mine('test-cred', fam('pB', 3, { members: { 'test-cred': card('Ria', 20), pB: card('Bo', 9), pC: card('Cas', 9) } })), lifeCredits: { 'test-cred': { left: 1, big: true } } }, 'test-cred');
-    t.eq([q.line, q.strip], ['', ''], 'never to a player with a Familiepas+ waiting');
+    t.ok(q.line === '' && !/Voor altijd · nog/.test(q.home),  'never to a player with a Familiepas+ waiting', q);
     // not for sale (the switch is off, or the 250 places are gone), in grandma mode, or with only the test family: nothing
     q = await plusOf(mine('test-off', fam('test-off', 3)), 'test-off', {}, false);
-    t.eq([q.line, q.strip], ['', ''], 'not while the pass is not on sale');
+    t.ok(q.line === '' && !/Voor altijd · nog/.test(q.home),  'not while the pass is not on sale');
     q = await plusOf({ ...mine('test-full', fam('test-full', 3)), founders: { count: 250, of: { 'test-full': 12 } } }, 'test-full');
-    t.eq([q.line, q.strip], ['', ''], 'not once the 250 places are gone (then only the yearly pass is sold)');
+    t.ok(q.line === '' && !/Voor altijd · nog/.test(q.home),  'not once the 250 places are gone (then only the yearly pass is sold)');
     q = await plusOf({ circles: { cfamily: testFam('test-leg2') }, myCircles: { 'test-leg2': { cfamily: true } } }, 'test-leg2');
-    t.eq([q.line, q.strip], ['', ''], 'not on the test family');
+    t.ok(q.line === '' && !/Voor altijd · nog/.test(q.home),  'not on the test family');
     q = await plusOf(mine('test-oma2', fam('test-oma2', 3)), 'test-oma2', { name: 'OmaTest' });
-    t.eq([q.line, q.strip], ['', ''], 'never in grandma mode');
+    t.ok(q.line === '' && !/Voor altijd · nog/.test(q.home),  'never in grandma mode');
 
     // the win on level 10 takes a lifetime place: the news comes right after the win, and "start" goes to the family
     const db2 = new FakeDB({ founders: { count: 7 } });
