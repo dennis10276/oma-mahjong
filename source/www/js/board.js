@@ -149,7 +149,7 @@ function begin(o, restart = false) {
     (o.down || []).forEach(i => G.down[i] = 1);
     addObstacles(o, spec); setObstacles(o.obst);
     G.clock = o.clock ? { ...o.clock } : null; calmApply();   // (the calm clock: features/clock/clock.js)
-    if (o.mode === 'level' && !o.sun && S.momentumLevel === o.level && freshBoardRewards()) {
+    if (o.mode === 'level' && !!o.sun === !!S.momentumSun && S.momentumLevel === o.level && freshBoardRewards()) {   // (S.momentumSun: promised on the sunny route)
       const rng = Layouts.rng(spec.seed + 7351);
       const open = G.alive.map((_, i) => Number(free(i)));
       const pair = PrepBoard.pickMomentumGoldPair({ ...G, alive: open }, rng) || PrepBoard.pickMomentumGoldPair(G, rng);

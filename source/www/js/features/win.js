@@ -34,8 +34,10 @@ function win() {
   const streakResult = PrepBoard.stepWinStreak(S, { mode: G.mode, fresh, won: true });
   if (streakResult.changed) {
     S.bestWinStreak = Math.max(S.bestWinStreak || 0, S.winStreak);
-    if (streakResult.momentumArmed && !sun) S.momentumLevel = G.level + 1;
-    else delete S.momentumLevel;
+    // the extra gold pair of a streak is for the next level of the route that was just played (hotfix 2026-12-18: the
+    // sunny route was promised it on the win screen but never got it)
+    if (streakResult.momentumArmed) { S.momentumLevel = G.level + 1; if (sun) S.momentumSun = true; else delete S.momentumSun; }
+    else { delete S.momentumLevel; delete S.momentumSun; }
   }
   bumpStat('wins'); bumpStat('playSec', Math.round(G.elapsed));
   const winHour = new Date().getHours();
