@@ -423,18 +423,21 @@ The owner uses more than one AI agent on this project. Read this before changing
   way). `core/util.js` wraps every 🪙 on screen in `<span class="coin">` showing one gold SVG (`COIN_URL`); the text stays 🪙.
   Keep writing plain 🪙 in code and texts. Test: `tests/t_coin.js`.
 
-- Emoji style (owner, 2026-12-18: "I want an option in the app to switch between ios emotions and android"): Settings
-  "🌻 Emoji" picks the phone's own emoji, Google's (Android) or Microsoft's Fluent 3D ones (the round, shaded look closest
-  to the iPhone's). Apple's own emoji may not be shipped (they are licensed only on Apple's devices): an iPhone shows
-  "iPhone" (its own), "Android" and "3D"; Android shows "Android" (its own) and "3D". `S.emo` ('', 'android', '3d'),
-  `applyEmoji()` in `looks/looks.js` sets `body.emo-<style>`; style.css `--emo` (tiles, flying emoji) and `--emo-face`
-  (every emoji in the texts, through the body font list) then name the font. The fonts `www/fonts/emoji-android.ttf` and
-  `emoji-3d.ttf` hold only the game's own emoji (sbix PNGs, 136 px drawn at Noto's size and place); a browser fetches one
-  only once it is chosen. An Android app from before them (2.02.2 and older) fetches them from omajong.nl/play/fonts/
-  (second `src` in style.css; `website/firebase.json` gives them `Access-Control-Allow-Origin`). Canvas drawings use
-  `emoFont()`; pictures made of an SVG (the reminder's tiles picture, a figure turned into an image) cannot use page
-  fonts and keep the phone's own. A NEW EMOJI in the game: run `python3 source/tools/emoji_fonts.py` (it scans www/),
-  else `t_emoji_style.js` fails. Recorded as `em` in `lookInfo()`.
+- Emoji style (owner, 2026-12-18: "I want an option in the app to switch between ios emotions and android", then "I
+  want different Android phones to be able to switch to other brand emojis"): Settings "🌻 Emoji <set> ›" opens a picker:
+  the phone's own first (named iPhone, the Android maker from `Android.caps().maker`, else "Mijn telefoon"), then every
+  set whose licence lets an app carry it (`EMO_SETS` in `looks/looks.js`): Google (Noto), Microsoft 3D and Microsoft
+  (Fluent 3D / flat, MIT), Twitter (Twemoji, CC BY 4.0) and OpenMoji (CC BY-SA 4.0). The two CC sets need the credit line
+  under the picker (`emoCredit`) and `www/fonts/EMOJI-LICENSES.md`; never remove them. NOT allowed: Apple, Samsung,
+  WhatsApp, Facebook/Meta, LG, HTC (no licence for other apps), JoyPixels (paid). `S.emo`, `applyEmoji()` sets
+  `body.emo-<id>`; style.css `--emo` (tiles, flying emoji) and `--emo-face` (every emoji in texts, via the body font list)
+  name the font. `www/fonts/emoji-<id>.ttf` hold only the game's own emoji (sbix PNGs, each set scaled to fill its square
+  like Google's, drawn at Noto's size and place) plus a preview strip `emoji-<id>.png`; a font is fetched only once
+  chosen. An Android app from before them (2.02.2 and older) fetches fonts and strips from omajong.nl/play/fonts/
+  (second `src`; `website/firebase.json` gives the fonts `Access-Control-Allow-Origin`). Canvas drawings use `emoFont()`;
+  pictures made of an SVG (the reminder's tiles picture, a figure turned into an image) keep the phone's own. A NEW EMOJI
+  in the game: run `python3 source/tools/emoji_fonts.py` (it scans www/), else `t_emoji_style.js` fails. Recorded as `em`
+  in `lookInfo()`.
 
 - Release 1.67 (2026-11-09): direct taps keep the tile under the finger even when blocked; only empty-space taps snap to the nearest free tile within 6–10 CSS pixels. Android portrait opt-outs are application-level manifest properties and require the 1.67 APK (code 83). The selected pink family leaderboard ships too. Physical iPad/Android-tablet testing remains outstanding. Verification: `source/analysis/tablet-tapping-2026-11-09.md`.
 
