@@ -44,6 +44,58 @@ module.exports = [
     },
   },
   {
+    // hotfix 2026-12-18 (the owner, 9 in a row on the sunny route: "It's says I get an extra gold pair but I didn't get it also the
+    // past levels. I should get it. I'm on the sunny route. (Also on steep you should get it)"): the win screen promised
+    // the pair on both routes, but the sunny route never got it
+    name: 'rewards: the extra gold pair that the win screen promises is on the next board, on the sunny route and on the steep route',
+    async run(t, { startLevel, startSun, solve, modal, sleep }) {
+      const gold = p => p.evaluate(() => { const G = __mj.G, g = [...G.gold]; return { n: g.length, shown: document.querySelectorAll('#board .tile.gold:not(.hidden)').length, faces: g.map(i => G.tiles[i].face) }; });
+      // "Volgende" on the win screen, past the pop-ups of the rewards (new trophies, a new figure piece), on to the next board
+      const onward = async (p, key) => { await p.evaluate(() => document.querySelector('#wNext').click());
+        for (let i = 0; i < 20 && !(await p.evaluate(key => __mj.G && __mj.G.key === key, key)); i++) { await sleep(500); await p.evaluate(() => (document.querySelector('#modalBox #trOk') || document.querySelector('#modalBox #fnLater'))?.click()); }
+        await sleep(900); };
+      const sunSt = lv => ({ level: lv, stars: Object.fromEntries(Array.from({ length: lv - 1 }, (_, i) => [i + 1, 3])), pts: {}, careAt: {} });
+      // what level 9 holds without the promise
+      let p = await t.phone({ state: { ...DAAN, level: 6, sun: sunSt(9) } });
+      await startSun(p, 9); const plainSun = (await gold(p)).n;
+      await startLevel(p, 6); const plainSteep = (await gold(p)).n;
+      // the sunny route: the third win in a row, straight on to the next level
+      p = await t.phone({ state: { ...DAAN, level: 6, winStreak: 2, sun: sunSt(8) } });
+      await startSun(p, 8); await solve(p, 3500);
+      t.ok(/3 op rij · Extra gouden paar op level 9/.test((await modal(p)).text), 'the sunny win screen promises the pair on level 9');
+      await onward(p, 'Z9');
+      let g = await gold(p);
+      t.eq([g.n - plainSun, g.shown >= 2, new Set(g.faces).size < g.faces.length || g.n === 2 && g.faces[0] === g.faces[1]], [2, true, true], 'sunny level 9 has one extra golden pair on the board');
+      await solve(p, 3500);
+      t.ok(await p.evaluate(() => __mj.G.goldPairsPaid >= 1 && __mj.G.boardCoins >= SHOP_RULES.coins.goldPair), 'and clearing it pays the gold pair');
+      // a promise for one route is not paid on the other
+      p = await t.phone({ state: { ...DAAN, level: 6, winStreak: 5, momentumLevel: 6, momentumSun: true, sun: sunSt(6) } });
+      await startLevel(p, 6);
+      t.eq((await gold(p)).n, plainSteep, 'a pair promised on sunny level 6 is not on steep level 6');
+      // a save from 1.0.1: 9 in a row on the sunny route, promised again and again, never given (the owner's own)
+      p = await t.phone({ state: { ...DAAN, level: 350, coins: 1, econV: 2, winStreak: 9, sun: sunSt(9) } });
+      await sleep(1600);
+      t.eq(await p.evaluate(() => { const S = __mj.S; return [S.momentumLevel, S.momentumSun, S.coins, S.momV, /6 gouden paren die je nog tegoed had: \+6/.test(document.querySelector('#toast').textContent)]; }), [9, true, 7, 1, true],
+        'once, on home: the pair promised for sunny level 9 is armed, and the 6 pairs of levels 3 to 8 are paid in coins, with a line that says so');
+      await p.evaluate(() => { __mj.show('levels'); __mj.show('home'); }); await sleep(300);
+      t.eq(await p.evaluate(() => __mj.S.coins), 7, 'only once');
+      await startSun(p, 9);
+      t.eq((await gold(p)).n - plainSun, 2, 'and sunny level 9 has the pair');
+      p = await t.phone({ state: { ...DAAN, level: 120, coins: 1, econV: 2, winStreak: 9, momentumLevel: 120, sun: sunSt(9) } });
+      await sleep(600);
+      t.eq(await p.evaluate(() => [__mj.S.momentumLevel, !!__mj.S.momentumSun, __mj.S.coins]), [120, false, 1], 'a streak that stands on a steep win was never short: nothing changes');
+      p = await t.phone({ state: { ...DAAN, level: 6, coins: 1, econV: 2, winStreak: 2, sun: sunSt(9) } });
+      await sleep(600);
+      t.eq(await p.evaluate(() => [__mj.S.momentumLevel ?? null, __mj.S.coins]), [null, 1], 'no streak of 3: nothing was promised');
+      // the steep route, the same way through the win screen
+      p = await t.phone({ state: { ...DAAN, level: 5, winStreak: 2 } });
+      await startLevel(p, 5); await solve(p, 3500);
+      t.ok(/3 op rij · Extra gouden paar op level 6/.test((await modal(p)).text), 'the steep win screen promises the pair on level 6');
+      await onward(p, 'L6');
+      t.eq((await gold(p)).n - plainSteep, 2, 'steep level 6 has one extra golden pair');
+    },
+  },
+  {
     name: 'rewards: fresh levels in a row earn Momentum, a failed try breaks the streak',
     async run(t, { startLevel, solve, fillTray, modal, click, sleep }) {
       const p = await t.phone({ state: { ...DAAN, level: 5, winStreak: 2 } });

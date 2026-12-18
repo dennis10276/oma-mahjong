@@ -171,3 +171,11 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   sunny boards saved before this start that level again (sunny saves now carry a board version); progress and stars stay.
   Test t_sun_size.js | claude/sun-tile-size | stills (sunny 5, 20, 42 before/after) OK'd by the owner on 2026-12-18
   ("Yes") | no rules, no new APK
+- 2026-12-18 | Hotfix streak: the extra gold pair that the win screen promises ("3 op rij · Extra gouden paar op level
+  N") now also comes on the sunny route. It was promised on both routes but only the steep route ever got it (the owner,
+  9 in a row on the sunny route: "It's says I get an extra gold pair but I didn't get it ... I should get it"). A save
+  that was promised pairs on the sunny route gets them once: the pair it was last promised waits on its next sunny level,
+  and a gold pair's coins (1 each) for the earlier promises of that streak, with one line on home ("N gouden paren die
+  je nog tegoed had: +N"). Regression test in t_joy.js "the extra gold pair that the win screen promises..." (red on
+  1.0.1; both routes, through the win screen) | claude/project-thread-qbmo49 | the owner's words on 2026-12-18; one new
+  toast line, no other screen changed | no rules, no new APK
