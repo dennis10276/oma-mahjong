@@ -19,11 +19,11 @@ const figItem = id => findCatalogItem('fig', id);
 const figItemOf = (slot, piece) => SHOP_CATALOG.fig.find(x => x.slot === slot && x.piece === piece) || null;
 const figName = it => isEn() ? it.en : it.nl;
 // earned: the steep route (the family levels, S.level), the sunny route, week wins, or the Familiepas
-// the developer (the dashboard's switch "Ontwikkelaar", S.cfg.dev): has every earned and pass piece without earning it, to
-// test them all (ShopEconomy.devOwns; owner, 2026-12-18). figEarned is the real rule; figByDev = mine only by the switch.
-// Others see the developer wear the level 999 set (the catalog's `dev` pieces), no other piece above the developer's level.
+// the developer (the dashboard's switch "Ontwikkelaar", S.cfg.dev): wears the level 999 set (the catalog's `dev` pieces)
+// without level 999, and has every coin piece without paying (ShopEconomy.devOwns). Everything else that is earned
+// stays earned (owner, 2026-12-18: "only coins items free. Earned still earned"). figEarned is the real rule.
 const figDev = () => !!(S.cfg && S.cfg.dev === true);
-const figByDev = it => !!(it && (it.earnOnly || it.pass) && figDev() && !figEarned(it));
+const figByDev = it => !!(it && it.dev && figDev() && !figEarned(it));
 function figEarned(it) {
   if (it.steep) return S.level > it.steep;
   if (it.sun) return (typeof sunLevel === 'function' ? sunLevel() : 1) > it.sun;
@@ -66,7 +66,7 @@ function syncEarnedFig() {
   for (const it of SHOP_CATALOG.fig) if ((it.earnOnly || it.pass) && !own.includes(it.id) && figEarned(it) && !figByDev(it)) own.push(it.id);   // (the developer's set is never stored: it goes with the switch)
 }
 // owned: bought, given, or earned (also before the shop has stored an earned piece in S.owned)
-const figOwns = it => !it || (figKeepOld(), ShopEconomy.ownsItem(S, 'fig', it.id)) || !!((it.earnOnly || it.pass) && figEarned(it));   // (ownsItem: also what the developer's switch opens)
+const figOwns = it => !it || (figKeepOld(), ShopEconomy.ownsItem(S, 'fig', it.id)) || !!((it.earnOnly || it.pass) && (figEarned(it) || figByDev(it)));   // (ownsItem: also the coin pieces of the developer)
 // what it takes, in a few words: ⛰️ Level 100 / 🌻 Level 25 / 🏆 1 week winnen / Familiepas
 // the level a piece shows: `label` when the catalog gives one (the level reached), else the level that must be won
 const figLvl = it => it.label || it.steep || it.sun || 0;

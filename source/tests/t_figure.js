@@ -196,7 +196,7 @@ module.exports = [
     // should want it. And a code themed suite isnt cool for everyone", "not just a suite but a full outfit for future 999 as well",
     // and on the three drawn looks: "Make C more themed in my mahjong game. I like B and A as well for 600-800 range"; on the stills:
     // "The tiles of the grootmeester should be the real tiles. swap A and B on when earned."
-    name: 'figure: three whole sets above the dragon (night sky 600-700, diamond 720-800, the grandmaster of Omajong at 999, made of the real tiles of the game); the dashboard switch "Ontwikkelaar" opens the 999 set and everything else that is earned for the developer, marked with a laptop',
+    name: 'figure: three whole sets above the dragon (night sky 600-700, diamond 720-800, the grandmaster of Omajong at 999, made of the real tiles of the game); the dashboard switch "Ontwikkelaar" gives the developer the 999 set (marked with a laptop) and every coin item for free; earned stays earned',
     async run(t, { click, sleep, FakeDB, cfgEvents, cfgPath }) {
       const SLOTS = ['outfit', 'hat', 'back', 'hand', 'pet', 'shoes'];
       const SETS = { diamond: ['diamond', 'crystalcrown', 'crystalwings', 'bigdiamond', 'icewolf', 'crystal'], sky: ['galaxy', 'starhalo', 'moon', 'starstaff', 'planet', 'star'], master: ['master', 'tilecrown', 'tilefan', 'goldtile', 'turtle', 'goldslip'] };
@@ -238,17 +238,19 @@ module.exports = [
       for (let i = 0; i < 30 && !(await p.evaluate(() => !!(__mj.S.cfg && __mj.S.cfg.dev))); i++) await sleep(100);
       t.eq(await p.evaluate(() => { const it = findCatalogItem('fig', 'outfit_master'); return [SHOP_CATALOG.fig.filter(x => x.dev).every(figOwns), figNewsList().filter(x => x.dev).length, figWhy(it), figHow(it)]; }),
         [true, 6, '💻 Van de maker van Omajong. Spelers verdienen het op level 999.', '💻 ⛰️ level 999'], 'the developer has the 999 set, it is told as new, and it says whose it is');
-      // owner, 2026-12-18: "Me as developer should have everything unlocked for coins so I can test it all": with the switch on, everything
-      // that is earned or comes with the pass is the developer's, in every part of the shop; nothing of it is stored; coin things stay for coins
-      t.eq(await p.evaluate(() => { const S = __mj.S, locked = c => SHOP_CATALOG[c].filter(x => x.earnOnly || x.pass), cats = ['fig', 'avatar', 'frame', 'title'];
-        const stored = () => cats.flatMap(c => locked(c).filter(x => (S.owned[c] || []).includes(x.id) && c === 'fig' && !figEarned(x)).map(x => x.id));
+      // owner, 2026-12-18: "Me as developer should have everything unlocked for coins so I can test it all", then "only coins items free.
+      // Earned still earned": with the switch on, everything that is sold for coins is the developer's without paying, in every part of
+      // the shop; nothing of it is stored; what is earned or comes with the pass stays locked (but the level 999 set)
+      t.eq(await p.evaluate(() => { const S = __mj.S, cats = Object.keys(SHOP_CATALOG).filter(c => Array.isArray(SHOP_CATALOG[c]) && SHOP_CATALOG[c][0] && typeof SHOP_CATALOG[c][0] === 'object');
+        const coin = c => SHOP_CATALOG[c].filter(x => x.price > 0 && !x.earnOnly && !x.pass), locked = c => SHOP_CATALOG[c].filter(x => x.earnOnly || x.pass), owns = c => x => ShopEconomy.ownsItem(S, c, x.id);
         syncEarnedFig(); if (typeof syncEarnedAvatars === 'function') syncEarnedAvatars();
-        const coins = (S.coins = 500, S.coins), buy = ShopEconomy.buyItem(S, 'fig', 'hand_cake', {}).ok;
-        const r = [cats.map(c => locked(c).length > 0 && locked(c).every(x => ShopEconomy.ownsItem(S, c, x.id))), SHOP_CATALOG.fig.filter(x => x.earnOnly || x.pass).every(figOwns), stored(),
-          figHow(findCatalogItem('fig', 'pet_dragon')), figHow(findCatalogItem('fig', 'hat_alpine')), ShopEconomy.ownsItem({ ...S, owned: { fig: [] } }, 'fig', 'hand_tulips'), buy, coins - S.coins, ShopEconomy.buyItem(S, 'fig', 'pet_dragon', {}).ok];
-        S.cfg = {}; r.push(cats.map(c => locked(c).filter(x => ShopEconomy.ownsItem(S, c, x.id)).length < locked(c).length), figOwns(findCatalogItem('fig', 'pet_dragon'))); S.cfg = { dev: true }; return r; }),
-        [[true, true, true, true], true, [], '💻 ⛰️ level 500', '⛰️ level 25', false, true, 90, false, [true, true, true, true], false],
-        'figure pieces, emoji avatars, frames and titles that are earned or come with the pass are all open; a piece that is really earned keeps its own line; nothing is stored; a coin piece still costs its coins and an earned piece cannot be bought; with the switch off it is all locked again');
+        const before = JSON.stringify(S.owned), lockedOn = cats.map(c => locked(c).filter(owns(c)).map(x => x.id).join());
+        S.coins = 500; const buy = ShopEconomy.buyItem(S, 'fig', 'hand_cake', {});
+        const r = [cats.filter(c => coin(c).length).length >= 8, cats.filter(c => !coin(c).every(owns(c))), figOwns(findCatalogItem('fig', 'hand_cake')), buy.ok, buy.reason, S.coins, JSON.stringify(S.owned) === before,
+          SHOP_CATALOG.fig.filter(x => (x.earnOnly || x.pass) && figOwns(x) && !figEarned(x)).every(x => x.dev), figOwns(findCatalogItem('fig', 'pet_dragon')), figOwns(findCatalogItem('fig', 'outfit_galaxy')), figHow(findCatalogItem('fig', 'pet_dragon'))];
+        S.cfg = {}; r.push(cats.map(c => locked(c).filter(owns(c)).map(x => x.id).join()).join('|') === lockedOn.join('|'), cats.filter(c => coin(c).some(x => !(S.owned[c] || []).includes(x.id) && owns(c)(x))), figOwns(findCatalogItem('fig', 'hand_cake'))); S.cfg = { dev: true }; return r; }),
+        [true, [], true, false, 'already_owned', 500, true, true, false, false, '⛰️ level 500', true, [], false],
+        'every coin item of every shop part is the developer\'s without paying and without being stored; earned and pass items are exactly as locked as with the switch off (only the 999 set is worn by the switch); with the switch off the coin items are for sale again');
       await p.evaluate(() => { figNewsTake(); if (!document.querySelector('#modal').classList.contains('hidden')) closeModal(); });
       await openAvatars(p, click, sleep);
       await p.evaluate(() => document.querySelector('[data-ftab="outfit"]').click()); await sleep(200);
