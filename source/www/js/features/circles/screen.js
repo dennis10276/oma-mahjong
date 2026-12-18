@@ -360,6 +360,11 @@ function renderHomeFamily() {
   $('#home').classList.toggle('has-fam', !box.hidden);   // (style.css: a short screen makes room for the bar)
   if (box.hidden) return;
   const st = homeFamilyState(), invite = $('#btnHomeInvite');
+  // a Familiepas+ holder with a family going (owner, 18 Dec 2026: "for a holder just show how many places still for the
+  // first 250 and when filled the button should go for them"): the places left under the family's name, and no button
+  // at all once the 250 are taken. (A holder who has yet to make or fill a family keeps the button: it is their way in.)
+  const holder = st.id === 'family' && hasPlus();
+  if (holder && founderCountFresh && foundersFull()) { box.hidden = true; $('#home').classList.remove('has-fam'); return; }
   // a family with others in it and no Familiepas+ yet: the button offers the Familiepas+ instead of the family's name
   // (owner, 18 Dec 2026: the ranking is full enough; "it can go on the homescreen instead of the play with your family
   // button for non familypass+ players"). The invite button beside it stays, and the ranking has its own tile below.
@@ -367,7 +372,8 @@ function renderHomeFamily() {
   box.dataset.state = st.id; box.dataset.plus = plus ? '1' : '';
   $('#homeFamilyIcon').textContent = plus ? '⭐' : st.id === 'alone' ? '📨' : '🌻';
   $('#homeFamilyTitle').textContent = plus ? tx('passTitlePlus') : st.id === 'none' ? tx('familyHomeTitle') : st.id === 'alone' ? tx('familyHomeInvite') : st.c.name || tx('familyLaunchTitle');
-  $('#homeFamilyCount').textContent = plus ? tx('plusPromoHome', Circles.placesLeft(circleData.f)) : st.id === 'none' ? (hasPlus() ? tx('familyHomePlus') : founderAvailability()) : st.id === 'alone' ? st.c.name || '' : tx('circleMembers', Circles.count(st.c));
+  $('#homeFamilyCount').textContent = plus ? tx('plusPromoHome', Circles.placesLeft(circleData.f)) : st.id === 'none' ? (hasPlus() ? tx('familyHomePlus') : founderAvailability()) : st.id === 'alone' ? st.c.name || ''
+    : holder && founderCountFresh ? tx('familyHomeLeft', Circles.placesLeft(circleData.f)) : tx('circleMembers', Circles.count(st.c));
   $('#btnHomeFamily').onclick = () => {
     logEvt('family_home', { st: plus ? 'plus' : st.id });
     if (plus) return openPlusPromo('home');

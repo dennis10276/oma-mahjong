@@ -127,13 +127,16 @@ module.exports = {
     // a holder never sees it: the Familiepas+ on my family, or a lifetime credit waiting
     q = await plusOf({ ...mine('test-has', fam('test-has', 3, { pass: { until: LIFE, life: 'big' } })) }, 'test-has');
     t.ok(q.line === '' && !/Voor altijd · nog/.test(q.home) && /Wij/.test(q.home), 'never to a player whose family has the Familiepas+: home keeps the family name', q);
+    t.ok(/Nog 130 van de 250/.test(q.home) && /Uitnodigen/.test(q.home), 'a holder sees how many of the 250 places are left under the family name (owner, 18 Dec 2026)', q.home);
+    q = await plusOf({ ...mine('test-has2', fam('test-has2', 3, { pass: { until: LIFE, life: 'big' } })), founders: { count: 250, of: { 'test-has2': 12 } } }, 'test-has2');
+    t.eq([q.line, q.home], ['', ''], 'and once the 250 places are taken the home button is gone for a holder');
     q = await plusOf({ ...mine('test-cred', fam('pB', 3, { members: { 'test-cred': card('Ria', 20), pB: card('Bo', 9), pC: card('Cas', 9) } })), lifeCredits: { 'test-cred': { left: 1, big: true } } }, 'test-cred');
     t.ok(q.line === '' && !/Voor altijd · nog/.test(q.home),  'never to a player with a Familiepas+ waiting', q);
     // not for sale (the switch is off, or the 250 places are gone), in grandma mode, or with only the test family: nothing
     q = await plusOf(mine('test-off', fam('test-off', 3)), 'test-off', {}, false);
     t.ok(q.line === '' && !/Voor altijd · nog/.test(q.home),  'not while the pass is not on sale');
     q = await plusOf({ ...mine('test-full', fam('test-full', 3)), founders: { count: 250, of: { 'test-full': 12 } } }, 'test-full');
-    t.ok(q.line === '' && !/Voor altijd · nog/.test(q.home),  'not once the 250 places are gone (then only the yearly pass is sold)');
+    t.ok(q.line === '' && !/Voor altijd · nog/.test(q.home) && /Wij/.test(q.home),  'not once the 250 places are gone (then only the yearly pass is sold); a player without it keeps the family button', q);
     q = await plusOf({ circles: { cfamily: testFam('test-leg2') }, myCircles: { 'test-leg2': { cfamily: true } } }, 'test-leg2');
     t.ok(q.line === '' && !/Voor altijd · nog/.test(q.home),  'not on the test family');
     q = await plusOf(mine('test-oma2', fam('test-oma2', 3)), 'test-oma2', { name: 'OmaTest' });
