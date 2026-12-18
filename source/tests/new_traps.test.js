@@ -46,3 +46,34 @@ test('idea boards become unmeasured donors of 3 to 11 tiles, and boards without 
   assert.equal(skipped.neverLoses, 1);
   assert.equal(skipped.noWrongMoves, 1);
 });
+
+const recipe = { name: 'under-the-ice', title: 'The tile under the ice',
+  tiles: { F: { picture: 'a', ice: 1 }, R: { picture: 'b' }, S: { picture: 'c' }, S2: { picture: 'c' } },
+  on: [['R', 'F'], ['F', 'S2']], side: [['S', 'F']], wrong: ['S'] };
+
+test('a hand-written trap file becomes one unmeasured donor that names its own melters', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'new-parts-'));
+  fs.writeFileSync(path.join(dir, 'under-the-ice.part.json'), JSON.stringify(recipe));
+  const { donors } = freshDonors(dir);
+  assert.equal(donors.length, 1);
+  const [donor] = donors, { part } = donor;
+  assert.equal(donor.fresh, true);
+  assert.equal(donor.name, 'under-the-ice');
+  assert.equal(donor.title, 'The tile under the ice');
+  assert.ok(donor.level >= 30000);
+  assert.deepEqual(part.source, [0, 1, 2, 3]);
+  assert.deepEqual(part.on, [[1, 0], [0, 3]]);
+  assert.deepEqual(part.side, [[2, 0]]);
+  assert.deepEqual(part.choice, [2]);
+  assert.deepEqual(part.labels, [0, 1, 2, 2]);
+  assert.deepEqual(part.ice, [1, 0, 0, 0]);
+  assert.deepEqual(part.tray, []);
+  assert.equal(part.ownMelters, true);
+  assert.deepEqual([part.key, part.lock, part.clock, part.down].map(list => list.some(Boolean)), [false, false, false, false]);
+});
+
+test('a trap file that names a tile it does not have is refused by name', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'new-parts-'));
+  fs.writeFileSync(path.join(dir, 'broken.part.json'), JSON.stringify({ ...recipe, wrong: ['X'] }));
+  assert.throws(() => freshDonors(dir), /broken\.part\.json.*X/);
+});

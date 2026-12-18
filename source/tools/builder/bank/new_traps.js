@@ -25,7 +25,20 @@ function wrongMoves(design, takes, { budget = { nodes: 60000, ms: 3000 } } = {})
   return moves;
 }
 
-function freshDonors(dir, { firstLevel = 20000, maxTiles = 11 } = {}) {
+// A hand-written trap (*.part.json): tiles by name with a picture letter, what lies on what, what lies left of what, the
+// wrong move. It names its own melters: on a host the builder makes the ice thicker for every other melter (parts_build.js).
+//   { name, title, tiles: { F: { picture: 'a', ice: 1 }, R: { picture: 'b' } }, on: [['R', 'F']], side: [['S', 'F']], wrong: ['S'] }
+function partOf(recipe, level, file) {
+  const names = Object.keys(recipe.tiles), specs = Object.values(recipe.tiles), pictures = [...new Set(specs.map(spec => spec.picture))];
+  const at = name => { const index = names.indexOf(name); if (index < 0) throw Error(file + ': no tile named ' + name); return index; };
+  const flag = key => specs.map(spec => Boolean(spec[key]));
+  return { level, minutes: 0, source: names.map((_, index) => index),
+    on: (recipe.on || []).map(pair => pair.map(at)), side: (recipe.side || []).map(pair => pair.map(at)), choice: recipe.wrong.map(at),
+    labels: specs.map(spec => pictures.indexOf(spec.picture)), tray: [], down: flag('down'), ice: specs.map(spec => spec.ice || 0),
+    key: flag('key'), lock: flag('lock'), clock: flag('clock'), ownMelters: true };
+}
+
+function freshDonors(dir, { firstLevel = 20000, firstPartLevel = 30000, maxTiles = 11 } = {}) {
   const donors = [], skipped = { noWrongMoves: 0, neverLoses: 0, tooBig: 0 };
   const files = fs.readdirSync(dir).filter(file => file.endsWith('.board.json')).sort();
   for (const [index, file] of files.entries()) {
@@ -40,6 +53,10 @@ function freshDonors(dir, { firstLevel = 20000, maxTiles = 11 } = {}) {
       donors.push({ level, decision: takes.indexOf(move.tiles), name: file.replace('.board.json', ''), title: spec.title || null,
         tiles: move.tiles, minutes: {}, runway: move.runway, part, fresh: true });
     }
+  }
+  for (const [index, file] of fs.readdirSync(dir).filter(name => name.endsWith('.part.json')).sort().entries()) {
+    const recipe = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')), level = firstPartLevel + index;
+    donors.push({ level, decision: 0, name: recipe.name, title: recipe.title || null, tiles: recipe.wrong, minutes: {}, part: partOf(recipe, level, file), fresh: true });
   }
   return { donors, skipped };
 }

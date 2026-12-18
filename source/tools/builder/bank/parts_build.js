@@ -75,11 +75,19 @@ function fillerPairs(faces, incumbent, next, r, route) {
   pairs.forEach(([a,b],i)=>{ faces[a]=faces[b]=next+(offset+i)%available; });
 }
 
+// A hand-written trap names its own melters. On a host other tiles can melt the frozen tile too (the roof, the rows
+// above and below); each makes the ice one thicker, so the part's own melters still decide (Dennis 2026-12-18: "the ice can
+// add 1 maybe if the stuff on top makes it thaw too quickly"). Tiles under the frozen tile can never go first: not counted.
+const otherMelters = (g, slot, slots) => g.iceNb[slot].filter(tile => !slots.includes(tile) && !g.nb.above[tile].includes(slot)).length;
+
 function dress(tiles, placed, r, fillerDown = 0, hostFaces = null, host = null) {
   const n = tiles.length, faces = new Array(n).fill(-1), down = new Array(n).fill(0), ice = {}, keys = [], locks = [];
   let clock = -1, next = 0;
   const g = P.geometry(tiles), free = new Set(E.legal(g, E.start(g)).filter(a => typeof a !== 'object'));
   const reserved = new Set(placed.flatMap(p => p.slots));
+  const hostObstacles = host?.obst;
+  const hostKeys = (hostObstacles?.keys ?? []).filter(i => !reserved.has(i));
+  const protectedKeys = new Set(hostKeys);
   const outside = () => [...Array(n).keys()].filter(i => faces[i] < 0 && !reserved.has(i));
   const routeIndex = host?.solution ? new Map(host.solution.map((tile, index) => [tile, index])) : null;
   for (const { part: p, slots } of placed) {
@@ -87,14 +95,14 @@ function dress(tiles, placed, r, fillerDown = 0, hostFaces = null, host = null) 
     if (next + labels.size > PICTURES) return null;
     const pic = new Map([...labels].map(label => [label, next++]));
     p.labels.forEach((label, k) => { faces[slots[k]] = pic.get(label); });
-    slots.forEach((s, k) => { if (p.down[k] && !p.ice[k]) down[s] = 1; if (p.ice[k]) ice[s] = p.ice[k]; if (p.key[k]) keys.push(s); if (p.lock[k]) locks.push(s); if (p.clock[k] && clock < 0) clock = s; });
+    slots.forEach((s, k) => { if (p.down[k] && !p.ice[k]) down[s] = 1; if (p.ice[k]) ice[s] = p.ice[k] + (p.ownMelters ? otherMelters(g, s, slots) : 0); if (p.key[k]) keys.push(s); if (p.lock[k]) locks.push(s); if (p.clock[k] && clock < 0) clock = s; });
     // the tray the part had: one tile of each tray picture elsewhere, then one more if a picture is still odd
     const needed = p.tray.map(l => pic.get(l));
     for (const f of pic.values()) {
       if ((faces.filter(x => x === f).length + needed.filter(x => x === f).length) % 2) needed.push(f);
     }
     for (const [index, f] of needed.entries()) {
-      const open = outside();
+      const open = outside().filter(slot => !protectedKeys.has(slot));
       let tile;
       if (routeIndex && hostFaces) {
         const oldFaces = new Set(slots.filter(slot => faces[slot] === f).map(slot => hostFaces[slot]));
@@ -119,16 +127,15 @@ function dress(tiles, placed, r, fillerDown = 0, hostFaces = null, host = null) 
   }
   // The mapped pieces own their positions. Keep the existing obstacles on
   // other tiles so the base route can still explain where the trap leads.
-  const hostObstacles = host?.obst;
   for (const [tile, hits] of Object.entries(hostObstacles?.ice ?? {})) {
     if (!reserved.has(+tile)) ice[tile] = hits;
   }
   for (const tile of host?.down ?? []) {
     if (!reserved.has(tile) && !ice[tile]) down[tile] = 1;
   }
-  if (!keys.length && !locks.length && hostObstacles?.keys?.length &&
-      [...hostObstacles.keys, ...hostObstacles.locks ?? []].every(tile => !reserved.has(tile))) {
-    keys.push(...hostObstacles.keys);
+  if (!keys.length && hostKeys.length === 2) keys.push(...hostKeys);
+  if (!locks.length && keys.length === 2 && keys.every(tile => hostKeys.includes(tile)) &&
+      (hostObstacles.locks ?? []).every(tile => !reserved.has(tile))) {
     locks.push(...hostObstacles.locks ?? []);
   }
   const silver = hostObstacles?.keys2?.length &&

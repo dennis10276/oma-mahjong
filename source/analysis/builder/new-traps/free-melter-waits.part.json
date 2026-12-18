@@ -1,0 +1,5 @@
+{ "name": "free-melter-waits", "title": "The free melter waits",
+  "looksRight": "Thick ice needs a second melter after the roof, and the tile on the left is already free",
+  "fails": "Its twin lies under the frozen tile and waits for it; the tile on the right, freed by lifting the roof, melts it without waiting",
+  "tiles": { "F": { "picture": "a", "ice": 2 }, "R": { "picture": "b" }, "A": { "picture": "c" }, "B": { "picture": "d" }, "A2": { "picture": "c" } },
+  "on": [["R", "F"], ["R", "B"], ["R", "A2"], ["F", "A2"], ["B", "A2"]], "side": [["A", "F"], ["F", "B"]], "wrong": ["A"] }

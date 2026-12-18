@@ -1,0 +1,5 @@
+{ "name": "under-the-ice", "title": "The tile under the ice",
+  "looksRight": "A tap on the frozen tile lights the free tile beside it as a melter",
+  "fails": "The frozen tile also has a roof, so it stays shut; the side tile's twin lies under the frozen tile and waits for it, and the frozen tile's own twin is buried",
+  "tiles": { "F": { "picture": "a", "ice": 1 }, "R": { "picture": "b" }, "S": { "picture": "c" }, "S2": { "picture": "c" }, "F2": { "picture": "a" }, "C": { "picture": "d" } },
+  "on": [["R", "F"], ["F", "S2"], ["C", "F2"]], "side": [["S", "F"]], "wrong": ["S"] }
