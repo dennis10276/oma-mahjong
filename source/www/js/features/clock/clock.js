@@ -25,6 +25,13 @@ function boardHand(i) {
 // the pile was drawn again (the phone was turned): the hand goes back on its tile (board.js renderBoard)
 function boardHandSync() { if (G && !G.film && G.handAt >= 0) boardHand(G.handAt); }
 
+// ---------- who gets the help ----------
+// Only grandmas and grandpas (the oma/opa mark, or grandma's own phone): the start card with the hand, the sheet on a
+// tap, the orange rims and the word after the number. Everyone else on the steep route sees the bare clock with its
+// number (owner, 2026-12-18: "I dont want to see this as a good player", "Dont show it to anyone on steep route. Only
+// grandma or grandpa's"). The played lessons keep it all: they teach. The ring message and the calm clock are for everyone.
+const clockHelpOn = () => !!(G && G.film) || gpOf(S) !== '' || isGrandma(S.pid, S.name);
+
 // ---------- what the clock needs now ----------
 // 'on' tiles lie on it · 'side' nothing on it, but both its sides are shut · 'ice' / 'lock' · 'free' it can be taken
 function clockState() {
@@ -56,7 +63,7 @@ function sheetPlace(keep) {
 
 // ---------- the start card ----------
 function clockStartCard(after = null) {
-  if (!clockOn() || G.film || G.mv > 0 || G.ckCard || (S.ckCards || 0) >= RULES.clockHelp.cards || S.ckCardKey === G.key) return false;
+  if (!clockOn() || G.film || !clockHelpOn() || G.mv > 0 || G.ckCard || (S.ckCards || 0) >= RULES.clockHelp.cards || S.ckCardKey === G.key) return false;
   G.ckCard = true;
   clockCard(true, after);
   return true;
@@ -90,7 +97,7 @@ function clockCard(start, after = null) {
   if (canCalm) $('#ckCalm').onclick = () => { closeModal(); close(); setCalm(!S.calm, 'card'); toast(tx(S.calm ? 'calmIsOn' : calmNow ? 'calmIsOffNext' : 'calmIsOff', RULES.clockHelp.calmExtra), 3200); };
 }
 // a tap on a clock tile that cannot be taken yet (board.js tapTile)
-function clockTapped() { if (clockOn() && !G.film && modalFree()) setTimeout(() => { if (clockOn() && modalFree() && !G.done) clockCard(false); }, 350); }
+function clockTapped() { if (clockOn() && !G.film && clockHelpOn() && modalFree()) setTimeout(() => { if (clockOn() && modalFree() && !G.done) clockCard(false); }, 350); }
 
 // ---------- the clock rang ----------
 // counted per level: the third ring on one level offers the calm clock (board.js checkClock, with the lost try)

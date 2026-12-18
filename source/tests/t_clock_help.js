@@ -4,6 +4,8 @@
    begin" (the hand walks the level's stored solution, only when she asks), and the calm clock (extra moves, offered
    after the third ring on one level, costs the third star). */
 const seen = { gold: 1, joker2: 1, ice: 1, lock: 1, trayPair: 1, clock: 1, clockMoves: 1 };
+// the help is for grandmas and grandpas only (the oma/opa mark)
+const gran = { oma70: true, gp: 'oma' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const drain = async p => { await p.evaluate(() => flushLog()); await p.waitForFunction(() => !flushing && !readQ().length); };
 const plain = (p, key, ...a) => p.evaluate(([key, a]) => tx(key, ...a).replace(/<[^>]+>/g, ''), [key, a]);
@@ -19,10 +21,40 @@ const sheetOk = p => p.evaluate(() => {
 });
 
 module.exports = [
+  { name: 'clock help: only grandmas and grandpas get it; everyone else on the steep route sees the bare clock with its number (no card, no hand, no rims, no word, no sheet on a tap)', async run(t, { modal }) {
+    const look = p => p.evaluate(() => ({ badge: $('#clockBadge').textContent, left: clockLeft(), on: onClock().length, rims: G.tiles.filter(t => t.el.classList.contains('on-clock')).length, hands: document.querySelectorAll('.board-hand').length, intro: !!G.introducing }));
+    const tapClock = async p => { await p.evaluate(() => { clockTapped(); }); await sleep(600); };
+    // level 90 has a tile on the clock; 81 is a first clock level (ckCards 0: the card would come)
+    for (const [who, extra, help] of [['a steep player', {}, false], ['a steep player with the calm clock', { calm: true, calmSeen: true }, false], ['a player who said no to the 70 question', { oma70: false }, false],
+      ['a grandma (mark)', { oma70: true, gp: 'oma' }, true], ['a grandpa (mark)', { oma70: true, gp: 'opa' }, true], ['a name that starts with Oma', { name: 'Oma Riet' }, true]]) {
+      const p = await t.phone({ state: { name: 'Daan', pid: 'test-clock-who', level: 95, sunSeen: true, ckCards: 0, seenSp: seen, theme: 'sunflower', bg: 'sunfield', ...extra } });
+      await p.evaluate(() => { clearCur(); startLevel(81); });
+      await p.waitForFunction(() => G && G.key === 'L81' && !$('#buildMsg')); await sleep(700);
+      let m = await modal(p);
+      t.eq(!!(m && m.buttons.includes('ckGo')), help, `${who}: the start card on a first clock level`, m);
+      if (m) { await p.evaluate(() => $('#ckGo').click()); await sleep(200); }
+      await p.evaluate(() => { clearCur(); startLevel(90); });
+      await p.waitForFunction(() => G && G.key === 'L90' && !$('#buildMsg')); await sleep(700);
+      if (await modal(p)) { await p.evaluate(() => $('#ckGo').click()); await sleep(200); }
+      const s = await look(p);
+      if (!t.ok(s.on > 0, 'level 90: a tile lies on the clock')) return;
+      const icon = extra.calm ? '🌤️' : '⏰';
+      t.eq([s.badge, s.rims, s.hands], [icon + s.left + (help ? 'zetten' : ''), help ? s.on : 0, 0], `${who}: the counter and the rims`);
+      await tapClock(p);
+      m = await modal(p);
+      t.eq(!!m, help, `${who}: a tap on the covered clock tile`, m);
+      if (m) await p.evaluate(() => closeModal());
+      // a move later it is still so (the badge is drawn again on every move)
+      await p.evaluate(() => onTap(G.tiles.findIndex((t, i) => i !== G.clock.i && G.alive[i] && !G.down[i] && canTake(i)))); await sleep(500);
+      const s2 = await look(p);
+      t.eq([s2.badge, s2.rims], [icon + s2.left + (help ? (s2.left === 1 ? 'zet' : 'zetten') : ''), help ? s2.on : 0], `${who}: after a move`);
+      t.eq(p.errors, [], 'no browser errors');
+    }
+  }},
   { name: 'clock help: the start card shows where the clock lies on a player\'s first five clock levels, once per level, and never covers the clock tile', async run(t, { click, modal }) {
     for (const [lang, size] of [['nl', [320, 568]], ['en', [390, 820]]]) {
       const pid = 'test-clock-card-' + lang;
-      const p = await t.phone({ size, state: { name: 'Daan', pid, level: 95, sunSeen: true, lang, theme: 'sunflower', bg: 'sunfield', ckCards: 0, seenSp: seen } });
+      const p = await t.phone({ size, state: { name: 'Daan', pid, level: 95, sunSeen: true, lang, theme: 'sunflower', bg: 'sunfield', ckCards: 0, seenSp: seen, ...gran } });
       let shown = 0;
       for (const lv of [81, 82, 83, 84, 85, 86]) {
         await p.evaluate(lv => { clearCur(); startLevel(lv); }, lv);
@@ -52,7 +84,7 @@ module.exports = [
     }
   }},
   { name: 'clock help: a tap on a covered clock tile opens the sheet with what it needs; a tap beside it plays on; a free clock tile is simply taken', async run(t, { startLevel, modal }) {
-    const p = await t.phone({ state: { name: 'Daan', pid: 'test-clock-tap', level: 95, sunSeen: true, seenSp: seen } });
+    const p = await t.phone({ state: { name: 'Daan', pid: 'test-clock-tap', level: 95, sunSeen: true, seenSp: seen, ...gran } });
     await startLevel(p, 90);
     const n = await p.evaluate(() => onClock().length);
     if (!t.ok(n > 0, 'level 90: a tile lies on the clock')) return;
@@ -167,7 +199,7 @@ module.exports = [
     await click(p, '#calmYes'); await sleep(900);
     let s = await p.evaluate(() => ({ calm: S.calm, ck: G.clock, mv: G.mv, badge: $('#clockBadge').textContent, cls: $('#clockBadge').classList.contains('calm'), stars: starsFor(G), free: modalFree(), bg: getComputedStyle($('#clockBadge')).backgroundImage }));
     t.eq([s.calm, s.ck.n, s.ck.calm, s.mv, s.free], [true, base84 + 5, 1, 0, true], 'yes: the level starts again with five moves more');
-    t.eq([s.badge, s.cls, /69, 210, 138/.test(s.bg), s.stars], ['🌤️' + (base84 + 5) + 'zetten', true, true, 2], 'a green counter with the sun; this try gives at most two stars');
+    t.eq([s.badge, s.cls, /69, 210, 138/.test(s.bg), s.stars], ['🌤️' + (base84 + 5), true, true, 2], 'a green counter with the sun; this try gives at most two stars');
     // saved and resumed: still calm
     await p.evaluate(() => { saveCur(); show('home'); startLevel(84); }); await sleep(900);
     t.eq(await p.evaluate(() => [G.clock.n, G.clock.calm]), [base84 + 5, 1], 'a resumed level keeps its calm clock (no second bonus)');
