@@ -98,7 +98,9 @@ function pickLater(lv, d, g, base) {
     if (!C.validSolution({ ...g, clock: { i: f.i, n } }, nat.route)) continue;
     const sim = rates(g, { i: f.i, n }, lv);
     const p = { i: f.i, n, route: nat.route, way: nat.way, facts: f, sim, relaxed: [], where: ['own', 'pile', 'beside'][where], easier: sim.sensible + sim.strong > base + TOL };
-    return p.easier ? deepen(lv, d, base, p) : p;
+    if (!p.easier) return p;
+    const q = deepen(lv, d, base, p);
+    return q.easier ? addRoute(lv, d, base, q) : q;
   }
   return null;
 }
@@ -110,6 +112,51 @@ function pickLater(lv, d, g, base) {
 // ice, lock and key stays where it is (keys and gold keep their pictures). Greedy, a swap at a time: the one that lands
 // nearest to how hard it was without being easier, else the one that comes closest; until it is as hard as it was (or no swap helps any more, at most SWAPS_MAX): `p.faces` and `p.swaps`.
 const SWAPS_MAX = 6, SCREEN = 100;
+
+// "B" (owner 2026-12-18: "Do A and B if A doesnt work"): where picture swaps are not enough, one new pair of tiles. One
+// tile is laid on the clock's pile so that a corner of the clock still shows and at most 3 lie on it; it rests wholly on
+// two or more tiles of the layer below (like every tile of a real pile, no tower). Its partner is laid where it rests the
+// same way, as far from the clock as can be; then the picture swaps of "A" run again with the new tile on the route.
+// The tiles are added at the end of the list (no other tile changes its number): `p.tiles`, `p.faces`, `p.added`.
+function rests(tiles, x, y, z) {
+  const on = (t, cx, cy) => cx >= t[0] && cx < t[0] + 2 && cy >= t[1] && cy < t[1] + 2;
+  if (tiles.some(t => t[2] === z && Math.abs(t[0] - x) < 2 && Math.abs(t[1] - y) < 2)) return false;          // the place is taken
+  if (tiles.some(t => t[2] > z && Math.abs(t[0] - x) < 2 && Math.abs(t[1] - y) < 2)) return false;           // (nothing may lie over it)
+  if (z === 0) return false;
+  const under = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => tiles.findIndex(t => t[2] === z - 1 && on(t, x + dx, y + dy)));
+  return under.every(i => i >= 0) && new Set(under).size >= 2;
+}
+function addRoute(lv, d, base, p) {
+  const c = d.tiles[p.i], top = Math.max(...d.tiles.map(t => t[2])) + 1, count = f => d.faces.filter(x => x === f).length;
+  const face = [...new Set(d.faces)].sort((a, b) => count(a) - count(b) || a - b)[0];     // a picture that is least common
+  const ob = d.obst || {}, special = new Set([...(ob.keys || []), ...(d.gold || [])]);
+  const firsts = [];
+  for (let z = c[2] + 1; z <= top; z++) for (let x = c[0] - 1; x <= c[0] + 1; x++) for (let y = c[1] - 1; y <= c[1] + 1; y++) {
+    if (!rests(d.tiles, x, y, z)) continue;
+    const tiles = d.tiles.concat([[x, y, z]]), f = R.facts({ ...d, tiles, faces: d.faces.concat([face]) }, p.i);
+    if (f.vis >= 1 && f.on <= R.cap(lv)) firsts.push([x, y, z]);
+  }
+  let best = null;
+  for (const t1 of firsts) {
+    const tiles1 = d.tiles.concat([t1]), far = [];
+    for (let z = 1; z <= top + 1; z++) for (const u of tiles1) for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const x = u[0] + dx, y = u[1] + dy;
+      if (u[2] === z - 1 && rests(tiles1, x, y, z) && !far.some(v => v[0] === x && v[1] === y && v[2] === z)) far.push([x, y, z]);
+    }
+    far.sort((a, b) => (Math.abs(b[0] - c[0]) + Math.abs(b[1] - c[1])) - (Math.abs(a[0] - c[0]) + Math.abs(a[1] - c[1])));
+    for (const t2 of far.slice(0, 3)) {
+      const dd = { ...d, tiles: tiles1.concat([t2]), faces: d.faces.concat([face, face]) }, g = game(dd), f = R.facts(dd, p.i);
+      if (f.vis < 1 || f.on > R.cap(lv)) continue;
+      const nat = natural(dd, g, f); if (!nat || nat.way > p.n || !C.validSolution({ ...g, clock: { i: p.i, n: p.n } }, nat.route)) continue;
+      const sim = rates(g, { i: p.i, n: p.n }, lv);
+      let q = { ...p, route: nat.route, way: nat.way, facts: f, sim, faces: dd.faces, swaps: undefined, easier: sim.sensible + sim.strong > base + TOL };
+      if (q.easier) q = deepen(lv, dd, base, q);
+      const sum = q.sim.sensible + q.sim.strong, ok = !q.easier;
+      if (!best || (ok && (!best.ok || Math.abs(sum - base) < Math.abs(best.sum - base))) || (!ok && !best.ok && sum < best.sum)) best = { q: { ...q, tiles: dd.tiles, faces: q.faces || dd.faces, added: [t1, t2] }, ok, sum };
+    }
+  }
+  return best && best.sum < p.sim.sensible + p.sim.strong - 0.01 ? best.q : p;
+}
 function deepen(lv, d, base, p) {
   const ob = d.obst || {}, special = new Set([...(ob.keys || []), ...(d.gold || [])]);
   const score = (dd, n, runs) => { const g = game(dd); return H.rate({ ...g, clock: { i: p.i, n } }, runs, 9100 + lv, H.persona('sensible')).rate + H.rate({ ...g, clock: { i: p.i, n } }, runs, 9100 + lv, H.persona('strong')).rate; };
@@ -204,26 +251,29 @@ function run() {
     if (!broke.length) { out.kept = true; rows.push(out); console.log(lv, 'keeps its clock'); continue; }
     // the boss board (owner 2026-12-18: "Keep the origional 272 as 300"): exactly as it was made, its clock included
     if (later && SWAPS.some(([, b]) => b === lv)) { out.kept = true; out.boss = true; rows.push(out); console.log(lv, 'boss board, kept as it was'); continue; }
-    let clock = null, route = d.solution, p0 = null, faces = d.faces;
+    let clock = null, route = d.solution, p0 = null, faces = d.faces, tiles = d.tiles;
     if (lv >= R.FIRST) {
       const p = p0 = pick(lv, d, g, before.sim.sensible + before.sim.strong);
       if (!p) { out.kept = true; out.note = 'no tile of this board fits the rule'; rows.push(out); console.log(lv, 'NO FIT, kept'); continue; }
-      clock = { i: p.i, n: p.n }; route = p.route; if (p.faces) { faces = p.faces; out.swaps = p.swaps; } out.relaxed = p.relaxed; if (p.easier) out.easier = true; if (p.where) out.where = p.where;
+      clock = { i: p.i, n: p.n }; route = p.route; if (p.faces) { faces = p.faces; if (p.swaps && p.swaps.length) out.swaps = p.swaps; }
+      if (p.added) { tiles = p.tiles; out.added = p.added; out.board = [row[0], row[1]]; } out.relaxed = p.relaxed; if (p.easier) out.easier = true; if (p.where) out.where = p.where;
     }
-    if (faces !== d.faces) g = game({ ...d, faces });
+    if (faces !== d.faces || tiles !== d.tiles) g = game({ ...d, tiles, faces });
     if (!C.validSolution({ ...g, clock }, route)) throw Error('Invalid solution at ' + lv);
     const sim = p0 ? p0.sim : rates(g, clock, lv), model = H.ratingModel(lv);
-    const next = row.slice(); next[7] = clock ? [clock.i, clock.n] : 0; if (!(table.designedFrom && lv >= table.designedFrom)) { next[8] = +sim.sensible.toFixed(2); next[9] = +sim[model].toFixed(2); } const packed = H.pack({ ...d, faces, clock, solution: route }); next[1] = packed[1]; next[10] = packed[10];
+    const next = row.slice(); next[7] = clock ? [clock.i, clock.n] : 0; if (!(table.designedFrom && lv >= table.designedFrom)) { next[8] = +sim.sensible.toFixed(2); next[9] = +sim[model].toFixed(2); } const packed = H.pack({ ...d, tiles, faces, clock, solution: route }); next[0] = packed[0]; next[1] = packed[1]; next[10] = packed[10];
     const d2 = H.unpack(lv, next);
-    if (JSON.stringify([d2.tiles, d2.down, d2.gold, d2.obst]) !== JSON.stringify([d.tiles, d.down, d.gold, d.obst])) throw Error('Board changed at ' + lv);
-    if (JSON.stringify(d2.faces.slice().sort()) !== JSON.stringify(d.faces.slice().sort())) throw Error('Pictures changed, not only swapped, at ' + lv);
+    const n0 = d.tiles.length, more = d2.tiles.length - n0;
+    if (JSON.stringify([d2.tiles.slice(0, n0), d2.down, d2.gold, d2.obst]) !== JSON.stringify([d.tiles, d.down, d.gold, d.obst])) throw Error('Board changed at ' + lv);
+    if (more !== (out.added ? 2 : 0) || (more && d2.faces[n0] !== d2.faces[n0 + 1] && !out.swaps)) throw Error('Added tiles wrong at ' + lv);
+    if (!more && JSON.stringify(d2.faces.slice().sort()) !== JSON.stringify(d.faces.slice().sort())) throw Error('Pictures changed, not only swapped, at ' + lv);
     const left = R.check(lv, d2).filter(x => !(out.relaxed || []).includes(x));
     if (left.length) throw Error('Still breaks ' + left + ' at ' + lv);
     out.after = { clock: next[7], rate: next[8], strong: next[9], facts: clock ? R.facts(d2) : null, way: p0 ? p0.way : null, sim };
     out.hash = hash(next); out.row = next;
     rows.push(out);
     console.log(lv, 'was', JSON.stringify(before.clock), `on ${before.facts.on} vis ${before.facts.vis}`, '->', JSON.stringify(next[7]), clock ? `on ${out.after.facts.on} vis ${out.after.facts.vis}` : 'no clock',
-      (out.relaxed || []).length ? 'RELAXED ' + out.relaxed : '', out.easier ? 'EASIER' : '', out.where || '', out.swaps ? 'SWAPS ' + out.swaps.length : '', clock && out.after.facts.closed ? 'CLOSED ' + out.after.facts.closed : '', '| sensible', before.sim.sensible, '->', sim.sensible, '| strong', before.sim.strong, '->', sim.strong, '| focused', before.sim.focused, '->', sim.focused);
+      (out.relaxed || []).length ? 'RELAXED ' + out.relaxed : '', out.easier ? 'EASIER' : '', out.where || '', out.swaps ? 'SWAPS ' + out.swaps.length : '', out.added ? 'ADDED ' + JSON.stringify(out.added) : '', clock && out.after.facts.closed ? 'CLOSED ' + out.after.facts.closed : '', '| sensible', before.sim.sensible, '->', sim.sensible, '| strong', before.sim.strong, '->', sim.strong, '| focused', before.sim.focused, '->', sim.focused);
   }
   if (!write) return;
   const changed = rows.filter(r => r.row);
@@ -249,7 +299,8 @@ function released(table) {
     const row = T.levels[r.level - T.from];
     if (!r.after || hash(row) !== r.hash) continue;
     row[7] = r.before.clock; row[8] = r.before.rate; row[9] = r.before.strong; row[10] = r.before.proof;
-    if (r.swaps) { const f = [...row[1]]; for (const [j, k] of r.swaps.slice().reverse()) [f[j], f[k]] = [f[k], f[j]]; row[1] = f.join(''); }   // (one character per picture)
+    if (r.board) { row[0] = r.board[0]; row[1] = r.board[1]; }      // tiles were added: the released tiles and pictures
+    else if (r.swaps) { const f = [...row[1]]; for (const [j, k] of r.swaps.slice().reverse()) [f[j], f[k]] = [f[k], f[j]]; row[1] = f.join(''); }   // (one character per picture)
     if (hash(row) !== r.before.hash) throw Error('The ladder report does not give back level ' + r.level);
     if (r.before.revision === null) delete T.boardVersions[r.level]; else T.boardVersions[r.level] = r.before.revision;
     }
@@ -262,4 +313,4 @@ function released(table) {
   return T;
 }
 if (require.main === module) run();
-module.exports = { REVISION, REPORT, REPORT_LATER, SWAPS, hash, released };
+module.exports = { REVISION, REPORT, REPORT_LATER, SWAPS, hash, released, rests };

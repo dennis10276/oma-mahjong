@@ -615,37 +615,54 @@
    },
    "swaps": [
     [
-     43,
-     12
+     73,
+     27
     ]
    ],
+   "added": [
+    [
+     7,
+     6,
+     3
+    ],
+    [
+     2,
+     1,
+     1
+    ]
+   ],
+   "board": [
+    "CAAEAAGAAIAAACACCAECAGCAICAKCAAEACEAEEAGEAIEAKEAAGACGAEGAGGAIGAKGAAIACIAEIAGIAIIAKIACKAEKAGKAIKACMAEMAGMAIMAEOAGOAFHBFFBDHBHHBDFBHFBFJBFDBDJBHJBDDBHDBBFBJFBBHBJHBFLBFBBDLBHLBBDBJDBFNBGGCEGCGICEICGECEECIGCCGCGKCEKCFHD",
+    "jOCdaAAWZZPSeFgLTfDGeacfTGMNSiDXVXFibYWVhIMHidIibgPJKhCORcNYKJRhBjLHUBhU"
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      67,
      15
     ],
-    "rate": 0.14,
-    "strong": 0.39,
+    "rate": 0.17,
+    "strong": 0.33,
     "facts": {
      "i": 67,
-     "vis": 4,
-     "on": 0,
-     "tiles": [],
+     "vis": 2,
+     "on": 1,
+     "tiles": [
+      72
+     ],
      "closed": 0,
-     "lone": 0,
+     "lone": 1,
      "twin": false
     },
-    "way": 1,
+    "way": 2,
     "sim": {
-     "sensible": 0.145,
-     "strong": 0.39,
-     "focused": 0.82
+     "sensible": 0.165,
+     "strong": 0.325,
+     "focused": 0.61
     }
    },
-   "hash": "71d24e4e5a1d87e971501f721cb498bb2fedd829dc182b8cb0a180f9a6218248"
+   "hash": "16f32e0758aa11321af75730d4c20057dc1e856fdb97f05168ad7ff370afbda7"
   },
   {
    "level": 123,
@@ -2380,37 +2397,54 @@
    },
    "swaps": [
     [
-     76,
-     57
+     97,
+     10
     ]
    ],
+   "added": [
+    [
+     9,
+     8,
+     4
+    ],
+    [
+     5,
+     1,
+     1
+    ]
+   ],
+   "board": [
+    "EAAGAAIAACCAECAGCAICAKCAAEACEAEEAGEAIEAKEAMEAAGACGAEGAGGAIGAKGAMGAAIACIAEIAGIAIIAKIAMIAAKACKAEKAGKAIKAKKAMKAAMACMAEMAGMAIMAKMAMMACOAEOAGOAIOAKOAEQAGQAIQADJBJJBDHBJHBFHBHHBBJBLJBFJBHJBBHBLHBDFBJFBDLBJLBBLBLLBFLBHLBBFBLFBFFBHFBDDBJDBEICIICKICCICKGCCGCEGCIGCKKCCKCEKCIKCGICGGCGKCJJDDJDDHDJHD",
+    "hcbIAcjfSjZiBZZFSDSEVMUQCDRFAUQZETYBOaWGdCGPhONXePXEedVREiWTYbPWMbfHWeLSGeLIfPJKbGgOJONiccaHfigK"
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      92,
      15
     ],
-    "rate": 0.2,
-    "strong": 0.27,
+    "rate": 0.15,
+    "strong": 0.28,
     "facts": {
      "i": 92,
-     "vis": 4,
-     "on": 0,
-     "tiles": [],
+     "vis": 2,
+     "on": 1,
+     "tiles": [
+      96
+     ],
      "closed": 0,
-     "lone": 0,
-     "twin": false
+     "lone": 1,
+     "twin": true
     },
-    "way": 1,
+    "way": 2,
     "sim": {
-     "sensible": 0.205,
-     "strong": 0.27,
-     "focused": 0.48
+     "sensible": 0.155,
+     "strong": 0.28,
+     "focused": 0.71
     }
    },
-   "hash": "df1b8099568ed24eb616bccea765475e87c916ac5c5ca4197d7d2d7ac5ece7cb"
+   "hash": "532bfca891d4d70c3fca479b68178d0e60b4392a2bbb38eeb4c7b314482cff26"
   },
   {
    "level": 161,
@@ -4275,33 +4309,56 @@
     },
     "hash": "d9117173b23099ced77db09c93b1df75442cfbfd565134f90c6cbe13a2af7452"
    },
+   "swaps": [
+    [
+     41,
+     16
+    ]
+   ],
+   "added": [
+    [
+     6,
+     7,
+     4
+    ],
+    [
+     5,
+     0,
+     1
+    ]
+   ],
+   "board": [
+    "EAAGAACCAECAGCAICAAEACEAEEAGEAIEAKEAAGACGAEGAGGAIGAKGAAIACIAEIAGIAIIAKIAAKACKAEKAGKAIKAKKAAMACMAEMAGMAIMAKMAFHBFJBDHBHHBDJBHJBFFBFLBDFBHFBDLBHLBBHBJHBBJBJJBFDBDDBHDBBFBJFBBLBJLBGICEICGGCEGCGKCEKCIICCICIGCCGCGECEECIKCCKCFHDFJDHHDDHDHJDDJDFFD",
+    "BjVEeKSaPbNLhBVafeQBPbFLGeCMOdFUMCGREPhJSAHJQfPORIHZTgYXNUdJIDeAZWTYXigKBDJWjcci"
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      75,
      15
     ],
-    "rate": 0.7,
-    "strong": 0.83,
+    "rate": 0.49,
+    "strong": 0.82,
     "facts": {
      "i": 75,
-     "vis": 4,
-     "on": 0,
-     "tiles": [],
+     "vis": 2,
+     "on": 1,
+     "tiles": [
+      80
+     ],
      "closed": 0,
      "lone": 0,
      "twin": false
     },
-    "way": 1,
+    "way": 3,
     "sim": {
-     "sensible": 0.705,
-     "strong": 0.835,
-     "focused": 0.985
+     "sensible": 0.495,
+     "strong": 0.82,
+     "focused": 0.97
     }
    },
-   "hash": "1850d977987108a09c301d025807701b8a438491eaf1ab67c8f815f4e6a750c8"
+   "hash": "eb857b1156df9359592c6e95591dc5e08b2aeab6591d278035540161bdad5853"
   },
   {
    "level": 202,
@@ -4891,36 +4948,53 @@
    "swaps": [
     [
      54,
-     31
+     40
     ]
    ],
+   "added": [
+    [
+     4,
+     5,
+     3
+    ],
+    [
+     6,
+     12,
+     2
+    ]
+   ],
+   "board": [
+    "CAAEAAGAAIAACCAECAGCAICAAEACEAEEAGEAIEAKEAAGACGAEGAGGAIGAKGAAIACIAEIAGIAIIAKIAAKACKAEKAGKAIKAKKACMAEMAGMAIMACOAEOAGOAIOAFHBFFBFJBDHBHHBDFBHFBDJBHJBFLBFDBDDBHDBBHBJHBDLBHLBBJBJJBBFBJFBFNBFBBDBBHBBDNBHNBGGCEGCGICEICGECEECFHD",
+    "AVYJZhHeYOEiaSDbajXVdRBbEGLRiWQPMejCNCWTfgOcNUBXQhDAHKFLIdKKSMIZJcTgUPfKFG"
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      72,
      15
     ],
-    "rate": 0.15,
-    "strong": 0.15,
+    "rate": 0.1,
+    "strong": 0.14,
     "facts": {
      "i": 72,
-     "vis": 4,
-     "on": 0,
-     "tiles": [],
+     "vis": 2,
+     "on": 1,
+     "tiles": [
+      74
+     ],
      "closed": 0,
      "lone": 0,
      "twin": false
     },
-    "way": 1,
+    "way": 3,
     "sim": {
-     "sensible": 0.155,
-     "strong": 0.15,
-     "focused": 0.275
+     "sensible": 0.105,
+     "strong": 0.145,
+     "focused": 0.155
     }
    },
-   "hash": "65106ed4a2d865942246caae4590149b210c70652ef721074704858169c29643"
+   "hash": "2cb0a6c8a9d6b40c106c83b2bb6bfd80fc2578d430dfc363c6e9e94ee0d5e75e"
   },
   {
    "level": 214,
@@ -5301,33 +5375,56 @@
     },
     "hash": "95afff50318743b116426caeaf9ed967da96732ff4052ad8549390acec648121"
    },
+   "swaps": [
+    [
+     82,
+     21
+    ]
+   ],
+   "added": [
+    [
+     5,
+     4,
+     5
+    ],
+    [
+     0,
+     13,
+     1
+    ]
+   ],
+   "board": [
+    "AAACAAEAAGAAIAAKAAACACCAECAGCAICAKCAAEACEAEEAGEAIEAKEAAGACGAEGAGGAIGAKGAAIACIAEIAGIAIIAKIAAKACKAIKAKKAAMACMAIMAKMAAOACOAIOAKOAFHBFFBDHBHHBDFBHFBFDBDDBHDBBHBJHBBFBJFBBJBJJBFBBBDBJDBDBBHBBBLBJLBBBBJBBGGCEGCGECEECIGCCGCIECCECGCCECCICCCCCFFDHFDDFDFDDHDDDDDGEEEEE",
+    "MNLUIRIVgfiGAGeWViYWdWdeYBLfETfMKhOFHPScRYaNBERTAgjYJbiDhUWiaHbKCcXBjROBPCFJDAXfZZQAQS"
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "beside",
    "after": {
     "clock": [
      84,
      15
     ],
-    "rate": 0.12,
-    "strong": 0.04,
+    "rate": 0.07,
+    "strong": 0.07,
     "facts": {
      "i": 84,
-     "vis": 4,
-     "on": 0,
-     "tiles": [],
+     "vis": 2,
+     "on": 1,
+     "tiles": [
+      86
+     ],
      "closed": 0,
      "lone": 0,
      "twin": false
     },
-    "way": 1,
+    "way": 3,
     "sim": {
-     "sensible": 0.115,
-     "strong": 0.035,
-     "focused": 0
+     "sensible": 0.065,
+     "strong": 0.065,
+     "focused": 0.015
     }
    },
-   "hash": "fde85129a9cf2276f9f06fb4c4373319b5242ab7933265b7f8eb4f3167d5c867"
+   "hash": "33de0bd47bb3d57a7df5975fc4d211a06bc0de265c7a86f71c1bd88f9e81db84"
   },
   {
    "level": 223,
@@ -5403,37 +5500,54 @@
    },
    "swaps": [
     [
-     7,
-     47
+     77,
+     26
     ]
    ],
+   "added": [
+    [
+     5,
+     5,
+     3
+    ],
+    [
+     8,
+     13,
+     1
+    ]
+   ],
+   "board": [
+    "CAAEAAGAAIAACCAECAGCAICAAEACEAEEAGEAIEAKEAAGACGAEGAGGAIGAKGAAIACIAEIAGIAIIAKIAAKACKAEKAGKAIKAKKACMAEMAGMAIMACOAEOAGOAIOAFHBFFBFJBDHBHHBDFBHFBDJBHJBFLBFDBBHBJHBDLBHLBDDBHDBBFBJFBBJBJJBFBBFNBDBBHBBGICEICGGCEGCGECEECGKCEKCIICCICFHD",
+    "fiTNjWbdIRAJGgRBXGLiNXDJDhajUccaZCWEFOKHeAUBECLVYhPMHZYIQIKSSgFfbVMePQdiTiOI"
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "pile",
    "after": {
     "clock": [
      70,
      15
     ],
-    "rate": 0.48,
-    "strong": 0.58,
+    "rate": 0.39,
+    "strong": 0.63,
     "facts": {
      "i": 70,
-     "vis": 4,
-     "on": 0,
-     "tiles": [],
+     "vis": 3,
+     "on": 1,
+     "tiles": [
+      76
+     ],
      "closed": 0,
-     "lone": 0,
+     "lone": 1,
      "twin": false
     },
-    "way": 1,
+    "way": 2,
     "sim": {
-     "sensible": 0.48,
-     "strong": 0.585,
-     "focused": 0.855
+     "sensible": 0.385,
+     "strong": 0.63,
+     "focused": 0.735
     }
    },
-   "hash": "87addeba62c91c319ccd96c46b01ee7666c2bd1eaa5e0c33dcb7c8c022015eac"
+   "hash": "96a7415ba0ed61f4d61f8e4251943316eb81c1dbcc206063a030484bc29181d7"
   },
   {
    "level": 225,
@@ -7504,7 +7618,7 @@
     "rate": 0,
     "strong": 0,
     "proof": "BeBXBWBaBbBZBPA0ADAAABBEAEBKBOA1BLAJBQAIA2BTBfBdBcBUBJA7AHBYAoBRAGBBBMBVACAFBNAOA9A_BAAbAlA8AnAsAKBIAaAZAkA6ApAUAtA-ANAxAMAwA4AiA5ALAPBDAVBCAmBGAWAXA3AYAhAvAqBSBHAQAjATBFAuAgAyArAzASAcARAdAeAf",
-    "revision": null,
+    "revision": 14,
     "facts": {
      "i": 4,
      "vis": 4,
@@ -7824,12 +7938,27 @@
    },
    "swaps": [
     [
-     51,
-     0
+     77,
+     12
     ]
    ],
+   "added": [
+    [
+     5,
+     12,
+     2
+    ],
+    [
+     10,
+     1,
+     2
+    ]
+   ],
+   "board": [
+    "AAACAAEAAGAAIAAKAAMAAACACCAECAGCAICAKCAMCACEAEEAGEAIEAKEAEGAGGAIGAEIAGIAIIAEKAGKAIKACMAEMAGMAIMAKMAAOACOAEOAGOAIOAKOAMOAAQACQAEQAGQAIQAKQAMQAFJBHJBFHBHHBFFBHFBFLBHLBDDBJDBDNBJNBFDBHDBFNBHNBDPBJPBDBBJBBBBBLBBFPBHPBBPBLPBFBBHBBGIC",
+    "AMSWbEFeMhWYGBZXPJFdbXDdHSDgViifcfNRKQNaZOAPXIBgHGXLFLCFUVcJCjjQUOEeTRaIThYK"
+   ],
    "relaxed": [],
-   "easier": true,
    "where": "beside",
    "after": {
     "clock": [
@@ -7840,21 +7969,23 @@
     "strong": 0,
     "facts": {
      "i": 53,
-     "vis": 4,
-     "on": 0,
-     "tiles": [],
+     "vis": 2,
+     "on": 1,
+     "tiles": [
+      76
+     ],
      "closed": 0,
-     "lone": 0,
-     "twin": false
+     "lone": 1,
+     "twin": true
     },
-    "way": 1,
+    "way": 2,
     "sim": {
-     "sensible": 0.035,
-     "strong": 0.08,
-     "focused": 0.105
+     "sensible": 0,
+     "strong": 0,
+     "focused": 0.065
     }
    },
-   "hash": "4eef8f3d4268ce0e34bfe1304b3f91df8bae4b72ce096cd9e719848c3bb93079"
+   "hash": "987a80a8c7ec4406b1b514b86355f08df8a14b0823e2a9f23c56e688501f15dd"
   },
   {
    "level": 281,
@@ -8561,7 +8692,7 @@
     "rate": 0,
     "strong": 0,
     "proof": "BQBOBSBIBTBNBBA3BPBRBJBFAkA7BLBDBGA_BHAvBMA5ArASBEApA4ARBAAxA6AKAqAoBKA-A2AiAuAMANALAlAOA1ADACBCAwAIA0AFAAAjA8AsAyAeAHAfATAaAUAbAGAmA9AzAhABAgAnAPAVAWAEAXAJAtAYAcAdAQAZ",
-    "revision": null,
+    "revision": 14,
     "facts": {
      "i": 13,
      "vis": 1,

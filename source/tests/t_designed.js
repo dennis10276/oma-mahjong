@@ -1,4 +1,5 @@
 'use strict';
+const ADDED = JSON.parse(require('fs').readFileSync(require('../tools/sim/clock_ladder').REPORT_LATER, 'utf8')).rows.filter(r => r.added).map(r => r.level);
 const SWAPPED = Object.fromEntries(require('../tools/sim/clock_ladder').SWAPS.flatMap(([a, b]) => [[a, b], [b, a]]));
 /* Levels 250-300 (1.69): hand-designed trap boards. The table itself is checked in t_reorder_honest.js and t_clocks.js;
    here the real game plays some of them to the end, and an old saved game on such a level starts again. */
@@ -38,7 +39,8 @@ module.exports = [
       const src = SWAPPED[lv] || lv;   // (272 and 300 changed boards on 2026-12-18: each keeps the size its board was approved with)
       t.ok(m.tw >= (src % 10 === 0 ? 52 : 58), 'reviewed tile size on level ' + lv, m.tw);
       t.eq([m.slot >= 48, m.btn], [true, 52], 'tray slots and buttons keep their size on level ' + lv);   // home and restart 52 px (owner, 2026-11-26; 56 px cost the 58 px tiles)
-      if (src % 10 === 0) t.eq(m.n, require('../analysis/refit-251-299.json').tenthTileCounts[src], 'approved tenth-level board size ' + lv);
+      const added = ADDED.includes(lv) ? 2 : 0;   // (2026-12-18: a pair added on the route to a moved clock, owner "Do A and B if A doesnt work")
+      if (src % 10 === 0) t.eq(m.n, require('../analysis/refit-251-299.json').tenthTileCounts[src] + added, 'approved tenth-level board size ' + lv + (added ? ' plus the added pair' : ''));
       else {
         t.ok(m.n % 2 === 0 && m.n >= 72 && m.n <= 88, 'reviewed ordinary board size ' + lv, m.n);
         const reviewed = require('../analysis/refit-251-299.json').rows.find(r => r.level === src);
