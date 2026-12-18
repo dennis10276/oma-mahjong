@@ -116,3 +116,12 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   for the new levels (flame suit 400, dragon wings 450, flame crown 475, the dragon 500, shown under "Nieuwe levels ·
   komen nog"), the headphones are a coin piece (140); whoever had a piece in 1.0 keeps it | claude/project-thread-qbmo49
   | stills OK'd by the owner on 2026-12-18 ("yes this is good", then the changes asked for, "Then OK") | no rules, no new APK
+- 2026-12-18 | The ranking's yellow week tile is as tall as the All-time tile (184 px, was 244), so more rows fit under it
+  and a swipe between the pages does not jump: the honest line ("✔ Eén winst is genoeg (+15)", or "🥇 45 pt voor op X")
+  stands in the top line in place of the points, the chip reads "⏳ tot zondag", the cups sit on the bar. Where you are:
+  your picture is the big one with a pink rim and "jij · N" under the track, the one you chase has an orange rim. Every
+  picture on the track is a button, your own too (your own card); a finger taps one until a picture was tapped once.
+  Each visit you run along the track, the others pop up, and on both pages the list glides to your own row when it is
+  below the fold (your row pulses, the row above nods). The "Tik op iemand voor de hele kaart" line is gone |
+  claude/project-thread-hih6e8 | stills OK'd by the owner on 2026-12-18 (three things taken out on his comments, then
+  "OK") | no rules, no new APK

@@ -25,6 +25,8 @@ async function open(t, FakeDB, sleep, { state = {}, scores = FAMILY, size = [392
   await p.evaluate(() => __mj.show('ranking')); await sleep(400);
   return p;
 }
+// the moves of a visit are over (race.js raceIntro): figures on their places, the list where it glided to
+const settled = p => p.waitForFunction(() => performance.now() - raceVisit.t0 > 700 && !document.getAnimations().some(a => a.effect?.target?.closest?.('#ranking') && a.effect.getComputedTiming().iterations !== Infinity && a.playState === 'running'), null, { timeout: 9000 });
 const tileText = p => p.evaluate(() => document.querySelector('#rankList .race-tile').innerText.replace(/\s+/g, ' '));
 // what was logged so far: sent to the database or still waiting on the phone
 const evts = async (p, k) => [...Object.values(p.db.get('plays/test-race') || {}), ...await p.evaluate(() => readQ())].filter(e => e.k === k);
@@ -37,9 +39,9 @@ module.exports = [
     async run(t, { FakeDB, sleep }) {
       const p = await open(t, FakeDB, sleep);
       const tile = await tileText(p);
-      t.ok(/🏁 125 punten/.test(tile) && /Eindigt zondag/.test(tile), 'the week\'s points and the chip', tile);
+      t.ok(/jij · 125/.test(tile) && /tot zondag/.test(tile), 'my points under my picture, and the chip', tile);
       t.ok(/Nog 15 pt tot Marjan/.test(tile), 'the nearest goal: Marjan, 15 above', tile);
-      t.ok(/Eén winst is genoeg \(\+15 punten\)/.test(tile), 'the second win of today gives 15: enough', tile);
+      t.ok(/Eén winst is genoeg \(\+15\)/.test(tile), 'the second win of today gives 15: enough', tile);
       t.eq(await p.evaluate(() => !!document.querySelector('.race-goal .rg')), true, 'her picture in front');
       const track = await p.evaluate(() => ({
         figs: [...document.querySelectorAll('.race-tile .rfig')].map(f => f.getAttribute('aria-label').split(' · ')[0]),
@@ -57,15 +59,15 @@ module.exports = [
     async run(t, { FakeDB, sleep }) {
       const p = await open(t, FakeDB, sleep, { state: { wk: { ...ME.wk, pts: 200 } } });
       const tile = await tileText(p);
-      t.ok(/Je staat 60 pt voor op Marjan/.test(tile) && /Nog 50 pt tot \S* ?Zilver/.test(tile), 'first: the lead, the next cup as the goal', tile);
+      t.ok(/60 pt voor op Marjan/.test(tile) && /Nog 50 pt tot \S* ?Zilver/.test(tile), 'first: the lead, the next cup as the goal', tile);
       await p.evaluate(() => { S.wk.pts = 125; const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.find(e => e.id === 'pMarjan').wkPts = 143; localStorage.setItem('omamj.lb', JSON.stringify(lb)); renderRanking(); });
       t.ok(/De dagpuzzel is genoeg \(\+20\)/.test(await tileText(p)), '18 to go, a win gives 15: the daily puzzle (20) is enough');
       await p.evaluate(() => { S.daily[todayKey()] = 3; renderRanking(); });
       t.ok(/Twee winsten/.test(await tileText(p)), 'daily done: two wins');
       await p.evaluate(() => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.find(e => e.id === 'pMarjan').wkPts = 240; localStorage.setItem('omamj.lb', JSON.stringify(lb)); S.bestWeekPts = 0; renderRanking(); });
-      t.eq(await p.evaluate(() => document.querySelector('.race-line').textContent.trim()), '', '115 to go (Zilver 125): more than three wins, nothing said');
+      t.eq(await p.evaluate(() => [!!document.querySelector('.race-line'), document.querySelector('.race-tile .wt-top .now').textContent.trim()]), [false, '🏁 125 punten'], '115 to go (Zilver 125): more than three wins, nothing said: the week\'s points stand there');
       const sun = await open(t, FakeDB, sleep, { day: SUN });
-      t.ok(/Laatste dag/.test(await tileText(sun)) && !/Eindigt/.test(await tileText(sun)), 'Sunday: "Laatste dag", no countdown');
+      t.ok(/Laatste dag/.test(await tileText(sun)) && !/tot zondag/.test(await tileText(sun)), 'Sunday: "Laatste dag", no countdown');
     },
   },
   {
@@ -98,6 +100,7 @@ module.exports = [
       t.ok(!/▲/.test(await rowSub(p, 'Daan')), 'the next look: no change, no arrow');
       const down = await open(t, FakeDB, sleep, { state: { rkSeen: { wk: WK, r: 1 } } });
       t.ok(!/▲|▼/.test(await rowSub(down, 'Daan')), 'lower than last time: nothing');
+      await settled(p);   // my own row pulses (a little larger) during the moves of a visit
       const rows = await p.evaluate(() => [...document.querySelectorAll('#rankList .rrow')].map(r => [Math.round(r.getBoundingClientRect().height), r.querySelector('.rn small').getBoundingClientRect().height < 24]));
       t.ok(rows.every(([h, one]) => h === rows[0][0] && one), 'every row the same height, one line under the name', rows);
     },
@@ -137,17 +140,13 @@ module.exports = [
     },
   },
   {
-    name: 'cards H: the all-time page keeps one line (nickname first); the "tap someone" hint shows on one visit only',
+    name: 'cards H: the all-time page keeps one line (nickname first); no "tap someone" line under the list (owner, 2026-12-18)',
     async run(t, { FakeDB, sleep }) {
       const p = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pTom: { ...FAMILY.pTom, title: 'ttl_cookie' } } });
-      t.ok(/Tik op iemand voor de hele kaart/.test(await p.evaluate(() => document.querySelector('#rankList .rk-hint')?.textContent || '')), 'first visit: the hint under the list');
-      await p.evaluate(() => renderRanking()); await sleep(100);
-      t.ok(await p.evaluate(() => !!document.querySelector('#rankList .rk-hint')), 'a redraw in the same visit keeps it');
+      t.eq(await p.evaluate(() => [document.querySelectorAll('#ranking .rk-hint').length, /Tik op iemand/.test(document.querySelector('#ranking').innerText)]), [0, false], 'first visit: no line of explanation under the list');
       await p.evaluate(() => { rankMode = 'all'; renderRanking(); }); await sleep(100);
       const tom = await rowSub(p, 'Tom');
       t.eq(tom, '🍪 Koekjesmonster', 'all-time: one thing under the name (the nickname), not the day line');
-      await p.evaluate(() => { rankMode = 'week'; __mj.show('home'); }); await p.evaluate(() => __mj.show('ranking')); await sleep(200);
-      t.eq(await p.evaluate(() => [!!document.querySelector('#rankList .rk-hint'), S.rkSeen.card]), [false, 2], 'the next visit: gone for good');
     },
   },
   {
@@ -192,14 +191,13 @@ module.exports = [
       const p = await open(t, FakeDB, sleep, { scores: { ...FAMILY, pMarjan: { ...FAMILY.pMarjan, points: 9120, stars: 39, title: 'ttl_cookie' } } });
       await p.locator('#rankList .rrow[data-pid="pMarjan"] .nmt').click(); await sleep(300);
       const c = await cardText(p);
-      t.ok(/Marjan staat 15 pt voor je/.test(c) && /Eén winst is genoeg \(\+15 punten\)/.test(c), 'the gap and the honest line of the tile', c);
+      t.ok(/Marjan staat 15 pt voor je/.test(c) && /Eén winst is genoeg \(\+15\)/.test(c), 'the gap and the honest line of the tile', c);
       t.eq(await p.evaluate(() => [...document.querySelectorAll('#modalBox .rc-grid b')].map(b => b.textContent)), ['140', '+20', '180'], 'this week, today, last week');
       t.eq(await p.evaluate(() => document.querySelector('#modalBox .rc-facts').textContent), '⛰️ level 14 · ⭐ 39 · 📅 nog niet', 'the rest in one short line: route and level, stars, today\'s daily');
       t.ok(/🍪 Koekjesmonster/.test(await p.evaluate(() => document.querySelector('#modalBox .rc-pills').textContent)) && await p.evaluate(() => !document.querySelector('#modalBox .rc-more')), 'her nickname is a pill; nothing to say about last seen: no second line', c);
       t.ok(/#1 deze week/.test(c) && !/Stijger/.test(c), 'first this week: the pill; Wednesday: no Stijger', c);
       t.ok(!/Blokkeren|Melden/.test(c) && await p.locator('#rcHeart').count() === 1, 'without circles: a heart and Sluiten');
       t.eq((await evts(p, 'card')).map(e => e.w), ['up'], 'logged card {w: up}');
-      t.eq(await p.evaluate(() => S.rkSeen.card), 2, 'the tap hint has done its job');
       await p.click('#rcGo');
       t.ok(await p.waitForFunction(() => __mj.G && __mj.G.key === 'L12', null, { timeout: 8000 }).then(() => true, () => false), 'Speel starts what the tile\'s Speel starts');
       t.eq((await evts(p, 'race_go')).map(e => e.g), ['card'], 'logged race_go {g: card}');
@@ -296,6 +294,7 @@ module.exports = [
         const scores = Object.fromEntries(Object.entries(FAMILY).slice(0, Math.min(3, n - 1)));
         extra.slice(0, Math.max(0, n - 4)).forEach((name, i) => { scores['pX' + i] = line(name, '😺', 150 - i * 7, { dPts: T + ':' + i * 5 }); });
         const p = await open(t, FakeDB, sleep, { size, scores, state: { rkSnap: { wk: WK, p: {}, rs: [] } } });
+        await settled(p);   // the run along the track is over: everyone stands on their own place
         const m = await p.evaluate(() => {
           const tile = document.querySelector('.race-tile').getBoundingClientRect(), block = document.querySelector('.rank-block').getBoundingClientRect();
           const sc = document.querySelector('#ranking .scroll'), go = document.querySelector('#rkGo').getBoundingClientRect(), gt = document.querySelector('.race-goal .gt').getBoundingClientRect();
@@ -380,6 +379,90 @@ module.exports = [
       const p = await open(t, FakeDB, sleep, { day: THU });
       const box = await p.evaluate(() => famHTML('week', ranking(undefined, 'week'), 'Familie', true, true));
       t.ok(box && !/vandaag|Stijger|rk-news|rfig|▲/.test(box), 'the box as before', box.slice(0, 200));
+    },
+  },
+  {
+    // owner, 2026-12-18: "I want the total yellow screen to be smaller. Now only 3 fit in the pink. And it should be the same height as the all time yellow"
+    name: 'race tile: as tall as the All-time tile, everything inside it, more rows under it (360x640, 360x800, 392x800; 4 and 12 in the family)',
+    async run(t, { FakeDB, sleep }) {
+      const extra = ['Elisabeth-Marie', 'Opa Kees', 'Mama', 'Papa', 'Tante Wilhelmina', 'Sanne', 'Bram', 'Noor'];
+      for (const size of [[360, 640], [360, 800], [392, 800]]) for (const n of [4, 12]) {
+        const scores = { ...FAMILY };
+        extra.slice(0, n - 4).forEach((name, i) => { scores['pX' + i] = line(name, '😺', 150 - i * 7, { dPts: T + ':' + i * 5 }); });
+        const p = await open(t, FakeDB, sleep, { size, scores });
+        await settled(p);
+        const m = await p.evaluate(() => {
+          const tile = document.querySelector('#rankList .race-tile'), box = tile.getBoundingClientRect(), goal = tile.querySelector('.race-goal').getBoundingClientRect();
+          const out = [...tile.querySelectorAll('.wt-top, .race-goal, .rfig .ra, .ryou, .track, .cupmark')].filter(e => { const r = e.getBoundingClientRect(); return r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.left < box.left - 1 || r.right > box.right + 1; }).map(e => e.className);
+          const onGoal = [...tile.querySelectorAll('.rfig .ra')].filter(e => e.getBoundingClientRect().top < goal.bottom - 3).length;   // (a picture may bob 3 px)
+          const rows = document.querySelector('#rankList .rl-scroll').getBoundingClientRect();
+          const whole = [...document.querySelectorAll('#rankList .rrow')].filter(r => { const b = r.getBoundingClientRect(); return b.top >= rows.top - 1 && b.bottom <= rows.bottom + 1; }).length;
+          return { h: tile.offsetHeight, out, onGoal, whole };
+        });
+        await p.click('#rkAll');
+        await p.waitForFunction(() => rankMode === 'all' && !document.querySelector('#rankViewport').classList.contains('rank-moving'), null, { timeout: 5000 });
+        const all = await p.evaluate(() => document.querySelector('#rankList .all-tile').offsetHeight);
+        const tag = `${size.join('x')} with ${n}`;
+        t.eq(m.h, all, tag + ': the week tile is exactly as tall as the All-time tile');
+        t.ok(!m.out.length && !m.onGoal, tag + ': nothing sticks out of the tile, no picture over the goal line', m);
+        t.ok(m.whole >= Math.min(n, size[1] >= 800 ? 5 : 3), tag + ': whole rows under it', m);
+        await p.ctx.close();
+      }
+    },
+  },
+  {
+    // owner, 2026-12-18: "I want it to be clearer where you are and that you can click the icons on the ladder to show their and your profile avatar"
+    name: 'race tile: my own picture says "jij" with my points and opens my card; the one I chase is marked; the finger taps until a picture was tapped',
+    async run(t, { FakeDB, sleep }) {
+      const p = await open(t, FakeDB, sleep);
+      await settled(p);
+      const m = await p.evaluate(() => {
+        const me = document.querySelector('#rankList .rfig.me'), rival = document.querySelector('#rankList .rfig.rival');
+        const fill = document.querySelector('#rankList .track > i').getBoundingClientRect();
+        const big = me.querySelector('.ra').offsetWidth, rest = [...document.querySelectorAll('#rankList .rfig:not(.me) .ra')].map(e => e.offsetWidth);
+        return { tag: me.tagName, you: me.querySelector('.ryou').textContent, rival: rival?.getAttribute('aria-label'), tapOn: document.querySelector('#rankList .rtap')?.parentElement.getAttribute('aria-label'),
+          taps: document.querySelectorAll('#rankList .rtap').length, bigger: rest.every(w => w < big), barAtMe: Math.abs(fill.right - (me.getBoundingClientRect().left + me.getBoundingClientRect().width / 2)) < 3,
+          buttons: [...document.querySelectorAll('#rankList .rfig')].every(f => f.tagName === 'BUTTON') };
+      });
+      t.eq([m.tag, m.you], ['BUTTON', 'jij · 125'], 'my picture is a button with "jij" and my points under it');
+      t.ok(m.bigger && m.buttons, 'mine is the biggest; every family picture is a button', m);
+      t.ok(/^Marjan/.test(m.rival || '') && m.barAtMe, 'Marjan (15 above) is marked as the one I chase; the white bar ends at my picture', m);
+      t.ok(m.taps === 1 && /^Marjan/.test(m.tapOn || ''), 'one finger, tapping her picture', m);
+      await p.click('#rankList .rfig.me .ra'); await sleep(300);
+      t.ok(/Daan/.test(await cardText(p)) && /Poppetje aankleden|Kleed/.test(await cardText(p)), 'a tap on my own picture: my own card', await cardText(p));
+      t.eq(await p.evaluate(() => [S.rkTap, document.querySelectorAll('#ranking .rtap').length]), [1, 0], 'a picture was tapped: the finger is gone');
+      await p.evaluate(() => { closeModal(); renderRanking(true); }); await settled(p);
+      t.eq(await p.evaluate(() => document.querySelectorAll('#ranking .rtap').length), 0, 'and it stays away on the next visit');
+      await p.click('#rankList .rfig.rival .ra'); await sleep(300);
+      t.ok(/Marjan staat 15 pt voor je/.test(await cardText(p)), 'a tap on her picture: her card', await cardText(p));
+    },
+  },
+  {
+    // owner, 2026-12-18: "more animations ... like showing where you are on the ranking if a bit down and who you are competing with"
+    name: 'ranking: far down the list it glides to my own row (week and All-time), the row above me nods; a redraw does not start the moves over',
+    async run(t, { FakeDB, sleep }) {
+      const scores = {};
+      ['Elisabeth', 'Opa Kees', 'Mama', 'Papa', 'Wilhelmina', 'Sanne', 'Bram', 'Noor', 'Puk', 'Wies'].forEach((name, i) => { scores['pX' + i] = line(name, '😺', 400 - i * 25, { level: 40 - i, dPts: T + ':' + i * 5 }); });
+      const p = await open(t, FakeDB, sleep, { size: [360, 640], scores });   // I have 125: 11th of 11... Wies has 175
+      const seen = () => p.evaluate(() => { const rows = document.querySelector('#rankList .rl-scroll').getBoundingClientRect(), me = document.querySelector('#rankList .rrow.me').getBoundingClientRect(); return me.top >= rows.top - 1 && me.bottom <= rows.bottom + 1; });
+      t.eq(await p.evaluate(() => document.querySelector('#rankList .rl-scroll').scrollTop), 0, 'the visit starts at the top of the list');
+      t.eq(await seen(), false, '(my row is below the fold there)');
+      t.ok(await p.waitForFunction(() => { const rows = document.querySelector('#rankList .rl-scroll').getBoundingClientRect(), me = document.querySelector('#rankList .rrow.me').getBoundingClientRect(); return me.bottom <= rows.bottom + 1; }, null, { timeout: 6000 }).then(() => true, () => false), 'the list glided to my own row');
+      const m = await p.evaluate(() => { const r = document.querySelector('#rankList .rrow.rival-row'); return { who: r?.querySelector('.nmt').textContent, words: document.querySelectorAll('#ranking .rk-gap, #ranking .rgap').length, next: r?.nextElementSibling.classList.contains('me') }; });
+      t.eq(m, { who: 'Wies', words: 0, next: true }, 'the row right above mine is the one I chase: it nods; no chip between the rows, no striped piece on the track (owner, 2026-12-18: "I dont like this")');
+      // fresh scores come in during the moves: they go on (a negative delay), they do not start again
+      const el = await p.evaluate(() => { renderRanking(); return parseInt(document.querySelector('#rankList .race-tile').style.getPropertyValue('--el')); });
+      t.ok(el < -300, 'a redraw during the moves carries how far they are', el);
+      t.eq(await seen(), true, 'and the list stays where it glided to');
+      await p.evaluate(() => { raceVisit.t0 = -1e9; renderRanking(); });
+      t.eq(await p.evaluate(() => [document.querySelectorAll('#rankList .intro').length, document.querySelectorAll('#rankList .rival-row').length]), [0, 0], 'after the moves a redraw is still');
+      await p.click('#rkAll');
+      await p.waitForFunction(() => rankMode === 'all' && !document.querySelector('#rankViewport').classList.contains('rank-moving'), null, { timeout: 5000 });
+      t.ok(await p.waitForFunction(() => { const rows = document.querySelector('#rankList .rl-scroll').getBoundingClientRect(), me = document.querySelector('#rankList .rrow.me').getBoundingClientRect(); return me.bottom <= rows.bottom + 1 && me.top >= rows.top - 1; }, null, { timeout: 6000 }).then(() => true, () => false), 'All-time: the list glides to my row there too');
+      // near the top nothing moves
+      const q = await open(t, FakeDB, sleep, { size: [360, 640], scores, state: { wk: { ...ME.wk, pts: 390 } } });
+      await settled(q); await sleep(500);
+      t.eq(await q.evaluate(() => document.querySelector('#rankList .rl-scroll').scrollTop), 0, 'second of eleven: the list stays at the top');
     },
   },
 ];
