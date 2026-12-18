@@ -1,0 +1,5 @@
+{ "name": "frozen-clock-free-melter", "title": "The free melter waits for the clock",
+  "looksRight": "The frozen clock needs one more melter after its roof, and the tile on its left is already free",
+  "fails": "Its twin lies under the clock, so it holds a tray slot until the clock is taken; the tile on the right, freed by lifting the roof, melts the clock without waiting",
+  "tiles": { "K": { "picture": "k", "clock": true, "ice": 2 }, "R": { "picture": "b" }, "A": { "picture": "c" }, "B": { "picture": "d" }, "A2": { "picture": "c" } },
+  "on": [["R", "K"], ["R", "B"], ["R", "A2"], ["K", "A2"], ["B", "A2"]], "side": [["A", "K"], ["K", "B"]], "wrong": ["A"] }

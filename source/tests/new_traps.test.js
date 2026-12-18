@@ -77,3 +77,21 @@ test('a trap file that names a tile it does not have is refused by name', () => 
   fs.writeFileSync(path.join(dir, 'broken.part.json'), JSON.stringify({ ...recipe, wrong: ['X'] }));
   assert.throws(() => freshDonors(dir), /broken\.part\.json.*X/);
 });
+
+// Seen on the first trial boards: the ice part bit, but the winning route itself melted the ice with the "wrong" tile, after the clock.
+const { ideaHolds } = require('../tools/builder/bank/new_traps');
+const icePartOf = () => ({ ice: [1, 0, 0], choice: [2] });   // tile 0 frozen, tile 2 the wrong melter
+
+test('an ice idea holds when the route opens the frozen tile before the clock without the wrong melter', () => {
+  assert.equal(ideaHolds({ solution: [11, 10, 30, 12], clock: { i: 30 } }, icePartOf(), [10, 11, 12]), true);
+});
+
+test('it does not hold when the route itself uses the wrong melter first, or opens the ice only after the clock', () => {
+  assert.equal(ideaHolds({ solution: [12, 11, 10, 30], clock: { i: 30 } }, icePartOf(), [10, 11, 12]), false);
+  assert.equal(ideaHolds({ solution: [11, 30, 10, 12], clock: { i: 30 } }, icePartOf(), [10, 11, 12]), false);
+});
+
+test('a frozen clock counts as opened in time, and a part without ice has no ice idea to hold', () => {
+  assert.equal(ideaHolds({ solution: [11, 10, 12], clock: { i: 10 } }, icePartOf(), [10, 11, 12]), true);
+  assert.equal(ideaHolds({ solution: [11, 10, 12], clock: { i: 10 } }, { ice: [0, 0, 0], choice: [2] }, [10, 11, 12]), null);
+});

@@ -61,7 +61,16 @@ function freshDonors(dir, { firstLevel = 20000, firstPartLevel = 30000, maxTiles
   return { donors, skipped };
 }
 
-module.exports = { wrongMoves, freshDonors };
+// Does the ice idea still hold on a built board? The winning route must open every frozen tile of the part no later than the
+// clock, and without the wrong tile: that one is taken after them. Otherwise the part only bites like a plain buried twin.
+function ideaHolds(design, part, slots) {
+  const at = new Map(design.solution.map((tile, index) => [tile, index]));
+  const frozen = slots.filter((_, k) => part.ice[k]), wrong = part.choice.map(k => slots[k]);
+  if (!frozen.length) return null;
+  return frozen.every(tile => at.get(tile) <= at.get(design.clock.i) && wrong.every(other => at.get(other) > at.get(tile)));
+}
+
+module.exports = { wrongMoves, freshDonors, ideaHolds };
 
 if (require.main === module) {
   const { donors, skipped } = freshDonors(process.argv[2]);

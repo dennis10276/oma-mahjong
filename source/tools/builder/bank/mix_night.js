@@ -50,7 +50,8 @@ function attempt(mix, layout, players, { seed, wallMs, iters, twinsMs = 120000, 
     easy: pairs?.easy ?? null, open: pairs?.open ?? null, secondWait: waits?.s2 ?? null,
     twinsApart: closeTwins(design).meets, touching: closeTwins(design).close.length, touchingBefore,
     layoutOk: F.measureForBuild(design, { targets }).ok && !F.layoutFailure(design, { targets }), clockCorners: P.seen(design.tiles, design.clock.i) });
-  if (mix.fresh != null) Object.assign(record, { fresh: idOf(mix.parts[mix.fresh]), freshName: mix.parts[mix.fresh].name, freshBites: record.bites[mix.fresh] });
+  if (mix.fresh != null) Object.assign(record, { fresh: idOf(mix.parts[mix.fresh]), freshName: mix.parts[mix.fresh].name, freshBites: record.bites[mix.fresh],
+    ideaHolds: route.ok ? require('./new_traps').ideaHolds(design, parts[mix.fresh], joint.slots[mix.fresh]) : null });
   record.qualified = record.result === 'built' && record.fiveMinutes && record.twinsApart && record.layoutOk && record.clockCorners >= 1;
   return record;
 }
