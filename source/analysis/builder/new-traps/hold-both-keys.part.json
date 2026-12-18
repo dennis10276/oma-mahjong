@@ -1,0 +1,19 @@
+{
+  "name": "hold-both-keys",
+  "title": "Hold both keys",
+  "looksRight": "Both keys are free but their twins are buried, so a key would sit in the tray: dig out a twin first",
+  "fails": "Keys open the lock from the tray. Digging for a twin costs the moves the clock needs; take both keys, open the lock on the clock, and one key's twin comes out from under the lock",
+  "tiles": {
+    "K": { "picture": "k", "clock": true },
+    "L": { "picture": "l", "lock": true },
+    "G": { "picture": "g", "key": true },
+    "H": { "picture": "h", "key": true },
+    "G2": { "picture": "g" },
+    "H2": { "picture": "h" },
+    "D": { "picture": "d" }
+  },
+  "on": [["L", "K"], ["L", "G2"], ["D", "H2"]],
+  "side": [["K", "G2"]],
+  "first": ["G", "H"],
+  "wrong": ["D"]
+}

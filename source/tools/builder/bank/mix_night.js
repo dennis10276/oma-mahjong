@@ -73,16 +73,25 @@ function withExtras(mix, plain, layout, random, most) {
 // One new trap idea on top (Dennis 2026-12-18: new traps that are "easily split in parts and mixable to other layouts").
 // It adds no proved minutes: the five minutes stay with the measured parts. Mix rules hold: one clock, two keys, 30 part tiles.
 const MOST_PART_TILES = 30;
-function withFresh(mix, fresh, layout, random) {
-  const count = (donors, of) => donors.reduce((n, donor) => n + of(donor.part), 0);
+function roomFor(mix, donor, layout) {
+  const count = (donors, of) => donors.reduce((n, other) => n + of(other.part), 0);
   const clocks = part => Number(part.clock.some(Boolean)), keys = part => part.key.filter(Boolean).length, size = part => part.source.length;
-  const fits = fresh.filter(donor => donor.level !== layout.level && !mix.parts.some(other => other.level === donor.level) &&
-    count([...mix.parts, donor], clocks) <= 1 && count([...mix.parts, donor], keys) <= 2 && count([...mix.parts, donor], size) <= MOST_PART_TILES);
+  return donor.level !== layout.level && !mix.parts.some(other => other.level === donor.level) &&
+    count([...mix.parts, donor], clocks) <= 1 && count([...mix.parts, donor], keys) <= 2 && count([...mix.parts, donor], size) <= MOST_PART_TILES;
+}
+// A run for new traps builds around the trap: the trap first, then a five-minute mix it fits in. (Mix first left about
+// half the attempts of the night of 2026-12-19 without a new trap.)
+function mixAround(mixes, fresh, layout, random) {
+  const trap = fresh[Math.floor(random() * fresh.length)], fits = mixes.filter(mix => roomFor(mix, trap, layout));
+  return fits.length ? { five: fits[Math.floor(random() * fits.length)], trap } : null;
+}
+function withFresh(mix, fresh, layout, random) {
+  const fits = fresh.filter(donor => roomFor(mix, donor, layout));
   if (!fits.length) return mix;
   return { ...mix, parts: [...mix.parts, fits[Math.floor(random() * fits.length)]], fresh: mix.parts.length };
 }
 
-module.exports = { attempt, withExtras, withFresh, newTrapCounts };
+module.exports = { attempt, withExtras, withFresh, mixAround, newTrapCounts };
 
 if (require.main === module) {
   const { values } = parseArgs({ options: { minutes: { type: 'string' }, bases: { type: 'string' }, out: { type: 'string' }, seed: { type: 'string', default: '1' },
@@ -103,8 +112,11 @@ if (require.main === module) {
   fs.mkdirSync(path.join(values.out, 'boards'), { recursive: true });
   const log = path.join(values.out, 'attempts-' + seed + '.jsonl');
   for (let job = 0; Date.now() < until; job++) {
-    const five = mixes[Math.floor(random() * mixes.length)], layout = hosts[Math.floor(random() * hosts.length)];
-    const mix = withFresh(withExtras(five, plain, layout, random, Math.max(0, Number(values['extra-parts']) - Number(fresh.length > 0))), fresh, layout, random);
+    const layout = hosts[Math.floor(random() * hosts.length)], around = fresh.length ? mixAround(mixes, fresh, layout, random) : null;
+    const five = around ? around.five : mixes[Math.floor(random() * mixes.length)];
+    const extended = withExtras(five, plain, layout, random, Math.max(0, Number(values['extra-parts']) - Number(fresh.length > 0)));
+    let mix = around ? withFresh(extended, [around.trap], layout, random) : extended;
+    if (around && mix.fresh == null) mix = withFresh(five, [around.trap], layout, random);   // the extra part left no room: the trap goes before it
     if (mix.parts.some(donor => donor.level === layout.level)) continue;   // never a part on its own level's layout
     const jobSeed = Math.floor(random() * 1e9);
     const wallMs = Math.min(Number(values['job-minutes']) * 60000, until - Date.now());

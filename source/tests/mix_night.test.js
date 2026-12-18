@@ -55,3 +55,22 @@ test('a board with a new trap counts only when the trap bites and its ice idea s
 test('a board without a new trap is not held to it', () => {
   assert.equal(newTrapCounts({}), true);
 });
+
+// Night of 2026-12-19: about half the attempts of a new-trap run carried no new trap, because the mix was picked first and
+// usually had its own clock and keys. A run for new traps builds around the trap.
+const { mixAround } = require('../tools/builder/bank/mix_night');
+
+test('a run for new traps picks the trap first and then a mix it fits in', () => {
+  const withClock = { parts: [donor(271, 9, { clock: true })], sourceMinutes: {} }, plainMix = { parts: [donor(276, 7)], sourceMinutes: {} };
+  const trap = donor(20001, 5, { clock: true, fresh: true });
+  for (const pick of [0, 0.5, 0.99]) {
+    const out = mixAround([withClock, plainMix], [trap], layout, () => pick);
+    assert.equal(out.five, plainMix);
+    assert.equal(out.trap, trap);
+  }
+});
+
+test('a trap that fits no mix gives nothing', () => {
+  const withClock = { parts: [donor(271, 9, { clock: true })], sourceMinutes: {} };
+  assert.equal(mixAround([withClock], [donor(20001, 5, { clock: true, fresh: true })], layout, first), null);
+});
