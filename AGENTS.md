@@ -819,6 +819,14 @@ The owner uses more than one AI agent on this project. Read this before changing
   same for someone else's score line (by its `level`), so the ranking never shows a steep piece above a player's own
   level. Only the headphones stay with whoever had passed level 150 in 1.0 (`was: 150`). Never let a save keep a route
   piece that the ladder does not give: when a level moves up, the piece goes back (`t_figure.js` checks every level).
+- The developer suit (owner, 2026-12-18: "I want a developer outfit which can be earned in level 999 for normal players.
+  Should be very cool"): `outfit_dev` in the catalog, a black hoodie that glows with code (`OUTFITS.dev` in
+  `figure/figure.js`, appended to `FIG_KEYS.outfit`). Players earn it by winning steep level 999; until those levels
+  exist it waits under "Nieuwe levels" like the dragon pieces. The developer has it now: the switch "Ontwikkelaar" per
+  player on the family dashboard (`PARTS` id `dev`, `solo`: never part of Super-omamodus; `partOn('dev')` only when
+  switched on by hand). `figDev()` reads `S.cfg.dev`; the suit is then mine without being stored in `S.owned` (switch
+  off = suit gone), its card says "💻 Ontwikkelaar" and never a level, and `figOf` leaves it on in the ranking, where a
+  tap says whose suit it is. Test: `t_figure.js` "the developer suit".
 - Earning a piece is a moment (owner, 2026-12-18: "avatars and the dress-up figure now"; `features/figure/news.js`). Before,
   the win that earned a piece said nothing. Now the rewards after the win screen (or the home screen, as one of the
   "other" pop-ups, at most one per app open) show "Nieuw voor je poppetje!": my own figure wearing the piece, how it was

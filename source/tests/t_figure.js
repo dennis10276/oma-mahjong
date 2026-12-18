@@ -49,8 +49,8 @@ module.exports = [
         }
         return [cut, names.filter(n => /\d|\+/.test(n)), undrawn, unlisted, count('sun') >= 20, count('steep') >= 25, top, SHOP_CATALOG.fig.filter(it => (it.sun || it.steep || it.weeks) && (it.price || !it.earnOnly)).length];
       });
-      t.eq(r, [[], [], [], [], true, true, 'back_dragonwings,back_goldwings,glasses_diamond,hand_torch,hat_flamecrown,outfit_flame,outfit_gold,outfit_pimp,pet_dragon,shoes_rocket', 0],
-        'no piece is cut off by its box; no "30+" anywhere; all catalog pieces have art and all art is in the catalog; past 300 come the wings and the dragon set; route pieces are never sold');
+      t.eq(r, [[], [], [], [], true, true, 'back_dragonwings,back_goldwings,glasses_diamond,hand_torch,hat_flamecrown,outfit_dev,outfit_flame,outfit_gold,outfit_pimp,pet_dragon,shoes_rocket', 0],
+        'no piece is cut off by its box; no "30+" anywhere; all catalog pieces have art and all art is in the catalog; past 300 come the wings, the dragon set and the developer suit; route pieces are never sold');
     },
   },
   {
@@ -95,11 +95,11 @@ module.exports = [
       t.eq(await owns(['outfit_gold', 'back_goldwings', 'outfit_flame', 'back_dragonwings', 'hat_flamecrown', 'pet_dragon']), [true, true, false, false, false, false], 'level 349 won: the gold suit and the golden wings; the dragon set is not reached');
       t.eq(await p.evaluate(() => { const soon = SHOP_CATALOG.fig.filter(figSoon), open = SHOP_CATALOG.fig.filter(it => it.steep && !figSoon(it));
         return [soon.map(it => it.id + ':' + figHow(it)).sort().join(), Math.max(...open.map(it => it.steep)), open.filter(it => it.steep === 349).map(it => it.id + ':' + figHow(it)).sort().join(), RULES.levels.blockedFrom, figNext('steep')]; }),
-        ['back_dragonwings:⛰️ level 450,hat_flamecrown:⛰️ level 475,outfit_flame:⛰️ level 400,pet_dragon:⛰️ level 500', 349, 'back_goldwings:⛰️ level 350,outfit_gold:⛰️ level 350', 350, null], 'the best piece that can be earned today is the gold set, shown as level 350 (349 won); the dragon set waits spread over the new levels (400, 450, 475, the dragon last at 500); nothing counts down to it');
+        ['back_dragonwings:⛰️ level 450,hat_flamecrown:⛰️ level 475,outfit_dev:⛰️ level 999,outfit_flame:⛰️ level 400,pet_dragon:⛰️ level 500', 349, 'back_goldwings:⛰️ level 350,outfit_gold:⛰️ level 350', 350, null], 'the best piece that can be earned today is the gold set, shown as level 350 (349 won); the dragon set waits spread over the new levels (400, 450, 475, the dragon last at 500), the developer suit for level 999; nothing counts down to them');
       await p.evaluate(() => { RULES.levels.blockedFrom = 501; __mj.S.level = 401; });
       t.eq(await p.evaluate(() => [SHOP_CATALOG.fig.filter(figSoon).map(it => it.id).join(), ['outfit_flame', 'back_dragonwings', 'hat_flamecrown', 'pet_dragon'].map(id => figEarned(findCatalogItem('fig', id))).join(), figNext('steep').it.id, figNext('steep').left,
-        (__mj.S.level = 499, figEarned(findCatalogItem('fig', 'pet_dragon'))), (__mj.S.level = 500, figEarned(findCatalogItem('fig', 'pet_dragon')))]), ['', 'true,false,false,false', 'back_dragonwings', 49, false, true],
-        'once the new levels are open: at 401 the flame suit (400) is earned, the dragon wings are 49 levels away, and the dragon itself comes last, on reaching level 500');
+        (__mj.S.level = 499, figEarned(findCatalogItem('fig', 'pet_dragon'))), (__mj.S.level = 500, figEarned(findCatalogItem('fig', 'pet_dragon')))]), ['outfit_dev', 'true,false,false,false', 'back_dragonwings', 49, false, true],
+        'once the new levels are open to 500 (the developer suit still waits for 999): at 401 the flame suit (400) is earned, the dragon wings are 49 levels away, and the dragon itself comes last, on reaching level 500');
       await p.evaluate(() => { RULES.levels.blockedFrom = 350; __mj.S.level = 326; });
       t.eq(await p.evaluate(() => { const S = __mj.S; S.coins = 200; return [findCatalogItem('fig', 'hat_headphones').price, ShopEconomy.buyItem(S, 'fig', 'hat_headphones', {}).ok, S.coins, ShopEconomy.canGiftShopItem('fig', 'hat_headphones')]; }), [140, true, 60, true], 'the headphones are for coins (140) and can be given');
       await p.evaluate(() => { __mj.S.weekWins = 3; __mj.S.sun = { level: 160, stars: {}, pts: {}, careAt: {} }; });
@@ -185,6 +185,44 @@ module.exports = [
       await p.evaluate(() => document.querySelector('[data-fid="hat_straw"]').click()); await sleep(200);
       t.ok(await p.evaluate(() => /Verdien/.test(document.querySelector('.toast, #toast')?.textContent || '')), 'a locked piece says how to earn it');
       t.eq(await p.evaluate(() => __mj.S.fig.hat), 'beanie', 'and is not put on');
+    },
+  },
+  {
+    // owner, 2026-12-18: "I want a developer outfit which can be earned in level 999 for normal players. Should be very cool"
+    name: 'figure: the developer suit is a level 999 piece for players; the dashboard switch "Ontwikkelaar" gives it to the developer, and never a tick with a level',
+    async run(t, { click, sleep, FakeDB, cfgEvents, cfgPath }) {
+      const dev = () => findCatalogItem('fig', 'outfit_dev');
+      // a normal player, at the top of what there is
+      let p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-dv1', level: 350, econV: 2, coins: 9000, figOn: true } });
+      await openAvatars(p, click, sleep);
+      await p.evaluate(() => document.querySelector('[data-ftab="outfit"]').click()); await sleep(200);
+      t.eq(await p.evaluate(() => { const c = document.querySelector('[data-fid="outfit_dev"]'), it = findCatalogItem('fig', 'outfit_dev');
+        return [figOwns(it), c.classList.contains('locked'), c.closest('.fig-list').classList.contains('soon'), c.querySelector('.earn-only').textContent, ShopEconomy.buyItem(__mj.S, 'fig', 'outfit_dev', {}).ok, ShopEconomy.canGiftShopItem('fig', 'outfit_dev'), c.scrollWidth <= c.clientWidth + 1]; }),
+        [false, true, true, '⛰️ level 999', false, false, true], 'a player: a grey card under "Nieuwe levels", level 999, not for sale, not to give; the name fits the card');
+      await p.evaluate(() => { RULES.levels.blockedFrom = 1001; __mj.S.level = 999; });
+      t.eq(await p.evaluate(() => figOwns(findCatalogItem('fig', 'outfit_dev'))), false, 'at level 999, not yet won: not mine');
+      await p.evaluate(() => { __mj.S.level = 1000; syncEarnedFig(); });
+      t.eq(await p.evaluate(() => { const it = findCatalogItem('fig', 'outfit_dev'); return [figOwns(it), __mj.S.owned.fig.includes('outfit_dev'), figHow(it), figWhy(it)]; }),
+        [true, true, '⛰️ level 999', '⛰️ Verdiend op de steile route: level 999'], 'level 999 won: earned like any steep piece');
+      // the developer: the switch on the dashboard
+      const db = new FakeDB({ plays: { [cfgPath('test-dv2')]: cfgEvents({ dev: true }) } });
+      p = await t.phone({ size: [392, 785], db, state: { name: 'Daan', pid: 'test-dv2', level: 350, econV: 2, figOn: true, figSeen: [] , fig: { base: 'boy' } } });
+      for (let i = 0; i < 30 && !(await p.evaluate(() => !!(__mj.S.cfg && __mj.S.cfg.dev))); i++) await sleep(100);
+      t.eq(await p.evaluate(() => { const it = findCatalogItem('fig', 'outfit_dev'); return [figOwns(it), figNewsList().some(x => x.id === 'outfit_dev'), figWhy(it), figHow(it)]; }),
+        [true, true, '💻 Het pak van de maker van Omajong. Spelers verdienen het op level 999.', '💻 Ontwikkelaar'], 'the developer has it, it is told as new, and it says whose suit it is');
+      await p.evaluate(() => { figNewsTake(); if (!document.querySelector('#modal').classList.contains('hidden')) closeModal(); });
+      await openAvatars(p, click, sleep);
+      await p.evaluate(() => document.querySelector('[data-ftab="outfit"]').click()); await sleep(200);
+      t.eq(await p.evaluate(() => { const c = document.querySelector('[data-fid="outfit_dev"]'); return [c.classList.contains('locked'), c.querySelector('.earn-only.got').textContent, /level/.test(c.querySelector('.earn-only.got').textContent)]; }),
+        [false, '✓ 💻 Ontwikkelaar', false], 'the card is in colour with "Ontwikkelaar", no level');
+      await p.evaluate(() => document.querySelector('[data-fid="outfit_dev"]').click()); await sleep(300);
+      t.eq(await p.evaluate(() => [Figure.decodeFig(figCode()).outfit, __mj.S.owned.fig.includes('outfit_dev'), __mj.S.figV]), ['dev', false, 3], 'a tap puts it on and into the code; it is never stored as owned, and the hotfix leaves it alone');
+      t.eq(await p.evaluate(() => { __mj.S.cfg = {}; const r = [figOwns(findCatalogItem('fig', 'outfit_dev')), Figure.decodeFig(figCode()).outfit]; __mj.S.cfg = { dev: true }; return r; }), [false, 'tulip'], 'switch off: the suit is gone from the figure');
+      // others see it on the developer's card
+      t.eq(await p.evaluate(() => { const it = findCatalogItem('fig', 'outfit_dev'), code = Figure.encodeFig({ ...FIG_DEFAULT, outfit: 'dev' }), e = { id: 'x', name: 'Maker', fig: code, level: 350 };
+        return [figOf(e).outfit, figWhy(it, e), figWhy(it, { ...e, level: 1000 }), Figure.FIG_KEYS.outfit.indexOf('flame'), Figure.FIG_KEYS.outfit.indexOf('dev'), /3dff9a/.test(Figure.figureSVG({ outfit: 'dev' }))]; }),
+        ['dev', '💻 Het pak van de maker van Omajong. Spelers verdienen het op level 999.', '⛰️ Verdiend op de steile route: level 999', 16, 17, true],
+        'in the ranking the developer wears it at any level, with the reason; old codes keep their meaning (the suit is appended)');
     },
   },
   {

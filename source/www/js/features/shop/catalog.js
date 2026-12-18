@@ -322,6 +322,9 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'outfit_gold', slot: 'outfit', piece: 'gold', price: 0, earnOnly: 'how_fig', steep: 349, label: 350, nl: 'Gouden pak', en: 'Gold suit' },
     { id: 'outfit_pimp', slot: 'outfit', piece: 'pimp', price: 0, earnOnly: 'how_fig', steep: 325, nl: 'Pimpjas', en: 'Fur coat' },
     { id: 'outfit_flame', slot: 'outfit', piece: 'flame', price: 0, earnOnly: 'how_fig', steep: 399, label: 400, nl: 'Vlammenpak', en: 'Flame suit' },
+    // the developer's own suit (owner, 2026-12-18: "a developer outfit which can be earned in level 999 for normal players"):
+    // `dev` = also worn by whoever has the dashboard's switch "Ontwikkelaar" (figDev, figure/wardrobe.js)
+    { id: 'outfit_dev', slot: 'outfit', piece: 'dev', price: 0, earnOnly: 'how_fig', steep: 999, dev: true, nl: 'Ontwikkelaarspak', en: 'Developer suit' },
     { id: 'hat_curlers', slot: 'hat', piece: 'curlers', price: 0, starter: true, nl: 'Krulspelden', en: 'Curlers' },
     { id: 'hat_santa', slot: 'hat', piece: 'santa', price: 60, nl: 'Kerstmuts', en: 'Santa hat' },
     { id: 'hat_cap', slot: 'hat', piece: 'cap', price: 70, nl: 'Pet', en: 'Cap' },

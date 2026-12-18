@@ -155,3 +155,14 @@ just be buyable."
   choice "Take them back": nobody has a steep piece before its level; the figure wears the best earned piece in its
   place; only the headphones (a coin piece now) stay with whoever had passed level 150.
 - Still to do when the 350+ levels come: draw more pieces for 350-500 so every stretch has something worth getting.
+
+### The developer suit (18 Dec 2026)
+
+The owner: "I want a developer outfit which can be earned in level 999 for normal players. Should be very cool."
+
+- A black hoodie that glows with code: a green `</>` on the chest, blue circuit lines, glowing cuffs and hem, `{ }` and
+  bits floating beside it. Dark trousers with a green stripe.
+- Players: a steep piece for winning level 999. It waits under "Nieuwe levels · komen nog" until those levels exist.
+- The developer: the switch "Ontwikkelaar" on the family dashboard gives the suit now. The card says "💻 Ontwikkelaar",
+  the pop-up says "Het pak van de maker van Omajong. Spelers verdienen het op level 999."
+- Needs the dashboard published (the switch) with the game update. No rules, no new app.
