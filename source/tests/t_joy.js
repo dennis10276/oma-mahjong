@@ -72,6 +72,21 @@ module.exports = [
       p = await t.phone({ state: { ...DAAN, level: 6, winStreak: 5, momentumLevel: 6, momentumSun: true, sun: sunSt(6) } });
       await startLevel(p, 6);
       t.eq((await gold(p)).n, plainSteep, 'a pair promised on sunny level 6 is not on steep level 6');
+      // a save from 1.0.1: 9 in a row on the sunny route, promised again and again, never given (the owner's own)
+      p = await t.phone({ state: { ...DAAN, level: 350, coins: 1, econV: 2, winStreak: 9, sun: sunSt(9) } });
+      await sleep(1600);
+      t.eq(await p.evaluate(() => { const S = __mj.S; return [S.momentumLevel, S.momentumSun, S.coins, S.momV, /6 gouden paren die je nog tegoed had: \+6/.test(document.querySelector('#toast').textContent)]; }), [9, true, 7, 1, true],
+        'once, on home: the pair promised for sunny level 9 is armed, and the 6 pairs of levels 3 to 8 are paid in coins, with a line that says so');
+      await p.evaluate(() => { __mj.show('levels'); __mj.show('home'); }); await sleep(300);
+      t.eq(await p.evaluate(() => __mj.S.coins), 7, 'only once');
+      await startSun(p, 9);
+      t.eq((await gold(p)).n - plainSun, 2, 'and sunny level 9 has the pair');
+      p = await t.phone({ state: { ...DAAN, level: 120, coins: 1, econV: 2, winStreak: 9, momentumLevel: 120, sun: sunSt(9) } });
+      await sleep(600);
+      t.eq(await p.evaluate(() => [__mj.S.momentumLevel, !!__mj.S.momentumSun, __mj.S.coins]), [120, false, 1], 'a streak that stands on a steep win was never short: nothing changes');
+      p = await t.phone({ state: { ...DAAN, level: 6, coins: 1, econV: 2, winStreak: 2, sun: sunSt(9) } });
+      await sleep(600);
+      t.eq(await p.evaluate(() => [__mj.S.momentumLevel ?? null, __mj.S.coins]), [null, 1], 'no streak of 3: nothing was promised');
       // the steep route, the same way through the win screen
       p = await t.phone({ state: { ...DAAN, level: 5, winStreak: 2 } });
       await startLevel(p, 5); await solve(p, 3500);
