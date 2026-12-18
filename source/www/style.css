@@ -7,6 +7,15 @@
 @font-face { font-family: Nunito; font-weight: 700; src: url(fonts/nunito-latin-700-normal.woff2) format('woff2'); }
 @font-face { font-family: Nunito; font-weight: 800; src: url(fonts/nunito-latin-800-normal.woff2) format('woff2'); }
 @font-face { font-family: Nunito; font-weight: 900; src: url(fonts/nunito-latin-900-normal.woff2) format('woff2'); }
+/* the emoji style chosen in Settings (looks/looks.js applyEmoji): fonts with only the game's own emoji
+   (tools/emoji_fonts.py); a browser fetches one only once a body.emo-* class puts it in use. The second address is for
+   an Android app from before the fonts (2.02.2 and older): its built-in files lack them, the website serves them
+   (website/firebase.json lets the app's page read them) */
+@font-face { font-family: OmaEmoAndroid; src: url(fonts/emoji-android.ttf) format('truetype'), url(https://omajong.nl/play/fonts/emoji-android.ttf) format('truetype'); font-display: block; }
+@font-face { font-family: OmaEmo3D; src: url(fonts/emoji-3d.ttf) format('truetype'), url(https://omajong.nl/play/fonts/emoji-3d.ttf) format('truetype'); font-display: block; }
+:root { --emo-sys: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'; --emo: var(--emo-sys), sans-serif; }
+body.emo-android { --emo-face: OmaEmoAndroid; --emo: OmaEmoAndroid, var(--emo-sys), sans-serif; }
+body.emo-3d { --emo-face: OmaEmo3D; --emo: OmaEmo3D, var(--emo-sys), sans-serif; }
 
 :root {
   --ink: #3b2a14;
@@ -28,7 +37,7 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b4d3c; }
-body { font-family: Nunito, 'Segoe UI', Roboto, Arial, sans-serif; font-weight: 800; color: var(--ink); touch-action: manipulation; }
+body { font-family: Nunito, var(--emo-face, Nunito), 'Segoe UI', Roboto, Arial, sans-serif; font-weight: 800; color: var(--ink); touch-action: manipulation; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
 
 #bg { position: fixed; inset: 0; transition: background .6s; }
@@ -387,7 +396,7 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 #fxl { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; contain: strict; }   /* sparkles and emoji (fx.js) */
 .fxp { position: absolute; display: block; will-change: transform, opacity; }
 .fxp.dot { border-radius: 50%; }
-.fxp.emo { line-height: 1; text-align: center; font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
+.fxp.emo { line-height: 1; text-align: center; font-family: var(--emo); }
 #toast { position: fixed; left: 50%; bottom: calc(120px + var(--safe-bot)); transform: translate(-50%, 30px); background: rgba(30,20,5,.88); color: #fff; padding: 12px 20px; border-radius: 18px; font-size: 19px; opacity: 0; transition: all .3s; z-index: 80; width: max-content; max-width: min(88vw, 420px); text-align: center; pointer-events: none; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 #toast.top { bottom: auto; top: calc(10px + var(--safe-top)); transform: translate(-50%, -30px); }
@@ -413,7 +422,7 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 .tile .face { position: absolute; inset: 5% 6%; display: grid; place-items: center; pointer-events: none; }
 .tile .face svg, .tile .face .fi { width: 100%; height: 100%; display: block; }
 .fi { pointer-events: none; background: center / contain no-repeat; }
-.tile .emo { font-size: var(--fs); line-height: 1; font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
+.tile .emo { font-size: var(--fs); line-height: 1; font-family: var(--emo); }
 .tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(60,40,10,.30); opacity: 0; transition: opacity .25s; pointer-events: none; }
 #board.hl .tile.blocked::after { opacity: 1; }
 .tile.hint::before { content: ''; position: absolute; inset: -4px; border-radius: 16%; border: 4px solid #4fc3ff; box-shadow: 0 0 18px 6px rgba(80,200,255,.8); animation: hintGlow .7s ease-in-out infinite alternate; pointer-events: none; }

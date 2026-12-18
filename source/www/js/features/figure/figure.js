@@ -403,7 +403,8 @@
   const FLOWER = (r, c = '#ffcf2e', mid = '#7a4a1a') => PETAL(10, r * .36, r * .62, r * .62, c) + `<circle r="${(r * .42).toFixed(2)}" fill="${mid}"/>`;
   // the faces are the game's own: emoji of the Zonnebloem tiles (tiles.js THEMES.sunflower)
   const TILE_FACES = ['🌻', '', '🐝', '🍀', '🍉', '', '🐞'];   // (the owner chose them on the stills, 2026-12-18: sunflower, bee, ladybird, clover, watermelon; "no rainbow in total")
-  const EMO = `font-family="'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif" text-anchor="middle" dominant-baseline="central"`;
+  // (style: the emoji style of Settings on the page, looks/looks.js; a picture made of the SVG has no page fonts: the phone's own)
+  const EMO = `font-family="'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif" style="font-family:var(--emo,'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif)" text-anchor="middle" dominant-baseline="central"`;
   /* An Omajong tile as the board draws it (owner, 2026-12-18: "The tiles of the grootmeester should be the real tiles"),
      w wide around (x,y); the height follows the board's tile (57 by 71). The numbers are style.css `body.sunny .tile`:
      corners 14%, the cream face (a 160deg gradient), the yellow rim half a depth away, the green side a whole depth, the

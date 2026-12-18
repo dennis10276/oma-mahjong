@@ -41,6 +41,33 @@ function applyBg() {
   $('#bg').style.background = (findCatalogItem('bg', id) || BGS[0]).css;
   $('#bg').className = id === 'sunfield' ? 'sunfield' : '';
 }
+// ---------- the emoji style (owner, 2026-12-18: "I want an option in the app to switch between ios emotions and android") ----------
+// '' = the phone's own emoji (an iPhone: Apple's; Android: the phone's, mostly Google's), 'android' = Google's Noto emoji,
+// '3d' = Microsoft's Fluent 3D emoji, the round shaded look closest to the iPhone's. Apple's own emoji may not be put in
+// the app (they are Apple's, licensed only on Apple's devices): an iPhone keeps them as its '' choice. Both are fonts with
+// only the game's own emoji (fonts/emoji-*.ttf, made by tools/emoji_fonts.py), downloaded only when chosen. They draw the
+// tiles, the flying emoji, the figure's tiles and every emoji in the texts (style.css --emo, --emo-face).
+const EMO_FONTS = { android: 'OmaEmoAndroid', '3d': 'OmaEmo3D' };
+const EMO_SYS = "'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif";
+const emoStyle = () => EMO_FONTS[S.emo] ? S.emo : '';
+const emoFont = () => (EMO_FONTS[emoStyle()] ? EMO_FONTS[emoStyle()] + ',' : '') + EMO_SYS;   // for a canvas
+const emoApple = () => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+const emoAndroid = () => /Android/i.test(navigator.userAgent) || !!window.Android;
+// the choices in Settings, [value, name]: the phone's own first, named after the phone
+const emoChoices = () => emoApple() ? [['', 'iPhone'], ['android', 'Android'], ['3d', '3D']]
+  : emoAndroid() ? [['', 'Android'], ['3d', '3D']] : [['android', 'Android'], ['3d', '3D']];
+let emoReady = Promise.resolve();
+function applyEmoji() {
+  const st = emoStyle();
+  for (const k of Object.keys(EMO_FONTS)) document.body.classList.toggle('emo-' + k, k === st);
+  emoReady = st && document.fonts && document.fonts.load ? document.fonts.load(`40px ${EMO_FONTS[st]}`, '🌻').catch(() => {}) : Promise.resolve();
+  emoReady.then(() => { if (typeof FX !== 'undefined' && FX.resetSprites) FX.resetSprites(); });
+  return emoReady;
+}
+function setEmoji(st) {
+  S.emo = EMO_FONTS[st] ? st : ''; save();   // (recorded with every open and start: lookInfo em)
+  return applyEmoji();
+}
 function applyTheme() {
   S.theme = ShopEconomy.resolveEquippedItem(S, 'tiles');
   const sunny = S.theme === 'sunflower';

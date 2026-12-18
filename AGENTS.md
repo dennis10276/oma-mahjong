@@ -423,6 +423,19 @@ The owner uses more than one AI agent on this project. Read this before changing
   way). `core/util.js` wraps every 🪙 on screen in `<span class="coin">` showing one gold SVG (`COIN_URL`); the text stays 🪙.
   Keep writing plain 🪙 in code and texts. Test: `tests/t_coin.js`.
 
+- Emoji style (owner, 2026-12-18: "I want an option in the app to switch between ios emotions and android"): Settings
+  "🌻 Emoji" picks the phone's own emoji, Google's (Android) or Microsoft's Fluent 3D ones (the round, shaded look closest
+  to the iPhone's). Apple's own emoji may not be shipped (they are licensed only on Apple's devices): an iPhone shows
+  "iPhone" (its own), "Android" and "3D"; Android shows "Android" (its own) and "3D". `S.emo` ('', 'android', '3d'),
+  `applyEmoji()` in `looks/looks.js` sets `body.emo-<style>`; style.css `--emo` (tiles, flying emoji) and `--emo-face`
+  (every emoji in the texts, through the body font list) then name the font. The fonts `www/fonts/emoji-android.ttf` and
+  `emoji-3d.ttf` hold only the game's own emoji (sbix PNGs, 136 px drawn at Noto's size and place); a browser fetches one
+  only once it is chosen. An Android app from before them (2.02.2 and older) fetches them from omajong.nl/play/fonts/
+  (second `src` in style.css; `website/firebase.json` gives them `Access-Control-Allow-Origin`). Canvas drawings use
+  `emoFont()`; pictures made of an SVG (the reminder's tiles picture, a figure turned into an image) cannot use page
+  fonts and keep the phone's own. A NEW EMOJI in the game: run `python3 source/tools/emoji_fonts.py` (it scans www/),
+  else `t_emoji_style.js` fails. Recorded as `em` in `lookInfo()`.
+
 - Release 1.67 (2026-11-09): direct taps keep the tile under the finger even when blocked; only empty-space taps snap to the nearest free tile within 6–10 CSS pixels. Android portrait opt-outs are application-level manifest properties and require the 1.67 APK (code 83). The selected pink family leaderboard ships too. Physical iPad/Android-tablet testing remains outstanding. Verification: `source/analysis/tablet-tapping-2026-11-09.md`.
 
 - Board tiles live in one group per layer (`#board > .lyr > .tile`); `G.tiles[i].el` is the tile. A
