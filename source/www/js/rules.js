@@ -60,7 +60,7 @@ const RULES = {
      one card with two taps: join the Google Group that is the closed test's tester list, then the Play opt-in page, where
      Play installs its own build over the app (same signing key, the game stays). on: switch it on once the closed test
      has a build on Play. (window.__playTest: tests only) */
-  playTest: Object.assign({ on: false, group: 'https://groups.google.com/g/omajong-testers',
+  playTest: Object.assign({ on: false, group: 'https://groups.google.com/g/omajong',
     optIn: 'https://play.google.com/apps/testing/nl.oma.mahjong', againDays: 3 }, typeof window !== 'undefined' && window.__playTest || {}),
   ads: { on: false, unit: '', web: false, client: '', webTest: false, soloUrl: 'https://omajong.nl/reclamevrij/' },
   hearts: {

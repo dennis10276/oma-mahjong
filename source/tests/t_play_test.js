@@ -9,7 +9,7 @@ const DAY = 864e5;
 const NOW = Date.parse('2026-10-07T15:00:00');      // the tests' fixed clock (lib.js TODAY)
 const card = (name, level) => ({ name, avatar: '😊', points: level * 100, level, j: 3, t: NOW - 30 * DAY });
 const legacy = { name: 'De testfamilie', owner: 'admin', kind: 'legacy', t: NOW - 90 * DAY, members: { 'test-ann': card('Ann', 40), 'test-bo': card('Bo', 30) } };
-const GROUP = 'https://groups.google.com/g/omajong-testers', OPT_IN = 'https://play.google.com/apps/testing/nl.oma.mahjong';
+const GROUP = 'https://groups.google.com/g/omajong', OPT_IN = 'https://play.google.com/apps/testing/nl.oma.mahjong';
 const rulesOn = (on = true) => [[/\/js\/rules\.js/, async route => {
   const res = await route.fetch();
   route.fulfill({ response: res, body: (await res.text()) + `\nRULES.circles.on = true; RULES.playTest.on = ${on};\n` });
