@@ -140,6 +140,11 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
 
 ## Since 2.02.1
 
+- 2026-12-18 | HOTFIX ranking: the hearts were cut off on the right (owner on 1.0.1: "On the right side the heart is
+  cut off"). A long line of family news on top of the list made the list's one column, and every row with it, wider than
+  the pink block. The column can no longer grow past the block (also the All-time list, the news pop-up, the task
+  list); the news line ends in "…". Regression test "ranking hotfix: a long family news line..." (red on 1.0.1) |
+  claude/project-thread-hih6e8 | still OK'd by the owner on 2026-12-18 ("OK") | no rules, no new APK
 - 2026-12-18 | The 58 buried clocks from level 110 are moved: every clock shows a corner, lies face-up with at most 3
   tiles on it, and stays on its own pile (the deepest tile that fits) or, for 10 levels, the nearest tile beside it.
   Moves are the level's own count, at least 15 and at most 25. No level got easier: on 51 levels pictures swapped places
