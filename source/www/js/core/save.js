@@ -3,7 +3,7 @@
 'use strict';
 
 const STORE = 'omamj.v1', CUR = 'omamj.cur';
-const APP_VERSION = '2.02';
+const APP_VERSION = '2.02.1';
 // The name players see (the owner, 2026-12-17: "we want to name 2.02 1.0"). APP_VERSION stays the number that phones
 // compare to find an update (1.0 would be OLDER than 2.01.5, and no phone would ever fetch it), so only the shown name
 // starts again: 2.02 is "1.0", 2.02.1 is "1.0.1", 2.03 is "1.1". release.py has the same rule (shown_version) for the
@@ -29,9 +29,9 @@ if (progress.migrated) save();
    S.tipsSeen   [tip ids] the home tips this player has seen (tips/tips.js)
    S.prevWk     { id, pts, v } last finished week (already there; the solo "Jij, vorige week" row reads it) */
 /* 2.02 H (grandma/grandma.js): S.gp 'oma' | 'opa', the mark beside the name (with S.oma70 true); uploaded as `gp`, never logged */
-/* 2.02 part F (family/race.js): S.rkSeen { wk, r, card } my week place at my last look at the ranking (card: the 'tap someone' hint, 1 shown, 2 done); S.rkSnap the family as
+/* 2.02 part F (family/race.js): S.rkSeen { wk, r } my week place at my last look at the ranking; S.rkSnap the family as
    this phone saw it last (the news); S.rkNews [items] today's family news; S.rkHist { pid: { weekId: pts } } three weeks
-   per player; S.riserPaid the week whose Stijger prize was paid; S.wk.dayPts the week points of today;
+   per player; S.riserPaid the week whose Stijger prize was paid; S.rkTap 1 = a picture on the track was tapped once; S.wk.dayPts the week points of today;
    S.lastWeek.base the points of the week before it (the Stijger on Monday) */
 // 2.02 part D: S.seen { <home button id>: 0 badge | 1 tapped, all, fam } (features/start/grow.js)
 

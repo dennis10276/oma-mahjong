@@ -532,6 +532,31 @@ function maybeTesterThanks() {
   $('#tgGo').onclick = () => { closeModal(); show('ranking'); if (cid) { S.circleCur = cid; save(); openCircles(); } else startCircle(); };
 }
 
+/* The test family moves to Google Play (RULES.playTest): a card with two taps for a member of the test family on Android
+   who does not have the Play app yet. Shown once; after "Niet nu" once more, againDays later; never after both taps. */
+const onAndroid = () => (typeof window.Android === 'object' && !!window.Android) || /Android/i.test(navigator.userAgent || '');
+const playTestDue = () => {
+  const r = RULES.playTest, st = S.playTest || {};
+  if (!r.on || !circlesOn() || !isTester() || !onAndroid() || appFromPlay() || careMode()) return false;
+  if (st.play || (st.n || 0) >= 2) return false;
+  return !st.t || Date.now() - st.t >= r.againDays * 864e5;
+};
+// the app hands any web address to Android (MainActivity: Play opens in the Play Store); a browser opens a new tab
+const openOut = url => { if (typeof window.Android === 'object' && window.Android) location.assign(url); else window.open(url, '_blank', 'noopener'); };
+function maybePlayTest() {
+  if (!playTestDue() || !modalFree()) return false;
+  const st = S.playTest = { ...(S.playTest || {}), n: ((S.playTest || {}).n || 0) + 1, t: Date.now() }; save();
+  openModal(`<div class="heart-big sm">📲</div><h2>${tx('playTestTitle')}</h2><p>${tx('playTestText')}</p>
+    <button class="big-btn play${st.group ? ' done' : ''}" id="ptGroup"><span class="bb-text"><b>${tx('playTestGroup')}</b><small>${tx('playTestGroupSub')}</small></span></button>
+    <button class="big-btn play" id="ptPlay"><span class="bb-text"><b>${tx('playTestPlay')}</b><small>${tx('playTestPlaySub')}</small></span></button>
+    <p class="note small">${tx('playTestSafe')}</p>
+    <button class="link-btn" id="ptLater">${tx('notNow')}</button>`, true, null, 'play-test');
+  $('#ptLater').onclick = closeModal;
+  $('#ptGroup').onclick = () => { S.playTest.group = Date.now(); save(); logEvt('playtest', { s: 'group' }); $('#ptGroup').classList.add('done'); openOut(RULES.playTest.group); };
+  $('#ptPlay').onclick = () => { S.playTest.play = Date.now(); save(); logEvt('playtest', { s: 'play' }); closeModal(); setTimeout(() => openOut(RULES.playTest.optIn), 150); };
+  return true;
+}
+
 /* After a win (features/win): while free places among the first 250 are left, a short line that asks to start one, or to
    invite someone into the one you started alone. Once a day at most, from level 3, never in grandma mode,
    and not for a player whose own family already has others in it. */

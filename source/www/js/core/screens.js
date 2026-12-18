@@ -52,6 +52,7 @@ function renderHome() {
   renderDayLoop();   // the welcome card, the streak on the daily button, the rank badge (features/welcome)
   // (the nudge and the question are "other" pop-ups: at most one per app open, after the welcome card)
   if (S.lastWeek) checkLastWeek();
+  else if (typeof figNewsDue === 'function' && figNewsDue()) setTimeout(() => otherPopup('fig'), 700);   // (pieces earned for the figure: figure/news.js)
   else if (sunNudgeDue()) setTimeout(() => otherPopup('sun'), 700);
   else if (omaAskDue()) setTimeout(() => otherPopup('oma'), 700);     // (once: "70 or older?", features/grandma/grandma.js)
   else if (S.pendingHearts.length) setTimeout(() => { if (curScreen === 'home' && modalFree() && !welcomeHolds() && S.pendingHearts.length) { const h = S.pendingHearts; S.pendingHearts = []; save(); showHearts(h, () => renderHome()); } }, 400);

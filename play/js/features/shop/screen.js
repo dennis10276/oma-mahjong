@@ -239,7 +239,7 @@ function bindShopTaps() {
   shopTapsBound = true;
   $('#shopView').addEventListener('click', e => {
     if (shopBusy) return;
-    const fig = e.target.closest('[data-figuse],[data-ftab],[data-fslot]');
+    const fig = e.target.closest('[data-figpic],[data-fignext],[data-ftab],[data-fslot]');
     if (fig) { figTap(fig); return; }
     const act = e.target.closest('[data-act]');
     if (act) { helpAct(act.closest('[data-help]').dataset.help, act.dataset.act); return; }

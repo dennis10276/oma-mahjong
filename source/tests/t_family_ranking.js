@@ -287,9 +287,9 @@ module.exports = [
         return { block: document.querySelector('#rankList .rank-block').clientHeight + 6, inner: b.height,
           inside: [...document.querySelectorAll('#rankList .rrow')].filter(r => { const q = r.getBoundingClientRect(); return q.top >= b.top - 0.5 && q.bottom <= b.bottom + 0.5; }).length };
       });
-      // the week tile of 2.02 (goal, Speel, track) is taller: on 392x785 five whole rows fit above the bottom edge, on a taller phone six
+      // the week tile is as tall as the All-time tile again (owner, 2026-12-18): six whole rows fit on 392x785 too
       const r = await rows();
-      t.eq([r.block, r.inner, r.inside], [346, 324, 5], 'the top 5 rows are fully inside the block at 392x785', r);
+      t.eq([r.block, r.inner, r.inside], [412, 390, 6], 'the top 6 rows are fully inside the block at 392x785', r);
       t.ok(await p.evaluate(() => document.querySelector('#rankList .rank-block').getBoundingClientRect().bottom <= innerHeight), 'and the block ends above the bottom edge of the screen');
       const tall = await t.phone({ db: new FakeDB({ scores }), size: [392, 860], state: me });
       await tall.locator('#btnRanking').click();
@@ -298,6 +298,7 @@ module.exports = [
         return [document.querySelector('#rankList .rank-block').clientHeight + 6, b.height, [...document.querySelectorAll('#rankList .rrow')].filter(r => { const q = r.getBoundingClientRect(); return q.top >= b.top - 0.5 && q.bottom <= b.bottom + 0.5; }).length, document.querySelector('#rankList .rank-block').getBoundingClientRect().bottom <= innerHeight]; });
       t.eq(r6, [412, 390, 6, true], 'on a taller phone (392x860) the top 6 rows are fully inside the block, above the bottom edge', r6);
       await tall.ctx.close();
+      await p.waitForFunction(() => performance.now() - raceVisit.t0 > 1600, null, { timeout: 5000 });   // the list has glided to my row (race.js rankSpotMe)
       await p.locator('#rankList .rl-scroll').evaluate(el => { el.scrollTo({ top: 140, behavior: 'instant' }); });
       await p.waitForFunction(() => { const el = document.querySelector('#rankList .rl-scroll'); return el.scrollTop % 66 === 0 && el.scrollTop > 0; }, null, { timeout: 3000 }).catch(() => {});
       const top = await p.locator('#rankList .rl-scroll').evaluate(el => el.scrollTop);
@@ -318,7 +319,7 @@ module.exports = [
       const scores = { pA: { ...score('Anna', 40, 100, NOW - HOUR), title: 'ttl_cheese', perfect: true, frame: 'frm_tulip' }, pB: score('Bas', 20, 50, NOW - HOUR) };
       const p = await t.phone({ db: new FakeDB({ scores }), size: [392, 785], state: { ...me, level: 12, stars, title: 'ttl_coffee', owned: { frame: ['none', 'frm_sky'] }, frame: 'frm_sky' } });
       await p.locator('#btnRanking').click();
-      t.ok(/🏁 \d+ punten/.test(await p.locator('#rankList .week-tile').innerText()) && await p.locator('#rankList #rkGo').count() === 1, 'the week tab starts with the race tile');
+      t.ok(/jij · \d+/.test(await p.locator('#rankList .week-tile').innerText()) && await p.locator('#rankList #rkGo').count() === 1, 'the week tab starts with the race tile');
       await p.locator('#rkAll').click(); await settled(p);
       const tile = await p.locator('#rankList .week-tile').innerText();
       t.ok(/Nog 1 level/.test(tile) && /10 van 11 levels/.test(tile), 'one level without 3 stars', tile);

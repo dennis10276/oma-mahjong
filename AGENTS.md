@@ -251,10 +251,20 @@ The owner uses more than one AI agent on this project. Read this before changing
 
 - `www/js/features/family/race.js` (numbers in `RACE_RULES`, plain logic in `RaceCalc`). The week page's tile names the nearest
   goal (the person directly above, the next cup, a new record, or alone "jezelf van vorige week") with a ▶ Speel button that starts
-  what the home Spelen button starts, and one honest line only when true today ("Eén winst is genoeg (+15 punten)", the daily
+  what the home Spelen button starts, and one honest line only when true today ("Eén winst is genoeg (+15)", the daily
   puzzle, two or three wins; nothing past three). First place: "Je staat N pt voor op X". Sunday: "⏳ Laatste dag", no countdown.
   One zoomed track (0 to the first cup above me and the one I chase) with at most 5 figures: me, then the one above, the one below,
   the second ones; a figure with no free spot (low or high) is left off, so none covers another. The All-time page is unchanged.
+- The tile's size and moves (owner, 2026-12-18): the week tile is exactly as tall as the All-time tile (184 px, test "race tile: as
+  tall as the All-time tile"), so a swipe does not jump and more rows fit. To fit, the honest line (or "🥇 45 pt voor op X" in
+  first place) takes the place of "🏁 N punten" in the top line (the points only show there when there is no line), the chip is
+  "⏳ tot zondag", "(+15)" instead of "(+15 punten)", and the cups sit on the bar. Where I am: my picture is the big one with a
+  pink rim and "jij · N" under the track, the white bar ends at me, the one I chase has
+  an orange rim. Every picture is a button with a button's edge, mine too (my own card); a finger taps one until a picture was
+  tapped once (`S.rkTap`). Each visit (`raceIntro`): I run along the track to my place, the others pop up, and on both pages the
+  list glides to my own row when it is below the fold (`rankSpotMe`, once per page per visit, not after she moved the list); my
+  row pulses, the row above nods. A redraw during the moves goes on where they were (`--el`).
+  Nothing moves with reduced motion.
 - Rows (one sub-line, ellipsis): "+20 vandaag" / "vandaag nog niet gespeeld" from the score line's `dPts` ("YYYY-MM-DD:n", the day
   inside because a circle card's `t` is its join time; a line without it shows nothing), "▲ 1 plek" since my last look
   (`S.rkSeen`), "📈 Stijger" Thursday to Sunday (largest gain over their own last week, last week played, 30+ points, ties share).
@@ -263,7 +273,9 @@ The owner uses more than one AI agent on this project. Read this before changing
   (the name keeps at least 8 letters), ONE line under it (week: `raceRowLine`, first of "📈 Stijger · +55 vandaag", "+40 vandaag
   [· ▲ 1 plek]", "vandaag nog niet gespeeld", nothing; all-time: nickname, else prize avatar, else last seen), the points (a small
   🌻 before them = sunny route), the heart. Last seen, heart seen, prize avatar and route words are on the card behind a tap.
-  A hint "👆 Tik op iemand voor de hele kaart" shows under the list on one visit only (`S.rkSeen.card`: 1 shown, 2 done).
+  No line of explanation under the list, no chip of words between the rows, no striped "what is left" piece on the track
+  (owner, 2026-12-18: "This doesnt need explaining. It will just work when someone does it"; "I dont like this way of showing
+  how far till the next person"): the distance is in the tile's headline only.
 - The card behind a tap on a row or a track figure (2.02 H, `www/js/features/family/card.js`, `openRankCard(pid)`; it replaced
   the figure card and the circles player card): picture, name, pills (Stijger, #1 deze week), PERFECT with its reason; between
   you and them (above: "X staat 15 pt voor je" + the tile's honest line + Speel; below: the lead + "Vandaag al +55 gehaald",
@@ -293,6 +305,12 @@ The owner uses more than one AI agent on this project. Read this before changing
   rim (`.on-clock`, `onClock()`), the counter says "8 zetten". On a player's first 5 clock levels (`RULES.clockHelp.cards`)
   a sheet at the edge of the screen says where the clock lies and what lies on it; the same sheet opens on a tap on a
   clock tile that cannot be taken. A sheet (`openSheet`) never covers the tile it talks about.
+- Who gets that help (owner, 2026-12-18: "I dont want to see this as a good player", "Dont show it to anyone on steep
+  route. Only grandma or grandpa's"): `clockHelpOn()` in clock.js = the oma/opa mark (`gpOf(S)`) or grandma's own phone
+  (`isGrandma`). Everyone else sees the bare clock with its number: no start card, no hand, no rims, no word after the
+  number, no sheet on a tap. The played lessons keep it all; the ring message and the calm clock stay for everyone.
+  The word alone ("8 zetten") stays for everyone while the clock is new: up to level `clockFrom + clockHelp.cards` (85),
+  `clockWordOn()` (owner, 2026-12-18: "keep that for the first 5 clock levels then skip the moves").
 - The ring message says what still lay on the clock. "Laat zien waar ik begin" starts the level again with the hand on the
   level's own stored solution up to the clock tile and on until the tray is nearly empty (`clockGuide`). Only when she
   asks: the 1.68 rule (no automatic tips between tries) stands. Every clock level needs a stored solution that reaches the
@@ -783,5 +801,28 @@ The owner uses more than one AI agent on this project. Read this before changing
   `rules-transition.json` and `rules_circles.js`: the owner must publish the new rules.json; until then the phone sends without
   `fig`. The head shows in every avatar ring, a tap on a family row opens the figure card (with circles on: the circle player
   card shows it), the week podium puts the top three on blocks. Telemetry `lookInfo().fg`. Test: `t_figure.js`.
+- The top of the figure's ladder (owner, 2026-12-18: "The golden wings and golden suite should be from the latest current
+  level on the steep rout which is 350 now. When new levels come out we need cooler things then that for 500 or so. Make
+  sure the max isnt reached yet"; then "Make it 350 and 500 for dragon" and "Spread them"): the gold suit and the golden wings come on
+  reaching level 350 (level 349 won, the LAST open steep level; 350 and up are closed, `RULES.levels.blockedFrom`). The
+  dragon set is spread over the new levels (flame suit 400, dragon wings 450, flame crown 475, the dragon last, on
+  reaching level 500) and waits for them: `figSoon(it)` = a steep piece of a closed level; the wardrobe shows those under "✨ Nieuwe levels · komen
+  nog", a tap says so, and nothing counts down to them. In the catalog `steep` is the level that must be won and
+  `label` the level shown when that is the level reached (349/350, 399/400 ... 499/500). When levels are added, keep something
+  cooler above the last open level: the best piece must never be reachable while more levels are planned
+  (`t_figure.js` checks that pieces wait above the last open level). The headphones are a plain coin piece (140; owner:
+  "look basic and should just be buyable"). Whoever had passed a piece's 1.0 level keeps it (`was` in the catalog,
+  `figKeepOld`, once per save: `S.figV` 2).
+- Earning a piece is a moment (owner, 2026-12-18: "avatars and the dress-up figure now"; `features/figure/news.js`). Before,
+  the win that earned a piece said nothing. Now the rewards after the win screen (or the home screen, as one of the
+  "other" pop-ups, at most one per app open) show "Nieuw voor je poppetje!": my own figure wearing the piece, how it was
+  earned, what comes next on that route, and "Aantrekken" (puts it on and makes the figure my picture). `S.figSeen` holds
+  the pieces a player was told about; a player from before this (many earned, none told) gets ONE pop-up with the count and
+  the best seven, never a row of pop-ups (`FIG_NEWS.show`). The win screen names a piece of the route just played that is
+  at most 3 levels away (`figNearHTML`); the wardrobe shows the next piece of each route with a bar ("Volgende voor jou",
+  a tap goes to its card). The wardrobe's stage has both pictures to choose from, "Poppetje" and "Emoji" (the button
+  "Veranderen" switched back to the emoji without saying so). Nothing is uploaded and no rule changes. Event
+  `fig_new { n, a: wear|later|see|close, id }`. A new earned piece needs nothing here: it is told by itself. Tests:
+  `t_figure.js` ("figure news"), `t_popups.js`. Test players are "told about everything" by default (`tests/lib.js`).
 - OmajongTEST (`pmuxw2uqkzcnbgx`) is a test account: it follows grandma's settings and is hidden
   from the rankings.

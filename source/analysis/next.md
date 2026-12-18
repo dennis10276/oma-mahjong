@@ -106,4 +106,37 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   the owner in words and the stills on 2026-12-17 ("OK, release 1.0"); "Make them only on sunny" + his card pick "Only the
   helper at loss 5" | no rules; the app part is in the NEW APK
 
-## Since 2.02
+## Since 2.02 (released as 2.02.1, shown as Versie 1.0.1, on 2026-12-18)
+
+- 2026-12-18 | The figure: earning a piece is a moment. A win that earns a piece shows "Nieuw voor je poppetje!" (my
+  own figure wearing it, how it was earned, what comes next, "Aantrekken"); players from before get ONE pop-up for
+  everything they had earned; the win screen names a piece that is 3 levels or less away; the wardrobe shows "Volgende
+  voor jou" per route and a clear choice "Mijn plaatje in de ranglijst: Poppetje | Emoji" (replaces "Veranderen"). The
+  top of the ladder: gold suit and golden wings on reaching level 350 (the last open level), the dragon pieces wait
+  for the new levels (flame suit 400, dragon wings 450, flame crown 475, the dragon 500, shown under "Nieuwe levels ·
+  komen nog"), the headphones are a coin piece (140); whoever had a piece in 1.0 keeps it | claude/project-thread-qbmo49
+  | stills OK'd by the owner on 2026-12-18 ("yes this is good", then the changes asked for, "Then OK") | no rules, no new APK
+- 2026-12-18 | The ranking's yellow week tile is as tall as the All-time tile (184 px, was 244), so more rows fit under it
+  and a swipe between the pages does not jump: the honest line ("✔ Eén winst is genoeg (+15)", or "🥇 45 pt voor op X")
+  stands in the top line in place of the points, the chip reads "⏳ tot zondag", the cups sit on the bar. Where you are:
+  your picture is the big one with a pink rim and "jij · N" under the track, the one you chase has an orange rim. Every
+  picture on the track is a button, your own too (your own card); a finger taps one until a picture was tapped once.
+  Each visit you run along the track, the others pop up, and on both pages the list glides to your own row when it is
+  below the fold (your row pulses, the row above nods). The "Tik op iemand voor de hele kaart" line is gone |
+  claude/project-thread-hih6e8 | stills OK'd by the owner on 2026-12-18 (three things taken out on his comments, then
+  "OK") | no rules, no new APK
+- 2026-12-18 | The clock's help is only for grandmas and grandpas (the 👵/👴 mark, or a name that starts with Oma): the
+  start card with the hand, the orange rims, the sheet on a tap on a covered clock. Everyone else on the steep route sees
+  the bare clock with its number; the word after the number ("8 zetten") stays for everyone up to level 85 (the first
+  five clock levels), then only for grandmas and grandpas. The played lessons, the ring message and the calm clock are
+  unchanged | claude/project-thread-3aj8va | stills OK'd by the owner on 2026-12-18 ("yes OK") | no rules, no new APK
+- 2026-12-18 | The test family to Google Play: a member of the test family on Android (the app from omajong.nl or a
+  browser; never iPhone, computer, grandma mode or the Play app) gets one card "Omajong via Google Play" with two taps:
+  "1. Word tester" (the Google Group omajong@googlegroups.com, the closed test's tester list; gets a ✓) and "2. Naar
+  Google Play" (Play's tester page, then "Bijwerken"). After "Niet nu" once more three days later, never after step 2.
+  OFF until the closed test has a build: RULES.playTest.on (game update, no APK) | claude/project-thread-w5kh14 |
+  stills OK'd by the owner on 2026-12-18 ("Ok on the test card but make sure only android user get this") | no rules,
+  no new APK
+
+## Since 2.02.1
+
