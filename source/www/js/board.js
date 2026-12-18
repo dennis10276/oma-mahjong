@@ -287,9 +287,10 @@ function clockBadge() {
   if (!ck) { ck = document.createElement('div'); ck.id = 'clockBadge'; ck.className = 'ck'; $('#board').appendChild(ck); }
   const r = G.tiles[G.clock.i].r, left = clockLeft(), over = new Set(onClock()), help = clockHelpOn();
   // the tiles lying on the clock tile keep an orange rim: they have to go first (2.01). The rim and the word after the
-  // number are help: only for grandmas and grandpas, and in the played lessons (clock.js clockHelpOn)
+  // number are help: the rim only for grandmas and grandpas and in the played lessons (clock.js clockHelpOn), the word
+  // also for everyone on their first clock levels (clockWordOn)
   G.tiles.forEach((t, k) => t.el && t.el.classList.toggle('on-clock', help && over.has(k)));
-  ck.innerHTML = `<span>${G.clock.calm ? '🌤️' : '⏰'}</span><b>${left}</b>${help ? `<i>${tx('clockCount', left)}</i>` : ''}`;
+  ck.innerHTML = `<span>${G.clock.calm ? '🌤️' : '⏰'}</span><b>${left}</b>${clockWordOn() ? `<i>${tx('clockCount', left)}</i>` : ''}`;
   ck.classList.toggle('calm', !!G.clock.calm);   // (the calm clock: green, features/clock/clock.js)
   // one move used: the number gives a little hop, so you see every tile counts (1.58)
   if (+ck.dataset.n > left) try { ck.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.4)', offset: .35 }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' }); } catch (e) { }

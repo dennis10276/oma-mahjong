@@ -21,7 +21,7 @@ const sheetOk = p => p.evaluate(() => {
 });
 
 module.exports = [
-  { name: 'clock help: only grandmas and grandpas get it; everyone else on the steep route sees the bare clock with its number (no card, no hand, no rims, no word, no sheet on a tap)', async run(t, { modal }) {
+  { name: 'clock help: only grandmas and grandpas get it; everyone else on the steep route sees the bare clock with its number (no card, no hand, no rims, no sheet on a tap; the word only on their first five clock levels)', async run(t, { modal }) {
     const look = p => p.evaluate(() => ({ badge: $('#clockBadge').textContent, left: clockLeft(), on: onClock().length, rims: G.tiles.filter(t => t.el.classList.contains('on-clock')).length, hands: document.querySelectorAll('.board-hand').length, intro: !!G.introducing }));
     const tapClock = async p => { await p.evaluate(() => { clockTapped(); }); await sleep(600); };
     // level 90 has a tile on the clock; 81 is a first clock level (ckCards 0: the card would come)
@@ -49,6 +49,14 @@ module.exports = [
       const s2 = await look(p);
       t.eq([s2.badge, s2.rims], [icon + s2.left + (help ? (s2.left === 1 ? 'zet' : 'zetten') : ''), help ? s2.on : 0], `${who}: after a move`);
       t.eq(p.errors, [], 'no browser errors');
+    }
+    // the word alone stays for everyone while the clock is new: the first five clock levels (81-85), then it goes
+    for (const [level, word] of [[81, true], [85, true], [86, false]]) {
+      const p = await t.phone({ state: { name: 'Daan', pid: 'test-clock-word', level, sunSeen: true, ckCards: 0, seenSp: seen } });
+      await p.evaluate(() => { clearCur(); startLevel(81); });
+      await p.waitForFunction(() => G && G.key === 'L81' && !$('#buildMsg')); await sleep(700);
+      const s = await look(p);
+      t.eq([await modal(p), s.badge, s.rims, s.hands], [null, '⏰' + s.left + (word ? 'zetten' : ''), 0, 0], `a steep player at level ${level}: ${word ? 'the word, nothing else' : 'the bare number'}`);
     }
   }},
   { name: 'clock help: the start card shows where the clock lies on a player\'s first five clock levels, once per level, and never covers the clock tile', async run(t, { click, modal }) {

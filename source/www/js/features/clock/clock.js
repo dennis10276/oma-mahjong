@@ -31,6 +31,9 @@ function boardHandSync() { if (G && !G.film && G.handAt >= 0) boardHand(G.handAt
 // number (owner, 2026-12-18: "I dont want to see this as a good player", "Dont show it to anyone on steep route. Only
 // grandma or grandpa's"). The played lessons keep it all: they teach. The ring message and the calm clock are for everyone.
 const clockHelpOn = () => !!(G && G.film) || gpOf(S) !== '' || isGrandma(S.pid, S.name);
+// the word after the number ("8 zetten"): for them always; for everyone else only while the clock is new, on the first
+// RULES.clockHelp.cards clock levels of the steep route (owner, 2026-12-18: "keep that for the first 5 clock levels then skip")
+const clockWordOn = () => clockHelpOn() || S.level <= RULES.hard.clockFrom + RULES.clockHelp.cards;
 
 // ---------- what the clock needs now ----------
 // 'on' tiles lie on it · 'side' nothing on it, but both its sides are shut · 'ice' / 'lock' · 'free' it can be taken
