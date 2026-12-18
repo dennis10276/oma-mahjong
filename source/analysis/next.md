@@ -243,3 +243,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   Regression tests t_b_fx.js and t_helpers.js (both red on the old code); new t_piles.js checks every board of every
   route (no tile floats on any) | claude/project-thread-gxps0r | stills OK'd by the owner on 2026-12-18 ("OK", 22:25
   CET) | no rules, no new APK
+- 2026-12-18 | Dashboard: how hard each sunny level was (a line under every sunny level in Alle levels: word, place on the
+  climb, face-down share, ▲/▼ with the reason; card "🌻 Zonnig nu"); sunny start events carry `sa: 1` when the steep
+  route is ahead | claude/dash-sun-difficulty | stills OK'd by the owner on 2026-12-18 ("OK") | no rules, no new APK;
+  the dashboard shows percentages once this game version is live
