@@ -982,7 +982,18 @@ span.fx { font-size: inherit; }
 #ranking .rk { flex-shrink: 0; }
 #ranking .header .chip { font-size: 16px; }
 #wRanking { font-size: 15px; margin: 4px auto; padding: 3px 10px; }
-.fam-promo { display: block; font-size: 14px; font-weight: 800; margin: 2px auto 4px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 214, 90, .22); color: inherit; text-decoration: none; }
+/* the family button on the win screen and the Familiepas+ strip on the ranking (circles/screen.js): a real button in the
+   home screen's gold, smaller than the green "next level" so that one stays the main thing */
+.fam-promo, .plus-strip { display: flex; align-items: center; gap: 10px; width: 100%; margin: 4px 0 8px; padding: 8px 12px 8px 14px; border-radius: 16px; text-align: left;
+  background: linear-gradient(#ffd75e, var(--gold)); color: #5a3a00; box-shadow: 0 4px 0 var(--gold-d), 0 6px 10px rgba(0,0,0,.18); transition: transform .08s; }
+.fam-promo:active, .plus-strip:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--gold-d), 0 3px 6px rgba(0,0,0,.18); }
+.fam-promo .fp-ico, .plus-strip > span:first-child { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fffbe8; box-shadow: inset 0 0 0 2px rgba(90,58,0,.14); font-size: 24px; line-height: 1; }
+.fam-promo .fp-text, .plus-strip .fp-text { flex: 1 1 0; min-width: 0; }
+.fam-promo b, .fam-promo small, .plus-strip b, .plus-strip small { display: block; overflow-wrap: anywhere; }
+.fam-promo b, .plus-strip b { font-size: 18px; font-weight: 900; line-height: 1.15; }
+.fam-promo small, .plus-strip small { font-size: 13.5px; font-weight: 800; line-height: 1.2; opacity: .92; }
+.fam-promo .fp-go, .plus-strip .fp-go { flex: none; font-size: 26px; font-weight: 900; line-height: 1; opacity: .55; }
+.plus-strip { margin: 0 0 8px; }
 @keyframes rankRise { from { transform: translateY(12px); background: #ffe58a; } to { transform: translateY(0); } }
 .win-rank-rise { animation: rankRise .8s ease-out; }
 .win-family .fam-row.me.glow { animation: meGlow 1s ease-in-out 2; }

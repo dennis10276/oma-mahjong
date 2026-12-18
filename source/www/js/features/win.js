@@ -176,13 +176,14 @@ function win() {
       closeModal();
       const finish = () => {
         if (updateReady) {   // a new version is waiting: switch now, then carry on where we were going
-          S.afterUpdate = dest === 'next' ? { level: nextLevel, sun: nextSun || undefined } : dest === 'back' ? { level: backLv } : { show: dest === 'calendar' ? 'daily' : dest === 'ranking' || dest === 'family' ? 'ranking' : 'home' };
+          S.afterUpdate = dest === 'next' ? { level: nextLevel, sun: nextSun || undefined } : dest === 'back' ? { level: backLv } : { show: dest === 'calendar' ? 'daily' : dest === 'ranking' || dest === 'family' || dest === 'plus' ? 'ranking' : 'home' };
           save(); updateReady = false; toast(tx('newVersion'), 1500);
           return setTimeout(() => location.reload(), 900);
         }
         if (dest === 'next') startRoute(nextSun, nextLevel);
         else if (dest === 'back') startLevel(backLv);
         else if (dest === 'family') { show('ranking'); openCircles(); }
+        else if (dest === 'plus') { show('ranking'); openPlusPromo('win'); }   // (the Familiepas+ screen, circles/screen.js)
         else show(dest === 'calendar' ? 'daily' : dest === 'ranking' ? 'ranking' : 'home');
       };
       heartsP.then(() => {
@@ -198,7 +199,7 @@ function win() {
     if (climbMode && !climbsInBox) familyNode.querySelector('.me')?.classList.add('win-rank-rise');
     if ($('#wRanking')) $('#wRanking').onclick = () => go('ranking');
     if (backLv) $('#wBack').onclick = () => go('back');
-    if ($('#wFamPromo')) $('#wFamPromo').onclick = () => go('family');
+    if ($('#wFamPromo')) $('#wFamPromo').onclick = () => go($('#wFamPromo').dataset.go === 'plus' ? 'plus' : 'family');
     $('#wNext').onclick = () => go('next');
     $('#wMenu').onclick = () => { noteDayDone(); go('menu'); };   // (features/welcome: "Morgen: ..." on home)
     if (daily) $('#wCalendar').onclick = () => go('calendar');

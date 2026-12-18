@@ -28,8 +28,12 @@ module.exports = {
     await p.evaluate(() => window.__mjBoot);
     await startLevel(p, 5); await winScreen(p);
     const line = await p.evaluate(() => document.querySelector('#wFamPromo')?.textContent || '');
-    t.ok(/familie/i.test(line), 'the win screen asks to start a family');
-    t.ok(line.includes('Nog 130 '), 'the promotion shows how many lifetime places are left');
+    t.ok(/Speel met je familie/.test(line) && /een jaar gratis/.test(line), 'the win screen asks to start a family: a year free, as the website promises', line);
+    t.ok(line.includes('nog 130 plekken'), 'the promotion shows how many places are left');
+    // a real button (owner, 18 Dec 2026: "make it a nice button"), inside the pop-up and easy to tap
+    const box = await p.evaluate(() => { const b = document.querySelector('#wFamPromo').getBoundingClientRect(), m = document.querySelector('#modalBox').getBoundingClientRect(), n = document.querySelector('#wNext').getBoundingClientRect();
+      return { h: Math.round(b.height), inside: b.left >= m.left && b.right <= m.right, above: b.bottom <= n.top, bg: getComputedStyle(document.querySelector('#wFamPromo')).backgroundImage.includes('gradient') }; });
+    t.ok(box.h >= 44 && box.inside && box.above && box.bg, 'it is a gold button of a tappable height above "next level"', box);
     await click(p, '#wFamPromo');
     await rewardsThrough(p, () => curScreen === 'ranking' && !!document.querySelector('#ciNew'));
     t.ok(await p.evaluate(() => curScreen === 'ranking'), 'the promotion opens the ranking');
@@ -83,8 +87,50 @@ module.exports = {
     // unchanged: my own free family with nobody in it still gets the invite line
     r = await promoOf({ circles: { csolo: { name: 'Wij', owner: 'test-solo', kind: 'founder', n: 1, t: Date.now(), members: { 'test-solo': card('Ria', 20) } } },
       myCircles: { 'test-solo': { csolo: true } }, founders: { count: 120, of: { 'test-solo': 12 }, free: { 'test-solo': 'csolo' } } }, 'test-solo');
-    t.ok(/Nodig je familie uit/.test(r.line), 'alone in my own free family: the invite line stays', r.line);
+    t.ok(/Nodig je familie uit/.test(r.line), 'alone in my own free family: the invite button stays', r.line);
     t.ok(/een jaar gratis/.test(r.seat), 'and the news of the place among the first 250 still comes', r.seat);
+
+    /* The Familiepas+ is promoted where it can be bought (owner, 18 Dec 2026: "promote family pass + in other screens
+       (not to holders already)"): after a win and on the ranking, to a player in a family that has none yet. */
+    const plusOf = async (seed, pid, state = {}, sale = true) => {
+      const q = await t.phone({ db: new FakeDB({ founders: { count: 120, of: { [pid]: 12 } }, sale: { pass: sale }, ...seed }), init, state: { level: 20, pid, name: 'Ria', seen: { fam: 1 }, ...state } });
+      await q.evaluate(() => window.__mjBoot);
+      await q.waitForFunction(() => circleData.at > 0, null, { timeout: 8000 });
+      await q.evaluate(() => { closeModal(); show('ranking'); }); await sleep(600);
+      const strip = await q.evaluate(() => document.querySelector('#cbPlus')?.innerText.replace(/\s+/g, ' ') || '');
+      await startLevel(q, 20); await winScreen(q);
+      const line = await q.evaluate(() => document.querySelector('#wFamPromo')?.innerText.replace(/\s+/g, ' ') || '');
+      let opened = '';
+      if (/Familiepas\+/.test(line)) {
+        await click(q, '#wFamPromo');
+        await rewardsThrough(q, () => curScreen === 'ranking' && !!document.querySelector('#modalBox #psClose'));
+        opened = await q.evaluate(() => document.querySelector('#modalBox')?.innerText.replace(/\s+/g, ' ') || '');
+      }
+      await q.close();
+      return { strip, line, opened };
+    };
+    const fam = (owner, n, extra = {}) => ({ name: 'Wij', owner, kind: 'founder', n, t: Date.now(), ...extra,
+      members: Object.fromEntries([owner, 'pB', 'pC'].slice(0, n).map(id => [id, card(id === owner ? 'Ria' : id, 20)])) });
+    const mine = (pid, c) => ({ circles: { cw: c }, myCircles: { [pid]: { cw: true } }, invites: { ABC234: { cid: 'cw', by: c.owner, t: 1 } } });
+    // my own family with others in it: the Familiepas+ after a win and on the ranking, and the tap opens its screen
+    let q = await plusOf({ ...mine('test-buy', fam('test-buy', 3)), founders: { count: 120, of: { 'test-buy': 12 }, free: { 'test-buy': 'cw' } } }, 'test-buy');
+    t.ok(/Familiepas\+ · voor altijd/.test(q.line) && /Nooit reclame · 24 spelers · nog 130 plekken/.test(q.line), 'after a win: the Familiepas+, with what it is and the places left', q.line);
+    t.ok(/Familiepas\+ · voor altijd/.test(q.strip) && /nog 130 plekken/.test(q.strip), 'and on the ranking, under the family buttons', q.strip);
+    t.ok(/Familiepas\+/.test(q.opened) && /€\s?19,99/.test(q.opened), 'the tap opens the Familiepas+ screen with its price', q.opened);
+    // a holder never sees it: the Familiepas+ on my family, or a lifetime credit waiting
+    q = await plusOf({ ...mine('test-has', fam('test-has', 3, { pass: { until: LIFE, life: 'big' } })) }, 'test-has');
+    t.eq([q.line, q.strip], ['', ''], 'never to a player whose family has the Familiepas+');
+    q = await plusOf({ ...mine('test-cred', fam('pB', 3, { members: { 'test-cred': card('Ria', 20), pB: card('Bo', 9), pC: card('Cas', 9) } })), lifeCredits: { 'test-cred': { left: 1, big: true } } }, 'test-cred');
+    t.eq([q.line, q.strip], ['', ''], 'never to a player with a Familiepas+ waiting');
+    // not for sale (the switch is off, or the 250 places are gone), in grandma mode, or with only the test family: nothing
+    q = await plusOf(mine('test-off', fam('test-off', 3)), 'test-off', {}, false);
+    t.eq([q.line, q.strip], ['', ''], 'not while the pass is not on sale');
+    q = await plusOf({ ...mine('test-full', fam('test-full', 3)), founders: { count: 250, of: { 'test-full': 12 } } }, 'test-full');
+    t.eq([q.line, q.strip], ['', ''], 'not once the 250 places are gone (then only the yearly pass is sold)');
+    q = await plusOf({ circles: { cfamily: testFam('test-leg2') }, myCircles: { 'test-leg2': { cfamily: true } } }, 'test-leg2');
+    t.eq([q.line, q.strip], ['', ''], 'not on the test family');
+    q = await plusOf(mine('test-oma2', fam('test-oma2', 3)), 'test-oma2', { name: 'OmaTest' });
+    t.eq([q.line, q.strip], ['', ''], 'never in grandma mode');
 
     // the win on level 10 takes a lifetime place: the news comes right after the win, and "start" goes to the family
     const db2 = new FakeDB({ founders: { count: 7 } });
