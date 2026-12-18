@@ -138,5 +138,50 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   stills OK'd by the owner on 2026-12-18 ("Ok on the test card but make sure only android user get this") | no rules,
   no new APK
 
-## Since 2.02.1
+## Since 2.02.1 (released as 2.02.2, shown as Versie 1.0.2, on 2026-12-18)
 
+- 2026-12-18 | HOTFIX ranking: the hearts were cut off on the right (owner on 1.0.1: "On the right side the heart is
+  cut off"). A long line of family news on top of the list made the list's one column, and every row with it, wider than
+  the pink block. The column can no longer grow past the block (also the All-time list, the news pop-up, the task
+  list); the news line ends in "…". Regression test "ranking hotfix: a long family news line..." (red on 1.0.1) |
+  claude/project-thread-hih6e8 | still OK'd by the owner on 2026-12-18 ("OK") | no rules, no new APK
+- 2026-12-18 | The 58 buried clocks from level 110 are moved: every clock shows a corner, lies face-up with at most 3
+  tiles on it, and stays on its own pile (the deepest tile that fits) or, for 10 levels, the nearest tile beside it.
+  Moves are the level's own count, at least 15 and at most 25. No level got easier: on 51 levels pictures swapped places
+  so the partners of the tiles on the route lie deeper; 122, 160, 201, 213, 222, 224 and 280 also got one new pair (one
+  tile on the clock's pile, both resting on two or more tiles). 272 and 300 changed boards: 300 is the original 272 (the
+  coming boss level), 272 has 300's board. Saved games on these levels and past 349 start the level again (revision 14);
+  progress and stars stay | claude/project-thread-9szmu1 | stills OK'd by the owner on 2026-12-18 ("Clock levels can be
+  added to that yes") | no rules, no new APK
+- 2026-12-18 | Hotfix figure: nobody has a route piece before its level. 1.0.1 moved the gold set to level 350 and the
+  dragon pieces to 400-500 but let players keep what 1.0 had given lower, so a player at level 350 had the dragon wings
+  with a tick and "level 450". Those pieces go back (out of the save; told as new on the day they are earned), the
+  figure wears the best steep piece that is earned in their place, and the ranking never shows a steep piece above a
+  player's own level. Only the headphones (a coin piece now) stay with whoever had passed level 150. Regression test
+  "figure: nobody has a route piece before its level" (red on 1.0.1; checks every level 1-350) |
+  claude/project-thread-qbmo49 | the owner's choice on 2026-12-18 ("Take them back", "first take back the stuff in a
+  hotfix"); the cards look as in the stills OK'd that morning | no rules, no new APK
+
+## Since 2.02.2
+
+- 2026-12-18 | Sunny route tile size: the same rule as the steep route's refit (at most 6.5 tiles wide and 8 rows, 58 px
+  or more on the 392 x 730 phone; tenth levels at most 7 x 8.5, 52 px or more). Sunny boards are made on the phone and had
+  no cap (level 5 was 7 x 9 at 52 px, some 9 wide at 42 px); now ordinary levels are 58-75 px, tenth levels 54.5 px.
+  Difficulty unchanged (same tile counts, face-down share and adaptive climb); steep and daily boards unchanged. Half-played
+  sunny boards saved before this start that level again (sunny saves now carry a board version); progress and stars stay.
+  Test t_sun_size.js | claude/sun-tile-size | stills (sunny 5, 20, 42 before/after) OK'd by the owner on 2026-12-18
+  ("Yes") | no rules, no new APK
+- 2026-12-18 | Hotfix streak: the extra gold pair that the win screen promises ("3 op rij · Extra gouden paar op level
+  N") now also comes on the sunny route. It was promised on both routes but only the steep route ever got it (the owner,
+  9 in a row on the sunny route: "It's says I get an extra gold pair but I didn't get it ... I should get it"). A save
+  that was promised pairs on the sunny route gets them once: the pair it was last promised waits on its next sunny level,
+  and a gold pair's coins (1 each) for the earlier promises of that streak, with one line on home ("N gouden paren die
+  je nog tegoed had: +N"). Regression test in t_joy.js "the extra gold pair that the win screen promises..." (red on
+  1.0.1; both routes, through the win screen) | claude/project-thread-qbmo49 | the owner's words on 2026-12-18; one new
+  toast line, no other screen changed | no rules, no new APK
+- 2026-12-18 | Site visits: which app players visit the site. The game (also in the installed Android app, by live
+  update) tells the site counter at most once an hour that this player plays on this network (no visit, no count; only
+  ops/site/playerIp/<pid>, marked app). A site visit from that network shows the player on dash/live ("via IP · speelt op
+  dit netwerk"). Privacy page nl/en says so. Tests t_site_visits.js + functions/test/site.test.js |
+  claude/project-thread-a22sq3 | still OK'd by the owner on 2026-12-18 ("OK") | no rules, no new APK; FUNCTIONS
+  DEPLOY of siteHit (Cloud Shell) needed with the release

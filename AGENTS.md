@@ -337,11 +337,22 @@ The owner uses more than one AI agent on this project. Read this before changing
   `t_reorder_honest`) judge the rows as released, through `clock_ladder.released()`. Test player's first-try win over 80-109:
   sensible 24% -> 42%, strong 41% -> 61%. Boards 80, 82, 84 and 86 stay hard with any clock (the tray, not the clock):
   easing them means swapping pictures, which is not done.
-- NOT done from 110: 59 levels there still hide the clock's corner or have more than 3 tiles on it (9 of them hand-designed
-  boards in 250-349, whose trap is built on the clock). They are the `KNOWN` list in `tests/t_clock_rule.js`, which may only
-  get shorter; `node source/tools/sim/clock_ladder.js --from 110 --to 249` reports them without writing.
+- Clocks from 110 moved on 2026-12-18 (owner: "fix the 59 buried clocks"; "We do not want face down alarms. Also minimum
+  15 moves"; "max 25"; and, on a first try that put clocks anywhere on the board, "why you do this so illogical?").
+  `node source/tools/sim/clock_ladder.js --from 110 --to 349 --write`, report `source/analysis/clock-ladder-2026-12-18.json`.
+  The clock stays where the designer put it: on its own pile, moved up to the deepest tile that shows a corner with at most
+  3 on it, never face-down; only where no tile of the pile fits, the nearest tile beside it (BESIDE in
+  `tests/t_clock_rule.js`). Moves: its own count, at least 15, at most 25. "Levels can get harder but not easier", and
+  when the clock is reached too quickly "we dont make the clock lower but put on tiles on the route to the clock": where
+  the test players (sensible + strong) did better than in 1.0, (A) pictures swap places so the partners of the tiles on
+  the clock lie deeper (`deepen`, `swaps` in the report); only where that was not enough (B) one new pair is added, one
+  tile on the clock's pile, its partner far away, both resting wholly on two or more tiles below (`addRoute`, `added`
+  and the old tiles/pictures in `board`; ADDED in the test). No level of the 58 is easier than in 1.0. Boards 272 and 300 changed
+  places ("Keep the origional 272 as 300", the coming boss level): 300 is the original 272, clock and all (excused from
+  "at most 3 on it", the corner shows); 272 has 300's board. The stored chances of the designed boards stay 0. Saved games
+  on those levels and past 349 start again (`boardVersions` 14, `repeatVersion` 14); progress and stars stay.
 - For whoever makes levels (350+, a re-made board) or a new mechanic: every clock level must pass
-  `clock_rule.check(level, d)` (the test fails otherwise: a level that is not on the KNOWN list has no excuse), and every
+  `clock_rule.check(level, d)` (the test fails otherwise: no level has an excuse), and every
   clock level keeps a stored solution that reaches the clock in time. A new mechanic that can lie on a clock tile counts as
   "closed" in `facts()`; teach it with a played lesson (`LESSONS.<kind>`), not a film.
 - Mockups and screenshots for the owner are always in the sunflower look, never the classic tiles (owner, 2026-12-16).
@@ -800,8 +811,14 @@ The owner uses more than one AI agent on this project. Read this before changing
   `label` the level shown when that is the level reached (349/350, 399/400 ... 499/500). When levels are added, keep something
   cooler above the last open level: the best piece must never be reachable while more levels are planned
   (`t_figure.js` checks that pieces wait above the last open level). The headphones are a plain coin piece (140; owner:
-  "look basic and should just be buyable"). Whoever had passed a piece's 1.0 level keeps it (`was` in the catalog,
-  `figKeepOld`, once per save: `S.figV` 2).
+  "look basic and should just be buyable"). Nobody has a steep piece before its level (hotfix 2026-12-18; the owner, at
+  level 350, had the dragon wings with a tick and "level 450": "How can I already have the 450 stuff?", choice "Take
+  them back"): 1.0.1 had let players keep what 1.0 gave lower (gold at 300, the dragon set at 335-349). `figKeepOld`
+  (once per save, `S.figV` 3) takes such a piece out of the save and out of `S.figSeen` (so it is told as new when
+  earned), and the figure wears the best steep piece that is earned in that place (`figBestSteep`). `figOf(e)` does the
+  same for someone else's score line (by its `level`), so the ranking never shows a steep piece above a player's own
+  level. Only the headphones stay with whoever had passed level 150 in 1.0 (`was: 150`). Never let a save keep a route
+  piece that the ladder does not give: when a level moves up, the piece goes back (`t_figure.js` checks every level).
 - Earning a piece is a moment (owner, 2026-12-18: "avatars and the dress-up figure now"; `features/figure/news.js`). Before,
   the win that earned a piece said nothing. Now the rewards after the win screen (or the home screen, as one of the
   "other" pop-ups, at most one per app open) show "Nieuw voor je poppetje!": my own figure wearing the piece, how it was

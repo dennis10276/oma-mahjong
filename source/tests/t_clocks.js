@@ -1,4 +1,5 @@
 'use strict';
+const MOVED_LATER=new Set(JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'../analysis/clock-ladder-2026-12-18.json'),'utf8')).rows.filter(r=>r.after).map(r=>r.level));
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const H=require('../www/hard'), C=require('../tools/sim/clock_routes');
 const {game}=require('../tools/sim/tighten_clocks');
@@ -68,6 +69,8 @@ module.exports=[
       // (from 90 the boards were re-ordered in 1.52: each keeps the clock margin it was designed with)
       if(lv>=(T.designedFrom||Infinity))continue;   // hand-designed trap boards: the clock is the proven shortest route plus its spare, some with a long dig
       const spare=d.clock.n-d.solution.indexOf(d.clock.i)-1;
+      // (the 59 clocks from 110 moved on 2026-12-18 keep their own number of moves, at most 25, and are judged by the test players instead: tests/t_clock_rule.js)
+      if(lv>=110&&MOVED_LATER.has(lv)){t.ok(spare>=0,'stored route reaches the moved clock in time '+lv);continue;}
       t.ok(lv<110?spare===(lv<84?7:lv<90?5:lv<100?4:3):spare>=1&&spare<=3,'approved clock margin '+lv);
       t.ok(d.clock.n <= (lv<90?22:19),'early clock planning '+lv);
     }

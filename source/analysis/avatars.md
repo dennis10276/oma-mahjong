@@ -150,5 +150,8 @@ just be buyable."
   and 500 for dragon" and "Spread them": the dragon set: 335-349 -> flame suit 400, dragon wings 450, flame crown 475,
   the dragon last at 500, shown as "Nieuwe levels · komen nog" while
   those levels are closed. Headphones: steep 150 -> 140 coins.
-- A player who had passed the old level keeps the piece.
+- 1.0.1 let a player who had passed the old level keep the piece. That was wrong: the owner, at level 350, saw the
+  dragon wings with a tick and "level 450" ("How can I already have the 450 stuff?"). Hotfix the same day, the owner's
+  choice "Take them back": nobody has a steep piece before its level; the figure wears the best earned piece in its
+  place; only the headphones (a coin piece now) stay with whoever had passed level 150.
 - Still to do when the 350+ levels come: draw more pieces for 350-500 so every stretch has something worth getting.

@@ -28,6 +28,12 @@
             with omajong.nl/?ik=beheer, or a player id of an admin (admins/<uid> -> pidOf/<uid>). The trail is kept
             and marked own (the dashboard shows "Jij"); the day counts skip it, also its later steps.
      LINK_PLAYERS false keeps pid/known/playerIp out entirely. The privacy page states what is kept.
+
+   The game itself (owner, 18 Dec 2026: "I want to know who of the app players visit the site", without a new app
+   install): the game, also inside the Android app, sends { k: 'a', pid, d, g } at most once an hour while it is played
+   (www/js/main.js appSeen). That is no visit: no trail, no count. It only adds the network the player plays from to
+   ops/site/playerIp/<pid> (marked app: 1), so a later website visit from that same network (the same home wifi) shows
+   that player on the dashboard ("via IP").
    record() does one message against a small database interface (index.js siteDb; a fake in the tests); everything
    else here is pure. Tests: test/site.test.js, and the whole road from a click to the dashboard in tests/t_site_visits.js. */
 'use strict';
@@ -99,6 +105,10 @@ const label = x => String(x || '').replace(/[\u0000-\u001f|\\]/g, ' ').replace(/
 /* The message, checked and cut to size; null = ignore it. */
 function read(body, now, ip) {
   if (!body || typeof body !== 'object') return null;
+  if (body.k === 'a') {   // the game is played on this network (no visit)
+    const pid = String(body.pid || '');
+    return LINK_PLAYERS && PID.test(pid) ? { k: 'a', pid, ip: cleanIp(ip), g: body.g === 1 } : null;
+  }
   const v = String(body.v || ''), k = body.k, w = String(body.w || '');
   if (!VISIT.test(v) || !['v', 'c', 'e'].includes(k) || !WHAT.test(w)) return null;
   const age = Math.max(0, Math.min(6 * 3600000, Math.round(Number(body.a) || 0)));
@@ -176,6 +186,10 @@ const isBot = ua => /bot|crawl|spider|slurp|preview|headless|lighthouse|facebook
 async function record(db, body, now, ip) {
   const hit = read(body, now, ip);
   if (!hit) return null;
+  if (hit.k === 'a') {
+    if (hit.ip) await db.transaction(`ops/site/playerIp/${hit.pid}`, cur => playerIpInto(cur, hit.ip, now, hit.g, true));
+    return { app: true };
+  }
   if (hit.pid && !hit.own) hit.own = (await db.ownPids()).includes(hit.pid);
   const day = dayKey(hit.start);
   let step = { next: undefined, isNew: false, isNewGroup: false };
@@ -194,10 +208,11 @@ async function record(db, body, now, ip) {
   return { day, names, own };
 }
 
-/* A player's last networks: the newest first, at most MAX_IPS, with the time of the last visit. */
-function playerIpInto(cur, ip, now, g) {
+/* A player's last networks: the newest first, at most MAX_IPS, with the time of the last visit or game play.
+   app: this network came from the game (k 'a'); the mark stays once set. */
+function playerIpInto(cur, ip, now, g, app) {
   const old = cur && Array.isArray(cur.ips) ? cur.ips.filter(x => typeof x === 'string' && x !== ip) : [];
-  return { ip, ips: [ip, ...old].slice(0, MAX_IPS), t: now, ...(g || (cur && cur.g) ? { g: 1 } : {}) };
+  return { ip, ips: [ip, ...old].slice(0, MAX_IPS), t: now, ...(g || (cur && cur.g) ? { g: 1 } : {}), ...(app || (cur && cur.app) ? { app: 1 } : {}) };
 }
 
 module.exports = { record, read, counts, group, stepInto, source, dayKey, pruneUpTo, isBot, cleanIp, playerIpInto,

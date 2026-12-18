@@ -158,6 +158,7 @@ const TEXT = {
   dailyHomeReward: [(p, c) => `+${p} pt · +${c} 🪙`, (p, c) => `+${p} pt · +${c} 🪙`],
   cupReached: [(icon, name, coins) => `${icon} ${name} gehaald +${coins} 🪙`, (icon, name, coins) => `${icon} ${name} reached +${coins} 🪙`],
   weekPersonalBest: ['Persoonlijk record', 'Personal best'],
+  momentumBack: [(n, c) => `✨ ${n === 1 ? 'Een gouden paar' : n + ' gouden paren'} die je nog tegoed had: +${c} 🪙`, (n, c) => `✨ ${n === 1 ? 'A gold pair' : n + ' gold pairs'} you were still owed: +${c} 🪙`],
   momentumReady: [(n, level) => `✨ ${n} op rij · Extra gouden paar op level ${level}`, (n, level) => `✨ ${n} in a row · Extra gold pair on level ${level}`],
   flowName: ['⚡ Flow', '⚡ Flow'],
   flowProgress: [n => `Flow ${n} van 5`, n => `Flow ${n} of 5`],

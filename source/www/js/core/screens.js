@@ -24,6 +24,7 @@ function show(id, { missingStars = false } = {}) {
 
 function renderHome() {
   if (applyUpdate()) return;
+  if (typeof streakMakeGood === 'function') streakMakeGood();   // (once: gold pairs the sunny route was promised, features/win.js)
   setTimeout(maybeDailyGift, 900);
   $('#greet').innerHTML = fx('greet', new Date().getHours(), typeof careMode === 'function' && careMode());
   // (features/remind: reminders that cannot come yet go first; features/welcome: "Morgen: ..." after the day's last thing)

@@ -29,7 +29,8 @@ async function open(t, FakeDB, sleep, { state = {}, scores = FAMILY, size = [392
 const settled = p => p.waitForFunction(() => performance.now() - raceVisit.t0 > 700 && !document.getAnimations().some(a => a.effect?.target?.closest?.('#ranking') && a.effect.getComputedTiming().iterations !== Infinity && a.playState === 'running'), null, { timeout: 9000 });
 const tileText = p => p.evaluate(() => document.querySelector('#rankList .race-tile').innerText.replace(/\s+/g, ' '));
 // what was logged so far: sent to the database or still waiting on the phone
-const evts = async (p, k) => [...Object.values(p.db.get('plays/test-race') || {}), ...await p.evaluate(() => readQ())].filter(e => e.k === k);
+// (an event being sent right now is in both for a moment: each one counts once)
+const evts = async (p, k) => { const seen = new Set(); return [...Object.values(p.db.get('plays/test-race') || {}), ...await p.evaluate(() => readQ())].filter(e => e.k === k && !seen.has(JSON.stringify(e)) && seen.add(JSON.stringify(e))); };
 const cardText = p => p.evaluate(() => document.querySelector('#modalBox .rank-card')?.innerText.replace(/\s+/g, ' ') || '');
 const rowSub = (p, name) => p.evaluate(n => [...document.querySelectorAll('#rankList .rrow')].find(r => r.querySelector('.nmt')?.textContent === n)?.querySelector('.rn small').textContent, name);
 
@@ -463,6 +464,57 @@ module.exports = [
       const q = await open(t, FakeDB, sleep, { size: [360, 640], scores, state: { wk: { ...ME.wk, pts: 390 } } });
       await settled(q); await sleep(500);
       t.eq(await q.evaluate(() => document.querySelector('#rankList .rl-scroll').scrollTop), 0, 'second of eleven: the list stays at the top');
+    },
+  },
+  {
+    // hotfix after 1.0.1 (owner, 2026-12-18: "On the right side the heart is cut off"): a long line of family news on top of
+    // the list made the list's one column wider than the pink block, and every row with it
+    name: 'ranking hotfix: a long family news line does not push the rows out of the pink block (hearts whole, week and All-time, news sheet, 360 and 392 wide)',
+    async run(t, { FakeDB, sleep }) {
+      const scores = JSON.parse(JSON.stringify(FAMILY));
+      scores.pMarjan.name = 'Rashmiisookdebeste'; scores.pMarjan.level = 122;
+      scores.pTom.name = 'Elisabeth-Marie van A'; scores.pTom.level = 45;
+      // the family as this phone saw it last: both were on a lower level, so two long news lines ("... haalde level 122")
+      const rkSnap = { wk: WK, p: { pMarjan: { l: 100, w: 140, dy: '' }, pTom: { l: 10, w: 60, dy: '' } }, rs: [] };
+      const inside = p => p.evaluate(() => {
+        const out = [];
+        for (const box of document.querySelectorAll('#rankList .rl-scroll, #modalBox .news-list')) {
+          const b = box.getBoundingClientRect();
+          if (box.scrollWidth > box.clientWidth + 1) out.push(`${box.className}: ${box.scrollWidth} wide in ${box.clientWidth}`);
+          for (const el of box.querySelectorAll('.rrow, .rk-news, .nw-row, .heart-btn, .nw-heart, .rp')) {
+            const r = el.getBoundingClientRect();
+            if (r.left < b.left - 1 || r.right > b.right + 1) out.push(`${el.className} sticks out ${Math.round(Math.max(b.left - r.left, r.right - b.right))} px`);
+          }
+        }
+        return out;
+      });
+      for (const size of [[360, 800], [392, 800]]) {
+        const p = await open(t, FakeDB, sleep, { size, scores, state: { rkSnap } });
+        await settled(p);
+        const tag = size.join('x');
+        t.ok(/haalde level/.test(await p.evaluate(() => document.querySelector('#rankList .rk-news')?.textContent || '')), tag + ': (the long news line is on top of the list)');
+        t.eq(await inside(p), [], tag + ': week page: the news line, every row and every heart stay inside the pink block');
+        t.eq(await p.evaluate(() => document.querySelectorAll('#rankList .rrow .heart-btn').length), 4, tag + ': (four hearts to check)');
+        await p.click('#rkNewsMore'); await sleep(300);
+        t.eq(await inside(p), [], tag + ': the news sheet: every line and heart inside');
+        await p.evaluate(() => closeModal());
+        await p.click('#rkAll');
+        await p.waitForFunction(() => rankMode === 'all' && !document.querySelector('#rankViewport').classList.contains('rank-moving'), null, { timeout: 5000 });
+        t.eq(await inside(p), [], tag + ': All-time page: every row and heart inside');
+        // the same kind of list elsewhere: the small family box (win screen, podium, "passed" pop-up), in a pop-up, with and without hearts
+        for (const [mode, hearts, activity] of [['week', true, false], ['week', false, true], ['all', true, false]]) {
+          const box = await p.evaluate(([mode, hearts, activity]) => {
+            openModal(`<div id="famProbe">${famHTML(mode, null, undefined, hearts, activity)}</div>`);
+            const b = document.querySelector('#famProbe .fam-box'), r = b.getBoundingClientRect();
+            const out = [...b.querySelectorAll('.fam-row, .fam-row > *, .fam-row button')].filter(e => { const q = e.getBoundingClientRect(); return q.left < r.left - 1 || q.right > r.right + 1; }).map(e => e.className);
+            const res = { rows: b.querySelectorAll('.fam-row').length, wide: b.scrollWidth > b.clientWidth + 1, out };
+            closeModal();
+            return res;
+          }, [mode, hearts, activity]);
+          t.ok(box.rows >= 4 && !box.wide && !box.out.length, `${tag}: the family box (${mode}${hearts ? ', hearts' : ''}${activity ? ', win screen' : ''}) keeps every row and button inside`, box);
+        }
+        await p.ctx.close();
+      }
     },
   },
 ];
