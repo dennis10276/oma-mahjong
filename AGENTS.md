@@ -845,8 +845,12 @@ The owner uses more than one AI agent on this project. Read this before changing
   gradient that sits in a hidden screen's picture does not paint another picture's tiles. A code-themed suit was drawn first and taken out again (the owner:
   "a code themed suite isnt cool for everyone"). The 999 set has `dev: true` in the catalog: the dashboard switch
   "Ontwikkelaar" (`PARTS` id `dev`, `solo`, group Bijzonder; on only when a player's own cfg has `dev: true`, never by
-  the "all players" row) gives it to the developer now. It is never stored in `S.owned`, its card says "💻 Ontwikkelaar"
-  without a level tick, and `figOf` leaves it on in a score line. The switch needs the dashboard published.
+  the "all players" row) opens everything that is earned or comes with the pass for the developer, in the whole shop (figure pieces,
+  emoji pictures, frames, titles; owner: "Me as developer should have everything unlocked ... so I can test it all"):
+  `ShopEconomy.devOwns`, read by `ownsItem`. Nothing of it is stored in `S.owned`, so it is gone with the switch; coin
+  items stay for coins. A figure card opened this way shows 💻 before what the piece takes (`figByDev`). Other players
+  see the developer wear only the 999 set above their level (`figOf` leaves `dev` pieces on in a score line). The switch
+  needs the dashboard published.
 - Earning a piece is a moment (owner, 2026-12-18: "avatars and the dress-up figure now"; `features/figure/news.js`). Before,
   the win that earned a piece said nothing. Now the rewards after the win screen (or the home screen, as one of the
   "other" pop-ups, at most one per app open) show "Nieuw voor je poppetje!": my own figure wearing the piece, how it was

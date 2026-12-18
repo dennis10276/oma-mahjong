@@ -108,7 +108,7 @@ const PARTS = [
   { id: 'levels', group: 'easy', label: 'Zonnige route als hoofdknop', note: 'Spelen start de zonnige route (langzamer moeilijker, geen wekker); de steile route staat eronder' },
   { id: 'perfect', group: 'easy', label: 'Altijd PERFECT', note: 'Het PERFECT-teken staat altijd bij de naam, ook zonder de steile route. Zet uit voor een oma die het zelf wil verdienen' },
   // (solo: a switch of its own, never part of Super-omamodus. The developer's set: owner, 2026-12-18, features/figure)
-  { id: 'dev', group: 'special', solo: true, label: 'Ontwikkelaar', note: 'Heeft de Grootmeester-set (pak, kroon, tegelwaaier, gouden tegel, schildpad, muiltjes) voor het poppetje. Spelers verdienen die pas op level 999' },
+  { id: 'dev', group: 'special', solo: true, label: 'Ontwikkelaar', note: 'Alles in de winkel wat je verdient of bij de Familiepas krijgt staat open om te testen (poppetje, plaatjes, lijstjes, titels); muntstukken blijven voor munten. Anderen zien alleen de Grootmeester-set van level 999 aan' },
 ];
 const PART_GROUPS = { easy: 'Makkelijker spelen', special: 'Bijzonder' };
 

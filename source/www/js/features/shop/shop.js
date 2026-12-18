@@ -392,10 +392,18 @@
     return true;
   }
 
+  // the developer (the dashboard's switch "Ontwikkelaar", S.cfg.dev; owner, 2026-12-18: "Me as developer should have
+  // everything unlocked ... so I can test it all"): everything that is earned or comes with the pass is theirs while the
+  // switch is on. Nothing of it is stored in S.owned, so it is gone with the switch. Coin items stay for coins.
+  function devOwns(S, cat, id) {
+    if (!(S && S.cfg && S.cfg.dev === true)) return false;
+    const it = CAT.findCatalogItem(cat, id);
+    return !!(it && (it.earnOnly || it.pass));
+  }
   function ownsItem(S, cat, id) {
     if (CAT.isStarterItem(cat, id)) return true;
     const arr = S && S.owned && S.owned[cat];
-    return Array.isArray(arr) && arr.includes(id);
+    return (Array.isArray(arr) && arr.includes(id)) || devOwns(S, cat, id);
   }
 
   /** Return active equipped ID for `cat`, falling back cleanly to the starter item if unowned/corrupted. */
@@ -1187,7 +1195,7 @@
     addCoins,
     spendCoins,
     onCoins,
-    ownsItem,
+    ownsItem, devOwns,
     resolveEquippedItem,
     equipItem,
     buyItem,
