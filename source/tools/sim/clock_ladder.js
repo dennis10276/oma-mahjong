@@ -31,10 +31,12 @@ const { game } = require('./tighten_clocks');
 
 const FILE = path.join(__dirname, '../../www/levels-hard.js'), REPORT = path.join(__dirname, '../../analysis/clock-ladder-2026-12-16.json');
 const REPORT_LATER = path.join(__dirname, '../../analysis/clock-ladder-2026-12-18.json'), LATER = 110;      // the levels from 110 have their own report
+// boards that change places in the run from 110 (owner 2026-12-18: "lets keep 272 as level 300", the coming boss level)
+const SWAPS = [[272, 300]];
 const REVISION = 14;                                  // save revision of a board whose clock moved (the table's highest was 13)
 // moves to spare after the way of the lessons (each tile on the clock with its twin, then the clock tile); null: the level's own spare
 const slack = lv => lv < 84 ? 7 : lv < 90 ? 5 : lv < 100 ? 4 : lv < 110 ? 3 : null;
-const RUNS = 200, MAX_LATER = 25, TOL = 0.03;   // from 110: most moves on a clock; how much better the test players may do (noise of 200 runs)
+const RUNS = 200, MIN_LATER = 15, MAX_LATER = 25, TOL = 0.03;   // from 110: most moves on a clock; how much better the test players may do (noise of 200 runs)
 const hash = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const arg = (name, dflt) => { const k = process.argv.indexOf(name); return k < 0 ? dflt : +process.argv[k + 1]; };
 
@@ -75,24 +77,25 @@ function natural(d, g, f) {
 // not easier for the test players (sensible + strong) than it was; the closest to how hard it was. Where no tile is that
 // hard, the hardest one (marked `easier`, the test lists those levels).
 function pickLater(lv, d, g, base) {
-  const top = Math.min(d.clock.n, MAX_LATER);
-  // where no tile is as hard with the same moves, fewer moves (harder is allowed, easier is not)
-  let first = null;
-  for (let n = top; n >= 1; n--) {
+  // a board that moved to its own place (300: the boss level) gets the most moves, on the hardest face-up tile
+  if (SWAPS.some(([, b]) => b === lv)) { const p = pickWith(lv, d, g, -1, MAX_LATER); if (p) { p.sim = rates(g, { i: p.i, n: p.n }, lv); p.boss = true; } return p; }
+  const top = Math.max(MIN_LATER, Math.min(d.clock.n, MAX_LATER));
+  // where no tile is as hard with these moves, fewer moves (harder is allowed, easier is not), never fewer than MIN_LATER
+  let hardest = null;
+  for (let n = top; n >= MIN_LATER; n--) {
     const p = pickWith(lv, d, g, base, n, n === top ? null : 'fewer');
     if (!p) break;                                     // (with fewer moves no tile can be reached in time either)
     if (!p.easier) return p;
-    first = first || p;
+    if (!hardest || p.sim.sensible + p.sim.strong < hardest.sim.sensible + hardest.sim.strong) hardest = p;
   }
-  // no tile is as hard with any number of moves (the buried clock itself was the difficulty): the hardest tile with the
-  // level's own moves, marked easier (a clock of 1 or 2 moves would only be a trick)
-  if (first) first.sim = rates(g, { i: first.i, n: first.n }, lv);
-  return first;
+  // no tile is as hard with 15 moves or more (the buried clock itself was the difficulty): the hardest, marked easier
+  if (hardest) hardest.sim = rates(g, { i: hardest.i, n: hardest.n }, lv);
+  return hardest;
 }
 function pickWith(lv, d, g, base, n, why) {
   const ob = d.obst || {}, special = new Set([...(ob.keys || []), ...(d.gold || [])]), found = [];
   for (let i = 0; i < d.tiles.length; i++) {
-    if (special.has(i)) continue;
+    if (special.has(i) || d.down.includes(i)) continue;        // (owner 2026-12-18: "We do not want face down alarms")
     const f = R.facts(d, i);
     if (f.vis < 1 || f.on > R.cap(lv)) continue;
     const nat = natural(d, g, f); if (!nat || nat.way > n) continue;
@@ -155,6 +158,11 @@ function run() {
   if (to > table.from + table.levels.length - 1) throw Error('The table ends at ' + (table.from + table.levels.length - 1));
   const prev = fs.existsSync(report) ? JSON.parse(fs.readFileSync(report, 'utf8')) : { rows: [] };
   const done = new Map(prev.rows.map(r => [r.level, r])), rows = [];
+  let swaps = prev.swaps;
+  if (later && !swaps) {                               // on the table as released: swap the boards (with their save revisions)
+    swaps = SWAPS.map(([a, b]) => ({ a, b, rev: [table.boardVersions[a] ?? null, table.boardVersions[b] ?? null], hash: [hash(table.levels[a - table.from]), hash(table.levels[b - table.from])] }));
+    for (const { a, b } of swaps) { const ia = a - table.from, ib = b - table.from; [table.levels[ia], table.levels[ib]] = [table.levels[ib], table.levels[ia]]; delete table.boardVersions[a]; delete table.boardVersions[b]; }
+  }
   for (let lv = from; lv <= to; lv++) {
     const row = table.levels[lv - table.from], was = done.get(lv);
     if (was && hash(row) === was.hash) { rows.push(was); continue; }       // already on the ladder
@@ -167,7 +175,7 @@ function run() {
     if (lv >= R.FIRST) {
       const p = p0 = pick(lv, d, g, before.sim.sensible + before.sim.strong);
       if (!p) { out.kept = true; out.note = 'no tile of this board fits the rule'; rows.push(out); console.log(lv, 'NO FIT, kept'); continue; }
-      clock = { i: p.i, n: p.n }; route = p.route; out.relaxed = p.relaxed; if (p.easier) out.easier = true; if (p.fewer) out.fewer = true;
+      clock = { i: p.i, n: p.n }; route = p.route; out.relaxed = p.relaxed; if (p.easier) out.easier = true; if (p.fewer) out.fewer = true; if (p.boss) out.boss = true;
     }
     if (!C.validSolution({ ...g, clock }, route)) throw Error('Invalid solution at ' + lv);
     const sim = p0 ? p0.sim : rates(g, clock, lv), model = H.ratingModel(lv);
@@ -185,11 +193,12 @@ function run() {
   if (!write) return;
   const changed = rows.filter(r => r.row);
   for (const r of changed) { table.levels[r.level - table.from] = r.row; table.boardVersions[r.level] = REVISION; }
+  for (const { a, b } of swaps || []) table.boardVersions[a] = table.boardVersions[b] = REVISION;     // a game saved on the other board starts afresh
   const repeat = later && changed.some(r => r.level >= table.cycleFrom) && table.repeatVersion < REVISION ? { before: table.repeatVersion, after: REVISION } : prev.repeat;
   if (repeat) table.repeatVersion = repeat.after;        // the levels past the table repeat cycleFrom and up: their saved games start afresh too
   fs.writeFileSync(FILE, head + 'const HARD_LEVELS = ' + JSON.stringify(table) + ';\n');
   const keep = prev.rows.filter(r => r.level < from || r.level > to);
-  fs.writeFileSync(report, JSON.stringify({ made: 'tools/sim/clock_ladder.js', revision: REVISION, runs: RUNS, ...(repeat ? { repeat } : {}),
+  fs.writeFileSync(report, JSON.stringify({ made: 'tools/sim/clock_ladder.js', revision: REVISION, runs: RUNS, ...(repeat ? { repeat } : {}), ...(swaps ? { swaps } : {}),
     note: 'before.clock/rate/strong/proof are fields 7-10 of the packed row as released in 2.0; row is the packed row now', rows: keep.concat(rows.map(({ row, ...r }) => r)).sort((a, b) => a.level - b.level) }, null, 1) + '\n');
   console.log('written:', changed.length, 'levels');
 }
@@ -208,8 +217,13 @@ function released(table) {
     if (hash(row) !== r.before.hash) throw Error('The ladder report does not give back level ' + r.level);
     if (r.before.revision === null) delete T.boardVersions[r.level]; else T.boardVersions[r.level] = r.before.revision;
     }
+    for (const { a, b, rev, hash: h } of rep.swaps || []) {
+      const ia = a - T.from, ib = b - T.from; [T.levels[ia], T.levels[ib]] = [T.levels[ib], T.levels[ia]];
+      if (hash(T.levels[ia]) !== h[0] || hash(T.levels[ib]) !== h[1]) throw Error('The ladder report does not give back the swap ' + a + '/' + b);
+      [[a, rev[0]], [b, rev[1]]].forEach(([n, v]) => { if (v === null) delete T.boardVersions[n]; else T.boardVersions[n] = v; });
+    }
   }
   return T;
 }
 if (require.main === module) run();
-module.exports = { REVISION, REPORT, REPORT_LATER, hash, released };
+module.exports = { REVISION, REPORT, REPORT_LATER, SWAPS, hash, released };

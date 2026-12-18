@@ -319,16 +319,18 @@ The owner uses more than one AI agent on this project. Read this before changing
   `t_reorder_honest`) judge the rows as released, through `clock_ladder.released()`. Test player's first-try win over 80-109:
   sensible 24% -> 42%, strong 41% -> 61%. Boards 80, 82, 84 and 86 stay hard with any clock (the tray, not the clock):
   easing them means swapping pictures, which is not done.
-- Clocks from 110 moved on 2026-12-18 (owner: "fix the 59 buried clocks", then "They should keep their current clock or
-  go to max 25. levels can get harder but not easier"; `node source/tools/sim/clock_ladder.js --from 110 --to 349 --write`,
-  report `source/analysis/clock-ladder-2026-12-18.json`): the 59 levels that hid the clock's corner or had more than 3 tiles
-  on it (9 of them hand-designed boards in 250-349) have the clock on another tile of the SAME board, with their own number
-  of moves (at most 25), on the tile where the test players do not do better than on the buried clock. Where no tile was
-  that hard, fewer moves (127, 149, 152, 156, 158, 212, 240, 247, 272). On 121, 195, 228, 231, 273 and 280 every visible tile
-  is easier with any number of moves (the buried clock itself was their difficulty): they carry the hardest visible tile
-  with their own moves until the owner decides. The stored chances of the designed boards stay 0. Saved games on those
-  levels and past 349 (they repeat 150-349) start again (`boardVersions` 14, `repeatVersion` 14); progress and stars stay.
-  `tests/t_clock_rule.js` checks every level from 110 and the repeats; no level is excused.
+- Clocks from 110 moved on 2026-12-18 (owner: "fix the 59 buried clocks"; "keep their current clock or go to max 25. levels
+  can get harder but not easier"; "We do not want face down alarms. Also minimum 15 moves would be nice also for the <15
+  alarms"; `node source/tools/sim/clock_ladder.js --from 110 --to 349 --write`, report
+  `source/analysis/clock-ladder-2026-12-18.json`): the 59 levels that hid the clock's corner or had more than 3 tiles on it
+  have the clock on another tile of the SAME board: never a face-down tile, 15 to 25 moves (their own count, raised to 15,
+  at most 25), on the tile where the test players do not do better than before, closest to how hard it was; fewer moves
+  (not under 15) where needed. Where no tile is that hard with 15 moves or more, the hardest one: those levels are listed in
+  `tests/t_clock_rule.js` (EASIER). Boards 272 and 300 changed places (owner: "lets keep 272 as level 300", the coming boss
+  level that will come every 25 levels from 350): 300 has 272's board with a 25-move clock on its hardest face-up tile; 272
+  has 300's large board (`SWAPS` in the tool, undone by `released()`). The stored chances of the designed boards stay 0.
+  Saved games on those levels and past 349 (they repeat 150-349) start again (`boardVersions` 14, `repeatVersion` 14);
+  progress and stars stay. No level from 110 is excused from the clock rule.
 - For whoever makes levels (350+, a re-made board) or a new mechanic: every clock level must pass
   `clock_rule.check(level, d)` (the test fails otherwise: no level has an excuse), and every
   clock level keeps a stored solution that reaches the clock in time. A new mechanic that can lie on a clock tile counts as

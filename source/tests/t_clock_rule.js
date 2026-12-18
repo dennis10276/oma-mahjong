@@ -15,6 +15,7 @@ const RELAXED = { 97: ['pairs'], 98: ['twin'], 103: ['twin'], 104: ['pairs', 'tw
 
 // The 59 levels from 110 that hid the clock's corner or had more than 3 tiles on it as released in 1.0 (2.02). Their
 // clocks moved on 2026-12-18 (owner: "fix the 59 buried clocks"); nothing is excused any more, in any level.
+const EASIER = [121,127,133,140,149,151,152,156,158,160,169,195,200,208,212,228,231,240,247,248,273,280,300];   // (owner 2026-12-18: at least 15 moves, so these could not stay as hard; 300 is the boss level with 25)
 const MOVED = [110, 114, 120, 121, 122, 127, 128, 133, 135, 136, 140, 149, 151, 152, 156, 157, 158, 160, 164, 167, 169, 170, 178, 179, 182, 186, 190, 195, 198, 200,
   201, 202, 207, 208, 209, 212, 213, 215, 220, 222, 224, 228, 230, 231, 232, 240, 242, 246, 247, 248, 255, 257, 264, 269, 272, 273, 280, 283, 289];
 
@@ -68,29 +69,39 @@ module.exports = [
     withTable(old, () => { for (let lv = R.FULL_UNTIL + 1; lv <= last; lv++) { const d = H.unpack(lv, old.levels[lv - old.from]); if (R.check(lv, d).length) bad.push(lv); } });
     t.eq(bad, MOVED, 'the rule finds the 59 buried clocks of 1.0');
   } },
-  { name: 'clock rule: the 59 clocks moved from 110 are the measured ones on the same boards, start saved games afresh, and the released rows can be given back', cpu: true, async run(t) {
+  { name: 'clock rule: the 59 clocks moved from 110 are the measured ones on the same boards (272 now at 300), start saved games afresh, and the released rows can be given back', cpu: true, async run(t) {
     const T = load(), rep = JSON.parse(fs.readFileSync(Ladder.REPORT_LATER, 'utf8')), old = Ladder.released(T), last = T.from + T.levels.length - 1;
-    t.eq(rep.rows.filter(r => r.after).map(r => r.level), MOVED, 'the moved levels are the 59 that broke the rule');
+    // owner 2026-12-18: "lets keep 272 as level 300" (the coming boss level): the two boards changed places
+    const src = Object.fromEntries(Ladder.SWAPS.flatMap(([a, b]) => [[a, b], [b, a]])), from = lv => src[lv] || lv;
+    t.eq(Ladder.SWAPS, [[272, 300]], 'one swap: 272 and 300');
+    t.eq(rep.rows.filter(r => r.after).map(r => r.level), MOVED.map(from).sort((a, b) => a - b), 'the moved levels are the 59 that broke the rule (the board of 272 at 300)');
     t.ok(rep.rows.every(r => r.after || (r.kept && !r.broke.length)), 'every other clock level from 110 kept its clock because it already met the rule');
     withTable(T, () => {
+      for (const [a, b] of Ladder.SWAPS) {
+        t.eq(JSON.stringify(T.levels[a - T.from]), JSON.stringify(old.levels[b - T.from]), 'level ' + a + ' is the board of ' + b + ' as released');
+        t.eq([0, 1, 2, 3, 4, 5, 6].map(k => JSON.stringify(T.levels[b - T.from][k])), [0, 1, 2, 3, 4, 5, 6].map(k => JSON.stringify(old.levels[a - T.from][k])), 'level ' + b + ' is the board of ' + a);
+        t.eq([H.designVersion(a), H.designVersion(b)], [Ladder.REVISION, Ladder.REVISION], 'saved games on both start afresh');
+      }
       for (const r of rep.rows) {
-        const row = T.levels[r.level - T.from], was = old.levels[r.level - T.from];
+        const row = T.levels[r.level - T.from], was = old.levels[from(r.level) - T.from];
         if (!r.after) { t.eq(Ladder.hash(row), r.before.hash, 'an untouched row: ' + r.level); t.eq(Ladder.hash(was), r.before.hash, 'untouched in the released table too: ' + r.level); continue; }
         t.eq(Ladder.hash(row), r.hash, 'the row in the table is the measured one: ' + r.level);
         t.eq(Ladder.hash(was), r.before.hash, 'the released row comes back: ' + r.level);
         t.eq([0, 1, 2, 3, 4, 5, 6].map(k => JSON.stringify(row[k])), [0, 1, 2, 3, 4, 5, 6].map(k => JSON.stringify(was[k])), 'only the clock moved, the board is the same: ' + r.level);
         t.eq(row[7], r.after.clock, 'clock as measured: ' + r.level);
+        const d = H.unpack(r.level, row);
         t.ok(r.after.facts.vis >= 1 && r.after.facts.on <= 3, 'a corner shows and at most 3 lie on it: ' + r.level);
+        t.ok(!d.down.includes(d.clock.i), 'the clock tile lies face-up ("We do not want face down alarms"): ' + r.level);
         t.eq(H.designVersion(r.level), Ladder.REVISION, 'a saved game on the old clock starts afresh: ' + r.level);
         if (r.level >= T.designedFrom) t.eq([row[8], row[9]], [was[8], was[9]], 'a hand-designed board keeps its (unmeasured) chances: ' + r.level);
-        // owner 2026-12-18: "They should keep their current clock or go to max 25. levels can get harder but not easier"
-        t.ok(r.after.clock[1] <= Math.min(r.before.clock[1], 25), 'the same number of moves or fewer, at most 25: ' + r.level + ' (' + r.before.clock[1] + ' -> ' + r.after.clock[1] + ')');
-        t.eq(r.after.clock[1] < Math.min(r.before.clock[1], 25), !!r.fewer, 'fewer moves only where the report says so: ' + r.level);
-        t.eq(r.after.sim.sensible + r.after.sim.strong <= r.before.sim.sensible + r.before.sim.strong + 0.03, !r.easier, 'not easier for the test players than with the buried clock: ' + r.level);
+        // owner 2026-12-18: "keep their current clock or go to max 25. levels can get harder but not easier", then
+        // "minimum 15 moves would be nice also for the <15 alarms": 15 to 25 moves, fewer than its own only to stay as hard
+        const top = Math.max(15, Math.min(r.before.clock[1], 25)), n = r.after.clock[1];
+        t.ok(n >= 15 && n <= top, '15 to 25 moves, never more than it had (or 15): ' + r.level + ' (' + r.before.clock[1] + ' -> ' + n + ')');
+        t.eq(n < top, !!r.fewer, 'fewer moves only where the report says so: ' + r.level);
+        t.eq(r.after.sim.sensible + r.after.sim.strong <= r.before.sim.sensible + r.before.sim.strong + 0.03, !r.easier, 'not easier for the test players than with the buried clock, where the report says so: ' + r.level);
       }
-      // where every tile that shows a corner is easier with any number of moves (the buried clock itself was the
-      // difficulty); waiting for the owner's choice (18 Dec 2026). This list may only shrink.
-      t.eq(rep.rows.filter(r => r.easier).map(r => r.level), [121, 195, 228, 231, 273, 280], 'only the listed levels got easier');
+      t.eq(rep.rows.filter(r => r.easier).map(r => r.level), EASIER, 'only the listed levels got easier (with 15 moves or more no visible face-up tile keeps them as hard)');
       t.eq([H.designVersion(last + 1), old.repeatVersion, rep.repeat], [Ladder.REVISION, 13, { before: 13, after: Ladder.REVISION }], 'the repeated levels past the table start afresh too; the released table keeps its repeat revision');
     });
   } },
