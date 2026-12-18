@@ -138,7 +138,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   stills OK'd by the owner on 2026-12-18 ("Ok on the test card but make sure only android user get this") | no rules,
   no new APK
 
-## Since 2.02.1
+## Since 2.02.1 (released as 2.02.2, shown as Versie 1.0.2, on 2026-12-18)
 
 - 2026-12-18 | HOTFIX ranking: the hearts were cut off on the right (owner on 1.0.1: "On the right side the heart is
   cut off"). A long line of family news on top of the list made the list's one column, and every row with it, wider than
@@ -168,3 +168,6 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   sunny boards saved before this start that level again (sunny saves now carry a board version); progress and stars stay.
   Test t_sun_size.js | claude/sun-tile-size | stills (sunny 5, 20, 42 before/after) OK'd by the owner on 2026-12-18
   ("Yes") | no rules, no new APK
+
+## Since 2.02.2
+
