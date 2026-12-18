@@ -7,7 +7,7 @@
 const omaSetRow = () => { const cur = S.oma70 === true && ['oma', 'opa'].includes(S.gp) ? S.gp : '';
   return `<div class="set-row set-gp">${fx('set_oma70')}<span class="lang-pick gp-pick">${[['oma', 'gpOmaShort'], ['opa', 'gpOpaShort'], ['', 'gpOff']].map(([g, k]) => `<button class="lp${g === cur ? ' on' : ''}" data-gp="${g}">${tx(k)}</button>`).join('')}</span></div>`; };
 function openSettings() {
-  const rows = ['sfx', 'music', 'musicShuffle', 'vibrate', ...(S.calm || S.calmSeen ? ['calm'] : []), ...(S.oma70 !== undefined ? ['oma70'] : [])];   // (oma70: "70 or older", once she was asked, features/grandma/grandma.js)   // (calm: the calm clock once she was offered it or switched it, features/clock/clock.js)   // no corner-numbers row: the classic tiles never show them (owner, 2026-11-26)
+  const rows = ['sfx', 'music', 'musicShuffle', 'vibrate', ...(calmRowOn() ? ['calm'] : []), ...(S.oma70 !== undefined ? ['oma70'] : [])];   // (oma70: "70 or older", once she was asked, features/grandma/grandma.js)   // (calm: the calm clock once she was offered it or switched it, features/clock/clock.js)   // no corner-numbers row: the classic tiles never show them (owner, 2026-11-26)
   const cur = langOf(S);
   openModal(`<h2>${tx('settings')}</h2>
     <div class="set-row">${fx('set_lang')}<span class="lang-pick">${Object.entries(LANGS).map(([c, n]) => `<button class="lp${c === cur ? ' on' : ''}" data-lang="${c}">${n}</button>`).join('')}</span></div>
