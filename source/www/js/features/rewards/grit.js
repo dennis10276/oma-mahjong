@@ -293,6 +293,15 @@
     }
   }
 
+  /** True when tile `i` (in the pile, not beside it) lies on the table (layer 0) or every quarter of its face is carried
+   *  by an alive tile of the layer right below it that is in the pile too. */
+  function restsOnPile(G, i) {
+    const t = G.tiles[i];
+    if (!t.z) return true;
+    const on = (o, cx, cy) => cx >= o.x && cx < o.x + 2 && cy >= o.y && cy < o.y + 2;
+    return [[0, 0], [1, 0], [0, 1], [1, 1]].every(([dx, dy]) => G.tiles.some((o, j) => j !== i && G.alive[j] && !o.parked && o.z === t.z - 1 && on(o, t.x + dx, t.y + dy)));
+  }
+
   function rectsCloserThan(aL, aT, aW, aH, b, margin) {
     return !(aL + aW + margin <= b.l || b.l + b.w + margin <= aL || aT + aH + margin <= b.t || b.t + b.h + margin <= aT);
   }
@@ -322,7 +331,10 @@
       }
     }
 
-    if (!aboveAlive && !sameLayerOverlap) {
+    // Its old spot only while the tiles it lay on are all still there: a tile in a higher layer rests over its whole face
+    // on tiles of the layer below, else it would hang in the air (a player saw a "flying bike" on level 124, 2026-12-18).
+    // A tile that was beside the pile before has no neighbours any more (detachTileNeighbors): it stays beside the pile.
+    if (!aboveAlive && !sameLayerOverlap && !t.parked && restsOnPile(G, tileIdx)) {
       return {
         mode: 'original',
         parked: false,
@@ -477,6 +489,7 @@
     stepWinStreak,
     pickMomentumGoldPair,
     detachTileNeighbors,
+    restsOnPile,
     findReturnPlacement,
     applyTileReturn,
     computeXrayTargets,

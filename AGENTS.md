@@ -200,6 +200,13 @@ The owner uses more than one AI agent on this project. Read this before changing
   ice and locks stay. Tests: `t_layouts.js`, `t_grandma.js`. History: 1.61 caught her up with the family over 119-143,
   1.88 restarted the climb at 157 ("She's struggling too much": 36 tries on 156, 50+ on 157).
   OmajongTEST follows its own tries on this climb, not grandma's.
+  On the dashboard (owner, 2026-12-18: "Make it clear for me on the dash on what difficulty a sunny level is played by a
+  player"): `site/dash/sun-level.js` puts one line under every sunny level in Alle levels (🟢 makkelijk 0-33, 🟡 gemiddeld
+  34-66, 🟠 pittig 67-99, 🔵 familie-niveau 100, 🔴 zwaarder dan familie 101-199, 🔥 maximaal 200; the place, the
+  face-down share from `Layouts.careDiff`, and ▲/▼ when the climb moved more than its one step, with the reason) and the
+  card "🌻 Zonnig nu". 1-100 show "vast · oma-niveau", a try without `cp` "moeilijkheid onbekend". The start event of a
+  sunny level carries `sa: 1` when the steep route is ahead. The dashboard loads `play/layouts.js` and works without
+  `careDiff` (an older game). Test: `t_dash_sun.js`.
 
 - Two routes (owner, 2026-12-15: "build it like this. The perfect is only obtainable from the steile route. For normal players
   the steile route is the spelen button and the zonnige route under it. No clock on the sunny route"). ⛰️ Steile route = the levels
@@ -317,6 +324,14 @@ The owner uses more than one AI agent on this project. Read this before changing
   number, no sheet on a tap. The played lessons keep it all; the ring message and the calm clock stay for everyone.
   The word alone ("8 zetten") stays for everyone while the clock is new: up to level `clockFrom + clockHelp.cards` (85),
   `clockWordOn()` (owner, 2026-12-18: "keep that for the first 5 clock levels then skip the moves").
+- No help from level 86 (owner, 2026-12-18: "make sure that normal players dont get any help after 85"; grandmas "Only get
+  it back once they lose a clock level to the clock 3 times in a row"): on steep levels above `clockFrom + clockHelp.cards`
+  the clock is bare for everyone: no word, no rims, no card, no sheet on a tap, no "Laat zien waar ik begin", no calm clock
+  (not offered, and one switched on earlier gives no extra moves there; the Settings row hides once a normal player is past
+  85), no "5 zetten" warning; the ring message only says after how many moves it rang (`clockText`). A grandma or grandpa
+  gets all of it back on that level after `clockHelp.backAfter` (3) rings in a row there (`S.ckRing.r`, a full tray sets it
+  back to 0, `clockStuck`); the third ring then offers the calm clock. It stays back on that level until she wins it
+  (`S.ckRing.h`). `clockAid()` / `clockHelpNow()` in clock.js. Levels 81-85 and the played lessons are unchanged.
 - The ring message says what still lay on the clock. "Laat zien waar ik begin" starts the level again with the hand on the
   level's own stored solution up to the clock tile and on until the tray is nearly empty (`clockGuide`). Only when she
   asks: the 1.68 rule (no automatic tips between tries) stands. Every clock level needs a stored solution that reaches the

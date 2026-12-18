@@ -9,6 +9,45 @@ async function trayOne(p, sleep) {
   return i;
 }
 const backs = p => p.evaluate(() => document.querySelectorAll('#board .tile.back').length);
+// Tiles on the board that hang in the air: alive, in the pile (not put beside it) and not carried over their whole face by
+// tiles of the layer below. A real pile has none (rule: every upper tile rests wholly on tiles below).
+const floating = p => p.evaluate(() => {
+  const G = __mj.G, on = (t, cx, cy) => cx >= t.x && cx < t.x + 2 && cy >= t.y && cy < t.y + 2;
+  return G.tiles.map((u, i) => i).filter(i => {
+    const u = G.tiles[i];
+    if (!G.alive[i] || u.parked || !u.z) return false;
+    return ![[0, 0], [1, 0], [0, 1], [1, 1]].every(([dx, dy]) => G.tiles.some((t, j) => G.alive[j] && !t.parked && t.z === u.z - 1 && on(t, u.x + dx, u.y + dy)));
+  });
+});
+// Levels 124 and 125 (a player saw a floating bicycle there, 2026-12-18): a free, face-up, plain tile on top of others goes
+// to the tray, then the tiles under it that carry nothing else leave the board (as if taken in the next moves). The tile
+// with the most such carriers is picked (two of its four on both levels). Returns [tile, carriers gone].
+async function upperToTray(p, sleep) {
+  const [a, gone] = await p.evaluate(() => {
+    const G = __mj.G, ob = G.ob || {}, has = (x, i) => [...(x || [])].includes(i);
+    const special = i => G.gold.has(i) || (G.clock && G.clock.i === i) || has(ob.locks, i) || has(ob.keys, i) || (ob.need || ob.left || {})[i];
+    let best = [-1, []];
+    G.tiles.forEach((A, a) => {
+      if (!A.z || !G.alive[a] || G.down[a] || special(a) || !__mj.Layouts.isFree(a, G.alive, G.nb)) return;
+      const lone = G.tiles.map((t, j) => j).filter(j => G.tiles[j].z === A.z - 1 && Math.abs(G.tiles[j].x - A.x) < 2 && Math.abs(G.tiles[j].y - A.y) < 2
+        && G.nb.above[j].every(k => k === a || !G.alive[k]) && !special(j));
+      if (lone.length > best[1].length) best = [a, lone];
+    });
+    return best;
+  });
+  await p.evaluate(a => __mj.onTap(a), a); await sleep(900);
+  await p.evaluate(gone => { for (const j of gone) { __mj.G.alive[j] = 0; __mj.G.tiles[j].el.classList.add('hidden'); } }, gone);
+  return [a, gone];
+}
+async function putBack(p, click, sleep, i) {
+  await click(p, '#btnUndo'); await click(p, '#hYes'); await sleep(200);
+  await p.evaluate(i => document.querySelectorAll('#tray .slot')[__mj.G.tray.indexOf(i)].querySelector('.tmini').click(), i); await sleep(400);
+}
+// the tile lies on the table beside the pile: its picture overlaps no other tile on the board
+const besidePile = (p, i) => p.evaluate(i => {
+  const G = __mj.G, R = el => el.getBoundingClientRect(), a = R(G.tiles[i].el);
+  return G.tiles.every((t, j) => j === i || !G.alive[j] || (b => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)(R(t.el)));
+}, i);
 module.exports = [
   {
     name: 'Spieken turns every face-down tile for 4 s and back',
@@ -119,6 +158,38 @@ module.exports = [
       await p.evaluate(() => { PrepBoard.applyTileReturn = window.__real; });
       await p.evaluate(() => document.querySelector('#tray .slot .tmini').click()); await sleep(300);
       t.eq(await p.evaluate(() => [__mj.S.undoStock, __mj.G.undoUsed | 0, __mj.G.tray.length, !!__mj.G.rescued]), [1, 1, 0, true], 'then it works: one token spent, tray empty');
+      t.eq(p.errors, [], 'no page error');
+    },
+  },
+  {
+    name: 'Steen terugleggen never leaves a tile floating: a tile whose carriers left the board goes beside the pile, also in a saved game',
+    async run(t, { startLevel, click, sleep }) {
+      // 2026-12-18, level 124/125: "a flying bike" (a cupcake in the Keuken tiles). The tile went back to its old spot
+      // although tiles under it had left the board, so it hung in the air.
+      for (const lv of [124, 125]) {
+        const p = await t.phone({ size: [392, 785], state: { ...STATE, pid: 'test-helpers-fl-' + lv, level: lv, theme: 'sunflower', bg: 'sunfield' } });
+        await startLevel(p, lv); await sleep(1800);
+        const [a, gone] = await upperToTray(p, sleep);
+        t.ok(gone.length >= 2, `${lv}: two or more of the tiles under it left the board`, gone);
+        await putBack(p, click, sleep, a);
+        t.eq(await p.evaluate(a => [!!__mj.G.alive[a], __mj.S.undoStock, __mj.G.tray.includes(a)], a), [true, 1, false], `${lv}: the tile is back and one token spent`);
+        t.eq(await floating(p), [], `${lv}: no tile hangs in the air`);
+        t.ok(await p.evaluate(a => !!__mj.G.tiles[a].parked, a), `${lv}: the tile went beside the pile`);
+        t.ok(await besidePile(p, a), `${lv}: it lies clear of every tile on the board`);
+        t.ok(await p.evaluate(a => __mj.Layouts.isFree(a, __mj.G.alive, __mj.G.nb), a), `${lv}: it can be taken again`);
+        t.eq(p.errors, [], 'no page error');
+      }
+      // a saved game from 1.0.2 with a tile already hanging in the air: opening it again puts that tile beside the pile
+      const p = await t.phone({ size: [392, 785], state: { ...STATE, pid: 'test-helpers-fl-save', level: 124, theme: 'sunflower', bg: 'sunfield' } });
+      await startLevel(p, 124); await sleep(1800);
+      const [a] = await upperToTray(p, sleep);
+      await p.evaluate(a => { const G = __mj.G; G.tray.splice(G.tray.indexOf(a), 1); G.alive[a] = 1; saveCur(); }, a);   // (what 1.0.2 saved: back on its old spot, not beside the pile)
+      t.eq(await p.evaluate(() => JSON.parse(localStorage.getItem('omamj.cur')).pk || []), [], 'the saved game has the tile on its old spot');
+      t.ok((await floating(p)).includes(a), 'and there it hangs in the air');
+      await startLevel(p, 124, false); await sleep(600);
+      t.ok(await p.evaluate(a => !!__mj.G.alive[a] && !!__mj.G.tiles[a].parked, a), 'opened again: the hanging tile is beside the pile now');
+      t.eq(await floating(p), [], 'no tile hangs in the air');
+      t.ok(await besidePile(p, a), 'it lies clear of every tile on the board');
       t.eq(p.errors, [], 'no page error');
     },
   },

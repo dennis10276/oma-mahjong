@@ -144,6 +144,9 @@ function begin(o, restart = false) {
     G.autoFinPaid = !!cur.autoFinPaid;
     G.goldPairsPaid = cur.goldPairsPaid ?? clearedGoldPairs();
     for (const i of cur.pk || []) if (tiles[i]) { tiles[i].parked = true; PrepBoard.detachTileNeighbors(G.nb, i); }   // (a tile put back beside the pile)
+    // a tile that 1.0.2 put back on its old spot after the tiles under it had gone hangs in the air: it goes beside the pile
+    // (lowest layer first, so a tile can only lean on tiles that stay in the pile; refreshParked finds its spot)
+    for (const i of tiles.map((t, i) => i).sort((a, b) => tiles[a].z - tiles[b].z)) if (G.alive[i] && !tiles[i].parked && !PrepBoard.restsOnPile(G, i)) { tiles[i].parked = true; PrepBoard.detachTileNeighbors(G.nb, i); }
     setObstacles(cur.ob);
     G.mv = cur.mv || 0; G.clock = cur.ck || null; G.luckyN = cur.ln | 0; if (cur.cc != null) G.clockClearedAt = cur.cc;
     G.mile = mileOf();
@@ -175,7 +178,7 @@ function begin(o, restart = false) {
   G.attempt = S.att[o.key];
   replayBegin(cur, resumed);
   const focused = !!spec.made && o.mode === 'level' && o.level >= RULES.hard.rebuildFrom;
-  logEvt('start', { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, n, res: resumed || undefined, rs: restart || undefined, ez: ez || undefined, tk: o.track || undefined, cp: o.careAt ?? undefined, pr: spec.made && spec.made.info ? (focused ? spec.made.info.strong : spec.made.info.rate) : undefined, pm: focused ? Hard.ratingModel(o.level) : undefined, ck: G.clock ? G.clock.n : undefined, tl: toolsEarnLevel(toolLevel(o)) ? (toolsGoneFor(o) ? 0 : 1) : undefined, ...lookInfo() });
+  logEvt('start', { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, n, res: resumed || undefined, rs: restart || undefined, ez: ez || undefined, tk: o.track || undefined, cp: o.careAt ?? undefined, sa: o.sun && o.careAt != null && (Number(S.level) || 1) > o.level ? 1 : undefined, pr: spec.made && spec.made.info ? (focused ? spec.made.info.strong : spec.made.info.rate) : undefined, pm: focused ? Hard.ratingModel(o.level) : undefined, ck: G.clock ? G.clock.n : undefined, tl: toolsEarnLevel(toolLevel(o)) ? (toolsGoneFor(o) ? 0 : 1) : undefined, ...lookInfo() });
   $('#gameTitle').textContent = o.title;
   try {
     show('game');
@@ -295,10 +298,10 @@ function clockBadge() {
   G.tiles.forEach((t, k) => t.el && t.el.classList.toggle('clocked', on && k === G.clock.i));
   if (!on || !el || !G.tiles[G.clock.i].r) { if (ck) ck.remove(); G.tiles.forEach(t => t.el && t.el.classList.remove('on-clock')); return; }
   if (!ck) { ck = document.createElement('div'); ck.id = 'clockBadge'; ck.className = 'ck'; $('#board').appendChild(ck); }
-  const r = G.tiles[G.clock.i].r, left = clockLeft(), over = new Set(onClock()), help = clockHelpOn();
+  const r = G.tiles[G.clock.i].r, left = clockLeft(), over = new Set(onClock()), help = clockHelpNow();
   // the tiles lying on the clock tile keep an orange rim: they have to go first (2.01). The rim and the word after the
-  // number are help: the rim only for grandmas and grandpas and in the played lessons (clock.js clockHelpOn), the word
-  // also for everyone on their first clock levels (clockWordOn)
+  // number are help: the rim only for grandmas and grandpas and in the played lessons (clock.js clockHelpNow), the word
+  // also for everyone on their first clock levels (clockWordOn); from level 86 neither, until a grandma's help comes back
   G.tiles.forEach((t, k) => t.el && t.el.classList.toggle('on-clock', help && over.has(k)));
   ck.innerHTML = `<span>${G.clock.calm ? '🌤️' : '⏰'}</span><b>${left}</b>${clockWordOn() ? `<i>${tx('clockCount', left)}</i>` : ''}`;
   ck.classList.toggle('calm', !!G.clock.calm);   // (the calm clock: green, features/clock/clock.js)
@@ -735,7 +738,7 @@ function onMatch(c, face, gold, flow) {
     const fx = themeFx();
     FX.burst(c.x, c.y - 10, 12, big);
     FX.emoji(c.x, c.y - 10, big ? [fx.pair[0], fx.pair[1], fx.big, fx.pair[2]] : fx.pair, big ? 8 : 5);
-    if (showBee) flyBy(fx.fly);
+    if (showBee && fx.fly) flyBy(fx.fly);   // (only the sunflower bee flies: THEME_FX)
   });
 }
 /* a quarter, half and three quarters of the pile cleared: a little party on the progress bar */
@@ -882,6 +885,7 @@ function retryFlower(grit) {
 function gameOver() {
   const g = G;
   const grit = failTry();
+  clockStuck();   // (a full tray breaks a row of rings: features/clock/clock.js)
   setTimeout(() => {
     if (G !== g) return;
     Sound.stuck(); buzz([40, 80, 40]);
@@ -1056,7 +1060,7 @@ function clockMove(i) {
     praise(tx('clockSaved'));
     logLvl('clock', { ml: clockLeft() });
     clockBadge();
-  } else if (G.alive[G.clock.i]) { decorate(G.clock.i); if (clockLeft() === 5 && !(G.film && G.film.lesson)) toast(tx('clockHurry'), 2400); }   // (not in a played lesson: its own sentence says the number)
+  } else if (G.alive[G.clock.i]) { decorate(G.clock.i); if (clockLeft() === 5 && !(G.film && G.film.lesson) && clockWordOn()) toast(tx('clockHurry'), 2400); }   // (not in a played lesson: its own sentence says the number)
 }
 function checkClock() {
   if (!G || G.done || G.overShown || !clockOn() || clockLeft() > 0) return;

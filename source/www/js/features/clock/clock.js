@@ -9,6 +9,8 @@
    - the calm clock: S.calm gives every clock RULES.clockHelp.calmExtra moves more. Offered after the third ring on
      one level, also in Settings. It costs the third star, like a helper (win.js starsFor), so PERFECT needs the
      ordinary clock. After a few levels won at the first try the game asks once whether she wants it back.
+   - all of this is for the first clock levels (81-85). From 86 the clock is bare; only a grandma or grandpa gets the
+     help back on a level, after the clock rang there three times in a row (clockAid).
    Nothing here runs in a played lesson or film (G.film). */
 'use strict';
 
@@ -29,11 +31,23 @@ function boardHandSync() { if (G && !G.film && G.handAt >= 0) boardHand(G.handAt
 // Only grandmas and grandpas (the oma/opa mark, or grandma's own phone): the start card with the hand, the sheet on a
 // tap, the orange rims and the word after the number. Everyone else on the steep route sees the bare clock with its
 // number (owner, 2026-12-18: "I dont want to see this as a good player", "Dont show it to anyone on steep route. Only
-// grandma or grandpa's"). The played lessons keep it all: they teach. The ring message and the calm clock are for everyone.
+// grandma or grandpa's"). The played lessons keep it all: they teach.
 const clockHelpOn = () => !!(G && G.film) || gpOf(S) !== '' || isGrandma(S.pid, S.name);
-// the word after the number ("8 zetten"): for them always; for everyone else only while the clock is new, on the first
-// RULES.clockHelp.cards clock levels of the steep route (owner, 2026-12-18: "keep that for the first 5 clock levels then skip")
-const clockWordOn = () => clockHelpOn() || S.level <= RULES.hard.clockFrom + RULES.clockHelp.cards;
+// the first clock levels of the steep route (81-85): the clock is new, the help is there as it was
+const clockHelpLast = () => RULES.hard.clockFrom + RULES.clockHelp.cards;
+const clockEarly = () => !!(G && (G.film || (G.o.mode === 'level' && !G.o.sun && G.level <= clockHelpLast())));
+/* after the first clock levels (owner, 2026-12-18: "make sure that normal players dont get any help after 85"; grandmas
+   "Only get it back once they lose a clock level to the clock 3 times in a row"): from level 86 the clock is bare for
+   everyone. No word, no rims, no card, no sheet on a tap, no "Laat zien waar ik begin", no calm clock, no "5 zetten"
+   warning; the ring message only says after how many moves it rang. A grandma or grandpa gets all of it back on a level
+   once the clock rang there RULES.clockHelp.backAfter times in a row (a full tray breaks the row), until she wins it. */
+const clockBack = () => !!(G && S.ckRing && S.ckRing.k === G.key && S.ckRing.h);
+const clockAid = () => clockEarly() || (clockHelpOn() && clockBack());
+// the rims, the card, the sheet on a tap: grandmas and grandpas, on 81-85 or once it came back
+const clockHelpNow = () => clockHelpOn() && clockAid();
+// the word after the number ("8 zetten"): for them; for everyone else only while the clock is new, until she is past the
+// first RULES.clockHelp.cards clock levels of the steep route (owner, 2026-12-18: "keep that for the first 5 clock levels then skip")
+const clockWordOn = () => clockHelpNow() || S.level <= clockHelpLast();
 
 // ---------- what the clock needs now ----------
 // 'on' tiles lie on it · 'side' nothing on it, but both its sides are shut · 'ice' / 'lock' · 'free' it can be taken
@@ -66,14 +80,14 @@ function sheetPlace(keep) {
 
 // ---------- the start card ----------
 function clockStartCard(after = null) {
-  if (!clockOn() || G.film || !clockHelpOn() || G.mv > 0 || G.ckCard || (S.ckCards || 0) >= RULES.clockHelp.cards || S.ckCardKey === G.key) return false;
+  if (!clockOn() || G.film || !clockHelpNow() || G.mv > 0 || G.ckCard || (S.ckCards || 0) >= RULES.clockHelp.cards || S.ckCardKey === G.key) return false;
   G.ckCard = true;
   clockCard(true, after);
   return true;
 }
 function clockCard(start, after = null) {
   if (!clockOn() || G.film) return;
-  const canCalm = !start && calmOpen(), calmNow = !!G.clock.calm;
+  const canCalm = !start && calmOpen() && clockAid(), calmNow = !!G.clock.calm;
   let done = false;
   const close = () => { if (done) return; done = true; $('#modal').removeEventListener('pointerdown', outside); boardHandOff(); };
   const outside = e => { if (!start && e.target.id === 'modal') { e.preventDefault(); closeModal(); } };   // (a tap beside it: play on)
@@ -100,13 +114,23 @@ function clockCard(start, after = null) {
   if (canCalm) $('#ckCalm').onclick = () => { closeModal(); close(); setCalm(!S.calm, 'card'); toast(tx(S.calm ? 'calmIsOn' : calmNow ? 'calmIsOffNext' : 'calmIsOff', RULES.clockHelp.calmExtra), 3200); };
 }
 // a tap on a clock tile that cannot be taken yet (board.js tapTile)
-function clockTapped() { if (clockOn() && !G.film && clockHelpOn() && modalFree()) setTimeout(() => { if (clockOn() && modalFree() && !G.done) clockCard(false); }, 350); }
+function clockTapped() { if (clockOn() && !G.film && clockHelpNow() && modalFree()) setTimeout(() => { if (clockOn() && modalFree() && !G.done) clockCard(false); }, 350); }
 
 // ---------- the clock rang ----------
-// counted per level: the third ring on one level offers the calm clock (board.js checkClock, with the lost try)
-function clockRang() { S.ckRing = { k: G.key, n: S.ckRing && S.ckRing.k === G.key ? S.ckRing.n + 1 : 1 }; save(); }
+// counted per level: the third ring on one level offers the calm clock (board.js checkClock, with the lost try).
+// r: rings in a row (a full tray sets it back, clockStuck); h: from level 86 the help came back on this level (clockAid)
+function clockRang() {
+  const was = S.ckRing && S.ckRing.k === G.key ? S.ckRing : { n: 0, r: 0 };
+  S.ckRing = { k: G.key, n: was.n + 1, r: (was.r || 0) + 1 };
+  if (was.h || S.ckRing.r >= RULES.clockHelp.backAfter) S.ckRing.h = 1;
+  save();
+}
+// a full tray on a clock level breaks the row of rings (board.js gameOver)
+function clockStuck() { if (G && G.clock && !G.film && S.ckRing && S.ckRing.k === G.key && S.ckRing.r) { S.ckRing.r = 0; save(); } }
 function clockRing(grit) {
-  const offer = !S.calm && !G.clock.calm && S.ckRing && S.ckRing.k === G.key && S.ckRing.n === RULES.clockHelp.calmAfter;
+  // 81-85: the third ring on the level; later: the ring that brought a grandma's help back
+  const ring = S.ckRing && S.ckRing.k === G.key ? S.ckRing : null;
+  const offer = clockAid() && !S.calm && !G.clock.calm && ring && (clockEarly() ? ring.n === RULES.clockHelp.calmAfter : ring.r === RULES.clockHelp.backAfter);
   if (offer) calmOffer(grit); else ringSheet(grit);
 }
 // the level's stored solution up to the clock tile, and on until the tray is nearly empty again (she is not left with 3 waiting)
@@ -124,9 +148,10 @@ function clockRoute() {
 }
 function ringSheet(grit) {
   // (not logged as a help message: since 1.62 the dashboard counts only real explanations; the lost try's end event has ck and on)
-  const st = clockState(), route = clockRoute();
+  const aid = clockAid(), st = clockState(), route = aid && clockRoute();
+  // (no help from level 86, clockAid: only after how many moves it rang)
   // (2.02: how far she came, and from the 3rd / 5th loss the ways out and the helper: features/loss/loss.js)
-  openSheet(`<h2>⏰ ${tx('clockTitle')}</h2><p>${tx('clk_rang_' + st, onClock().length)}</p>
+  openSheet(`<h2>⏰ ${tx('clockTitle')}</h2><p>${aid ? tx('clk_rang_' + st, onClock().length) : tx('clockText', G.clock.n)}</p>
     ${lossLine()}
     ${retryFlower(grit)}
     <button class="big-btn play" id="sRetry"><span class="bb-text"><b>${tx('tryAgain')}</b></span></button>
@@ -160,8 +185,10 @@ function guideStep() { if (G && G.guide) setTimeout(guideShow, 0); }
 // ---------- the calm clock ----------
 // who can switch it: everyone who has met the clock on the steep route
 const calmOpen = () => !!(S.seenSp && S.seenSp.clock) && S.level >= RULES.hard.clockFrom;
+// the Settings row: only where it can still do something (from level 86 the calm clock is for grandmas and grandpas, clockAid)
+const calmRowOn = () => !!(S.calm || S.calmSeen) && (S.level <= clockHelpLast() || gpOf(S) !== '' || isGrandma(S.pid, S.name));
 // a new try: the calm clock gives its extra moves (board.js begin; a resumed level keeps what it had)
-function calmApply() { if (G.clock && S.calm && !G.film && !G.clock.calm) { G.clock.n += RULES.clockHelp.calmExtra; G.clock.calm = 1; } }
+function calmApply() { if (G.clock && S.calm && !G.film && !G.clock.calm && clockAid()) { G.clock.n += RULES.clockHelp.calmExtra; G.clock.calm = 1; } }
 function setCalm(on, why) {
   S.calm = !!on; S.calmWins = 0; S.calmSeen = true; save();   // (calmSeen: Settings shows the switch from now on)
   logEvt('calm', { on: S.calm ? 1 : 0, why, lv: G && !G.film && curScreen === 'game' ? G.level : undefined });

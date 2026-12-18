@@ -23,14 +23,16 @@ const numBgs = BGS.filter(b => typeof b.need === 'number');
 // pair: the shower on every pair (board.js onMatch) · big: added on a big combo · fly: flies across the screen (flyBy) ·
 // star: the puff on each win star (win.js). Every theme the same counts and timing as sunflower; a theme without an entry
 // falls back to classic. Sunflower is exactly as before 2.02 (body.sunny and the sunny music stay sunflower only).
+// fly: what crosses the board after a big combo. Only the bee on sunflower tiles (owner, 2026-12-18: a player took the
+// Hollands bike and the Keuken cupcake flying over the board for a loose tile, "a flying bike"); other themes fly nothing.
 const THEME_FX = Object.freeze({
   sunflower: Object.freeze({ pair: ['🌻', '🌼', '✨'], big: '🐝', fly: '🐝', star: ['🌻', '✨'] }),
-  classic: Object.freeze({ pair: ['🎋', '🏮', '✨'], big: '🐉', fly: '🐉', star: ['🏮', '✨'] }),
-  animals: Object.freeze({ pair: ['🐾', '🍃', '✨'], big: '🦋', fly: '🦋', star: ['🐾', '✨'] }),
-  fruit: Object.freeze({ pair: ['🍓', '🍒', '✨'], big: '🐦', fly: '🐦', star: ['🍒', '✨'] }),
-  happy: Object.freeze({ pair: ['🌸', '💛', '✨'], big: '🎈', fly: '🎈', star: ['🌸', '✨'] }),
-  tiles_kitchen: Object.freeze({ pair: ['☕', '🥐', '✨'], big: '🧁', fly: '🧁', star: ['☕', '✨'] }),
-  tiles_dutch: Object.freeze({ pair: ['🌷', '🧀', '✨'], big: '🚲', fly: '🚲', star: ['🌷', '✨'] }),
+  classic: Object.freeze({ pair: ['🎋', '🏮', '✨'], big: '🐉', fly: null, star: ['🏮', '✨'] }),
+  animals: Object.freeze({ pair: ['🐾', '🍃', '✨'], big: '🦋', fly: null, star: ['🐾', '✨'] }),
+  fruit: Object.freeze({ pair: ['🍓', '🍒', '✨'], big: '🐦', fly: null, star: ['🍒', '✨'] }),
+  happy: Object.freeze({ pair: ['🌸', '💛', '✨'], big: '🎈', fly: null, star: ['🌸', '✨'] }),
+  tiles_kitchen: Object.freeze({ pair: ['☕', '🥐', '✨'], big: '🧁', fly: null, star: ['☕', '✨'] }),
+  tiles_dutch: Object.freeze({ pair: ['🌷', '🧀', '✨'], big: '🚲', fly: null, star: ['🌷', '✨'] }),
 });
 const themeFx = (id = S.theme) => THEME_FX[id] || THEME_FX.classic;
 
