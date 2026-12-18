@@ -28,7 +28,9 @@ const RULES = {
   // help with the alarm clock (features/clock/clock.js): the start card on a player's first `cards` clock levels; the calm clock
   // gives `calmExtra` moves more, is offered after the `calmAfter`-th ring on one level, and after `calmBack` levels won at the
   // first try the game asks whether the ordinary clock may come back
-  clockHelp: { cards: 5, calmExtra: 5, calmAfter: 3, calmBack: 3 },
+  // From the level after the first `cards` clock levels (86) there is no help; a grandma or grandpa gets it back on a level
+  // after `backAfter` rings in a row there (features/clock/clock.js clockAid)
+  clockHelp: { cards: 5, calmExtra: 5, calmAfter: 3, calmBack: 3, backAfter: 3 },
   /* PERFECT (owner, 2026-12-17: "You only get it if every level on steep route is no helpers and maybe if you beaten level 85 on
      steep"; "omas should get it always cause they're always perfect", with a switch to turn that off): the sign needs steep
      level `from` beaten and 3 stars on every steep level; a grandma-mode player (part 'perfect') always shows it. */
@@ -87,7 +89,8 @@ const RULES = {
 
 let globalLevelLock = null;
 const blockedFrom = () => globalLevelLock ? globalLevelLock.from || null : RULES.levels.blockedFrom;
-const levelBlocked = level => { const from = blockedFrom(); return from != null && level >= from; };
+// sun: a sunny level is never closed (owner, 2026-12-18: they are made on the phone, nothing waits for approval)
+const levelBlocked = (level, sun = false) => { if (sun) return false; const from = blockedFrom(); return from != null && level >= from; };
 const blockedMessage = () => globalLevelLock?.message || tx('levelsOnHold', blockedFrom());
 
 /* Help: what every player gets. (Grandma's extra help is gone; she keeps only her own, easier levels:
@@ -107,8 +110,10 @@ const HELP = {
 const PARTS = [
   { id: 'levels', group: 'easy', label: 'Zonnige route als hoofdknop', note: 'Spelen start de zonnige route (langzamer moeilijker, geen wekker); de steile route staat eronder' },
   { id: 'perfect', group: 'easy', label: 'Altijd PERFECT', note: 'Het PERFECT-teken staat altijd bij de naam, ook zonder de steile route. Zet uit voor een oma die het zelf wil verdienen' },
+  // (solo: a switch of its own, never part of Super-omamodus. The developer's set: owner, 2026-12-18, features/figure)
+  { id: 'dev', group: 'special', solo: true, label: 'Ontwikkelaar', note: 'Heeft de Grootmeester-set (pak, kroon, tegelwaaier, gouden tegel, schildpad, muiltjes) voor het poppetje. Spelers verdienen die pas op level 999' },
 ];
-const PART_GROUPS = { easy: 'Makkelijker spelen' };
+const PART_GROUPS = { easy: 'Makkelijker spelen', special: 'Bijzonder' };
 
 /* Grandma: her player id, or a name starting with "Oma" (in case she ever reinstalls the app).
    `like` = players who always get exactly what grandma gets (OmajongTEST: to see what she sees). */
@@ -142,7 +147,7 @@ const isCarePlayer = (pid, name, cfg = {}) => 'super' in cfg ? cfg.super : isGra
    dashboard's Super-omamodus switch when that was set by hand, else it is on for grandma herself and for a player with
    the oma tag: `tag`, her own answer to "70 or older?" on her phone (features/grandma/grandma.js); the dashboard does
    not know that answer and shows the switch as it would be without it) */
-const partOn = (id, pid, name, cfg = {}, tag = false) => id in cfg ? cfg[id]
+const partOn = (id, pid, name, cfg = {}, tag = false) => id === 'dev' ? cfg.dev === true : id in cfg ? cfg[id]
   : id === 'perfect' ? ('super' in cfg ? cfg.super : GRANDMA.pids.includes(pid) || GRANDMA.like.includes(pid) || tag)
   : isCarePlayer(pid, name, cfg);
 // the help one player gets: the same for everyone

@@ -66,6 +66,8 @@ select { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px soli
 .kpi .lbl { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
 .kpi .val { font-size: 26px; font-weight: 800; letter-spacing: -.5px; margin-top: 2px; }
 .kpi .note { font-size: 12px; color: var(--ink-3); }
+.sun-diff { font-size: 12px; color: var(--ink-2); margin-top: 2px; white-space: normal; }
+@media (min-width: 900px) { #tbl td:first-child { min-width: 300px; } }
 .help-lines { margin-top: 6px; display: grid; gap: 3px; }
 .help-line { display: flex; gap: 4px; align-items: baseline; }
 .help-lv { color: var(--ink-2); text-decoration: none; font-weight: 600; white-space: nowrap; }
@@ -371,6 +373,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 <div id="tip"></div>
 <!-- the game's rules: grandma's id, the database, message format, difficulty steps (shared with the app) -->
 <script src="../play/js/rules.js"></script>
+<script src="../play/layouts.js"></script>
+<script src="sun-level.js"></script>
 <script src="auth.js?v=add18520281d"></script>
 <script src="../play/tiles.js"></script>
 <script src="../play/js/features/shop/catalog.js"></script>
@@ -657,6 +661,7 @@ function render() {
       if (!firsts.length) return '';
       return k('In één keer goed', Math.round(firstWins / firsts.length * 100) + '%', `${firstWins} van ${firsts.length} levels deze week · doel: 85%`);
     })() +
+    (() => { const z = DashSun.now(ev); return z ? k('🌻 Zonnig nu', z.val, z.note) : ''; })() +
     (() => { const c = DashShop.kpi(ev); return k('Munten', c.val, c.note); })() +
     k('App geopend', ev.filter(e => e.k === 'open').length + '×', last ? `sinds ${new Date(ev[0].t).toLocaleDateString('nl-NL')}` : '');
 
@@ -692,7 +697,7 @@ function render() {
     const shown = l.helpTries.slice(-3);
     return `<div class="help-tries">${l.helpTries.length > 3 ? `<small>+${l.helpTries.length - 3} eerder</small>` : ''}${shown.map(t => `<div>${t.kinds.map(helpIcon).join('')} <small>poging ${t.at}</small> ${tryResult(t)}</div>`).join('')}<div class="help-state help-${l.helpState}">${l.helpState === 'redo' ? '→ ' : ''}${HELP_STATE_TXT[l.helpState]}</div></div>`;
   };
-  $('#tbl').innerHTML = rows.length ? `<table><thead><tr><th>Level</th><th>Verloop</th><th class="num">Pogingen</th><th class="num">Tijd totaal</th><th class="num">Tijd gehaald</th><th class="num">Dichtstbij</th><th>Hulp</th><th>Sterren</th><th>Wanneer</th></tr></thead><tbody>${rows.map(l => `<tr id="lvl-${esc(l.k)}"><td>${esc(l.name)}</td><td class="res">${res(l) || '–'}</td><td class="num">${l.ends.length}</td><td class="num">${mmss(l.sec)}</td><td class="num">${l.won ? (l.winDur == null ? '?' : mmss(l.winDur)) : '–'}</td><td class="num">${l.closest != null ? `${l.closest} over` : '–'}</td><td>${helpCell(l)}</td><td>${l.stars ? '⭐'.repeat(l.stars) : '–'}</td><td>${new Date(l.won || l.last).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nog geen levels gespeeld</div>';
+  $('#tbl').innerHTML = rows.length ? `<table><thead><tr><th>Level</th><th>Verloop</th><th class="num">Pogingen</th><th class="num">Tijd totaal</th><th class="num">Tijd gehaald</th><th class="num">Dichtstbij</th><th>Hulp</th><th>Sterren</th><th>Wanneer</th></tr></thead><tbody>${rows.map(l => `<tr id="lvl-${esc(l.k)}"><td>${esc(l.name)}${l.sun ? DashSun.line(ev, l.lv) : ''}</td><td class="res">${res(l) || '–'}</td><td class="num">${l.ends.length}</td><td class="num">${mmss(l.sec)}</td><td class="num">${l.won ? (l.winDur == null ? '?' : mmss(l.winDur)) : '–'}</td><td class="num">${l.closest != null ? `${l.closest} over` : '–'}</td><td>${helpCell(l)}</td><td>${l.stars ? '⭐'.repeat(l.stars) : '–'}</td><td>${new Date(l.won || l.last).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nog geen levels gespeeld</div>';
 
   $('#kpis').onclick = event => {
     const a = event.target.closest('a[data-lvl]'); if (!a) return;
@@ -892,7 +897,7 @@ function renderCfg() {
   const groups = Object.entries(PART_GROUPS).map(([g, title]) => {
     const rows = parts.filter(p => p.group === g).map(p => {
       const on = partOn(p.id, sel, name, c), own = p.id in c;
-      const why = own ? (on !== sup ? ' · <i>los ingesteld</i>' : '') : sup ? ' · <i>standaard aan</i>' : '';
+      const why = p.solo ? '' : own ? (on !== sup ? ' · <i>los ingesteld</i>' : '') : sup ? ' · <i>standaard aan</i>' : '';
       return `<div class="cfg"><span><b>${p.label}</b><small>${p.note}${why}</small></span>${sw(p.id, on)}</div>`;
     }).join('');
     return rows ? `<h3 class="cfg-group">${title}</h3><div class="cfgs">${rows}</div>` : '';
@@ -966,13 +971,22 @@ async function makeRestoreCode(pid, btn) {
 // Removing a player (owner, 2026-12-15: "I should be able to remove players from the dashboard as beheerder").
 // Admin only. Deletes everything of the player in the database, the same list as "Mijn gegevens wissen" in the app
 // (remove-player.js, shared with the nightly job): score line (so the ranking), play history, recordings, hearts and
-// messages they sent, their place in circles, sign-in link. deletions/<pid> is written first, so the nightly job also
-// removes their recordings from the private archive and finishes anything that was refused here.
+// messages they sent, their place in circles, sign-in link. deletions/<pid> = { t, ok } is written first, so the nightly
+// job also removes their recordings from the private archive and finishes anything that was refused here.
 // Cannot be undone. A phone that still has the game would start again under the same name on its next level.
 function removeBox(pid) {
   if (!DashAuth.admin()) return '';
   return `<h3 class="cfg-group">🗑️ Speler verwijderen</h3><div class="cfgs"><div class="cfg"><span><b>Alles van ${esc(nameOf(pid))} wissen</b><small>Haalt de speler uit de ranglijst en van dit dashboard: scores, speelgeschiedenis, opnames, verstuurde hartjes en berichten, plekken in kringen en de koppeling met de telefoon. Kan niet ongedaan worden. Speelt deze telefoon nog, dan komt de speler bij het volgende level terug als nieuwe regel.</small></span>
     <button class="rc-btn" data-remove="1">Verwijderen…</button></div></div>`;
+}
+// the database as remove-player.js wants it, with the admin's sign-in (also circles-admin.js: an approved "delete my data")
+function adminIO() {
+  const fail = r => { throw new Error('HTTP ' + (r ? r.status : '?')); };
+  return {
+    get: async (p, params = {}) => { await dbAuthReady(); const r = await fetch(dbUrl(p, new URLSearchParams(params).toString()), { cache: 'no-store' }); if (r.status === 401 || r.status === 403) return null; if (!r.ok) fail(r); return r.json(); },
+    del: async p => { const r = await dbSend(p, null, 'DELETE'); if (!r.ok) fail(r); },
+    put: async (p, v) => { const r = await dbSend(p, v); if (!r.ok) fail(r); },
+  };
 }
 async function removePlayer(pid, btn) {
   const name = nameOf(pid);
@@ -981,14 +995,9 @@ async function removePlayer(pid, btn) {
   if (typed === null) return;
   if (typed.trim() !== String(name).trim()) { alert('De naam klopt niet: er is niets verwijderd.'); return; }
   btn.disabled = true; btn.textContent = 'Bezig…';
-  const fail = r => { throw new Error('HTTP ' + (r ? r.status : '?')); };
-  const io = {
-    get: async (p, params = {}) => { await dbAuthReady(); const r = await fetch(dbUrl(p, new URLSearchParams(params).toString()), { cache: 'no-store' }); if (r.status === 401 || r.status === 403) return null; if (!r.ok) fail(r); return r.json(); },
-    del: async p => { const r = await dbSend(p, null, 'DELETE'); if (!r.ok) fail(r); },
-    put: async (p, v) => { const r = await dbSend(p, v); if (!r.ok) fail(r); },
-  };
-  await dbSend(`deletions/${pid}`, { '.sv': 'timestamp' }).catch(() => null);   // (the nightly job finishes the archive; refused under the old rules)
-  const res = await RemovePlayer.remove(pid, io);
+  // (approved at once: the nightly job finishes the archive, and a phone that asked for it wipes itself; refused under old rules)
+  await dbSend(`deletions/${pid}`, { t: { '.sv': 'timestamp' }, ok: { '.sv': 'timestamp' } }).catch(() => null);
+  const res = await RemovePlayer.remove(pid, adminIO());
   const key = p => p === `scores/${pid}` || p === `plays/${pid}`;
   const bad = res.failed.filter(([p]) => key(p));
   if (bad.length) { alert(`Verwijderen lukte niet helemaal (${bad.map(f => f[0]).join(', ')}). Zijn de nieuwste databaseregels gepubliceerd? De nachtelijke taak probeert het opnieuw.`); btn.disabled = false; btn.textContent = 'Verwijderen…'; return; }

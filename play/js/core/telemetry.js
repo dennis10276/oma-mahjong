@@ -48,12 +48,12 @@ async function flushLog() {
    tile set travelled along (in the recording's view, to draw the board); background, music and the rest did not.
    Sent with every app start and level start, so the dashboard always knows the current choice:
    th tiles, bg background, fin finish, tray, fx win effect, mu music track ('off' = music off, mx: 1 = shuffle),
-   sx tile sounds ('off' = sounds off). The ids are the shop's (features/shop/catalog.js), at most 40 characters. */
+   sx tile sounds ('off' = sounds off), em the emoji style of Settings (android, 3d; none = the phone's own). The ids are the shop's (features/shop/catalog.js), at most 40 characters. */
 function lookInfo() {
   if (typeof S === 'undefined' || !S) return {};
   return { th: S.theme, bg: S.bg, fin: S.finish, tray: S.tray, fx: S.winFx, mu: S.music === false ? 'off' : S.musicTrack,
     mx: S.music !== false && S.musicShuffle ? 1 : undefined, sx: S.sfx === false ? 'off' : S.sfxPack,
-    fg: S.figOn && typeof figCode === 'function' ? figCode() : undefined };
+    fg: S.figOn && typeof figCode === 'function' ? figCode() : undefined, em: S.emo || undefined };
 }
 // Store both route values so restoring a player can distinguish steep play from pre-route play.
 const lvInfo = () => G ? (G.mode === 'level' ? { lv: G.level, z: G.o?.sun ? 1 : 0 } : { m: 'd', d: G.date, lv: S.level }) : { lv: S.level };

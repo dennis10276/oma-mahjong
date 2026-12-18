@@ -11,6 +11,25 @@ const starsFor = G => Math.max(1, 3 - [G.usedHint, G.usedShuffle, G.rescued, G.c
 let winFamilyRefresh = null;
 addEventListener('resize', () => { if (winFamilyRefresh) winFamilyRefresh(); });
 
+/* Once per save (S.momV 1), hotfix 2026-12-18. Until 1.0.1 the win screen promised the streak's extra gold pair on the
+   sunny route too ("3 op rij · Extra gouden paar op level N"), but it only ever came on the steep route. The owner, 9 in
+   a row on the sunny route: "I didn't get it also the past levels. I should get it." A save whose streak stands on a sunny
+   win (3 or more in a row and nothing armed: a steep win would have armed its next level) gets the pair it was last
+   promised on its next sunny level, and a gold pair's coins for each earlier promise of this streak. */
+function streakMakeGood() {
+  if (S.momV >= 1) return;
+  S.momV = 1;
+  const at = SHOP_RULES.winStreak.momentumAt, n = Number(S.winStreak) || 0, lv = sunLevel();
+  if (n < at || lv < 2 || S.momentumLevel) { save(); return; }
+  S.momentumLevel = lv; S.momentumSun = true;
+  const missed = Math.min(n - at, lv - 2);   // earlier promises of this streak that fell on sunny levels already played
+  if (missed > 0) {
+    ShopEconomy.addCoins(S, missed * SHOP_RULES.coins.goldPair, { src: 'mompair' });
+    setTimeout(() => toast(tx('momentumBack', missed, missed * SHOP_RULES.coins.goldPair), 4200), 1200);
+  }
+  logEvt('mom_back', { n: missed, lv });
+  save();
+}
 function win() {
   if (G.winSettled) return;
   G.winSettled = true;
@@ -34,8 +53,10 @@ function win() {
   const streakResult = PrepBoard.stepWinStreak(S, { mode: G.mode, fresh, won: true });
   if (streakResult.changed) {
     S.bestWinStreak = Math.max(S.bestWinStreak || 0, S.winStreak);
-    if (streakResult.momentumArmed && !sun) S.momentumLevel = G.level + 1;
-    else delete S.momentumLevel;
+    // the extra gold pair of a streak is for the next level of the route that was just played (hotfix 2026-12-18: the
+    // sunny route was promised it on the win screen but never got it)
+    if (streakResult.momentumArmed) { S.momentumLevel = G.level + 1; if (sun) S.momentumSun = true; else delete S.momentumSun; }
+    else { delete S.momentumLevel; delete S.momentumSun; }
   }
   bumpStat('wins'); bumpStat('playSec', Math.round(G.elapsed));
   const winHour = new Date().getHours();
@@ -176,13 +197,14 @@ function win() {
       closeModal();
       const finish = () => {
         if (updateReady) {   // a new version is waiting: switch now, then carry on where we were going
-          S.afterUpdate = dest === 'next' ? { level: nextLevel, sun: nextSun || undefined } : dest === 'back' ? { level: backLv } : { show: dest === 'calendar' ? 'daily' : dest === 'ranking' || dest === 'family' ? 'ranking' : 'home' };
+          S.afterUpdate = dest === 'next' ? { level: nextLevel, sun: nextSun || undefined } : dest === 'back' ? { level: backLv } : { show: dest === 'calendar' ? 'daily' : dest === 'ranking' || dest === 'family' || dest === 'plus' ? 'ranking' : 'home' };
           save(); updateReady = false; toast(tx('newVersion'), 1500);
           return setTimeout(() => location.reload(), 900);
         }
         if (dest === 'next') startRoute(nextSun, nextLevel);
         else if (dest === 'back') startLevel(backLv);
         else if (dest === 'family') { show('ranking'); openCircles(); }
+        else if (dest === 'plus') { show('ranking'); openPlusPromo('win'); }   // (the Familiepas+ screen, circles/screen.js)
         else show(dest === 'calendar' ? 'daily' : dest === 'ranking' ? 'ranking' : 'home');
       };
       heartsP.then(() => {
@@ -198,7 +220,7 @@ function win() {
     if (climbMode && !climbsInBox) familyNode.querySelector('.me')?.classList.add('win-rank-rise');
     if ($('#wRanking')) $('#wRanking').onclick = () => go('ranking');
     if (backLv) $('#wBack').onclick = () => go('back');
-    if ($('#wFamPromo')) $('#wFamPromo').onclick = () => go('family');
+    if ($('#wFamPromo')) $('#wFamPromo').onclick = () => go($('#wFamPromo').dataset.go === 'plus' ? 'plus' : 'family');
     $('#wNext').onclick = () => go('next');
     $('#wMenu').onclick = () => { noteDayDone(); go('menu'); };   // (features/welcome: "Morgen: ..." on home)
     if (daily) $('#wCalendar').onclick = () => go('calendar');
