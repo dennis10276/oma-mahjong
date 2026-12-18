@@ -230,3 +230,16 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   (a full tray breaks the row; the third ring offers the calm clock), until she wins it. Levels 81-85 and the lessons as
   before. Regression tests t_clock_help.js | claude/project-thread-bdttap | stills OK'd by the owner on 2026-12-18
   ("OK", 22:24 CET) | no rules, no new APK
+- 2026-12-18 | Website pictures: the home page gallery (nl + en) has fresh pictures of the current game (family bar, week
+  ranking card with grandma on top, sunny and steep levels, daily calendar, clock with a corner) and an 8th picture of the
+  figure wardrobe; the route cards use the new sunny and steep pictures; the unused old shop picture is gone. Remake
+  script in project files website/stills-18dec/tools | claude/project-thread-7mt09v | stills OK'd by the owner on
+  2026-12-18 ("OK") | no rules, no new APK; reaches omajong.nl with the next site publish (release, or a Website run live=yes)
+- 2026-12-18 | Hotfix "a flying bike" (a player on level 124/125, a cupcake in the Keuken tiles). (1) Only the sunflower
+  bee flies across the board after a big combo; since 1.0 every tile theme flew its own picture (Hollands a bike, Keuken
+  a cupcake), which looked like a loose tile; every theme keeps its own shower (owner's choice on the card). (2) Steen
+  terugleggen ("Terug") put a tile back on its old spot after the tiles under it had left the board, so it hung in the
+  air: it now goes to a free spot beside the pile, and a saved game with such a tile moves it there when opened.
+  Regression tests t_b_fx.js and t_helpers.js (both red on the old code); new t_piles.js checks every board of every
+  route (no tile floats on any) | claude/project-thread-gxps0r | stills OK'd by the owner on 2026-12-18 ("OK", 22:25
+  CET) | no rules, no new APK
