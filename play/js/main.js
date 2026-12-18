@@ -79,6 +79,7 @@ Sound.setSfx(S.sfx); Sound.setMusic(S.music); Sound.applyAudio({ musicTrack: S.m
 applyLang();
 applyTheme();
 applyBg();
+applyEmoji();
 /* A visit from omajong.nl in this same tab (the site keeps an anonymous visit number in sessionStorage, no cookie):
    when this start makes a brand-new player, the site's visit trail gets "new player" with the new player id, so the
    admin sees which player the visit became (the owner, 17 Dec 2026). Not for a moved player (?overzetten=) or the test app. */
@@ -94,6 +95,23 @@ function siteNewPlayer() {
 }
 if (!S.pid) { ensureId(); siteNewPlayer(); }
 ensureId();
+/* Which players also visit omajong.nl (owner, 18 Dec 2026: "I want to know who of the app players visit the site",
+   with no new app install): while the game is played (in the Android app, on an iPhone, in a browser) it tells the
+   site counter at most once an hour that this player plays on this network. No visit, no count: the counter only keeps
+   the network with the player (functions/lib/site.js, ops/site/playerIp), so a website visit from that same network
+   shows the player's name on the dashboard. Not for the test app or a test browser. */
+const APP_SEEN_MS = 3600000;
+function appSeen() {
+  try {
+    if (IS_TEST_APP || !S.pid || !navigator.sendBeacon || (navigator.webdriver && !window.__hitTest)) return;
+    if (Date.now() - (Number(localStorage.getItem('oj.appSeen')) || 0) < APP_SEEN_MS) return;
+    localStorage.setItem('oj.appSeen', String(Date.now()));
+    const ua = navigator.userAgent || '', d = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop';
+    navigator.sendBeacon(SITE_HIT, JSON.stringify({ k: 'a', pid: S.pid, d, g: Auth.linked() ? 1 : 0 }));
+  } catch (e) { }
+}
+appSeen();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) appSeen(); });
 /* A family link: ?kring=CODE (an invite or a Familiepas code) or ?familie=nieuw|code|open (the website's family buttons).
    On an iPhone the home-screen game starts empty (it does not share Safari's storage), so there the link stays in the
    address and the manifest link goes: "Zet op beginscherm" then saves this very address, and the new icon opens with
@@ -111,12 +129,13 @@ ensureId();
     save();
   } }
 // (window.__mjBoot: tests wait for it, so a stuck gift is settled before they look at the wallet)
-window.__mjBoot = fetchOnline().then(async ok => { if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } maybeOfferInvite(); if (!otherPopup('seat') && !otherPopup('tester')) otherPopup('playtest'); setTimeout(() => ACCOUNT.need === 'play' ? maybeOfferGoogle() : otherPopup('google'), 1800); });   // (one "other" pop-up per open: features/welcome)
+// (checkDeletion first: once the owner approved "delete my data" this phone starts over, features/circles/screen.js)
+window.__mjBoot = fetchOnline().then(async ok => { if (ok && await checkDeletion() === 'done') return; if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } maybeOfferInvite(); if (!otherPopup('seat') && !otherPopup('tester')) otherPopup('playtest'); setTimeout(() => ACCOUNT.need === 'play' ? maybeOfferGoogle() : otherPopup('google'), 1800); });   // (one "other" pop-up per open: features/welcome)
 // back to the app after a while (phones keep it in memory): the same as opening it again
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
-  if (hiddenAt && Date.now() - hiddenAt > 10 * 60000) fetchOnline().then(ok => { if (ok) checkPassed(); });
+  if (hiddenAt && Date.now() - hiddenAt > 10 * 60000) fetchOnline().then(ok => { if (ok) { checkPassed(); checkDeletion(); } });
 });
 startHeartStream();
 updatePresence();

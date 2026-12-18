@@ -235,7 +235,8 @@ const Live = (() => {
       badge = `<a class="pill good" href="../#${encodeURIComponent(v.pid)}" title="Bekende speler op deze browser">👤 ${esc(v.playerName)}${v.playerLevel ? ` <small>lv ${v.playerLevel}</small>` : ''}</a>${gMark}`;
     } else if (v.matchBy === 'ip') {
       const list = (v.players && v.players.length) ? v.players : [{ pid: v.pid, name: v.playerName, level: v.playerLevel }];
-      badge = list.map(p => `<a class="pill good" href="../#${encodeURIComponent(p.pid)}" title="Gekoppeld via IP-adres">👤 ${esc(p.name)}</a>`).join(' ') + ' <small class="muted">via IP</small>';
+      const viaApp = list.some(p => p.app);
+      badge = list.map(p => `<a class="pill good" href="../#${encodeURIComponent(p.pid)}" title="${p.app ? 'Speelt het spel op hetzelfde netwerk (zelfde IP-adres)' : 'Gekoppeld via IP-adres'}">👤 ${esc(p.name)}</a>`).join(' ') + ` <small class="muted">${viaApp ? 'via IP · speelt op dit netwerk' : 'via IP'}</small>`;
     } else if (v.matchBy === 'known') {
       badge = '<span class="pill good" title="Had al een spelers-ID op dit apparaat">👤 Bekende speler</span>';
     } else if (v.matchBy === 'guess') {
@@ -509,10 +510,10 @@ const Live = (() => {
     $('care').innerHTML = `<div class="tiles">
         ${tile('Open meldingen', K.reports.length, '', K.reports.length ? 'warn' : '')}
         ${tile('Blokkades', K.blockPairs, `door ${K.blockers} speler(s)`)}
-        ${tile('Gegevens wissen', K.deletions.length, K.deletions.length ? `oudste ${ago(K.deletions[0].t, now)}` : 'geen verzoeken')}
+        ${tile('Gegevens wissen', K.deletions.length, K.deletions.length ? `wacht op jouw klik · oudste ${ago(K.deletions[0].t, now)}` : 'geen verzoeken', K.deletions.length ? 'warn' : '')}
       </div>
       ${K.reports.length ? `<table>${K.reports.slice(0, 8).map(r => `<tr><td>${esc(nm(r.about))}</td><td>${({ name: 'naam', avatar: 'plaatje', message: 'bericht', other: 'iets anders' })[r.what] || esc(r.what)}${r.text ? ` <q>${esc(r.text)}</q>` : ''}</td><td class="muted">door ${esc(nm(r.by))}, ${ago(r.t, now)}</td></tr>`).join('')}</table>` : ''}
-      <p class="muted">Afhandelen (naam wissen, uit alle kringen) gaat op het <a href="../?kringen=1">gewone dashboard</a>, bij Meldingen.</p>`;
+      <p class="muted">Afhandelen (naam wissen, uit alle kringen) gaat op het <a href="../?kringen=1">gewone dashboard</a>, bij Meldingen; gegevens wissen (Wissen of Afwijzen) daar bij <a href="../?kringen=1#caDeletions">Gegevens wissen</a>.</p>`;
 
     // replay archive (the hub's nightly job writes ops/archive)
     $('archive').innerHTML = R.known ? `<div class="tiles">

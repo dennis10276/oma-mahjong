@@ -8,7 +8,7 @@
 <link rel="icon" href="favicon.png">
 <!-- DRAFT (2026-12-14). Lines marked [TODO] need filling in before this goes live. The game links here before the first
      typed message (RULES.circles.termsUrl) and Play Console needs the "Gegevens wissen" address. Keep it in step with
-     features/circles/screen.js (deleteMyData) and tools/process_deletions.js. -->
+     features/circles/screen.js (requestDeletion), dash/circles-admin.js and tools/process_deletions.js. -->
 <style>
 @font-face { font-family: Nunito; font-weight: 700; src: url(play/fonts/nunito-latin-700-normal.woff2) format('woff2'); }
 @font-face { font-family: Nunito; font-weight: 900; src: url(play/fonts/nunito-latin-900-normal.woff2) format('woff2'); }
@@ -48,9 +48,9 @@ voor altijd gratis blijft. Andere kringen hebben een gratis week en daarna de Fa
 
 <section id="wissen">
 <h1>Gegevens wissen</h1>
-<p><b>In het spel:</b> Instellingen → <b>Mijn gegevens wissen</b>. Dat wist meteen je naam, plaatje, levels en punten, je kringen,
-hartjes, berichten en de opnames van je spellen in onze online database. Wat daarna nog op andere plekken staat (hartjes en berichten
-die je aan anderen stuurde, en bewaarde opnames) halen we binnen een dag weg. Je spelernummer bij de eerste 500 blijft bezet, zonder naam.</p>
+<p><b>In het spel:</b> Instellingen → <b>Mijn gegevens wissen</b>. Dat stuurt je verzoek. Binnen 30 dagen, meestal binnen een paar dagen,
+wissen we je naam, plaatje, levels en punten, je kringen, hartjes, berichten (ook die je aan anderen stuurde) en de opnames van je spellen.
+Daarna begint het spel op je telefoon opnieuw bij level 1. Je spelernummer bij de eerste 250 blijft bezet, zonder naam.</p>
 <p><b>Heb je het spel niet meer?</b> Mail <a href="mailto:privacy@omajong.nl">privacy@omajong.nl</a> met je spelersnaam en, als je die weet, de naam van je kring.
 We wissen je gegevens binnen 30 dagen en laten het je weten.</p>
 <p>Meldingen die anderen over jou deden, bewaren we tot ze zijn afgehandeld, zonder je naam.</p>
@@ -67,9 +67,9 @@ We wissen je gegevens binnen 30 dagen en laten het je weten.</p>
   <li>Omajong is meant for players aged 16 and over.</li>
 </ul>
 <h1 id="delete">Deleting your data</h1>
-<p><b>In the game:</b> Settings → <b>Delete my data</b>. This deletes your name, picture, levels and points, circles, hearts, messages and game
-recordings from our online database right away; anything stored elsewhere (hearts and messages you sent, kept recordings) is removed within a day.
-Your number among the first 500 stays taken, without your name.</p>
+<p><b>In the game:</b> Settings → <b>Delete my data</b>. This sends your request. Within 30 days, usually within a few days, we delete your
+name, picture, levels and points, circles, hearts, messages (also those you sent to others) and game recordings. After that the game on your
+phone starts again at level 1. Your number among the first 250 stays taken, without your name.</p>
 <p><b>No longer have the game?</b> E-mail <a href="mailto:privacy@omajong.nl">privacy@omajong.nl</a> with your player name. We delete your data within 30 days and let you know.</p>
 </section>
 </main>

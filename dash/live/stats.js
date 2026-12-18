@@ -262,7 +262,8 @@ const LiveStats = (() => {
     const reports = Object.entries(d.reports || {}).filter(([, r]) => r && !r.done).map(([id, r]) => ({ id, ...r })).sort((a, b) => (b.t || 0) - (a.t || 0));
     let blockPairs = 0, blockers = 0;
     for (const list of Object.values(d.blocks || {})) { const n = Object.keys(list || {}).length; if (n) { blockers++; blockPairs += n; } }
-    const del = Object.entries(d.deletions || {}).map(([pid, t]) => ({ pid, t: Number(t) || 0 })).sort((a, b) => a.t - b.t);
+    // only requests that wait for the admin's click (a number); approved ones are { t, ok[, done] } (dash/circles-admin.js)
+    const del = Object.entries(d.deletions || {}).filter(([, t]) => typeof t === 'number').map(([pid, t]) => ({ pid, t })).sort((a, b) => a.t - b.t);
     return { reports, blockPairs, blockers, deletions: del, oldestDeletion: del.length ? now - del[0].t : 0 };
   }
 
@@ -333,8 +334,9 @@ const LiveStats = (() => {
       if (!m.has(info.pid)) m.set(info.pid, info);
     };
     for (const [pid, entry] of Object.entries(playerIp)) {
-      const info = pInfo(pid, entry && entry.name);
-      if (!info) continue;
+      const base = pInfo(pid, entry && entry.name);
+      if (!base) continue;
+      const info = { ...base, app: !!(entry && entry.app) };   // app: the game was played on this network
       const ips = typeof entry === 'string' ? [entry] : entry && typeof entry === 'object'
         ? [entry.ip, ...(Array.isArray(entry.ips) ? entry.ips : Object.values(entry.ips || {}))] : [];
       for (const raw of ips) { const ip = String(raw || '').trim(); if (ip) linkIp(ip, info); }
@@ -427,7 +429,8 @@ const LiveStats = (() => {
     if (P.unmailed) todo.push(['warn', `${P.unmailed} websitebetaling(en) zonder bevestigingsmail.`]);
     if (P.orphan) todo.push(['warn', `${P.orphan} betaalde pas(sen) bij een kring die niet meer bestaat.`]);
     if (C.reports.length) todo.push(['warn', `${C.reports.length} open melding(en) van spelers.`]);
-    if (C.deletions.length && C.oldestDeletion > 3 * DAY) todo.push(['warn', `${C.deletions.length} verzoek(en) om gegevens te wissen, de oudste ${Math.floor(C.oldestDeletion / DAY)} dagen oud.`]);
+    // nothing is deleted without the owner's click; the site promises it within 30 days
+    if (C.deletions.length) todo.push([C.oldestDeletion > 20 * DAY ? 'bad' : 'warn', `${C.deletions.length} verzoek(en) om gegevens te wissen wacht(en) op jouw klik (gewone dashboard, Gegevens wissen)${C.oldestDeletion > DAY ? `, de oudste ${Math.floor(C.oldestDeletion / DAY)} dagen oud (beloofd: binnen 30 dagen)` : ''}.`]);
     if (A.known && (!A.ok || A.late)) todo.push(['bad', A.ok ? 'Het replay-archief heeft al meer dan een dag niet gedraaid.' : 'De laatste run van het replay-archief is mislukt.']);
     const B = out.back;
     if (B.failed) todo.push(['bad', `Terugkomen: de nachtelijke telling is mislukt${B.err ? ` (${B.err})` : ''}${B.known ? '; je ziet de cijfers van de nacht ervoor' : ''}.`]);

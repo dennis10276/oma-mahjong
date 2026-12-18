@@ -52,12 +52,20 @@ function startSun(level) {
     makeSpec: a => Layouts.forLevel(level, a, 1, 'care', careAt), makeEasy: a => Layouts.forLevel(level, a, 1, 'care', careAt) });
 }
 const startRoute = (sun, level) => sun ? startSun(level ?? sunLevel()) : startLevel(level ?? S.level);
-/* the sunny levels from Layouts.CARE_RESET.from follow how the player did on the levels before (Layouts.careFit);
-   worked out the first time a level opens and kept (S.sun.careAt), so every try of a level is the same board */
+/* the sunny levels from Layouts.CARE_CLIMB.from follow how the player did on the levels before (Layouts.careFit);
+   worked out the first time a level opens and kept (S.sun.careAt), so every try of a level is the same board. It goes on
+   from the last place stored below this level (so a climb that moved, 2026-12-18, never jumps), and has no ceiling when
+   the steep route is ahead of this sunny level (owner, 2026-12-18) */
 function careAtFor(level) {
-  if (level < Layouts.CARE_RESET.from) return undefined;
+  if (level < Layouts.CARE_CLIMB.from) return undefined;
   const z = sunState();
-  if (z.careAt[level] == null) { z.careAt[level] = Layouts.careFit(level, sunAtt()); save(); }
+  if (z.careAt[level] == null) {
+    const below = Object.keys(z.careAt).map(Number).filter(n => n < level && z.careAt[n] != null && Number.isFinite(Number(z.careAt[n])));
+    const from = below.length ? Math.max(...below) : undefined;
+    const steep = Number(S.level) || 1;
+    z.careAt[level] = Layouts.careFit(level, sunAtt(), { open: steep > level, steep, from, at: from != null ? Number(z.careAt[from]) : undefined });
+    save();
+  }
   return z.careAt[level];
 }
 function startDaily(k) {
@@ -67,12 +75,14 @@ function startDaily(k) {
   begin({ mode: 'daily', date: k, key: 'D' + k, track: '', title: tx('dailyTitle', d.getDate(), monthName(d.getMonth()).slice(0, 3)), fixedAspect: sameShape(''), makeSpec: a => Layouts.forDate(dnum(k), a, 1, '') });
 }
 // which version of a ready-made level a saved board belongs to (designed: its design version, early: the table's)
-const boardVer = o => o.mode !== 'level' ? null : Hard.applies(o.level, o.track) ? Hard.designVersion(o.level) : Hard.appliesEarly(o.level, o.track) ? 'e' + Hard.earlyV() : null;
+// (sunny route: 'z' + Layouts.CARE_BOARD_V; a sunny save from 2.02.2 or older has none and starts again,
+// because a resume only compares the tile count and the old faces would land on another pile)
+const boardVer = o => o.mode !== 'level' ? null : o.track === 'care' ? 'z' + Layouts.CARE_BOARD_V : Hard.applies(o.level, o.track) ? Hard.designVersion(o.level) : Hard.appliesEarly(o.level, o.track) ? 'e' + Hard.earlyV() : null;
 
 /* o = the level (kept between tries, so "Opnieuw" gives the same deal); restart = a new try */
 function begin(o, restart = false) {
   // closed levels (RULES.levels.blockedFrom): checked before a saved board is loaded, a deal is made or a try is counted
-  if (o.mode === 'level' && levelBlocked(o.level)) {
+  if (o.mode === 'level' && levelBlocked(o.level, !!o.sun)) {
     levelsSun = !!o.sun;
     show('levels');
     toast(blockedMessage(), 4500);
@@ -104,7 +114,7 @@ function begin(o, restart = false) {
   if (cur && cur.rp && previousReplay && cur.rp.id === previousReplay.id &&
       JSON.stringify(cur.rp.last) === JSON.stringify(previousReplay.last)) cur.rp = previousReplay;
   const sameTrack = cur && (cur.tr || '') === (o.track || '') &&
-    (o.mode !== 'level' || (Hard.applies(o.level, o.track) ? o.level < RULES.hard.rebuildFrom || cur.hv === Hard.designVersion(o.level) : !Hard.appliesEarly(o.level, o.track) || cur.hv == null || cur.hv === boardVer(o)));
+    (o.mode !== 'level' || (o.track === 'care' ? cur.hv === boardVer(o) : Hard.applies(o.level, o.track) ? o.level < RULES.hard.rebuildFrom || cur.hv === Hard.designVersion(o.level) : !Hard.appliesEarly(o.level, o.track) || cur.hv == null || cur.hv === boardVer(o)));
   // (a save from before the table (no hv) resumes when its screen shape and tile count fit the level)
   // A new hard-level design starts fresh; earlier levels and grandma's saved boards still resume.
   const ez = cur && cur.key === o.key && sameTrack ? (cur.ez || 0) : 0;      // (only a level saved with an easier deal resumes easier; a new deal is never eased)
@@ -134,6 +144,9 @@ function begin(o, restart = false) {
     G.autoFinPaid = !!cur.autoFinPaid;
     G.goldPairsPaid = cur.goldPairsPaid ?? clearedGoldPairs();
     for (const i of cur.pk || []) if (tiles[i]) { tiles[i].parked = true; PrepBoard.detachTileNeighbors(G.nb, i); }   // (a tile put back beside the pile)
+    // a tile that 1.0.2 put back on its old spot after the tiles under it had gone hangs in the air: it goes beside the pile
+    // (lowest layer first, so a tile can only lean on tiles that stay in the pile; refreshParked finds its spot)
+    for (const i of tiles.map((t, i) => i).sort((a, b) => tiles[a].z - tiles[b].z)) if (G.alive[i] && !tiles[i].parked && !PrepBoard.restsOnPile(G, i)) { tiles[i].parked = true; PrepBoard.detachTileNeighbors(G.nb, i); }
     setObstacles(cur.ob);
     G.mv = cur.mv || 0; G.clock = cur.ck || null; G.luckyN = cur.ln | 0; if (cur.cc != null) G.clockClearedAt = cur.cc;
     G.mile = mileOf();
@@ -149,7 +162,7 @@ function begin(o, restart = false) {
     (o.down || []).forEach(i => G.down[i] = 1);
     addObstacles(o, spec); setObstacles(o.obst);
     G.clock = o.clock ? { ...o.clock } : null; calmApply();   // (the calm clock: features/clock/clock.js)
-    if (o.mode === 'level' && !o.sun && S.momentumLevel === o.level && freshBoardRewards()) {
+    if (o.mode === 'level' && !!o.sun === !!S.momentumSun && S.momentumLevel === o.level && freshBoardRewards()) {   // (S.momentumSun: promised on the sunny route)
       const rng = Layouts.rng(spec.seed + 7351);
       const open = G.alive.map((_, i) => Number(free(i)));
       const pair = PrepBoard.pickMomentumGoldPair({ ...G, alive: open }, rng) || PrepBoard.pickMomentumGoldPair(G, rng);
@@ -165,7 +178,7 @@ function begin(o, restart = false) {
   G.attempt = S.att[o.key];
   replayBegin(cur, resumed);
   const focused = !!spec.made && o.mode === 'level' && o.level >= RULES.hard.rebuildFrom;
-  logEvt('start', { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, n, res: resumed || undefined, rs: restart || undefined, ez: ez || undefined, tk: o.track || undefined, cp: o.careAt ?? undefined, pr: spec.made && spec.made.info ? (focused ? spec.made.info.strong : spec.made.info.rate) : undefined, pm: focused ? Hard.ratingModel(o.level) : undefined, ck: G.clock ? G.clock.n : undefined, tl: toolsEarnLevel(toolLevel(o)) ? (toolsGoneFor(o) ? 0 : 1) : undefined, ...lookInfo() });
+  logEvt('start', { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, n, res: resumed || undefined, rs: restart || undefined, ez: ez || undefined, tk: o.track || undefined, cp: o.careAt ?? undefined, sa: o.sun && o.careAt != null && (Number(S.level) || 1) > o.level ? 1 : undefined, pr: spec.made && spec.made.info ? (focused ? spec.made.info.strong : spec.made.info.rate) : undefined, pm: focused ? Hard.ratingModel(o.level) : undefined, ck: G.clock ? G.clock.n : undefined, tl: toolsEarnLevel(toolLevel(o)) ? (toolsGoneFor(o) ? 0 : 1) : undefined, ...lookInfo() });
   $('#gameTitle').textContent = o.title;
   try {
     show('game');
@@ -285,10 +298,10 @@ function clockBadge() {
   G.tiles.forEach((t, k) => t.el && t.el.classList.toggle('clocked', on && k === G.clock.i));
   if (!on || !el || !G.tiles[G.clock.i].r) { if (ck) ck.remove(); G.tiles.forEach(t => t.el && t.el.classList.remove('on-clock')); return; }
   if (!ck) { ck = document.createElement('div'); ck.id = 'clockBadge'; ck.className = 'ck'; $('#board').appendChild(ck); }
-  const r = G.tiles[G.clock.i].r, left = clockLeft(), over = new Set(onClock()), help = clockHelpOn();
+  const r = G.tiles[G.clock.i].r, left = clockLeft(), over = new Set(onClock()), help = clockHelpNow();
   // the tiles lying on the clock tile keep an orange rim: they have to go first (2.01). The rim and the word after the
-  // number are help: the rim only for grandmas and grandpas and in the played lessons (clock.js clockHelpOn), the word
-  // also for everyone on their first clock levels (clockWordOn)
+  // number are help: the rim only for grandmas and grandpas and in the played lessons (clock.js clockHelpNow), the word
+  // also for everyone on their first clock levels (clockWordOn); from level 86 neither, until a grandma's help comes back
   G.tiles.forEach((t, k) => t.el && t.el.classList.toggle('on-clock', help && over.has(k)));
   ck.innerHTML = `<span>${G.clock.calm ? '🌤️' : '⏰'}</span><b>${left}</b>${clockWordOn() ? `<i>${tx('clockCount', left)}</i>` : ''}`;
   ck.classList.toggle('calm', !!G.clock.calm);   // (the calm clock: green, features/clock/clock.js)
@@ -725,7 +738,7 @@ function onMatch(c, face, gold, flow) {
     const fx = themeFx();
     FX.burst(c.x, c.y - 10, 12, big);
     FX.emoji(c.x, c.y - 10, big ? [fx.pair[0], fx.pair[1], fx.big, fx.pair[2]] : fx.pair, big ? 8 : 5);
-    if (showBee) flyBy(fx.fly);
+    if (showBee && fx.fly) flyBy(fx.fly);   // (only the sunflower bee flies: THEME_FX)
   });
 }
 /* a quarter, half and three quarters of the pile cleared: a little party on the progress bar */
@@ -872,6 +885,7 @@ function retryFlower(grit) {
 function gameOver() {
   const g = G;
   const grit = failTry();
+  clockStuck();   // (a full tray breaks a row of rings: features/clock/clock.js)
   setTimeout(() => {
     if (G !== g) return;
     Sound.stuck(); buzz([40, 80, 40]);
@@ -1046,7 +1060,7 @@ function clockMove(i) {
     praise(tx('clockSaved'));
     logLvl('clock', { ml: clockLeft() });
     clockBadge();
-  } else if (G.alive[G.clock.i]) { decorate(G.clock.i); if (clockLeft() === 5 && !(G.film && G.film.lesson)) toast(tx('clockHurry'), 2400); }   // (not in a played lesson: its own sentence says the number)
+  } else if (G.alive[G.clock.i]) { decorate(G.clock.i); if (clockLeft() === 5 && !(G.film && G.film.lesson) && clockWordOn()) toast(tx('clockHurry'), 2400); }   // (not in a played lesson: its own sentence says the number)
 }
 function checkClock() {
   if (!G || G.done || G.overShown || !clockOn() || clockLeft() > 0) return;

@@ -7,6 +7,17 @@
 @font-face { font-family: Nunito; font-weight: 700; src: url(fonts/nunito-latin-700-normal.woff2) format('woff2'); }
 @font-face { font-family: Nunito; font-weight: 800; src: url(fonts/nunito-latin-800-normal.woff2) format('woff2'); }
 @font-face { font-family: Nunito; font-weight: 900; src: url(fonts/nunito-latin-900-normal.woff2) format('woff2'); }
+/* the emoji style chosen in Settings (looks/looks.js applyEmoji): fonts with only the game's own emoji
+   (tools/emoji_fonts.py); a browser fetches one only once a body.emo-* class puts it in use. The second address is for
+   an Android app from before the fonts (2.02.2 and older): its built-in files lack them, the website serves them
+   (website/firebase.json lets the app's page read them) */
+@font-face { font-family: OmaEmoAndroid; src: url(fonts/emoji-android.ttf) format('truetype'), url(https://omajong.nl/play/fonts/emoji-android.ttf) format('truetype'); font-display: block; }
+@font-face { font-family: OmaEmo3D; src: url(fonts/emoji-3d.ttf) format('truetype'), url(https://omajong.nl/play/fonts/emoji-3d.ttf) format('truetype'); font-display: block; }
+@font-face { font-family: OmaEmoTw; src: url(fonts/emoji-tw.ttf) format('truetype'), url(https://omajong.nl/play/fonts/emoji-tw.ttf) format('truetype'); font-display: block; }
+:root { --emo-sys: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'; --emo: var(--emo-sys), sans-serif; }
+body.emo-android { --emo-face: OmaEmoAndroid; --emo: OmaEmoAndroid, var(--emo-sys), sans-serif; }
+body.emo-3d { --emo-face: OmaEmo3D; --emo: OmaEmo3D, var(--emo-sys), sans-serif; }
+body.emo-tw { --emo-face: OmaEmoTw; --emo: OmaEmoTw, var(--emo-sys), sans-serif; }
 
 :root {
   --ink: #3b2a14;
@@ -28,7 +39,7 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b4d3c; }
-body { font-family: Nunito, 'Segoe UI', Roboto, Arial, sans-serif; font-weight: 800; color: var(--ink); touch-action: manipulation; }
+body { font-family: Nunito, var(--emo-face, Nunito), 'Segoe UI', Roboto, Arial, sans-serif; font-weight: 800; color: var(--ink); touch-action: manipulation; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
 
 #bg { position: fixed; inset: 0; transition: background .6s; }
@@ -124,6 +135,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .fam-bar small:empty { display: none; }
 .fam-bar .fb-go { flex: none; font-size: 30px; font-weight: 900; line-height: 1; opacity: .55; }
 #homeFamily[data-state="family"] .fb-go { display: none; }
+#homeFamily[data-plus="1"] .fam-bar:not(.fam-invite) { gap: 9px; padding-left: 11px; padding-right: 8px; }
+#homeFamily[data-plus="1"] .fam-bar:not(.fam-invite) b { font-size: 18px; }
+#homeFamily[data-plus="1"] .fb-ico { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #fffbe8; box-shadow: inset 0 0 0 2px rgba(90,58,0,.14); font-size: 25px; }   /* the gold star needs a light plate on the gold button */
 /* a family name may take two lines beside the invite button (names go up to 24 letters) */
 #homeFamily[data-state="family"] .fam-bar:not(.fam-invite) b { font-size: 20px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .fam-invite { flex: 0 0 auto; flex-direction: column; justify-content: center; gap: 1px; padding: 6px 12px; }
@@ -384,7 +398,7 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 #fxl { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; contain: strict; }   /* sparkles and emoji (fx.js) */
 .fxp { position: absolute; display: block; will-change: transform, opacity; }
 .fxp.dot { border-radius: 50%; }
-.fxp.emo { line-height: 1; text-align: center; font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
+.fxp.emo { line-height: 1; text-align: center; font-family: var(--emo); }
 #toast { position: fixed; left: 50%; bottom: calc(120px + var(--safe-bot)); transform: translate(-50%, 30px); background: rgba(30,20,5,.88); color: #fff; padding: 12px 20px; border-radius: 18px; font-size: 19px; opacity: 0; transition: all .3s; z-index: 80; width: max-content; max-width: min(88vw, 420px); text-align: center; pointer-events: none; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 #toast.top { bottom: auto; top: calc(10px + var(--safe-top)); transform: translate(-50%, -30px); }
@@ -410,7 +424,7 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 .tile .face { position: absolute; inset: 5% 6%; display: grid; place-items: center; pointer-events: none; }
 .tile .face svg, .tile .face .fi { width: 100%; height: 100%; display: block; }
 .fi { pointer-events: none; background: center / contain no-repeat; }
-.tile .emo { font-size: var(--fs); line-height: 1; font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
+.tile .emo { font-size: var(--fs); line-height: 1; font-family: var(--emo); }
 .tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(60,40,10,.30); opacity: 0; transition: opacity .25s; pointer-events: none; }
 #board.hl .tile.blocked::after { opacity: 1; }
 .tile.hint::before { content: ''; position: absolute; inset: -4px; border-radius: 16%; border: 4px solid #4fc3ff; box-shadow: 0 0 18px 6px rgba(80,200,255,.8); animation: hintGlow .7s ease-in-out infinite alternate; pointer-events: none; }
@@ -555,6 +569,15 @@ body.nonum .cn { display: none; }
 /* language choice: two buttons side by side */
 .lang-pick { display: flex; gap: 6px; }
 .lang-pick .lp { font: inherit; font-size: 16px; font-weight: 800; padding: 7px 11px; border-radius: 12px; border: 2px solid #d9c38f; background: #fff8e6; color: var(--ink); cursor: pointer; }
+.set-emo .emo-cur { font: inherit; font-size: 16px; font-weight: 800; padding: 7px 12px; border-radius: 12px; border: 2px solid #d9c38f; background: #fff8e6; color: var(--ink); cursor: pointer; }
+/* the emoji picker (settings/settings.js openEmojiPicker): one row per set, its name and five of its emoji */
+.emo-list { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 4px; }
+.emo-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 14px; border: 2px solid #e6d9b8; background: #fff; color: var(--ink); font-size: 17px; }
+.emo-opt.on { border-color: #2fae6b; background: #e9f8ef; box-shadow: inset 0 0 0 1px #2fae6b; }
+.emo-strip { height: 32px; width: 160px; flex: none; }
+.emo-strip.own { width: 160px; display: flex; justify-content: space-around; font-family: var(--emo-sys), sans-serif; font-size: 25px; line-height: 32px; }
+.emo-strip.own i { font-style: normal; width: 32px; text-align: center; }
+.emo-credit { font-size: 10.5px; font-weight: 700; color: #9a8a6a; margin-top: 4px; line-height: 1.3; }
 .lang-pick .lp.on { background: var(--green, #2fa36b); border-color: transparent; color: #fff; }
 .tog { width: 72px; height: 40px; border-radius: 999px; background: #d8ccb0; position: relative; transition: background .2s; flex: none; }
 .tog::after { content: ''; position: absolute; top: 4px; left: 4px; width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); transition: left .2s; }
@@ -982,7 +1005,17 @@ span.fx { font-size: inherit; }
 #ranking .rk { flex-shrink: 0; }
 #ranking .header .chip { font-size: 16px; }
 #wRanking { font-size: 15px; margin: 4px auto; padding: 3px 10px; }
-.fam-promo { display: block; font-size: 14px; font-weight: 800; margin: 2px auto 4px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 214, 90, .22); color: inherit; text-decoration: none; }
+/* the family button on the win screen (circles/screen.js familyWinPromo): a real button in the
+   home screen's gold, smaller than the green "next level" so that one stays the main thing */
+.fam-promo { display: flex; align-items: center; gap: 10px; width: 100%; margin: 4px 0 8px; padding: 8px 12px 8px 14px; border-radius: 16px; text-align: left;
+  background: linear-gradient(#ffd75e, var(--gold)); color: #5a3a00; box-shadow: 0 4px 0 var(--gold-d), 0 6px 10px rgba(0,0,0,.18); transition: transform .08s; }
+.fam-promo:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--gold-d), 0 3px 6px rgba(0,0,0,.18); }
+.fam-promo .fp-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fffbe8; box-shadow: inset 0 0 0 2px rgba(90,58,0,.14); font-size: 24px; line-height: 1; }
+.fam-promo .fp-text { flex: 1 1 0; min-width: 0; }
+.fam-promo b, .fam-promo small { display: block; overflow-wrap: anywhere; }
+.fam-promo b { font-size: 18px; font-weight: 900; line-height: 1.15; }
+.fam-promo small { font-size: 13.5px; font-weight: 800; line-height: 1.2; opacity: .92; }
+.fam-promo .fp-go { flex: none; font-size: 26px; font-weight: 900; line-height: 1; opacity: .55; }
 @keyframes rankRise { from { transform: translateY(12px); background: #ffe58a; } to { transform: translateY(0); } }
 .win-rank-rise { animation: rankRise .8s ease-out; }
 .win-family .fam-row.me.glow { animation: meGlow 1s ease-in-out 2; }
@@ -1250,13 +1283,9 @@ span.fx { font-size: inherit; }
 .fig-lock { position: absolute; top: 6px; right: 7px; font-size: 15px; line-height: 1; filter: grayscale(1); opacity: .8; }
 .av-list .fig-cell .nm.long { font-size: 13px; }
 .av-list .fig-cell .nm.xl { font-size: 11.5px; }
-.fig-grp { display: flex; align-items: baseline; gap: 8px; margin: 2px 2px 8px; color: #fff; font-size: 17px; font-weight: 900; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
-.fig-grp span { font-size: 13px; font-weight: 800; opacity: .85; }
-.fig-grp.soon { opacity: .9; }
-.fig-grp i { margin-left: auto; font-style: normal; font-size: 13px; background: rgba(0,0,0,.22); border-radius: 999px; padding: 2px 9px; text-shadow: none; }
-.fig-list.steep .fig-cell .fig-pv { height: 104px; }   /* the steep pieces are bigger, so they get more room */
-.fig-list.steep .fig-cell:not(.locked) { background: linear-gradient(#fff6d6, #ffe9a6); box-shadow: 0 6px 0 var(--gold-d), 0 8px 12px rgba(0,0,0,.2); }
-.fig-list.steep .fig-cell.on { box-shadow: 0 6px 0 var(--green-d), 0 0 0 5px var(--green), 0 8px 14px rgba(0,0,0,.25); }
+.fig-list.tall .fig-cell .fig-pv { height: 96px; }   /* one list per place: every card the same, with room for the big pieces */
+.fig-list .fig-cell.won { background: linear-gradient(#fff6d6, #ffe9a6); box-shadow: 0 6px 0 var(--gold-d), 0 8px 12px rgba(0,0,0,.2); }
+.fig-list .fig-cell.won.on { box-shadow: 0 6px 0 var(--green-d), 0 0 0 5px var(--green), 0 8px 14px rgba(0,0,0,.25); }
 .pvbig .fig-pv svg { height: 150px; width: auto; }
 .fig-card svg { height: 190px; width: auto; max-width: 100%; display: block; margin: 0 auto -4px; }
 .fig-worn { margin: 0 0 10px; text-align: left; }

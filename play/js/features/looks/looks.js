@@ -23,14 +23,16 @@ const numBgs = BGS.filter(b => typeof b.need === 'number');
 // pair: the shower on every pair (board.js onMatch) · big: added on a big combo · fly: flies across the screen (flyBy) ·
 // star: the puff on each win star (win.js). Every theme the same counts and timing as sunflower; a theme without an entry
 // falls back to classic. Sunflower is exactly as before 2.02 (body.sunny and the sunny music stay sunflower only).
+// fly: what crosses the board after a big combo. Only the bee on sunflower tiles (owner, 2026-12-18: a player took the
+// Hollands bike and the Keuken cupcake flying over the board for a loose tile, "a flying bike"); other themes fly nothing.
 const THEME_FX = Object.freeze({
   sunflower: Object.freeze({ pair: ['🌻', '🌼', '✨'], big: '🐝', fly: '🐝', star: ['🌻', '✨'] }),
-  classic: Object.freeze({ pair: ['🎋', '🏮', '✨'], big: '🐉', fly: '🐉', star: ['🏮', '✨'] }),
-  animals: Object.freeze({ pair: ['🐾', '🍃', '✨'], big: '🦋', fly: '🦋', star: ['🐾', '✨'] }),
-  fruit: Object.freeze({ pair: ['🍓', '🍒', '✨'], big: '🐦', fly: '🐦', star: ['🍒', '✨'] }),
-  happy: Object.freeze({ pair: ['🌸', '💛', '✨'], big: '🎈', fly: '🎈', star: ['🌸', '✨'] }),
-  tiles_kitchen: Object.freeze({ pair: ['☕', '🥐', '✨'], big: '🧁', fly: '🧁', star: ['☕', '✨'] }),
-  tiles_dutch: Object.freeze({ pair: ['🌷', '🧀', '✨'], big: '🚲', fly: '🚲', star: ['🌷', '✨'] }),
+  classic: Object.freeze({ pair: ['🎋', '🏮', '✨'], big: '🐉', fly: null, star: ['🏮', '✨'] }),
+  animals: Object.freeze({ pair: ['🐾', '🍃', '✨'], big: '🦋', fly: null, star: ['🐾', '✨'] }),
+  fruit: Object.freeze({ pair: ['🍓', '🍒', '✨'], big: '🐦', fly: null, star: ['🍒', '✨'] }),
+  happy: Object.freeze({ pair: ['🌸', '💛', '✨'], big: '🎈', fly: null, star: ['🌸', '✨'] }),
+  tiles_kitchen: Object.freeze({ pair: ['☕', '🥐', '✨'], big: '🧁', fly: null, star: ['☕', '✨'] }),
+  tiles_dutch: Object.freeze({ pair: ['🌷', '🧀', '✨'], big: '🚲', fly: null, star: ['🌷', '✨'] }),
 });
 const themeFx = (id = S.theme) => THEME_FX[id] || THEME_FX.classic;
 
@@ -40,6 +42,45 @@ function applyBg() {
   const id = ShopEconomy.resolveEquippedItem(S, 'bg');
   $('#bg').style.background = (findCatalogItem('bg', id) || BGS[0]).css;
   $('#bg').className = id === 'sunfield' ? 'sunfield' : '';
+}
+// ---------- the emoji style (owner, 2026-12-18: "I want an option in the app to switch between ios emotions and android",
+// then "I want different Android phones to be able to switch to other brand emojis"; he chose "google, microsoft 3d and
+// twitter"; Microsoft flat and OpenMoji were built and left out) ----------
+// '' = the phone's own emoji (an iPhone: Apple's; an Android: its maker's, e.g. Samsung's), or one of the sets whose
+// licence lets the game carry it (EMO_SETS). Apple, Samsung, WhatsApp, Facebook and the like may not be put in the app
+// (their own, no licence for other apps); an iPhone or a Samsung keeps its own as the '' choice. Each set is a font with
+// only the game's own emoji (fonts/emoji-<id>.ttf + a preview strip .png, made by tools/emoji_fonts.py), downloaded only
+// when chosen. It draws the tiles, the flying emoji, the figure's tiles and every emoji in the texts (style.css --emo, --emo-face).
+const EMO_SETS = [
+  { id: 'android', font: 'OmaEmoAndroid', name: 'Google' },     // Noto, Android's own
+  { id: '3d', font: 'OmaEmo3D', name: 'Microsoft 3D' },         // Fluent 3D, round and shaded
+  { id: 'tw', font: 'OmaEmoTw', name: 'Twitter' },              // Twemoji (also Discord)
+];
+const EMO_FONTS = Object.fromEntries(EMO_SETS.map(e => [e.id, e.font]));
+const EMO_SYS = "'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif";
+const emoStyle = () => EMO_FONTS[S.emo] ? S.emo : '';
+const emoFont = () => (EMO_FONTS[emoStyle()] ? EMO_FONTS[emoStyle()] + ',' : '') + EMO_SYS;   // for a canvas
+const emoApple = () => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+// the name of the phone's own emoji: iPhone, the maker of an Android phone (newer apps tell it: Android.caps().maker), else "my phone"
+function emoOwnName() {
+  if (emoApple()) return 'iPhone';
+  try { const m = window.Android && window.Android.caps ? String(JSON.parse(window.Android.caps()).maker || '') : '';
+    if (/^[a-z][a-z0-9 -]{1,14}$/i.test(m)) return m.charAt(0).toUpperCase() + m.slice(1); } catch (e) { }
+  return tx('emoOwn');
+}
+const emoChoices = () => [['', emoOwnName()], ...EMO_SETS.map(e => [e.id, e.name])];
+const emoName = () => (emoChoices().find(c => c[0] === emoStyle()) || [])[1];
+let emoReady = Promise.resolve();
+function applyEmoji() {
+  const st = emoStyle();
+  for (const k of Object.keys(EMO_FONTS)) document.body.classList.toggle('emo-' + k, k === st);
+  emoReady = st && document.fonts && document.fonts.load ? document.fonts.load(`40px ${EMO_FONTS[st]}`, '🌻').catch(() => {}) : Promise.resolve();
+  emoReady.then(() => { if (typeof FX !== 'undefined' && FX.resetSprites) FX.resetSprites(); });
+  return emoReady;
+}
+function setEmoji(st) {
+  S.emo = EMO_FONTS[st] ? st : ''; save();   // (recorded with every open and start: lookInfo em)
+  return applyEmoji();
 }
 function applyTheme() {
   S.theme = ShopEconomy.resolveEquippedItem(S, 'tiles');

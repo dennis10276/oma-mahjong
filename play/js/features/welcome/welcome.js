@@ -82,7 +82,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- at most one other pop-up per app open ----------
 const OTHER_FNS = {
-  seat: () => { if (!S.seatNews || curScreen !== 'home' || !modalFree()) return false; showSeatNews(); return true; },
+  seat: () => { if (!S.seatNews || curScreen !== 'home' || !modalFree()) return false; showSeatNews(); return !modalFree(); },
   tester: () => { if (curScreen !== 'home' || !modalFree()) return false; maybeTesterThanks(); return !modalFree(); },   // (the testers' free Familiepas+, circles/screen.js)
   playtest: () => curScreen === 'home' && maybePlayTest(),   // (the test family to Google Play, circles/screen.js)
   fig: () => { if (typeof figNewsDue !== 'function' || !figNewsDue() || curScreen !== 'home' || !modalFree()) return false; showFigNews(figNewsTake(), () => renderHome()); return true; },   // (pieces earned for the figure, figure/news.js)
