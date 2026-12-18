@@ -107,7 +107,10 @@ const Layouts = (() => {
   }
   function buildOnce(r, target, layers, aspect, level, baseTarget, o = {}) {
     const want = aspect / 1.24; // rows per column that fill the area exactly
-    const pool = (level < 8 ? bases().filter(b => EASY.includes(b.name)) : bases()).filter(b => (!o.noBrick || !b.brick) && (!o.shapes || o.shapes.includes(b.name)));
+    const pool0 = (level < 8 ? bases().filter(b => EASY.includes(b.name)) : bases()).filter(b => (!o.noBrick || !b.brick) && (!o.shapes || o.shapes.includes(b.name)));
+    // o.maxW / o.maxH: the largest base in tiles (higher layers never stick out past the base); the sunny route's size rule
+    const capped = pool0.filter(b => (!o.maxW || b.w <= o.maxW) && (!o.maxH || b.h <= o.maxH));
+    const pool = capped.length ? capped : pool0;
     // a base close to the wanted size and roughly the screen's shape; among the good ones a random
     // pick, so the piles look different every level
     const scored = pool.map(b => ({ b, sc: Math.abs(b.n - baseTarget) / 2 + 6 * Math.abs(Math.log((b.h + 0.25) / (b.w + 0.35) / want)) }));
@@ -298,11 +301,17 @@ const Layouts = (() => {
     let t = oldTarget(Math.round(e)); if (e > 26) t = oldTarget(level);
     t = Math.max(8, Math.round(t * scale)); return t - t % 2;
   }
+  /* The sunny route's tile size (owner, 2026-12-18: "the rules we set on with 60px on my phone roughly where only every
+     10th level could be a smaller size"): the same rule as the steep route's refit of 251-349. An ordinary board is at
+     most 6.5 tiles wide and 8 rows high (58 px or more on the 392 x 730 reference phone), a tenth level's party pile at
+     most 7 x 8.5 (52 px or more). Before 2.02.2 sunny boards had no cap (some 9 wide, 42 px). Test: t_sun_size.js. */
+  const CARE_SIZE = { maxW: 6.5, maxH: 8 }, CARE_SIZE_TEN = { maxW: 7, maxH: 8.5 };
+  const careSize = level => level >= 10 && level % 10 === 0 ? CARE_SIZE_TEN : CARE_SIZE;
   function forCare(level, aspect, scale, careAt) {
     const e = careEff(level);
     let target = level >= 10 && level % 10 === 0 ? 96 : Math.min(targetFor(Math.round(e)), 64 + Math.floor(rng(level * 53 + 11)() * 9) * 2);
     target = Math.max(8, Math.round(target * scale)); target -= target % 2;
-    const res = buildPiles(level * 7919 + 999331, target, layersFor(e), aspect, level);
+    const res = buildPiles(level * 7919 + 999331, target, layersFor(e), aspect, level, careSize(level));
     const d = difficultyFor(e);
     const fam = familyDiff(level), fresh = level >= CARE_RESET.from;
     const at = fresh ? (careAt ?? careFit(level)) : null;
