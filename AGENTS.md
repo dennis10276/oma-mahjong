@@ -886,7 +886,10 @@ The owner uses more than one AI agent on this project. Read this before changing
   developer, to test it all (owner: "Me as developer should have everything unlocked for coins so I can test it all",
   then "only coins items free. Earned still earned"): `ShopEconomy.devOwns`, read by `ownsItem`; nothing is stored, so
   it is gone with the switch. What is earned or comes with the pass stays locked until it is earned. The switch
-  needs the dashboard published.
+  needs the dashboard published. A `solo` switch is always the player's OWN record, also for a player who follows
+  grandma's settings (`GRANDMA.like`, the test account): the dashboard greys out grandma's parts there but not
+  "Ontwikkelaar", saves it in `plays/cfg-<own pid>`, and the game reads it from there (`withOwnSolo` in rules.js; the
+  owner on 1.0.3: "I cannot wear the 999 stuff as developer". Tests in `t_dash.js` and `t_grandma.js`).
 - Earning a piece is a moment (owner, 2026-12-18: "avatars and the dress-up figure now"; `features/figure/news.js`). Before,
   the win that earned a piece said nothing. Now the rewards after the win screen (or the home screen, as one of the
   "other" pop-ups, at most one per app open) show "Nieuw voor je poppetje!": my own figure wearing the piece, how it was

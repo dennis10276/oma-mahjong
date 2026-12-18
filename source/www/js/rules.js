@@ -140,6 +140,16 @@ function playerCfg(list) {
   });
   return c;
 }
+/* A solo part (PARTS `solo`: the developer's switch) is always the player's OWN, also for a player who follows grandma's
+   settings (GRANDMA.like, the test account): `cfg` = the settings that player follows, `own` = those of their own record.
+   (owner on 1.0.3, 2026-12-18: "I cannot wear the 999 stuff as developer": for the test account the switch was greyed
+   out on the dashboard and the game read grandma's record only) */
+const SOLO_PARTS = PARTS.filter(p => p.solo).map(p => p.id);
+function withOwnSolo(cfg, own) {
+  const c = { ...cfg };
+  for (const id of SOLO_PARTS) { delete c[id]; if (own && id in own) c[id] = own[id]; }
+  return c;
+}
 // 👵 Super-omamodus: all parts at once
 const isCarePlayer = (pid, name, cfg = {}) => 'super' in cfg ? cfg.super : isGrandma(pid, name) || CARE.pids.includes(pid);
 /* (the part 'perfect', "Altijd PERFECT": not for a name that starts with "Oma" (owner, 2026-12-17: "we need a grandma

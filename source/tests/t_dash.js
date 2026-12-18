@@ -265,6 +265,36 @@ module.exports = [
     },
   },
   {
+    // owner, 2026-12-18, on 1.0.3: "I cannot wear the 999 stuff as developer in the new update". The test account follows
+    // grandma's settings (GRANDMA.like): all its switches were greyed out and saved into grandma's record, so "Ontwikkelaar"
+    // could not be set for it (and grandma's would have counted for it)
+    name: 'dashboard: the developer switch is each player\'s own, also for the test account that follows grandma\'s settings',
+    async run(t, { serve, FakeDB, browser, sleep, WWW }) {
+      const site = await serve(path.join(__dirname, '..', 'site'), { '/play/': WWW });
+      const f = fixture(), LIKE = 'pmuxw2uqkzcnbgx', GM = 'pmuy4wmdp17hbws';
+      f.scores[LIKE] = { name: 'OmajongTEST', avatar: '🧪', level: 350, points: 10, t: Date.now() };
+      f.scores[GM] = { name: 'Oma', avatar: '👵', level: 40, points: 20, t: Date.now() };
+      f.plays['cfg-' + GM] = { a: { k: 'cfg', t: 1, dev: true } };   // grandma's own switch: never the follower's
+      const db = new FakeDB(f);
+      const ctx = await browser.newContext({ viewport: { width: 1200, height: 1100 } });
+      await ctx.route(u => u.hostname.endsWith('firebasedatabase.app'), r => db.handle(r));
+      const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+      try {
+        await p.goto(site.url + 'dash/#' + LIKE); await sleep(1800);
+        const sw = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#cfgBox .sw')].map(b => [b.dataset.k, b.textContent + (b.disabled ? ' vast' : '')])));
+        t.eq(await sw(), { levels: 'Aan vast', perfect: 'Aan vast', dev: 'Uit' }, 'the test account: grandma\'s parts are hers to switch (greyed out here); Ontwikkelaar is its own, free to switch and not on because grandma\'s is');
+        await p.evaluate(() => document.querySelector('#cfgBox .sw[data-k="dev"]').click()); await sleep(600);
+        const posts = db.log.filter(l => l.m === 'POST' && /plays\/cfg-/.test(l.p));
+        t.eq(posts.map(l => [l.p.replace(/^.*plays\//, '').replace(/\.json.*$/, ''), l.body.dev]), [['cfg-' + LIKE, true]], 'switched on: saved in the test account\'s own record, not in grandma\'s');
+        await p.evaluate(() => render()); await sleep(300);
+        t.eq((await sw()).dev, 'Aan', 'and it shows as on');
+        await p.evaluate(gm => { document.querySelector('#who').value = gm; document.querySelector('#who').dispatchEvent(new Event('change')); }, GM); await sleep(500);
+        t.eq(await sw(), { levels: 'Aan', perfect: 'Aan', dev: 'Aan' }, 'grandma: her own switches, all free');
+        t.eq(errs, [], 'no errors');
+      } finally { await ctx.close(); site.close(); }
+    },
+  },
+  {
     name: 'dashboard: no Voorspeltest card, the Voorspelling card is still there',
     async run(t, { serve, FakeDB, browser, WWW }) {
       const site = await serve(path.join(__dirname, '..', 'site'), { '/play/': WWW });

@@ -52,7 +52,9 @@ async function loadCfg() {
 async function loadPlayerCfg() {
   if (!S.pid) return;
   try {
-    const c = playerCfg(Object.values(await dbGet(`plays/${cfgKey(cfgPid(S.pid))}`) || {}));
+    const get = async pid => playerCfg(Object.values(await dbGet(`plays/${cfgKey(pid)}`) || {}));
+    // (a player who follows grandma's settings: her parts, but the solo switches of their own record, rules.js withOwnSolo)
+    const c = cfgPid(S.pid) === S.pid ? await get(S.pid) : withOwnSolo(...await Promise.all([get(cfgPid(S.pid)), get(S.pid)]));
     if (JSON.stringify(c) === JSON.stringify(S.cfg || {})) return;
     S.cfg = c; save();
     if (typeof G !== 'undefined' && G && G.rp) replayMark('help', help());
