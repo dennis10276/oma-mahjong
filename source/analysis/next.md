@@ -267,3 +267,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   cannot wear the 999 stuff as developer"); regression tests in t_dash.js and t_grandma.js | claude/project-thread-qbmo49
   | nothing new to see (the switch is no longer grey for the test account on the dashboard) | no rules, no functions,
   no new APK; needs the family dashboard published (a release does it)
+- 2026-12-18 | Website: the home page shows the Google Play name "Omajong: Oma's Mahjong Puzzle" and the short
+  description (nl + en) above the headline, and uses them as its title, search text, share name and schema.org app
+  data (config.json appName, shortDescEn/Nl; change them together with Play Console); test t_site_name.js |
+  claude/project-thread-thymtx | stills OK'd by the owner on 2026-12-18 ("OK"; project files website/play-name/) |
+  no rules, no functions, no new APK; goes live with the next site publish (release or Website run live=yes)
