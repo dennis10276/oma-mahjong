@@ -65,6 +65,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 
 ## features/figure/
 - `figure.js` the dressable figure as SVG (16 bases, skin, hair, clothes, hat, glasses, in-hand, shoes, pet, back), `encodeFig`/`decodeFig` for `scores/<pid>/fig` (also loads in Node)
+- `news.js` earning a piece is a moment: the pop-up "Nieuw voor je poppetje!" after a win or on home (`showFigNews`, one catch-up pop-up for a player from before it, `S.figSeen`), the close piece on the win screen (`figNearHTML`), "Volgende voor jou" in the wardrobe (`figNext`); numbers in `FIG_NEWS`
 - `wardrobe.js` the wardrobe on the shop's Avatars tab, earning pieces (steep/sunny levels, week wins, Familiepas), `figCode`, a player's figure card, the figures on the week podium
 
 ## features/circles/
