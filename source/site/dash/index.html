@@ -892,7 +892,7 @@ function renderCfg() {
   const groups = Object.entries(PART_GROUPS).map(([g, title]) => {
     const rows = parts.filter(p => p.group === g).map(p => {
       const on = partOn(p.id, sel, name, c), own = p.id in c;
-      const why = own ? (on !== sup ? ' · <i>los ingesteld</i>' : '') : sup ? ' · <i>standaard aan</i>' : '';
+      const why = p.solo ? '' : own ? (on !== sup ? ' · <i>los ingesteld</i>' : '') : sup ? ' · <i>standaard aan</i>' : '';
       return `<div class="cfg"><span><b>${p.label}</b><small>${p.note}${why}</small></span>${sw(p.id, on)}</div>`;
     }).join('');
     return rows ? `<h3 class="cfg-group">${title}</h3><div class="cfgs">${rows}</div>` : '';

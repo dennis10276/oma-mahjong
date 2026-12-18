@@ -19,24 +19,29 @@ const figItem = id => findCatalogItem('fig', id);
 const figItemOf = (slot, piece) => SHOP_CATALOG.fig.find(x => x.slot === slot && x.piece === piece) || null;
 const figName = it => isEn() ? it.en : it.nl;
 // earned: the steep route (the family levels, S.level), the sunny route, week wins, or the Familiepas
+// the developer (the dashboard's switch "Ontwikkelaar", S.cfg.dev): has the level 999 set (the catalog's `dev` pieces) without level 999
+const figDev = () => !!(S.cfg && S.cfg.dev === true);
+const figByDev = it => !!(it && it.dev && figDev() && !(S.level > it.steep));
 function figEarned(it) {
-  if (it.steep) return S.level > it.steep;
+  if (it.steep) return S.level > it.steep || figByDev(it);
   if (it.sun) return (typeof sunLevel === 'function' ? sunLevel() : 1) > it.sun;
   if (it.weeks) return (S.weekWins || 0) >= it.weeks;
-  if (it.pass) return inPassCircle();
+  if (it.pass) return hasPass();
   return false;
 }
 // a steep piece of a level that is not open yet (RULES.levels.blockedFrom): it waits for the new levels; the wardrobe
-// shows it under "Nieuwe levels · komen nog", and nothing counts down to it (owner, 2026-12-18: "Make sure the max isnt reached yet")
+// shows its card with its level, a tap says it comes with the new levels, and nothing counts down to it (owner, 2026-12-18: "Make sure the max isnt reached yet")
 const figSoon = it => !!(it && it.steep && levelBlocked(it.steep));
-// once per save (S.figV 3), when the ladder changed on 2026-12-18:
+// once per save (S.figV 4), when the ladder changed on 2026-12-18:
 // - the headphones became a coin piece (`was: 150` in the catalog): whoever had passed level 150 in 1.0 keeps them;
 // - a steep piece that the ladder does not give (yet) goes back. 1.0 gave the gold set at 300 and the dragon set at
 //   335-349, and 1.0.1 let players keep those: the owner, at level 350, had the dragon wings with a tick and "level
 //   450" ("How can I already have the 450 stuff?", his choice: "Take them back"). The figure then wears the best steep
 //   piece that IS earned in that place, and the piece is told as new on the day it is earned.
+//   Later that day the Viking helmet moved from 75 to 150 ("looks too cool already for level 75"): S.figV 4 runs the same
+//   take-back once more, so a player below 150 hands it in and wears the climbing helmet of 75.
 function figKeepOld() {
-  if (!S.owned || S.figV >= 3) return;
+  if (!S.owned || S.figV >= 4) return;
   const own = Array.isArray(S.owned.fig) ? S.owned.fig : (S.owned.fig = []);
   if (!(S.figV >= 2)) for (const it of SHOP_CATALOG.fig) if (it.was && !it.steep && S.level > it.was && !own.includes(it.id)) own.push(it.id);
   const back = SHOP_CATALOG.fig.filter(it => it.earnOnly && it.steep && !figEarned(it) && own.includes(it.id));
@@ -48,20 +53,20 @@ function figKeepOld() {
       S.fig[it.slot] = figBestSteep(it.slot, S.level);
     }
   }
-  S.figV = 3;
+  S.figV = 4;
 }
 function syncEarnedFig() {
   if (!S.owned) return;
   figKeepOld();
   const own = Array.isArray(S.owned.fig) ? S.owned.fig : (S.owned.fig = []);
-  for (const it of SHOP_CATALOG.fig) if ((it.earnOnly || it.pass) && !own.includes(it.id) && figEarned(it)) own.push(it.id);
+  for (const it of SHOP_CATALOG.fig) if ((it.earnOnly || it.pass) && !own.includes(it.id) && figEarned(it) && !figByDev(it)) own.push(it.id);   // (the developer's set is never stored: it goes with the switch)
 }
 // owned: bought, given, or earned (also before the shop has stored an earned piece in S.owned)
 const figOwns = it => !it || (figKeepOld(), ShopEconomy.ownsItem(S, 'fig', it.id)) || !!((it.earnOnly || it.pass) && figEarned(it));
 // what it takes, in a few words: ⛰️ Level 100 / 🌻 Level 25 / 🏆 1 week winnen / Familiepas
 // the level a piece shows: `label` when the catalog gives one (the level reached), else the level that must be won
 const figLvl = it => it.label || it.steep || it.sun || 0;
-const figHow = it => it.steep ? tx('figSteep', figLvl(it)) : it.sun ? tx('figSun', it.sun) : it.weeks ? tx('figWeeks', it.weeks) : it.pass ? tx('shopAvPass') : '';
+const figHow = it => figByDev(it) ? tx('figDevHow') : it.steep ? tx('figSteep', figLvl(it)) : it.sun ? tx('figSun', it.sun) : it.weeks ? tx('figWeeks', it.weeks) : it.pass ? tx('shopAvPass') : '';
 
 // my figure, with anything I no longer own taken off (a piece is only worn when it is mine)
 function myFig() {
@@ -82,7 +87,7 @@ function figOf(e) {
   const f = e && e.fig ? Figure.decodeFig(e.fig) : null;
   if (f && e.level > 0) for (const slot of Figure.FIG_SLOTS) {
     const it = figItemOf(slot, f[slot]);
-    if (it && it.earnOnly && it.steep && !(e.level > it.steep)) f[slot] = figBestSteep(slot, e.level);
+    if (it && it.earnOnly && it.steep && !it.dev && !(e.level > it.steep)) f[slot] = figBestSteep(slot, e.level);   // (not the developer's set: its wearer has it by the switch)
   }
   return f;
 }
@@ -98,12 +103,13 @@ function figOptions(slot) {
   const passOn = RULES.circles.on && familyPass.on();   // the pass looks follow the live sale switch too (circles/pass.js)
   return none.concat(SHOP_CATALOG.fig.filter(it => it.slot === slot && (!it.pass || passOn || figOwns(it))).map(it => ({ val: it.piece, it, name: figName(it) })));
 }
-// the choices of a slot in groups, each route with its own heading: free and coins first, then sunny, steep (lowest level
-// first), the pieces of levels that are not open yet, week wins, pass. A "soon" piece I already have sits with the steep ones.
-function figGroups(opts) {
-  const kindOf = o => !o.it ? '' : o.it.sun ? 'sun' : o.it.steep ? (figSoon(o.it) && !figOwns(o.it) ? 'soon' : 'steep') : o.it.weeks ? 'weeks' : o.it.pass ? 'pass' : '';
-  const at = o => o.it ? o.it.sun || o.it.steep || 0 : 0;
-  return ['', 'sun', 'steep', 'soon', 'weeks', 'pass'].map(kind => ({ kind, list: opts.filter(o => kindOf(o) === kind).sort((a, b) => kind ? at(a) - at(b) : 0) })).filter(g => g.list.length);
+// the choices of a slot as ONE list (owner, 2026-12-18: "we can just show in the card how to earn so we can stack it all
+// under eachother", and no words in the app about what a group of pieces is meant to be): free and coin pieces first, as
+// the catalog has them, then the earned ones by level, both routes together (the card says which route), then the week
+// wins, then the Familiepas
+function figOrder(opts) {
+  const rank = o => { const it = o.it; return !it ? 0 : it.sun ? 1e3 + it.sun * 2 : it.steep ? 1e3 + it.steep * 2 + 1 : it.weeks ? 1e4 + it.weeks : it.pass ? 2e4 : 0; };
+  return opts.map((o, i) => [rank(o), i, o]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
 }
 function figCellHTML(slot, o, cur) {
   // the card shows the piece alone, whole and close up (a pet or shoes without the figure); the stage above shows all I wear
@@ -115,7 +121,8 @@ function figCellHTML(slot, o, cur) {
   // an earned piece keeps saying how it was earned (owner, 2026-12-17: "show how you earned it on it also")
   const bit = own ? (it && !it.price && !it.starter && figHow(it) ? `<span class="buy"><span class="earn-only got">✓ ${figHow(it)}</span></span>` : '') : it.price ? `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span></span>`
     : `<span class="buy"><span class="earn-only">${figHow(it)}</span></span>`;
-  return `<button class="th fig-cell${cur[slot] === o.val ? ' on' : ''}${locked ? ' locked' : ''}" data-fslot="${slot}" data-fval="${o.val}"${it ? ` data-fid="${it.id}"` : ''}>
+  const won = own && it && (it.earnOnly || it.pass);   // earned, not bought: the card is gold
+  return `<button class="th fig-cell${cur[slot] === o.val ? ' on' : ''}${locked ? ' locked' : ''}${won ? ' won' : ''}" data-fslot="${slot}" data-fval="${o.val}"${it ? ` data-fid="${it.id}"` : ''}>
     ${locked ? '<span class="fig-lock">🔒</span>' : ''}<span class="fig-pv">${big}</span><span class="nm${nmCls}">${esc(o.name)}</span>${bit}</button>`;
 }
 // which picture the family sees in the ranking: the figure's head or the emoji (owner asked twice what "Veranderen" did:
@@ -131,8 +138,7 @@ function figWardrobeHTML() {
     <div class="fig-stage">${Figure.figureSVG({ ...cur, face: 'smile' })}${figPicHTML(cur)}</div>
     ${typeof figNextHTML === 'function' ? figNextHTML() : ''}
     <div class="fig-tabs">${FIG_TABS.map(t => `<button class="${t.slot === figSlot ? 'on' : ''}" data-ftab="${t.slot}"><span>${t.ico}</span>${tx('figSlot_' + t.slot)}</button>`).join('')}</div>
-    ${figGroups(figOptions(figSlot)).map(g => `${g.kind ? `<h4 class="fig-grp ${g.kind}"><b>${tx('figGrp_' + g.kind)}</b><span>${tx('figGrpSub_' + g.kind)}</span><i>${g.list.filter(o => figOwns(o.it)).length}/${g.list.length}</i></h4>` : ''}
-    <div class="theme-list av-list fig-list${g.kind === 'soon' ? ' steep soon' : g.kind ? ' ' + g.kind : ''}">${g.list.map(o => figCellHTML(figSlot, o, cur)).join('')}</div>`).join('')}`;
+    <div class="theme-list av-list fig-list${FIG_TABS.find(t => t.slot === figSlot).free ? '' : ' tall'}">${figOrder(figOptions(figSlot)).map(o => figCellHTML(figSlot, o, cur)).join('')}</div>`;
 }
 // a tap in the wardrobe: put it on (free or mine), buy it (coins), or say how to earn it
 function figTap(el) {
@@ -192,7 +198,8 @@ function figWornHTML(e, mine) {
     `<button class="fig-wp${kind(it)}" data-figpiece="${it.id}" data-figpid="${esc(e.id)}" aria-label="${esc(figName(it))}"><span class="fig-pv">${figPieceSVG(f, it)}</span></button>`).join('')}</div></div>`;
 }
 // why they have it, and on someone else's card my own distance to it as a goal (never a shop offer)
-function figWhy(it) {
+function figWhy(it, e) {
+  if (it.dev && !((e ? e.level : S.level) > it.steep)) return tx('figWhyDev', figLvl(it));   // worn below its level: the developer
   return it.weeks ? tx('figWhyWeeks', it.weeks) : it.steep ? tx('figWhySteep', figLvl(it)) : it.sun ? tx('figWhySun', it.sun) : it.pass ? tx('figWhyPass') : it.price ? tx('figWhyBought') : tx('figWhyFree');
 }
 // my own distance to a piece (owner: "let this window show how far away you are"): the big line, a bar, and where I am
@@ -215,7 +222,7 @@ function openPiece(piece, e) {
   const d = document.createElement('div');
   d.id = 'figPiece'; d.className = 'fig-piece';
   d.innerHTML = `<div class="fig-piece-box${it.steep ? ' steep' : ''}"><div class="fig-pv">${figPieceSVG(f, it)}</div><h3>${esc(figName(it))}</h3>
-    <p class="why">${figWhy(it)}</p>${goal}<button class="link-btn" id="figPieceClose">${tx('close')}</button></div>`;
+    <p class="why">${figWhy(it, e)}</p>${goal}<button class="link-btn" id="figPieceClose">${tx('close')}</button></div>`;
   d.onclick = ev => { if (ev.target === d || ev.target.id === 'figPieceClose') closePiece(); };
   document.body.appendChild(d);
   if (typeof Sound !== 'undefined') Sound.select();

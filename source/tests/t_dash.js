@@ -237,7 +237,7 @@ module.exports = [
         const sw = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#cfgBox .sw')].map(b => [b.dataset.k, b.textContent])));
         t.eq(await p.evaluate(() => document.querySelector('#cfgBox details').open), true, 'grandma: settings open');
         const oma = await sw();
-        t.eq(oma, { levels: 'Aan', perfect: 'Uit' }, 'a player called Oma: her own levels on by her name; always PERFECT is not given by a name (grandma herself and a 70+ player have it)');
+        t.eq(oma, { levels: 'Aan', perfect: 'Uit', dev: 'Uit' }, 'a player called Oma: her own levels on by her name; always PERFECT is not given by a name (grandma herself and a 70+ player have it); the developer switch is off for everyone until it is set');
         t.ok(await p.evaluate(() => document.querySelector('#cfgBox').innerText.includes('Zonnige route als hoofdknop')), 'with its label');
         t.ok(!(await p.evaluate(() => [...document.querySelectorAll('#who option')].some(o => o.value.startsWith('cfg-')))), 'settings are not a player in the list');
         await p.evaluate(() => document.querySelector('#cfgBox .sw[data-k="levels"]').click()); await sleep(400);
@@ -248,7 +248,12 @@ module.exports = [
         t.ok(post2 && post2.body.perfect === true && Object.keys(post2.body).length === 3, 'always PERFECT switched on for her by hand: only that is saved', post2);
         t.eq(await p.evaluate(() => [partOn('perfect', GRANDMA.pids[0], '', {}), partOn('perfect', GRANDMA.pids[0], '', { perfect: false })]), [true, false], 'grandma herself has it, and it can be switched off for a grandma who wants to earn it');
         await p.evaluate(() => { document.querySelector('#who').value = 'pDen'; document.querySelector('#who').dispatchEvent(new Event('change')); }); await sleep(400);
-        t.eq(await sw(), { levels: 'Uit', perfect: 'Uit' }, 'Daan: old part settings are ignored, both switches off');
+        t.eq(await sw(), { levels: 'Uit', perfect: 'Uit', dev: 'Uit' }, 'Daan: old part settings are ignored, all switches off');
+        // the developer switch (the level 999 set for the figure) is set per player only, and saves only itself
+        await p.evaluate(() => document.querySelector('#cfgBox .sw[data-k="dev"]').click()); await sleep(400);
+        const post3 = db.log.filter(l => l.m === 'POST' && /plays\/cfg-pDen/.test(l.p)).pop();
+        t.ok(post3 && post3.body.dev === true, 'Ontwikkelaar switched on for this player', post3);
+        t.eq(await p.evaluate(() => [partOn('dev', 'pDen', 'Daan', { dev: true }), partOn('dev', 'pDen', 'Daan', {}), partOn('dev', GRANDMA.pids[0], 'Oma', {})]), [true, false, false], 'on only by a player\'s own setting, never by a name or for grandma');
         // someone with nothing switched on: collapsed, with a one-line summary; opening it is remembered
         await p.evaluate(() => { document.querySelector('#who').value = 'pRash'; document.querySelector('#who').dispatchEvent(new Event('change')); }); await sleep(400);
         t.eq(await p.evaluate(() => [document.querySelector('#cfgBox details').open, document.querySelector('#cfgBox summary').innerText.includes('alles uit')]), [false, true], 'nothing switched on: collapsed');

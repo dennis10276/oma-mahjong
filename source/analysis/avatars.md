@@ -155,3 +155,29 @@ just be buyable."
   choice "Take them back": nobody has a steep piece before its level; the figure wears the best earned piece in its
   place; only the headphones (a coin piece now) stay with whoever had passed level 150.
 - Still to do when the 350+ levels come: draw more pieces for 350-500 so every stretch has something worth getting.
+
+## One list, no design words, three top sets (18 Dec 2026, branch claude/project-thread-qbmo49; waits for the owner's OK on the stills)
+
+The owner: "We should stop with saying in the app what I want outfits to do. Like groot en opvallend en lief en klein.
+We want grandma to earn cool stuff as well on the sunny route, just less flamboyant. We have a vikinhelm which looks too
+cool already for level 75 and we have a big hole for 75-225.. The familiepass things should be unlocked for poeple with
+familypass and familypass+ Also we can just show in the card how to earn so we can stack it all under eachother".
+
+- The wardrobe is one list per place. The route headings, their subtitles and "Nieuwe levels · komen nog" are gone; each
+  card says how it is earned. An earned piece has a gold card. The theme words above ("small and sweet", "big and bold")
+  were the brief for the drawings and are no longer text anywhere in the app.
+- Hats: climbing helmet at steep 75, the Viking helmet at 150 (players between 75 and 150 hand it back and wear the
+  climbing helmet), microphone at 140.
+- Sunny route, cool but calm: pilot glasses 120, rainbow jumper 145, lantern 225, dragonfly wings 240, sun crown 250,
+  fox 260, sun suit 270.
+- Familiepas pieces and avatars: for every pass holder, also a Familiepas+ that is on no family yet.
+- A developer suit with a code theme was drawn and taken out ("a code themed suite isnt cool for everyone ... not just a
+  suite but a full outfit for future 999 as well"). Three looks were drawn; the owner: "Make C more themed in my mahjong
+  game. I like B and A as well for 600-800 range but a but tuned down on the A one."
+  On the stills of that: "The tiles of the grootmeester should be the real tiles. swap A and B on when earned."
+  - Night sky: star boots 600, own planet 620, star staff 640, star halo 660, crescent moon 680, star suit 700.
+  - Diamond (calm): crystal boots 720, white wolf 740, big diamond 760, crystal crown 775, crystal wings 790, suit 800.
+  - The Grandmaster of Omajong, all six pieces at level 999: suit with the wooden tray as belt, tile crown, tile fan,
+    golden tile, tile turtle, gold slippers. Its tiles are the board's real tiles (same face, rim, side and emoji; the
+    golden tile is the board's golden tile).
+- The developer has the 999 set now by the dashboard switch "Ontwikkelaar" (per player, off for everyone else).

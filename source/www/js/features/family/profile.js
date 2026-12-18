@@ -47,12 +47,15 @@ const myAvatars = () => { syncEarnedAvatars(); return SHOP_CATALOG.avatar.filter
 // Once earned they stay yours, also when the pass ends.
 const inPassCircle = () => typeof circleData !== 'undefined' && typeof circlesOn === 'function' && circlesOn()
   && Object.values(circleData.list || {}).some(c => Circles.state(c).pass);
+// the Familiepas things are for everyone who has a pass (owner, 2026-12-18: "should be unlocked for poeple with familypass
+// and familypass+"): a family of mine has it, or I hold a Familiepas+ that is not on a family yet (a lifetime credit)
+const hasPass = () => inPassCircle() || (typeof circleData !== 'undefined' && typeof circlesOn === 'function' && circlesOn() && Number(circleData.credits) > 0);
 const AVATAR_EARN = {
   av_owl: () => S.level > 100,
   av_cool: () => S.level > 300,
   av_ninja: () => (S.weekWins || 0) >= 3,
   av_sweet: () => (S.stats.hearts || 0) >= 50,
-  av_family: inPassCircle, av_peacock: inPassCircle, av_fairy: inPassCircle,
+  av_family: hasPass, av_peacock: hasPass, av_fairy: hasPass,
 };
 function syncEarnedAvatars() {
   if (!S.owned) return;
