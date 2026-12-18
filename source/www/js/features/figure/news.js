@@ -11,7 +11,7 @@
    S.figSeen = the ids of earned pieces the player has been told about. Nothing here is uploaded or needs a rule. */
 'use strict';
 
-const FIG_NEWS = { near: 3, show: 4, chips: 7 };   // close = within 3 levels; up to 4 new pieces are named (the dragon set), more = one summary; chips in the summary
+const FIG_NEWS = { near: 3, show: 4, chips: 7 };   // close = within 3 levels; up to 4 new pieces are named, more = one summary; chips in the summary
 
 const figLevelOf = kind => kind === 'sun' ? (typeof sunLevel === 'function' ? sunLevel() : 1) : S.level;
 // the pieces that are mine by playing (route levels, week wins, the Familiepas) and that I was never told about; best first

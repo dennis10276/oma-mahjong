@@ -774,12 +774,12 @@ The owner uses more than one AI agent on this project. Read this before changing
   card shows it), the week podium puts the top three on blocks. Telemetry `lookInfo().fg`. Test: `t_figure.js`.
 - The top of the figure's ladder (owner, 2026-12-18: "The golden wings and golden suite should be from the latest current
   level on the steep rout which is 350 now. When new levels come out we need cooler things then that for 500 or so. Make
-  sure the max isnt reached yet"; then "Make it 350 and 500 for dragon"): the gold suit and the golden wings come on
+  sure the max isnt reached yet"; then "Make it 350 and 500 for dragon" and "Spread them"): the gold suit and the golden wings come on
   reaching level 350 (level 349 won, the LAST open steep level; 350 and up are closed, `RULES.levels.blockedFrom`). The
-  whole dragon set (flame suit, dragon wings, flame crown, the dragon) comes on reaching level 500 and waits for the
-  new levels: `figSoon(it)` = a steep piece of a closed level; the wardrobe shows those under "✨ Nieuwe levels · komen
+  dragon set is spread over the new levels (flame suit 400, dragon wings 450, flame crown 475, the dragon last, on
+  reaching level 500) and waits for them: `figSoon(it)` = a steep piece of a closed level; the wardrobe shows those under "✨ Nieuwe levels · komen
   nog", a tap says so, and nothing counts down to them. In the catalog `steep` is the level that must be won and
-  `label` the level shown when that is the level reached (349/350, 499/500). When levels are added, keep something
+  `label` the level shown when that is the level reached (349/350, 399/400 ... 499/500). When levels are added, keep something
   cooler above the last open level: the best piece must never be reachable while more levels are planned
   (`t_figure.js` checks that pieces wait above the last open level). The headphones are a plain coin piece (140; owner:
   "look basic and should just be buyable"). Whoever had passed a piece's 1.0 level keeps it (`was` in the catalog,

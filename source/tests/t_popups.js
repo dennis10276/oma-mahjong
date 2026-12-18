@@ -93,7 +93,7 @@ const POPUPS = {
   'player number': () => { S.seatNews = 242; showSeatNews(); },
   // the figure (features/figure/news.js): a piece with the longest name, three at once, and the one catch-up pop-up with everything
   'figure: a new piece': () => showFigNews([findCatalogItem('fig', 'hat_sunpin')], () => {}),
-  'figure: four new pieces': () => showFigNews(['hat_flamecrown', 'outfit_flame', 'back_dragonwings', 'pet_dragon'].map(id => findCatalogItem('fig', id)), () => {}),   // (the dragon set comes at once)
+  'figure: four new pieces': () => showFigNews(['hat_flamecrown', 'outfit_flame', 'back_dragonwings', 'pet_dragon'].map(id => findCatalogItem('fig', id)), () => {}),   // (four at once, e.g. after a restore)
   'figure: all I earned before': () => showFigNews(SHOP_CATALOG.fig.filter(it => it.earnOnly), () => {}),
   // the clock on the level (features/clock/clock.js): a level with a clock, the ring message with the Grit flower
   'clock start card': () => { __mj.startLevel(92); clockCard(true); },

@@ -147,7 +147,8 @@ the new levels could still add stuff thats worth getting (in terms of looking co
 just be buyable."
 
 - Gold suit + golden wings: 300 -> on reaching level 350 (349 won, the last open level). The owner then: "Make it 350
-  and 500 for dragon": the whole dragon set: 335-349 -> on reaching level 500, shown as "Nieuwe levels · komen nog" while
+  and 500 for dragon" and "Spread them": the dragon set: 335-349 -> flame suit 400, dragon wings 450, flame crown 475,
+  the dragon last at 500, shown as "Nieuwe levels · komen nog" while
   those levels are closed. Headphones: steep 150 -> 140 coins.
 - A player who had passed the old level keeps the piece.
 - Still to do when the 350+ levels come: draw more pieces for 350-500 so every stretch has something worth getting.
