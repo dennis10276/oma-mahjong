@@ -20,6 +20,14 @@ module.exports = names.map(name => ({
       const key = sunny ? fx.cur.key.replace(/^L/, 'Z') : fx.cur.key;
       await S.resume(p, lib, key);
         const want = sunny ? { ...fx.expect.board, key } : fx.expect.board;
+      // a level whose buried clock moved (tools/sim/clock_ladder.js, 2026-12-18: L120 of cur-designed) starts again on the
+      // same board with the clock on its new tile; the saved progress above is untouched
+      const moved = !sunny && /^L\d+$/.test(key) && await p.evaluate(([k, hv]) => Hard.applies(+k.slice(1)) && Hard.designVersion(+k.slice(1)) === 14 && hv !== 14, [key, fx.cur.hv]);
+      if (moved) {
+        const b = await S.board(p), ck = await p.evaluate(() => [G.mv, G.o.clock.i, JSON.parse(localStorage.getItem(CUR)).hv]);
+        t.eq([b.key, b.faces, b.tray, b.alive.every(x => x === 1)], [want.key, want.faces, [], true], 'the same board, started again');
+        t.eq([ck[0], ck[1] !== fx.cur.ck.i, ck[2]], [0, true, 14], 'no moves yet, the clock on another tile, saved under the new revision');
+      } else
       t.eq(await S.board(p), want, 'half-played board');
     }
     if (name === 'old-fields') {
