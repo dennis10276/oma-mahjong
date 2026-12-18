@@ -105,3 +105,11 @@ test('a hand-written part keeps its number when other part files are added besid
   assert.equal(after.find(donor => donor.name === 'under-the-ice').level, before);
   assert.notEqual(after.find(donor => donor.name === 'a-first').level, before);
 });
+
+test('a trap file can name pictures that wait in the tray when the trap is met', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'new-parts-'));
+  fs.writeFileSync(path.join(dir, 'waiting.part.json'), JSON.stringify({ ...recipe, name: 'waiting', waiting: ['c'] }));
+  assert.deepEqual(freshDonors(dir).donors[0].part.tray, [2]);
+  fs.writeFileSync(path.join(dir, 'waiting.part.json'), JSON.stringify({ ...recipe, name: 'waiting', waiting: ['z'] }));
+  assert.throws(() => freshDonors(dir), /waiting\.part\.json.*z/);
+});

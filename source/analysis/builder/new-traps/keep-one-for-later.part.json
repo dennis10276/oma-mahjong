@@ -1,0 +1,5 @@
+{ "name": "keep-one-for-later", "title": "Keep one for later",
+  "looksRight": "One copy waits in the tray and a free copy lies open: matching them frees a slot",
+  "fails": "The picture has four copies; the third lies on a tile you need and the fourth is buried, so the third then waits in the tray through the dig",
+  "tiles": { "X2": { "picture": "x" }, "X3": { "picture": "x" }, "T": { "picture": "t" }, "X4": { "picture": "x" }, "D": { "picture": "d" }, "D2": { "picture": "e" } },
+  "on": [["X3", "T"], ["D", "X4"], ["D2", "D"]], "waiting": ["x"], "wrong": ["X2"] }

@@ -27,14 +27,16 @@ function wrongMoves(design, takes, { budget = { nodes: 60000, ms: 3000 } } = {})
 
 // A hand-written trap (*.part.json): tiles by name with a picture letter, what lies on what, what lies left of what, the
 // wrong move. It names its own melters: on a host the builder makes the ice thicker for every other melter (parts_build.js).
+// waiting: pictures that already wait in the tray when the trap is met (the builder puts one tile of each earlier on the route).
 //   { name, title, tiles: { F: { picture: 'a', ice: 1 }, R: { picture: 'b' } }, on: [['R', 'F']], side: [['S', 'F']], wrong: ['S'] }
 function partOf(recipe, level, file) {
   const names = Object.keys(recipe.tiles), specs = Object.values(recipe.tiles), pictures = [...new Set(specs.map(spec => spec.picture))];
   const at = name => { const index = names.indexOf(name); if (index < 0) throw Error(file + ': no tile named ' + name); return index; };
   const flag = key => specs.map(spec => Boolean(spec[key]));
+  const waits = picture => { const index = pictures.indexOf(picture); if (index < 0) throw Error(file + ': no tile has the waiting picture ' + picture); return index; };
   return { level, minutes: 0, source: names.map((_, index) => index),
     on: (recipe.on || []).map(pair => pair.map(at)), side: (recipe.side || []).map(pair => pair.map(at)), choice: recipe.wrong.map(at),
-    labels: specs.map(spec => pictures.indexOf(spec.picture)), tray: [], down: flag('down'), ice: specs.map(spec => spec.ice || 0),
+    labels: specs.map(spec => pictures.indexOf(spec.picture)), tray: (recipe.waiting || []).map(waits), down: flag('down'), ice: specs.map(spec => spec.ice || 0),
     key: flag('key'), lock: flag('lock'), clock: flag('clock'), ownMelters: true };
 }
 

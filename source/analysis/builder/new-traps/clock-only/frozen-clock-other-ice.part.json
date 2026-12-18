@@ -1,5 +1,0 @@
-{ "name": "frozen-clock-other-ice", "title": "The other ice melts the clock",
-  "looksRight": "The free tile beside the frozen clock is the direct way to melt it",
-  "fails": "That tile's twin is buried and holds a tray slot; the frozen tile on the clock's other side melts by its own neighbour, and when it goes it melts the clock",
-  "tiles": { "M1": { "picture": "a" }, "K": { "picture": "k", "clock": true, "ice": 1 }, "F2": { "picture": "c", "ice": 1 }, "P1": { "picture": "d" }, "M2": { "picture": "a" }, "D": { "picture": "e" } },
-  "on": [["D", "M2"]], "side": [["M1", "K"], ["K", "F2"], ["F2", "P1"]], "wrong": ["M1"] }
