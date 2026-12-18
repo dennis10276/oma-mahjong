@@ -179,3 +179,9 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   je nog tegoed had: +N"). Regression test in t_joy.js "the extra gold pair that the win screen promises..." (red on
   1.0.1; both routes, through the win screen) | claude/project-thread-qbmo49 | the owner's words on 2026-12-18; one new
   toast line, no other screen changed | no rules, no new APK
+- 2026-12-18 | Site visits: which app players visit the site. The game (also in the installed Android app, by live
+  update) tells the site counter at most once an hour that this player plays on this network (no visit, no count; only
+  ops/site/playerIp/<pid>, marked app). A site visit from that network shows the player on dash/live ("via IP · speelt op
+  dit netwerk"). Privacy page nl/en says so. Tests t_site_visits.js + functions/test/site.test.js |
+  claude/project-thread-a22sq3 | still OK'd by the owner on 2026-12-18 ("OK") | no rules, no new APK; FUNCTIONS
+  DEPLOY of siteHit (Cloud Shell) needed with the release

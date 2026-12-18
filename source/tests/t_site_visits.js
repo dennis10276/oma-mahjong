@@ -78,7 +78,7 @@ module.exports = [
         const pcPid = await pc.evaluate(() => JSON.parse(localStorage.getItem('omamj.v1') || '{}').pid || '');
         t.ok(/^p[a-z0-9]+$/.test(pcPid), 'the game made a player', pcPid);
         t.eq(hits.find(h => h.w === 'newplayer').pid, pcPid, 'the "newplayer" step carries the new player id');
-        t.ok(hits.filter(h => h.w !== 'newplayer').every(h => !h.pid), 'before the game, the site had no player id to send');
+        t.ok(hits.filter(h => h.w !== 'newplayer' && h.k !== 'a').every(h => !h.pid), 'before the game, the site had no player id to send');
         // the same browser comes back to the site later: now every step carries the player id
         const before = hits.length;
         await pc.goto(SITE + 'familiepas/');
@@ -110,23 +110,41 @@ module.exports = [
         await me.goto(SITE + '?ik=beheer');
         await me.goto(SITE + 'familiepas/');
         t.ok(await (async () => { for (let i = 0; i < 80; i++) { if (hits.filter(h => h.own === 1).length >= 2) return true; await sleep(100); } return false; })(), 'the owner\'s pages are sent marked own');
+        // 6. an app player who never visited the site (owner, 18 Dec 2026: "I want to know who of the app players visit
+        //    the site"): the game tells the counter it is played on this network, at most once an hour; later a
+        //    computer on that same home network visits the site without any save: the dashboard names the player
+        const app = await visitor({ ua: ANDROID, size: [412, 915], addr: '77.161.5.9' });
+        const appHits = () => hits.filter(h => h.k === 'a');
+        const n0 = appHits().length;
+        await app.goto(SITE + 'play/');
+        for (let i = 0; i < 80 && appHits().length === n0; i++) await sleep(100);
+        const appPid = await app.evaluate(() => JSON.parse(localStorage.getItem('omamj.v1') || '{}').pid || '');
+        t.eq(appHits().slice(n0).map(h => [h.pid, h.d]), [[appPid, 'android']], 'the game says once that this player plays here');
+        await app.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }); await sleep(300);
+        t.eq(appHits().length, n0 + 1, 'not again within the hour');
+        t.ok(!store.get('ops/site/trail/' + SiteCount.dayKey(Date.now()) + '/' + appPid), 'no visit trail from the game');
+        const home = await visitor({ ua: DESKTOP, size: [1280, 900], addr: '77.161.5.9' });
+        await home.goto(SITE);
+        for (let i = 0; i < 80 && !hits.some(h => h.k === 'v' && !h.pid && hits.indexOf(h) > hits.indexOf(appHits()[n0])); i++) await sleep(100);
         const bot = await visitor({ ua: 'facebookexternalhit/1.1' });
         await bot.goto(SITE); await sleep(400);
 
         const today = SiteCount.dayKey(Date.now()), day = store.get('ops/site/day/' + today);
         t.eq([day.visits, day.src.facebook, day.src.nieuwsbrief, day.src.direct, day.ug.game, day.ue.newplayer, day.ue.paid, day.ug.install],
-          [3, 1, 1, 1, 1, 1, 1, 1], 'three visits counted (not the robot), where they came from, into the game, new player, paid, app download', day);
+          [4, 1, 1, 2, 1, 1, 1, 1], 'four visits counted (not the robot, not the game\'s "plays here"), where they came from, into the game, new player, paid, app download', day);
         const trails = store.get('ops/site/trail/' + today);
-        t.eq(Object.keys(trails).length, 4, 'one trail per visit (the owner\'s too)');
+        t.eq(Object.keys(trails).length, 5, 'one trail per visit (the owner\'s too)');
         t.eq(Object.values(trails).filter(v => v.own === 1).length, 1, 'the owner\'s visit is marked own');
         const pcTrail = Object.values(trails).find(v => v.src === 'facebook');
         t.eq(pcTrail.s.split('\n').map(l => l.split(' ').slice(1, 3).join(' ')),
           ['v home', 'c gallery', 'v pass', 'c family-new', 'e newplayer', 'v pass'], 'the computer\'s visit, step by step', pcTrail.s);
         t.eq([pcTrail.ip, pcTrail.pid, pcTrail.known], ['84.104.12.77', pcPid, 1], 'the visit keeps the address and becomes linked to the player');
         t.eq(Object.values(trails).find(v => v.src === 'nieuwsbrief').ip, '2a02:a46:1234:5678::1', 'an IPv6 address is kept too');
-        t.eq(store.get('ops/site/playerIp/' + pcPid), { ip: '84.104.12.77', ips: ['84.104.12.77'], t: store.get('ops/site/playerIp/' + pcPid).t }, 'the player\'s last network');
+        t.eq(store.get('ops/site/playerIp/' + pcPid), { ip: '84.104.12.77', ips: ['84.104.12.77'], t: store.get('ops/site/playerIp/' + pcPid).t, app: 1 }, 'the player\'s last network (also played there)');
+        t.eq(store.get('ops/site/playerIp/' + appPid), { ip: '77.161.5.9', ips: ['77.161.5.9'], t: store.get('ops/site/playerIp/' + appPid).t, app: 1 }, 'the app player\'s network, marked as from the game');
         store.set('scores/' + pcPid, { name: 'Oma Riet', level: 3, t: Date.now() });
-        for (const p of [pc, ip, an]) t.eq(p.errors.filter(e => !/Failed to fetch|NetworkError/.test(e)), [], 'no errors on the pages');
+        store.set('scores/' + appPid, { name: 'Opa Kees', level: 41, t: Date.now() });
+        for (const p of [pc, ip, an, app, home]) t.eq(p.errors.filter(e => !/Failed to fetch|NetworkError/.test(e)), [], 'no errors on the pages');
 
         // the admin's live dashboard
         const ctx = await browser.newContext({ viewport: { width: 1300, height: 1000 } }); ctxs.push(ctx);
@@ -149,7 +167,7 @@ module.exports = [
         }
         await d.click('#siteMore > summary');
         const text = await d.locator('#site').innerText();
-        for (const want of ['🏠 Jij', 'Oma Riet', '84.104.12.77', 'via IP', 'Bekende spelers', 'bezoeken vandaag', 'nieuwe spelers', 'Meer cijfers', 'Facebook', 'nieuwsbrief', 'Speel met je familie', 'Nieuwe speler', 'Betaald', 'Familiecode gevonden', 'Android-app downloaden', 'Wie deed wat', '4 bezoeken'])
+        for (const want of ['🏠 Jij', 'Oma Riet', '84.104.12.77', 'via IP', 'Bekende spelers', 'bezoeken vandaag', 'nieuwe spelers', 'Meer cijfers', 'Facebook', 'nieuwsbrief', 'Speel met je familie', 'Nieuwe speler', 'Betaald', 'Familiecode gevonden', 'Android-app downloaden', 'Wie deed wat', '5 bezoeken', 'Opa Kees', 'speelt op dit netwerk'])
           t.ok(text.toLowerCase().includes(want.toLowerCase()), 'the Website panel shows ' + want, text.slice(0, 600));
         const reads = store.log.filter(e => e.m === 'GET').map(e => e.p);
         t.ok(!reads.includes('/ops') && !reads.includes('/ops/site') && !reads.includes('/ops/site/trail'), 'ops/ is read per part, never whole (the trails grow every day)', reads);
