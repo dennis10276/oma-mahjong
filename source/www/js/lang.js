@@ -645,6 +645,7 @@ const TEXT = {
   familyLaunchCreate: ['➕ Nieuwe familie', '➕ New family'],
   familyHomeTitle: ['Speel met je familie', 'Play with your family'],
   familyHomeInvite: ['Nodig je familie uit', 'Invite your family'],
+  familyHomePlus: ['Je Familiepas+ ligt klaar', 'Your Family Pass+ is ready'],
   familyHomeInviteShort: ['Uitnodigen', 'Invite'],
   familyLaunchBadge: ['Gratis tot de 250 plekken op zijn', 'Free until the 250 places are gone'],
   familyCountUnavailable: ['Aantal plekken bij de eerste 250 tijdelijk niet beschikbaar', 'Places among the first 250 temporarily unavailable'],

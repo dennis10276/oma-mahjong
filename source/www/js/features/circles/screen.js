@@ -172,7 +172,7 @@ function openCircles() {
   const stateLine = !c ? '' : st.id === 'free' ? (st.pass ? (Circles.isLife(c) ? tx('circlePassLife') : st.freeYear ? tx('circleFreeYear', dateYear(st.until)) : tx('circlePassUntil', dateText(st.until))) : tx('circleFree'))
     : st.id === 'launch' ? tx('familyLaunchBadge') : st.id === 'open' ? tx('circleOpen') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends)) : tx('circleSleeping');
   openModal(`<h2>${c ? esc(c.name) : tx(familyLaunchOn() ? 'familyLaunchTitle' : 'circlesTitle')}</h2>
-    ${c ? `<p class="note">${places} · ${stateLine}</p>` : `<p>${tx(freeFamilyLaunch() ? 'familyLaunchWhat' : 'circlesWhat')}</p>`}
+    ${c ? `<p class="note">${places} · ${stateLine}</p>` : `<p>${hasPlus() ? tx('circleNewLife', lifeLeft()) : tx(freeFamilyLaunch() ? 'familyLaunchWhat' : 'circlesWhat')}</p>`}
     <p class="note small founders-line">${familyLaunchOn() ? founderPlaceLine() : foundersLine()}</p>
     ${c && (c.kind === 'legacy' || Circles.isLife(c) && owner) ? testerLine() : ''}
     ${c && c.kind !== 'legacy' ? `<button class="big-btn play" id="ciInvite"><span class="bb-text"><b>${tx('circleInvite')}</b></span></button>` : ''}
@@ -363,7 +363,7 @@ function renderHomeFamily() {
   box.dataset.state = st.id;
   $('#homeFamilyIcon').textContent = st.id === 'alone' ? '📨' : '🌻';
   $('#homeFamilyTitle').textContent = st.id === 'none' ? tx('familyHomeTitle') : st.id === 'alone' ? tx('familyHomeInvite') : st.c.name || tx('familyLaunchTitle');
-  $('#homeFamilyCount').textContent = st.id === 'none' ? founderAvailability() : st.id === 'alone' ? st.c.name || '' : tx('circleMembers', Circles.count(st.c));
+  $('#homeFamilyCount').textContent = st.id === 'none' ? (hasPlus() ? tx('familyHomePlus') : founderAvailability()) : st.id === 'alone' ? st.c.name || '' : tx('circleMembers', Circles.count(st.c));
   $('#btnHomeFamily').onclick = () => {
     logEvt('family_home', { st: st.id });
     if (st.id === 'none') return openCircles();
@@ -505,6 +505,7 @@ function wipeLocal() {
 // a seat among the first 250 was just taken: say so once
 function showSeatNews(then) {
   const n = S.seatNews; S.seatNews = 0; save();
+  if (hasPlus()) { if (then) then(); return; }   // the Familiepas+ is for life: "a year free" is not news for its holder
   openModal(`<div class="heart-big sm">🎉</div><h2>${tx('seatTitle', n)}</h2><p>${tx('seatText')}</p>
     <button class="big-btn play" id="stGo"><span class="bb-text"><b>${tx('circleNew')}</b></span></button>
     <button class="link-btn" id="stLater">${tx('notNow')}</button>`, true, then);
@@ -557,13 +558,20 @@ function maybePlayTest() {
   return true;
 }
 
+// I hold a Familiepas+ (for life): on a family of my own, or waiting as a credit for a family I have yet to make
+// (a buyer's "2 more families", a tester's gift). Nothing about the free year of the first 250 is for me.
+const hasPlus = () => lifeLeft() > 0 || ownFamilies().some(cid => Circles.isLife(circleData.list[cid]));
+
 /* After a win (features/win): while free places among the first 250 are left, a short line that asks to start one, or to
    invite someone into the one you started alone. Once a day at most, from level 3, never in grandma mode,
-   and not for a player whose own family already has others in it. */
+   and not for a player whose own family already has others in it.
+   Never for a Familiepas+ holder, and "start one" never for a player who already plays in a family, the test family
+   included (hotfix 18 Dec 2026: the owner, a tester with the Familiepas+, was offered "a year free"). */
 function familyWinPromo() {
-  if (!circlesOn() || !freeFamilyLaunch() || careMode() || topLevel() < 3) return '';
+  if (!circlesOn() || !freeFamilyLaunch() || careMode() || topLevel() < 3 || hasPlus()) return '';
   const own = myCircleIds().map(cid => circleData.list[cid]).filter(c => c && c.owner === S.pid && c.kind !== 'legacy');
   if (own.some(c => Circles.count(c) > 1)) return '';
+  if (!own.length && myCircleIds().length) return '';
   const today = todayKey();
   if (S.famPromoDay === today) return '';
   S.famPromoDay = today; save();

@@ -48,6 +48,44 @@ module.exports = {
     t.ok(await g.evaluate(() => careMode()), 'OmaTest plays in grandma mode');
     await startLevel(g, 5); await winScreen(g); t.ok(!await g.$('#wFamPromo'), 'never in grandma mode');
 
+    /* Hotfix 18 Dec 2026 (owner, on 1.0.1: "I don't want to see this as a family pass+ holder"): the line that asks to
+       START a family is only for a player who has no family at all and no Familiepas+. A tester sits in the test family
+       and has a lifetime Familiepas+ waiting, so "een jaar gratis" was both unwanted and untrue for them. */
+    const LIFE = Date.UTC(9999, 0, 1), card = (name, level) => ({ name, avatar: '😊', points: level * 100, level, t: 1, j: 1 });
+    const promoOf = async (seed, pid, state = {}) => {
+      const q = await t.phone({ db: new FakeDB({ founders: { count: 120, of: { [pid]: 12 } }, ...seed }), init, state: { level: 20, pid, name: 'Ria', seen: { fam: 1 }, ...state } });
+      await q.evaluate(() => window.__mjBoot);
+      await q.waitForFunction(() => circleData.at > 0, null, { timeout: 8000 });
+      const home = await q.evaluate(() => { renderHomeFamily(); return document.querySelector('#homeFamily').innerText; });
+      // the "you are player N: a family, a year free" news (welcome pop-ups and after a win both call showSeatNews)
+      const seat = await q.evaluate(() => { closeModal(); S.seatNews = 12; showSeatNews(); const txt = document.querySelector('#modalBox')?.innerText || ''; const open = !modalFree(); if (open) closeModal(); return open ? txt : ''; });
+      await startLevel(q, 20); await winScreen(q);
+      const line = await q.evaluate(() => document.querySelector('#wFamPromo')?.textContent || '');
+      await q.close();
+      return { line, home, seat };
+    };
+    const testFam = pid => ({ name: 'De testfamilie', owner: 'admin', kind: 'legacy', n: 2, t: 1, members: { [pid]: card('Ria', 20), pB: card('Bo', 9) } });
+    // a tester with the Familiepas+ waiting (lifetime credit), in the test family only: the owner's own case
+    let r = await promoOf({ circles: { cfamily: testFam('test-plus') }, myCircles: { 'test-plus': { cfamily: true } }, lifeCredits: { 'test-plus': { left: 1, big: true, tester: true } } }, 'test-plus');
+    t.eq(r.line, '', 'a Familiepas+ holder in the test family gets no "start a family, a year free" line after a win');
+    t.eq(r.seat, '', 'nor the "you are player 12: a family, a year free" news');
+    t.ok(!/250/.test(r.home) && /Familiepas\+/.test(r.home), 'and the home button talks about their Familiepas+, not the free places of the first 250', r.home);
+    // a Familiepas+ on an own family with nobody else in it yet: no line at all (not the invite one either)
+    r = await promoOf({ circles: { cown: { name: 'Wij', owner: 'test-own', kind: 'founder', n: 1, t: 1, pass: { until: LIFE, life: 'big', room: 24 }, members: { 'test-own': card('Ria', 20) } } },
+      myCircles: { 'test-own': { cown: true } }, founders: { count: 120, of: { 'test-own': 12 }, free: { 'test-own': 'cown' } } }, 'test-own');
+    t.eq(r.line, '', 'a Familiepas+ holder is not asked anything after a win');
+    // in somebody else's family (no pass of my own): never "start a family"
+    r = await promoOf({ circles: { coth: { name: 'Buren', owner: 'pB', kind: 'founder', n: 2, t: Date.now(), members: { 'test-mem': card('Ria', 20), pB: card('Bo', 9) } } }, myCircles: { 'test-mem': { coth: true } } }, 'test-mem');
+    t.eq(r.line, '', 'a player who already plays in a family is not asked to start one');
+    // the test family without a gift yet: the same
+    r = await promoOf({ circles: { cfamily: testFam('test-leg') }, myCircles: { 'test-leg': { cfamily: true } } }, 'test-leg');
+    t.eq(r.line, '', 'a member of the test family is not asked to start one');
+    // unchanged: my own free family with nobody in it still gets the invite line
+    r = await promoOf({ circles: { csolo: { name: 'Wij', owner: 'test-solo', kind: 'founder', n: 1, t: Date.now(), members: { 'test-solo': card('Ria', 20) } } },
+      myCircles: { 'test-solo': { csolo: true } }, founders: { count: 120, of: { 'test-solo': 12 }, free: { 'test-solo': 'csolo' } } }, 'test-solo');
+    t.ok(/Nodig je familie uit/.test(r.line), 'alone in my own free family: the invite line stays', r.line);
+    t.ok(/een jaar gratis/.test(r.seat), 'and the news of the place among the first 250 still comes', r.seat);
+
     // the win on level 10 takes a lifetime place: the news comes right after the win, and "start" goes to the family
     const db2 = new FakeDB({ founders: { count: 7 } });
     const s = await t.phone({ db: db2, init, state: { level: 10, pid: 'test-seat', name: 'Kees', famPromoDay: '' } });
