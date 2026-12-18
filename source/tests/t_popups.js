@@ -16,6 +16,7 @@ const POPUPS = {
   profile: () => askName(),
   'first name': () => { const n = S.name; S.name = ''; askName(); S.name = n; },
   settings: () => openSettings(),
+  'emoji picker': () => openEmojiPicker(),
   'how to play': () => showIntro(),
   'tile help menu': () => showLessonMenu(),
   'face-down tip': () => showDownTip(),

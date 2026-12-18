@@ -7,6 +7,17 @@
 @font-face { font-family: Nunito; font-weight: 700; src: url(fonts/nunito-latin-700-normal.woff2) format('woff2'); }
 @font-face { font-family: Nunito; font-weight: 800; src: url(fonts/nunito-latin-800-normal.woff2) format('woff2'); }
 @font-face { font-family: Nunito; font-weight: 900; src: url(fonts/nunito-latin-900-normal.woff2) format('woff2'); }
+/* the emoji style chosen in Settings (looks/looks.js applyEmoji): fonts with only the game's own emoji
+   (tools/emoji_fonts.py); a browser fetches one only once a body.emo-* class puts it in use. The second address is for
+   an Android app from before the fonts (2.02.2 and older): its built-in files lack them, the website serves them
+   (website/firebase.json lets the app's page read them) */
+@font-face { font-family: OmaEmoAndroid; src: url(fonts/emoji-android.ttf) format('truetype'), url(https://omajong.nl/play/fonts/emoji-android.ttf) format('truetype'); font-display: block; }
+@font-face { font-family: OmaEmo3D; src: url(fonts/emoji-3d.ttf) format('truetype'), url(https://omajong.nl/play/fonts/emoji-3d.ttf) format('truetype'); font-display: block; }
+@font-face { font-family: OmaEmoTw; src: url(fonts/emoji-tw.ttf) format('truetype'), url(https://omajong.nl/play/fonts/emoji-tw.ttf) format('truetype'); font-display: block; }
+:root { --emo-sys: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'; --emo: var(--emo-sys), sans-serif; }
+body.emo-android { --emo-face: OmaEmoAndroid; --emo: OmaEmoAndroid, var(--emo-sys), sans-serif; }
+body.emo-3d { --emo-face: OmaEmo3D; --emo: OmaEmo3D, var(--emo-sys), sans-serif; }
+body.emo-tw { --emo-face: OmaEmoTw; --emo: OmaEmoTw, var(--emo-sys), sans-serif; }
 
 :root {
   --ink: #3b2a14;
@@ -28,7 +39,7 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b4d3c; }
-body { font-family: Nunito, 'Segoe UI', Roboto, Arial, sans-serif; font-weight: 800; color: var(--ink); touch-action: manipulation; }
+body { font-family: Nunito, var(--emo-face, Nunito), 'Segoe UI', Roboto, Arial, sans-serif; font-weight: 800; color: var(--ink); touch-action: manipulation; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
 
 #bg { position: fixed; inset: 0; transition: background .6s; }
@@ -387,7 +398,7 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 #fxl { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; contain: strict; }   /* sparkles and emoji (fx.js) */
 .fxp { position: absolute; display: block; will-change: transform, opacity; }
 .fxp.dot { border-radius: 50%; }
-.fxp.emo { line-height: 1; text-align: center; font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
+.fxp.emo { line-height: 1; text-align: center; font-family: var(--emo); }
 #toast { position: fixed; left: 50%; bottom: calc(120px + var(--safe-bot)); transform: translate(-50%, 30px); background: rgba(30,20,5,.88); color: #fff; padding: 12px 20px; border-radius: 18px; font-size: 19px; opacity: 0; transition: all .3s; z-index: 80; width: max-content; max-width: min(88vw, 420px); text-align: center; pointer-events: none; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 #toast.top { bottom: auto; top: calc(10px + var(--safe-top)); transform: translate(-50%, -30px); }
@@ -413,7 +424,7 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 .tile .face { position: absolute; inset: 5% 6%; display: grid; place-items: center; pointer-events: none; }
 .tile .face svg, .tile .face .fi { width: 100%; height: 100%; display: block; }
 .fi { pointer-events: none; background: center / contain no-repeat; }
-.tile .emo { font-size: var(--fs); line-height: 1; font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
+.tile .emo { font-size: var(--fs); line-height: 1; font-family: var(--emo); }
 .tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(60,40,10,.30); opacity: 0; transition: opacity .25s; pointer-events: none; }
 #board.hl .tile.blocked::after { opacity: 1; }
 .tile.hint::before { content: ''; position: absolute; inset: -4px; border-radius: 16%; border: 4px solid #4fc3ff; box-shadow: 0 0 18px 6px rgba(80,200,255,.8); animation: hintGlow .7s ease-in-out infinite alternate; pointer-events: none; }
@@ -558,6 +569,15 @@ body.nonum .cn { display: none; }
 /* language choice: two buttons side by side */
 .lang-pick { display: flex; gap: 6px; }
 .lang-pick .lp { font: inherit; font-size: 16px; font-weight: 800; padding: 7px 11px; border-radius: 12px; border: 2px solid #d9c38f; background: #fff8e6; color: var(--ink); cursor: pointer; }
+.set-emo .emo-cur { font: inherit; font-size: 16px; font-weight: 800; padding: 7px 12px; border-radius: 12px; border: 2px solid #d9c38f; background: #fff8e6; color: var(--ink); cursor: pointer; }
+/* the emoji picker (settings/settings.js openEmojiPicker): one row per set, its name and five of its emoji */
+.emo-list { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 4px; }
+.emo-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 14px; border: 2px solid #e6d9b8; background: #fff; color: var(--ink); font-size: 17px; }
+.emo-opt.on { border-color: #2fae6b; background: #e9f8ef; box-shadow: inset 0 0 0 1px #2fae6b; }
+.emo-strip { height: 32px; width: 160px; flex: none; }
+.emo-strip.own { width: 160px; display: flex; justify-content: space-around; font-family: var(--emo-sys), sans-serif; font-size: 25px; line-height: 32px; }
+.emo-strip.own i { font-style: normal; width: 32px; text-align: center; }
+.emo-credit { font-size: 10.5px; font-weight: 700; color: #9a8a6a; margin-top: 4px; line-height: 1.3; }
 .lang-pick .lp.on { background: var(--green, #2fa36b); border-color: transparent; color: #fff; }
 .tog { width: 72px; height: 40px; border-radius: 999px; background: #d8ccb0; position: relative; transition: background .2s; flex: none; }
 .tog::after { content: ''; position: absolute; top: 4px; left: 4px; width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); transition: left .2s; }

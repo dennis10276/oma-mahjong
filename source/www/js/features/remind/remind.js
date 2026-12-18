@@ -270,10 +270,13 @@ function remindAvatarPng() {
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Figure.headSVG(myFig()).replace('<svg ', `<svg width="${N}" height="${N}" `));
         return;
       }
-      x.font = `${Math.round(N * 0.6)}px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
-      x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText(S.avatar || '👵', N / 2, N * 0.54);
-      out();
+      // (my emoji in the emoji style of Settings, once its font is in: looks/looks.js)
+      (typeof emoReady !== 'undefined' ? emoReady : Promise.resolve()).then(() => {
+        x.font = `${Math.round(N * 0.6)}px ${typeof emoFont === 'function' ? emoFont() : "'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif"}`;
+        x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText(S.avatar || '👵', N / 2, N * 0.54);
+        out();
+      });
     } catch (e) { done(''); }
   });
 }
