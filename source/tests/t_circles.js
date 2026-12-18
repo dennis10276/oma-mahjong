@@ -100,20 +100,40 @@ module.exports = [
       t.ok(!(await ann.evaluate(() => !!document.querySelector('.rrow[data-pid="test-bob"] .heart-btn'))), 'no heart button for Bob');
       t.ok((await ann.evaluate(() => document.querySelector('#rankList').innerText)).includes('Bob'), 'Bob stays in the ranking');
 
-      // Bob deletes his data
+      // Bob asks to delete his data: a request only, nothing goes before the owner's click (owner, 18 Dec 2026)
       const bob = await t.phone({ db, routes, state: { level: 6, pid: 'test-bob', name: 'Bob' } });
       await bob.evaluate(() => window.__mjBoot); await sleep(500);
       await bob.evaluate(() => { closeModal(); openSettings(); }); await sleep(300);
       await click(bob, '#mDelete'); await sleep(300);
       t.eq((await modal(bob) || {}).title, 'Al je gegevens wissen?', 'asked first');
       await click(bob, '#delYes'); await sleep(1500);
-      t.ok(db.get('deletions/test-bob') > 0, 'deletion request for the nightly job');
+      t.ok(typeof db.get('deletions/test-bob') === 'number', 'a request waits for the owner', db.get('deletions/test-bob'));
+      t.ok(db.get('circles/cfam/members/test-bob') && db.get('scores/test-bob') && db.get('myCircles/test-bob'), 'regression: nothing is deleted before the owner clicks');
+      t.eq(await bob.evaluate(() => [S.level, S.name, S.pid]), [6, 'Bob', 'test-bob'], 'the phone plays on as before');
+      await bob.evaluate(() => openSettings()); await sleep(300);
+      t.ok(/Wissen aangevraagd op/.test((await modal(bob) || {}).text || '') && !(await bob.$('#mDelete')), 'settings say it was asked (no second button)', await modal(bob));
+      // the owner approves on the dashboard: everything online goes ({ t, ok }); Bob's phone wipes itself when the game opens
+      const asked = db.get('deletions/test-bob');
+      db.set('deletions/test-bob', { t: asked, ok: Date.now() });
+      await bob.reload(); await bob.waitForFunction(() => window.__mjReady); await bob.evaluate(() => window.__mjBoot); await sleep(1500);
+      t.ok(/zoals je vroeg/.test((await modal(bob) || {}).text || ''), 'Bob is told', await modal(bob));
       const c = db.get('circles/cfam');
       t.ok(c && c.n === 1 && !c.members['test-bob'] && c.gone === 'test-bob', 'Bob left the circle', c);
       for (const p of ['scores/test-bob', 'myCircles/test-bob', 'hearts/test-bob', 'blocks/test-bob', 'msgs/test-bob']) t.eq(db.get(p), null, p + ' deleted');
-      const st = await bob.evaluate(() => ({ level: S.level, name: S.name || '', pid: S.pid }));
-      t.ok(st.level === 1 && !st.name && st.pid !== 'test-bob', 'the phone starts over', st);
+      const st = await bob.evaluate(() => ({ level: S.level, name: S.name || '', pid: S.pid, asked: S.delAsked }));
+      t.ok(st.level === 1 && !st.name && st.pid !== 'test-bob' && !st.asked, 'the phone starts over', st);
       t.eq(db.get('founders/count'), 1, 'the counter stays');
+      // the owner turns a request down (removes it): nothing goes, the button comes back
+      const eve = await t.phone({ db, routes, state: { level: 9, pid: 'test-eve', name: 'Eve' } });
+      await eve.evaluate(() => window.__mjBoot); await sleep(400);
+      await eve.evaluate(() => { closeModal(); confirmDeleteData(); }); await sleep(300);
+      await click(eve, '#delYes'); await sleep(1000);
+      t.ok(typeof db.get('deletions/test-eve') === 'number', 'Eve asked');
+      db.set('deletions/test-eve', null);
+      await eve.reload(); await eve.waitForFunction(() => window.__mjReady); await eve.evaluate(() => window.__mjBoot); await sleep(800);
+      await eve.evaluate(() => { closeModal(); openSettings(); }); await sleep(300);
+      t.ok(await eve.$('#mDelete'), 'turned down: the button is back');
+      t.eq(await eve.evaluate(() => [S.level, S.pid, !!S.delAsked]), [9, 'test-eve', false], 'and Eve keeps everything');
     },
   },
   {
@@ -190,17 +210,53 @@ module.exports = [
     },
   },
   {
-    name: 'circles: the nightly job finishes a deletion (sent hearts and messages, circles, archive)',
+    // regression (owner, 18 Dec 2026: "Mijn gegevens wissen ... would need a click from me the developer")
+    name: 'circles: the dashboard lists "delete my data" requests; Wissen approves and removes, Afwijzen removes nothing',
+    async run(t, { serve, FakeDB, browser, WWW, sleep }) {
+      const path = require('path');
+      const site = await serve(path.join(__dirname, '..', 'site'), { '/play/': WWW });
+      const now = Date.now();
+      const db = new FakeDB({
+        scores: { pGo: { ...score('Weg', 40), t: now }, pStay: { ...score('Blijf', 20), t: now } },
+        plays: { pGo: { a: { k: 'open', t: now } }, pStay: { a: { k: 'open', t: now } } },
+        owners: { pGo: { uid: 'uGo' }, pStay: { uid: 'uStay' } }, pidOf: { uGo: 'pGo', uStay: 'pStay' },
+        hearts: { pStay: { pGo: { name: 'Weg', t: 1 } } },
+        deletions: { pGo: now - 2 * 864e5, pStay: now - 864e5 },
+      });
+      const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+      await ctx.route(u => u.hostname.endsWith('firebasedatabase.app'), r => db.handle(r));
+      const p = await ctx.newPage();
+      const asked = [];
+      p.on('dialog', d => { asked.push(d.message()); d.accept(); });
+      try {
+        await p.goto(site.url + 'dash/?kringen=1');
+        await p.waitForSelector('#circlesAdmin:not([hidden]) [data-del-ok="pGo"]');
+        const text = await p.locator('#circlesAdmin').innerText();
+        t.ok(/Gegevens wissen\s*2/.test(text) && text.includes('Weg') && text.includes('Blijf'), 'both requests listed with a count', text.slice(-400));
+        t.eq([db.get('scores/pGo/name'), db.get('owners/pGo/uid')], ['Weg', 'uGo'], 'nothing removed before a click');
+        await p.click('[data-del-ok="pGo"]'); await sleep(1500);
+        t.ok(/Alles van Weg wissen/.test(asked[0] || ''), 'asked once more first', asked);
+        const v = db.get('deletions/pGo');
+        t.ok(v && v.t === now - 2 * 864e5 && v.ok > 0, 'approved: { t, ok } (the phone and the nightly job read it)', v);
+        t.eq([db.get('scores/pGo'), db.get('owners/pGo'), db.get('pidOf/uGo'), db.get('plays/pGo'), db.get('hearts/pStay/pGo')], [null, null, null, null, null], 'Weg is removed online, also the heart Weg sent');
+        await p.click('[data-del-no="pStay"]'); await sleep(900);
+        t.eq([db.get('deletions/pStay'), db.get('scores/pStay/name'), db.get('owners/pStay/uid')], [null, 'Blijf', 'uStay'], 'turned down: the request goes, nothing else');
+        t.ok(!(await p.$('[data-del-ok]')), 'no request left');
+      } finally { await ctx.close(); site.close(); }
+    },
+  },
+  {
+    name: 'circles: the nightly job finishes an approved deletion (sent hearts and messages, circles, archive) and leaves the rest',
     async run(t, { FakeDB }) {
       const fs = require('fs'), os = require('os'), path = require('path');
       const { processDeletions } = require('../tools/process_deletions');
       const db = new FakeDB({
-        deletions: { pX: 1 },
-        hearts: { pA: { pX: { name: 'X', t: 1 }, pB: { name: 'B', t: 1 } } },
+        deletions: { pX: { t: 1, ok: 2 }, pW: 3 },   // (pW asked; the owner has not clicked)
+        hearts: { pA: { pX: { name: 'X', t: 1 }, pB: { name: 'B', t: 1 } }, pW: { pA: { name: 'A', t: 1 } } },
         msgs: { pA: { m1: { from: 'pX', m0: 'hoi' }, m2: { from: 'pB', m0: 'ok' } } },
         plays: { 'msg-pA': { o1: { from: 'pX', m0: 'oud' } }, pX: { e: { k: 'open', t: 1 } } },
         circles: { c1: { owner: 'pX', n: 2, members: { pX: { t: 1 }, pA: { t: 2 } } }, c2: { owner: 'pX', n: 1, members: { pX: { t: 1 } } } },
-        pidOf: { uX: 'pX', uA: 'pA' }, owners: { pX: { uid: 'uX' } }, scores: { pX: { name: 'X' } },
+        pidOf: { uX: 'pX', uA: 'pA', uW: 'pW' }, owners: { pX: { uid: 'uX' }, pW: { uid: 'uW' } }, scores: { pX: { name: 'X' }, pW: { name: 'W' } },
       });
       // the database over REST, as the job sees it
       const request = async (href, opts = {}) => {
@@ -220,8 +276,15 @@ module.exports = [
       t.eq(Object.keys(db.get('plays/msg-pA') || {}), [], 'also in the old inbox');
       t.eq(db.get('circles/c1'), { owner: 'pA', n: 1, members: { pA: { t: 2 } } }, 'X left c1, which went to A');
       t.eq(db.get('circles/c2'), null, 'X\'s own empty circle closed');
-      t.eq([db.get('scores/pX'), db.get('owners/pX'), db.get('pidOf/uX'), db.get('plays/pX'), db.get('deletions/pX')], [null, null, null, null, null], 'the rest and the request are gone');
+      t.eq([db.get('scores/pX'), db.get('owners/pX'), db.get('pidOf/uX'), db.get('plays/pX')], [null, null, null, null], 'the rest is gone');
+      t.ok(db.get('deletions/pX/done') > 0 && db.get('deletions/pX/ok') === 2, 'the approval stays, marked done (the phone reads it)', db.get('deletions/pX'));
       t.eq(db.get('pidOf/uA'), 'pA', 'other players untouched');
+      // regression (owner, 18 Dec 2026): a request without the owner's click is never processed
+      t.eq([db.get('scores/pW'), db.get('owners/pW'), db.get('hearts/pW'), db.get('deletions/pW')], [{ name: 'W' }, { uid: 'uW' }, { pA: { name: 'A', t: 1 } }, 3], 'pW waits: nothing removed');
+      // a second night does nothing more
+      const before = JSON.stringify(db.get(''));
+      const again = await processDeletions({ base: 'https://x.firebasedatabase.app', secret: 'SECRET', apply: true, request, archiveDir: archive, log: () => {} });
+      t.eq([again.players, again.waiting, JSON.stringify(db.get('')) === before], [0, 1, true], 'done ones are not done again');
       t.ok(!fs.existsSync(path.join(archive, 'replays', 'pX')), 'archived recordings removed');
     },
   },

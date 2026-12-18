@@ -321,13 +321,18 @@ const NODES = {
       },
     },
   },
-  // "delete my data": what a phone cannot remove itself (hearts and messages it sent, archived replays) is
-  // finished by the nightly job, which reads this list
+  // "delete my data": the phone asks (the time, once); the admin approves on the family dashboard ({ t, ok }) or turns
+  // it down (removes it). The nightly job finishes approved ones (archived replays) and adds done; the phone reads its
+  // own answer. Only the admin can write the approval (the owner, 18 Dec 2026: "would need a click from me").
   deletions: {
     '.read': 'auth != null',
     $pid: {
       '.write': or(ADMIN, and('!data.exists()', own('$pid'))),
-      '.validate': 'newData.isNumber() && newData.val() <= now + 300000',
+      '.validate': or('newData.isNumber() && newData.val() <= now + 300000', and(ADMIN, "newData.hasChildren(['t', 'ok'])")),
+      t: { '.validate': 'newData.isNumber()' },
+      ok: { '.validate': 'newData.isNumber() && newData.val() <= now + 300000' },
+      done: { '.validate': 'newData.isNumber()' },
+      $other: { '.validate': false },
     },
   },
 };

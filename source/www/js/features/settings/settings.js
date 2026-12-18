@@ -1,5 +1,6 @@
 // uses: core/*, rules, lang, tiles, screens (setLang, showIntro)
-/* Omajong — settings/settings: the settings pop-up and wiping all progress. */
+/* Omajong — settings/settings: the settings pop-up. (No "erase progress" button since 18 Dec 2026, the owner: players
+   lost everything with one tap; "delete my data" is a request the owner approves, features/circles/screen.js.) */
 'use strict';
 
 // the three-way oma/opa row (2.02 H): the mark the family sees, or off
@@ -16,8 +17,7 @@ function openSettings() {
     ${googleSettingsHTML()}
     <button class="link-btn" id="mRestore">${tx('restoreBtn')}</button>
     <button class="link-btn" id="mClose">${tx('close')}</button>
-    <button class="reset-btn" id="mReset">${tx('wipe')}</button>
-    ${circlesOn() ? `<button class="link-btn small" id="mDelete">${tx('delBtn')}</button>` : ''}
+    ${circlesOn() ? deleteDataRow() : ''}
     ${adPrivacyBtn()}
     <div class="version">${tx('version', shownVersion(APP_VERSION))}</div>`);
   $('#modalBox').querySelectorAll('.lp').forEach(b => b.onclick = () => { setLang(b.dataset.lang); openSettings(); });
@@ -32,33 +32,13 @@ function openSettings() {
   // "Ik ben 70 of ouder": 👵 Oma / 👴 Opa / uit (2.02 H; grandma/grandma.js setGp)
   $('#modalBox').querySelectorAll('[data-gp]').forEach(b => b.onclick = () => { setGp(b.dataset.gp); openSettings(); });
   $('#mHow').onclick = () => showIntro();
-  $('#mReset').onclick = confirmReset;
   // "delete my data" goes on with circles: only then are the deletions/ queue and the owner's deletes in the
   // published rules, so everything really goes (before that the phone would reset while the data stayed online)
   if ($('#mDelete')) $('#mDelete').onclick = confirmDeleteData;
+  if (S.delAsked) checkDeletion().then(st => { if (st === 'refused' && !modalFree() && $('#mDelAsked')) openSettings(); });   // (the owner may have answered meanwhile)
   $('#mRestore').onclick = () => askRestore();
   bindGoogleSettings();
   bindRemindSettings(openSettings);   // (features/remind: the Seintjes section, Android app only)
   $('#mClose').onclick = closeModal;
   adPrivacyBind();
-}
-
-// wipe levels, stars, daily puzzles and prizes; keep the sound/vibration/display settings
-function confirmReset() {
-  openModal(`<h2>${tx('wipeTitle')}</h2>
-    <p>${tx('wipeText')}</p>
-    <p style="font-size:17px;color:#a33">${tx('wipeWarn')}</p>
-    <button class="big-btn play" id="rsNo"><span class="bb-text"><b>${tx('wipeNo')}</b></span></button>
-    <button class="reset-btn" id="rsYes">${tx('wipeYes')}</button>`);
-  $('#rsNo').onclick = closeModal;
-  $('#rsYes').onclick = () => {
-    const keep = { sfx: S.sfx, music: S.music, musicShuffle: !!S.musicShuffle, vibrate: S.vibrate, nums: S.nums, seenIntro: true, seenTray: true, seenDown: !!S.seenDown, seenSp: S.seenSp, pid: S.pid, name: S.name, avatar: S.avatar, heartsSeen: S.heartsSeen, lang: S.lang };
-    const theme = SHOP_CATALOG.tiles.some(it => it.starter && it.id === S.theme) ? S.theme : 'sunflower';   // a free look stays, a bought one goes
-    Object.keys(S).forEach(k => delete S[k]);
-    Object.assign(S, defaults(), keep, { theme });
-    save(); clearCur(); G = null; pushScore();
-    applyTheme(); applyBg();
-    closeModal(); show('home');
-    toast(tx('wiped'));
-  };
 }

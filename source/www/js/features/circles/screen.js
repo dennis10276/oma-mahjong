@@ -470,38 +470,63 @@ const sharedCircle = pid => [curCircleId(), ...myCircleIds()].find(cid => circle
 const inboxExtra = pid => circlesOn() ? { c: sharedCircle(pid) } : {};
 
 // ---------- delete my data ----------
+/* A request, not a wipe (the owner, 18 Dec 2026: "Mijn gegevens wissen can stay but would need a click from me the
+   developer"). The phone writes deletions/<pid> = the time; the owner approves it on the family dashboard
+   (site/dash/circles-admin.js), which removes everything online and writes deletions/<pid> = { t, ok }. The phone
+   then finishes on its own (anything it wrote again meanwhile, its sign-in account) and starts over at level 1.
+   Turned down = the request is gone: the button comes back. Until the answer the player plays on as normal. */
+const delDay = t => new Date(t).toLocaleDateString(langOf(S) === 'en' ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'long' });
+const deleteDataRow = () => S.delAsked
+  ? `<p class="note small" id="mDelAsked">${tx('delAsked', delDay(S.delAsked))}</p>`
+  : `<button class="link-btn small" id="mDelete">${tx('delBtn')}</button>`;
 function confirmDeleteData() {
   openModal(`<h2>${tx('delTitle')}</h2><p style="text-align:left">${tx('delText')}</p>
     <p style="font-size:17px;color:#a33">${tx('delWarn')}</p>
     <div class="heart-error" id="delErr" role="status" hidden></div>
-    <button class="big-btn play" id="delNo"><span class="bb-text"><b>${tx('wipeNo')}</b></span></button>
+    <button class="big-btn play" id="delNo"><span class="bb-text"><b>${tx('delNo')}</b></span></button>
     <button class="reset-btn" id="delYes">${tx('delYes')}</button>`, true, null, 'circles-panel');
   $('#delNo').onclick = closeModal;
   $('#delYes').onclick = async () => {
-    $('#delYes').disabled = $('#delNo').disabled = true; modalClosable = false;
-    const ok = await deleteMyData();
-    modalClosable = true;
-    if (!ok) { $('#delYes').disabled = $('#delNo').disabled = false; $('#delErr').textContent = tx('delFail'); $('#delErr').hidden = false; return; }
-    wipeLocal();
-    closeModal(); show('home'); toast(tx('delDone'), 4000);
+    $('#delYes').disabled = $('#delNo').disabled = true;
+    if (!(await requestDeletion())) { $('#delYes').disabled = $('#delNo').disabled = false; $('#delErr').textContent = tx('delFail'); $('#delErr').hidden = false; return; }
+    closeModal(); toast(tx('delSent'), 4000);
   };
 }
-/* Everything the phone may remove itself; the nightly job finishes the rest (hearts and messages I sent to
-   others, archived recordings) from deletions/<pid>. Nothing is wiped on the phone unless the request is stored. */
-async function deleteMyData() {
-  if (!DB_URL || !S.pid) return true;
-  const pid = S.pid, del = path => dbSend(path, null, 'DELETE').then(r => r.ok, () => false);
-  if (circlesOn()) {
-    if (!(await dbSend(`deletions/${pid}`, { '.sv': 'timestamp' }).catch(() => ({}))).ok) return false;
-    await syncCircles();
-    for (const cid of myCircleIds()) await patchRoot(Circles.leaveWrite({ cid, c: circleData.list[cid], pid }));
-    await Promise.all([`blocks/${pid}`, `myCircles/${pid}`, `msgs/${pid}`].map(del));
-  }
-  logEvt('delete', {}); try { await flushLog(); } catch (e) { }
-  await Promise.all([`hearts/${pid}`, `scores/${pid}`, `plays/${pid}`, `plays/${cfgKey(pid)}`, `plays/${msgKey(pid)}`, `replays/${pid}`].map(del));
-  if (circlesOn()) await del(`owners/${pid}`);
-  await Auth.deleteAccount();   // the sign-in account itself (and with it a linked Google account's e-mail address)
+async function requestDeletion() {
+  if (!DB_URL || !S.pid) return false;
+  const r = await dbSend(`deletions/${S.pid}`, { '.sv': 'timestamp' }).catch(() => null);
+  if (!r || !r.ok) return false;
+  S.delAsked = Date.now(); save(); logEvt('delAsk', {});
   return true;
+}
+/* Has the owner answered? 'done' (approved: this phone is wiped now), 'refused' (the request is gone), 'waiting' or
+   '' (nothing asked, or no answer from the database). Runs when the game opens and when settings open. */
+let delBusy = null;
+function checkDeletion() {
+  if (!S.delAsked || !DB_URL || !S.pid) return Promise.resolve('');
+  return delBusy ??= (async () => {
+    let v;
+    try { v = await dbGet(`deletions/${S.pid}`, { strict: true }); } catch (e) { return ''; }
+    if (v === null) { delete S.delAsked; save(); return 'refused'; }
+    if (!(v && typeof v === 'object' && v.ok)) return 'waiting';
+    await removeOwnData();
+    wipeLocal();
+    closeModal(); show('home');
+    openModal(`<div class="heart-big sm">🗑️</div><p>${tx('delDone')}</p>
+      <button class="big-btn play" id="delOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`, true);
+    $('#delOk').onclick = closeModal;
+    return 'done';
+  })().finally(() => { delBusy = null; });
+}
+/* After the owner's OK: what the phone may remove itself. The dashboard already removed it all; this catches what the
+   phone wrote again after that (a level played before it heard the answer) and the sign-in account, which only the
+   phone can delete. Every step may be refused (already gone): that is fine. */
+async function removeOwnData() {
+  const pid = S.pid, del = path => dbSend(path, null, 'DELETE').then(r => r.ok, () => false);
+  for (const cid of myCircleIds()) await patchRoot(Circles.leaveWrite({ cid, c: circleData.list[cid], pid }));
+  await Promise.all([`blocks/${pid}`, `myCircles/${pid}`, `msgs/${pid}`, `hearts/${pid}`, `scores/${pid}`, `plays/${pid}`, `plays/${cfgKey(pid)}`, `plays/${msgKey(pid)}`, `replays/${pid}`].map(del));
+  await del(`owners/${pid}`);
+  await Auth.deleteAccount().catch(() => false);   // the sign-in account itself (and with it a linked Google account's e-mail address)
 }
 function wipeLocal() {
   const keep = { sfx: S.sfx, music: S.music, vibrate: S.vibrate, lang: S.lang };
