@@ -130,3 +130,10 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   the bare clock with its number; the word after the number ("8 zetten") stays for everyone up to level 85 (the first
   five clock levels), then only for grandmas and grandpas. The played lessons, the ring message and the calm clock are
   unchanged | claude/project-thread-3aj8va | stills OK'd by the owner on 2026-12-18 ("yes OK") | no rules, no new APK
+- 2026-12-18 | The test family to Google Play: a member of the test family on Android (the app from omajong.nl or a
+  browser; never iPhone, computer, grandma mode or the Play app) gets one card "Omajong via Google Play" with two taps:
+  "1. Word tester" (the Google Group omajong@googlegroups.com, the closed test's tester list; gets a ✓) and "2. Naar
+  Google Play" (Play's tester page, then "Bijwerken"). After "Niet nu" once more three days later, never after step 2.
+  OFF until the closed test has a build: RULES.playTest.on (game update, no APK) | claude/project-thread-w5kh14 |
+  stills OK'd by the owner on 2026-12-18 ("Ok on the test card but make sure only android user get this") | no rules,
+  no new APK
