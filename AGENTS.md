@@ -251,10 +251,20 @@ The owner uses more than one AI agent on this project. Read this before changing
 
 - `www/js/features/family/race.js` (numbers in `RACE_RULES`, plain logic in `RaceCalc`). The week page's tile names the nearest
   goal (the person directly above, the next cup, a new record, or alone "jezelf van vorige week") with a ▶ Speel button that starts
-  what the home Spelen button starts, and one honest line only when true today ("Eén winst is genoeg (+15 punten)", the daily
+  what the home Spelen button starts, and one honest line only when true today ("Eén winst is genoeg (+15)", the daily
   puzzle, two or three wins; nothing past three). First place: "Je staat N pt voor op X". Sunday: "⏳ Laatste dag", no countdown.
   One zoomed track (0 to the first cup above me and the one I chase) with at most 5 figures: me, then the one above, the one below,
   the second ones; a figure with no free spot (low or high) is left off, so none covers another. The All-time page is unchanged.
+- The tile's size and moves (owner, 2026-12-18): the week tile is exactly as tall as the All-time tile (184 px, test "race tile: as
+  tall as the All-time tile"), so a swipe does not jump and more rows fit. To fit, the honest line (or "🥇 45 pt voor op X" in
+  first place) takes the place of "🏁 N punten" in the top line (the points only show there when there is no line), the chip is
+  "⏳ tot zondag", "(+15)" instead of "(+15 punten)", and the cups sit on the bar. Where I am: my picture is the big one with a
+  pink rim and "jij · N" under the track, the white bar ends at me, the one I chase has
+  an orange rim. Every picture is a button with a button's edge, mine too (my own card); a finger taps one until a picture was
+  tapped once (`S.rkTap`). Each visit (`raceIntro`): I run along the track to my place, the others pop up, and on both pages the
+  list glides to my own row when it is below the fold (`rankSpotMe`, once per page per visit, not after she moved the list); my
+  row pulses, the row above nods. A redraw during the moves goes on where they were (`--el`).
+  Nothing moves with reduced motion.
 - Rows (one sub-line, ellipsis): "+20 vandaag" / "vandaag nog niet gespeeld" from the score line's `dPts` ("YYYY-MM-DD:n", the day
   inside because a circle card's `t` is its join time; a line without it shows nothing), "▲ 1 plek" since my last look
   (`S.rkSeen`), "📈 Stijger" Thursday to Sunday (largest gain over their own last week, last week played, 30+ points, ties share).
@@ -263,7 +273,9 @@ The owner uses more than one AI agent on this project. Read this before changing
   (the name keeps at least 8 letters), ONE line under it (week: `raceRowLine`, first of "📈 Stijger · +55 vandaag", "+40 vandaag
   [· ▲ 1 plek]", "vandaag nog niet gespeeld", nothing; all-time: nickname, else prize avatar, else last seen), the points (a small
   🌻 before them = sunny route), the heart. Last seen, heart seen, prize avatar and route words are on the card behind a tap.
-  A hint "👆 Tik op iemand voor de hele kaart" shows under the list on one visit only (`S.rkSeen.card`: 1 shown, 2 done).
+  No line of explanation under the list, no chip of words between the rows, no striped "what is left" piece on the track
+  (owner, 2026-12-18: "This doesnt need explaining. It will just work when someone does it"; "I dont like this way of showing
+  how far till the next person"): the distance is in the tile's headline only.
 - The card behind a tap on a row or a track figure (2.02 H, `www/js/features/family/card.js`, `openRankCard(pid)`; it replaced
   the figure card and the circles player card): picture, name, pills (Stijger, #1 deze week), PERFECT with its reason; between
   you and them (above: "X staat 15 pt voor je" + the tile's honest line + Speel; below: the lead + "Vandaag al +55 gehaald",
