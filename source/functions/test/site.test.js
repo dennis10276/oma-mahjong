@@ -173,3 +173,22 @@ test('the owner\'s own visits: kept and marked, never in the day counts (a marke
   await S.record(db, msg({ v: 'someone012' }), NOW, '5.6.7.8');
   assert.ok(inc.includes('visits'), 'other visitors still count');
 });
+
+test('the game says "played on this network" (k a): only the player\'s networks, marked app, no trail and no count', async () => {
+  const store = {}, inc = [];
+  const db = {
+    transaction: async (p, fn) => { const ks = p.split('/'), last = ks.pop(), o = ks.reduce((o, k) => (o[k] = o[k] || {}), store); const n = fn(o[last] === undefined ? null : o[last]); if (n !== undefined) o[last] = n; },
+    increment: async (p, names) => inc.push(...names), dropTrailsUpTo: async () => {}, dropPlayerIpsBefore: async () => {}, ownPids: async () => [],
+  };
+  assert.deepStrictEqual(await S.record(db, { k: 'a', pid: 'papp0001', d: 'android', g: 1 }, NOW, '77.161.5.9, 35.191.0.1'), { app: true });
+  assert.deepStrictEqual(store.ops.site.playerIp.papp0001, { ip: '77.161.5.9', ips: ['77.161.5.9'], t: NOW, g: 1, app: 1 });
+  assert.strictEqual(store.ops.site.trail, undefined, 'no trail');
+  assert.deepStrictEqual(inc, [], 'no count');
+  assert.strictEqual(S.read({ k: 'a', pid: 'x' }, NOW, '1.2.3.4'), null, 'a bad player id is ignored');
+  await S.record(db, { k: 'a', pid: 'papp0002' }, NOW, '');
+  assert.strictEqual(store.ops.site.playerIp.papp0002, undefined, 'no address: nothing kept');
+  // a later website visit keeps the app mark
+  await S.record(db, msg({ pid: 'papp0001' }), NOW + 1000, '84.1.2.3');
+  assert.deepStrictEqual(store.ops.site.playerIp.papp0001.ips, ['84.1.2.3', '77.161.5.9']);
+  assert.strictEqual(store.ops.site.playerIp.papp0001.app, 1);
+});

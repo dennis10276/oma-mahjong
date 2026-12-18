@@ -94,6 +94,23 @@ function siteNewPlayer() {
 }
 if (!S.pid) { ensureId(); siteNewPlayer(); }
 ensureId();
+/* Which players also visit omajong.nl (owner, 18 Dec 2026: "I want to know who of the app players visit the site",
+   with no new app install): while the game is played (in the Android app, on an iPhone, in a browser) it tells the
+   site counter at most once an hour that this player plays on this network. No visit, no count: the counter only keeps
+   the network with the player (functions/lib/site.js, ops/site/playerIp), so a website visit from that same network
+   shows the player's name on the dashboard. Not for the test app or a test browser. */
+const APP_SEEN_MS = 3600000;
+function appSeen() {
+  try {
+    if (IS_TEST_APP || !S.pid || !navigator.sendBeacon || (navigator.webdriver && !window.__hitTest)) return;
+    if (Date.now() - (Number(localStorage.getItem('oj.appSeen')) || 0) < APP_SEEN_MS) return;
+    localStorage.setItem('oj.appSeen', String(Date.now()));
+    const ua = navigator.userAgent || '', d = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop';
+    navigator.sendBeacon(SITE_HIT, JSON.stringify({ k: 'a', pid: S.pid, d, g: Auth.linked() ? 1 : 0 }));
+  } catch (e) { }
+}
+appSeen();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) appSeen(); });
 /* A family link: ?kring=CODE (an invite or a Familiepas code) or ?familie=nieuw|code|open (the website's family buttons).
    On an iPhone the home-screen game starts empty (it does not share Safari's storage), so there the link stays in the
    address and the manifest link goes: "Zet op beginscherm" then saves this very address, and the new icon opens with
