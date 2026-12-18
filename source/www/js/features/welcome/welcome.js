@@ -3,7 +3,7 @@
    It gathers what used to be separate pop-ups: the daily gift, hearts received, who passed you in the family,
    last week's result (with last week's points as this week's target), the streak and today's daily puzzle.
    Those pop-ups stay away when the card showed them. The other start-up pop-ups (seat number, sunny nudge,
-   "70 or older?", the Google offer, the iPhone tip) keep their own pop-up, but at most ONE per app open, after
+   "70 or older?", the Google offer, the iPhone tip, pieces earned for the figure) keep their own pop-up, but at most ONE per app open, after
    the card, in OTHER_ORDER; the rest wait for the next open. Must-see notices (the move, a family link the
    player just tapped, the account login the game needs) are never held. Save: S.wbDay (the day the card showed). */
 'use strict';
@@ -16,7 +16,7 @@ const WELCOME = Object.freeze({
   tomorrowMs: 5 * 60000,   // how long the "Tomorrow: ..." line stays after the day's last thing
 });
 // the other start-up pop-ups, most important first: at most one per app open
-const OTHER_ORDER = ['seat', 'tester', 'sun', 'oma', 'google', 'ios'];
+const OTHER_ORDER = ['seat', 'tester', 'fig', 'sun', 'oma', 'google', 'ios'];
 
 Object.assign(TEXT, {
   wbHi: [(h, name) => (h < 6 ? 'Goedenacht' : h < 12 ? 'Goedemorgen' : h < 18 ? 'Goedemiddag' : 'Goedenavond') + (name ? ', ' + name : '') + '!',
@@ -84,6 +84,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const OTHER_FNS = {
   seat: () => { if (!S.seatNews || curScreen !== 'home' || !modalFree()) return false; showSeatNews(); return true; },
   tester: () => { if (curScreen !== 'home' || !modalFree()) return false; maybeTesterThanks(); return !modalFree(); },   // (the testers' free Familiepas+, circles/screen.js)
+  fig: () => { if (typeof figNewsDue !== 'function' || !figNewsDue() || curScreen !== 'home' || !modalFree()) return false; showFigNews(figNewsTake(), () => renderHome()); return true; },   // (pieces earned for the figure, figure/news.js)
   sun: () => maybeSunNudge(),
   oma: () => { if (!omaAskDue() || curScreen !== 'home' || !modalFree()) return false; askOma(); return !modalFree(); },
   google: () => maybeOfferGoogle(),

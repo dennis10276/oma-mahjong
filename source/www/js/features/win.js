@@ -1,4 +1,4 @@
-// uses: core/*, rules, lang, board, looks, trophies, rewards/*, family/*, circles/screen (familyWinPromo, showSeatNews, openCircles)
+// uses: core/*, rules, lang, board, looks, trophies, rewards/*, family/*, circles/screen (familyWinPromo, showSeatNews, openCircles), figure/news
 /* Omajong — finishing a level: the win screen and the rewards that follow it. */
 'use strict';
 
@@ -96,6 +96,8 @@ function win() {
   if (S.level >= RULES.tools.fromLevel && !S.toolsSeen) rewards.push({ type: 'tools' });
   const tr = newTrophies();
   if (tr.length) rewards.push({ type: 'trophies', list: tr });
+  if (!G.film && figNewsDue()) rewards.push({ type: 'fig' });   // this win earned a piece for the figure (figure/news.js)
+  const figNear = G.film || daily ? '' : figNearHTML(sun ? 'sun' : 'steep');   // or one is close
   const remindStep = G.film ? null : remindAfterWin({ daily, stars, sun, level: G.level });   // (features/remind: the reminder question, the Play review box)
   if (remindStep) rewards.push(remindStep);
   const mins = Math.floor(G.elapsed / 60), secs = Math.round(G.elapsed % 60);
@@ -121,7 +123,7 @@ function win() {
       <div class="win-stats"><div class="win-payout"><b>+${earnedCoins} 🪙 · +${weekReward.ptAdded} pt</b></div>${bestT ? `<div class="win-time">${tx('timeWord')}<b>${mins}:${pad(secs)}</b> · ${tx('winBestTime')}</div>` : ''}</div>
       <div class="perfect" id="wPerfect">${stars === 3 && !sun ? tx('perfect') : ''}</div>
       ${cups}${momentum}${extra}<div id="wStanding"${climbsInBox && climbMode === 'week' ? ' class="wait"' : ''}>${standingsText()}</div>${heartLine}<div id="wFamily">${famNow}</div>
-      ${famNow ? '' : `<button class="link-btn" id="wRanking">${tx('fullRanking')}</button>`}${famPromo}
+      ${famNow ? '' : `<button class="link-btn" id="wRanking">${tx('fullRanking')}</button>`}${famPromo}${figNear}
       <div class="goal" id="wGoal"></div>
       ${backLv ? `<button class="big-btn play pulse" id="wBack"><span class="bb-text"><b>⛰️ ${tx('lossBack', backLv)}</b></span></button>` : ''}
       ${adNoteHTML()}<button class="big-btn play${backLv ? '' : ' pulse'}" id="wNext"><span class="bb-text"><b>${nextLbl}</b></span></button>
@@ -212,6 +214,7 @@ function runRewards(queue, then) {
   else if (r.type === 'tools') showToolsUnlock(next);
   else if (r.type === 'trophies') showTrophies(r.list, next);
   else if (r.type === 'seat') showSeatNews(next);
+  else if (r.type === 'fig') showFigNews(figNewsTake(), next);
   else if (r.type === 'remind') r.run(next);
 }
 function showToolsUnlock(then) {
