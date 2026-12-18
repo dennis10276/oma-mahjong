@@ -253,3 +253,9 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   OK'd by the owner on 2026-12-18 ("Add option for google, microsoft 3d and twitter emojis in settings") | no rules, no
   functions, no new APK; the website publish carries a CORS header for /play/fonts/emoji-*.ttf (older APKs fetch the
   fonts from omajong.nl)
+- 2026-12-18 | Figure: the microphone is a coin piece (120 coins; whoever earned it at level 250 keeps it), a boombox
+  is earned at ⛰️ level 140 instead; the dashboard switch "Ontwikkelaar" also makes every coin item of the shop free
+  while it is on (nothing is stored in the save; what is earned or comes with a pass stays earned, also for the
+  developer) | claude/project-thread-qbmo49 | stills OK'd by the owner on 2026-12-18 (card "Yes, add it"; "only coins
+  items free. Earned still earned") | no rules, no functions, no new APK; the switch "Ontwikkelaar" needs the family
+  dashboard published (a release does it)
