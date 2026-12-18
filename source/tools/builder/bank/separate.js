@@ -325,4 +325,56 @@ function separate(design, opts = {}) {
   return out;
 }
 
-module.exports = { separate, swapStage, closeTwins, geometry, summary, defaultValidator, trayWalk, matchPrefix };
+/* tradeAfterClock: Dennis 2026-12-18, "replace 1 of the look alikes touching in many different ways not on route to the clock".
+   One touching tile at a time trades its picture with a tile the stored route takes after the clock, in forms that keep that route:
+     pair   both tiles of the matched pair trade with both tiles of another pair (the route cannot break)
+     turn   tile for tile, and the two tiles also trade their turn in the route (the tray sees the same pictures in the same order)
+     tile   tile for tile, when the stored route still plays
+   The trade that leaves the least touching is tried first and kept when the route plays and validate(design) holds. When nothing
+   passes, tiles taken before the clock may trade too, and after that at most `sideways` trades that leave the touching the same.
+   Tiles in protect keep their picture.
+   Measured on the night run of 17 Dec: results/mix-night-result-dec18.md in the hub.                                                   */
+function tradeAfterClock(design, opts = {}) {
+  const { validate = () => true, wallMs = 60000, tries = 40, sideways = 8 } = opts;
+  const protect = new Set(opts.protect || []), geo = geometry(design), wallAt = Date.now() + wallMs;
+  const weight = c => c.visible * W_VIS + c.four * W_FOUR + c.count, stateOf = d => d.faces.join() + '|' + d.solution.join();
+  const out = { before: closeTwins(design, geo), kept: 0, tried: 0 };
+  let cur = clone(design), stage = 0, level = 0;   // stage 0: tiles after the clock, 1: any tile, 2: a trade that leaves the touching the same
+  const done = new Set([stateOf(cur)]);   // boards already tried or stood on
+  while (Date.now() < wallAt) {
+    const now = closeTwins(cur, geo); if (now.meets) break;
+    const sol = cur.solution, at = new Map(sol.map((t, i) => [t, i])), clockAt = sol.indexOf(cur.clock.i), mate = trayWalk(cur, sol).pairOf;
+    const late = t => at.get(t) > clockAt, open = t => !protect.has(t) && (stage === 1 || late(t));
+    const base = weight(now), offers = [], seen = new Set();
+    const offer = (rank, edits, turns) => {
+      const d = { ...cur, faces: cur.faces.slice(), solution: sol.slice() }; for (const [t, f] of edits) d.faces[t] = f;
+      if (turns) { d.solution[at.get(turns[0])] = turns[1]; d.solution[at.get(turns[1])] = turns[0]; }
+      const key = stateOf(d); if (seen.has(key) || done.has(key)) return; seen.add(key);
+      const w = weight(closeTwins(d, geo)); if (w < base || (stage === 2 && w === base)) offers.push({ d, w, rank, key });
+    };
+    for (const [a, b] of now.close) for (const u of [a, b]) {
+      if (protect.has(u)) continue; const um = mate.get(u), fu = cur.faces[u];
+      for (let v = 0; v < geo.n; v++) {
+        if (v === u || v === um || !open(v) || cur.faces[v] === fu) continue; const vm = mate.get(v), fv = cur.faces[v];
+        if (um != null && vm != null && !protect.has(um) && open(vm)) offer(late(u) && late(um) ? 0 : 1, [[u, fv], [um, fv], [v, fu], [vm, fu]]);
+        offer(2, [[u, fv], [v, fu]], [u, v]);
+        offer(3, [[u, fv], [v, fu]]);
+      }
+    }
+    offers.sort((x, y) => x.w - y.w || x.rank - y.rank);
+    let took = null, checks = 0;
+    for (const o of offers) {
+      if (Date.now() > wallAt || checks >= tries) break; out.tried++; done.add(o.key);
+      if (!E.replay(o.d, o.d.solution, { strict: false }).ok) continue;
+      checks++; const v = validate(o.d);
+      if (v === true || (v && v.ok)) { took = o; break; }
+    }
+    if (took) { cur = took.d; out.kept++; if (stage === 2) level++; stage = 0; }
+    else if (stage === 0) stage = 1;
+    else if (stage === 1 && level < sideways) stage = 2;
+    else break;
+  }
+  return { ...out, design: cur, after: closeTwins(cur, geo) };
+}
+
+module.exports = { separate, swapStage, tradeAfterClock, closeTwins, geometry, summary, defaultValidator, trayWalk, matchPrefix };

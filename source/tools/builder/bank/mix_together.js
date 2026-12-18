@@ -17,7 +17,7 @@ const { build, dress } = require('./parts_build.js');
 const { catalogue } = require('./parts_range');
 const { denseEvidence } = require('./build_stacked_parts');
 const { openingSpecials } = require('./harden.js');
-const { closeTwins, separate } = require('./separate');
+const { closeTwins, separate, tradeAfterClock } = require('./separate');
 const FAIR = require('./fairness.js');
 const { placeTogether } = require('./place_together');
 const { rng } = require('./remix');
@@ -101,7 +101,11 @@ function separateTwins(design, mix, players, slots, { seed, wallMs }) {
     if (!pairs || pairs.open > MAX_OPEN || pairs.easyPicks > pairs.picks * MAX_EASY || !waits || waits.s2 >= 0.6) return { ok: false, why: 'tray' };
     return FAIR.guessFree(candidate, { ms: 950 }).result === 'yes' ? { ok: true } : { ok: false, why: 'guess' };
   };
-  const repair = separate(design, { seed, peek: true, k: minimum, validate, wallMs });
+  // Dennis 2026-12-18: first trade touching tiles with tiles taken after the clock (part tiles keep their picture), then the general pass.
+  // The clock number stays the same: the shown number is the shortest way, and a shorter way would give spare moves.
+  const started = Date.now(), traded = tradeAfterClock(design, { validate, protect: slots.flat(), wallMs: wallMs / 3 }).design;
+  if (closeTwins(traded).meets) return traded;
+  const repair = separate(traded, { seed, peek: true, k: minimum, validate, wallMs: Math.max(1500, wallMs - (Date.now() - started)) });
   return repair.validated && repair.after.meets ? repair.design : null;
 }
 
