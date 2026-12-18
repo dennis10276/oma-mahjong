@@ -144,7 +144,7 @@ async function teardown() { if (browser) await browser.close(); if (server) serv
    news: the news file grandma's phone gets ({ updated, items }; default: up to date and empty) */
 async function phone(opts = {}) {
   const [w, h] = opts.size || [390, 820];
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, ...(opts.ios ? { userAgent: IPHONE_UA } : {}) });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: opts.scale || 1, hasTouch: true, isMobile: true, ...(opts.ios ? { userAgent: IPHONE_UA } : {}) });
   const db = opts.db || new FakeDB({ scores: {} });
   if (!opts.realDb) await ctx.route(/^https:\/\/[^/]*firebasedatabase\.app\//, r => db.handle(r));
   // sign-in (js/core/auth.js) never reaches Google from a test: a fake that hands out numbered accounts
