@@ -29,7 +29,8 @@ async function open(t, FakeDB, sleep, { state = {}, scores = FAMILY, size = [392
 const settled = p => p.waitForFunction(() => performance.now() - raceVisit.t0 > 700 && !document.getAnimations().some(a => a.effect?.target?.closest?.('#ranking') && a.effect.getComputedTiming().iterations !== Infinity && a.playState === 'running'), null, { timeout: 9000 });
 const tileText = p => p.evaluate(() => document.querySelector('#rankList .race-tile').innerText.replace(/\s+/g, ' '));
 // what was logged so far: sent to the database or still waiting on the phone
-const evts = async (p, k) => [...Object.values(p.db.get('plays/test-race') || {}), ...await p.evaluate(() => readQ())].filter(e => e.k === k);
+// (an event being sent right now is in both for a moment: each one counts once, by its time)
+const evts = async (p, k) => { const seen = new Set(); return [...Object.values(p.db.get('plays/test-race') || {}), ...await p.evaluate(() => readQ())].filter(e => e.k === k && !seen.has(e.t) && seen.add(e.t)); };
 const cardText = p => p.evaluate(() => document.querySelector('#modalBox .rank-card')?.innerText.replace(/\s+/g, ' ') || '');
 const rowSub = (p, name) => p.evaluate(n => [...document.querySelectorAll('#rankList .rrow')].find(r => r.querySelector('.nmt')?.textContent === n)?.querySelector('.rn small').textContent, name);
 
