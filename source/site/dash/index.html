@@ -66,6 +66,8 @@ select { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px soli
 .kpi .lbl { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
 .kpi .val { font-size: 26px; font-weight: 800; letter-spacing: -.5px; margin-top: 2px; }
 .kpi .note { font-size: 12px; color: var(--ink-3); }
+.sun-diff { font-size: 12px; color: var(--ink-2); margin-top: 2px; white-space: normal; }
+@media (min-width: 900px) { #tbl td:first-child { min-width: 300px; } }
 .help-lines { margin-top: 6px; display: grid; gap: 3px; }
 .help-line { display: flex; gap: 4px; align-items: baseline; }
 .help-lv { color: var(--ink-2); text-decoration: none; font-weight: 600; white-space: nowrap; }
@@ -371,6 +373,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 <div id="tip"></div>
 <!-- the game's rules: grandma's id, the database, message format, difficulty steps (shared with the app) -->
 <script src="../play/js/rules.js"></script>
+<script src="../play/layouts.js"></script>
+<script src="sun-level.js"></script>
 <script src="auth.js?v=add18520281d"></script>
 <script src="../play/tiles.js"></script>
 <script src="../play/js/features/shop/catalog.js"></script>
@@ -657,6 +661,7 @@ function render() {
       if (!firsts.length) return '';
       return k('In één keer goed', Math.round(firstWins / firsts.length * 100) + '%', `${firstWins} van ${firsts.length} levels deze week · doel: 85%`);
     })() +
+    (() => { const z = DashSun.now(ev); return z ? k('🌻 Zonnig nu', z.val, z.note) : ''; })() +
     (() => { const c = DashShop.kpi(ev); return k('Munten', c.val, c.note); })() +
     k('App geopend', ev.filter(e => e.k === 'open').length + '×', last ? `sinds ${new Date(ev[0].t).toLocaleDateString('nl-NL')}` : '');
 
@@ -692,7 +697,7 @@ function render() {
     const shown = l.helpTries.slice(-3);
     return `<div class="help-tries">${l.helpTries.length > 3 ? `<small>+${l.helpTries.length - 3} eerder</small>` : ''}${shown.map(t => `<div>${t.kinds.map(helpIcon).join('')} <small>poging ${t.at}</small> ${tryResult(t)}</div>`).join('')}<div class="help-state help-${l.helpState}">${l.helpState === 'redo' ? '→ ' : ''}${HELP_STATE_TXT[l.helpState]}</div></div>`;
   };
-  $('#tbl').innerHTML = rows.length ? `<table><thead><tr><th>Level</th><th>Verloop</th><th class="num">Pogingen</th><th class="num">Tijd totaal</th><th class="num">Tijd gehaald</th><th class="num">Dichtstbij</th><th>Hulp</th><th>Sterren</th><th>Wanneer</th></tr></thead><tbody>${rows.map(l => `<tr id="lvl-${esc(l.k)}"><td>${esc(l.name)}</td><td class="res">${res(l) || '–'}</td><td class="num">${l.ends.length}</td><td class="num">${mmss(l.sec)}</td><td class="num">${l.won ? (l.winDur == null ? '?' : mmss(l.winDur)) : '–'}</td><td class="num">${l.closest != null ? `${l.closest} over` : '–'}</td><td>${helpCell(l)}</td><td>${l.stars ? '⭐'.repeat(l.stars) : '–'}</td><td>${new Date(l.won || l.last).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nog geen levels gespeeld</div>';
+  $('#tbl').innerHTML = rows.length ? `<table><thead><tr><th>Level</th><th>Verloop</th><th class="num">Pogingen</th><th class="num">Tijd totaal</th><th class="num">Tijd gehaald</th><th class="num">Dichtstbij</th><th>Hulp</th><th>Sterren</th><th>Wanneer</th></tr></thead><tbody>${rows.map(l => `<tr id="lvl-${esc(l.k)}"><td>${esc(l.name)}${l.sun ? DashSun.line(ev, l.lv) : ''}</td><td class="res">${res(l) || '–'}</td><td class="num">${l.ends.length}</td><td class="num">${mmss(l.sec)}</td><td class="num">${l.won ? (l.winDur == null ? '?' : mmss(l.winDur)) : '–'}</td><td class="num">${l.closest != null ? `${l.closest} over` : '–'}</td><td>${helpCell(l)}</td><td>${l.stars ? '⭐'.repeat(l.stars) : '–'}</td><td>${new Date(l.won || l.last).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nog geen levels gespeeld</div>';
 
   $('#kpis').onclick = event => {
     const a = event.target.closest('a[data-lvl]'); if (!a) return;
