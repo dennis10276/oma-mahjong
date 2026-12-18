@@ -230,3 +230,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   (a full tray breaks the row; the third ring offers the calm clock), until she wins it. Levels 81-85 and the lessons as
   before. Regression tests t_clock_help.js | claude/project-thread-bdttap | stills OK'd by the owner on 2026-12-18
   ("OK", 22:24 CET) | no rules, no new APK
+- 2026-12-18 | Website pictures: the home page gallery (nl + en) has fresh pictures of the current game (family bar, week
+  ranking card with grandma on top, sunny and steep levels, daily calendar, clock with a corner) and an 8th picture of the
+  figure wardrobe; the route cards use the new sunny and steep pictures; the unused old shop picture is gone. Remake
+  script in project files website/stills-18dec/tools | claude/project-thread-7mt09v | stills OK'd by the owner on
+  2026-12-18 ("OK") | no rules, no new APK; reaches omajong.nl with the next site publish (release, or a Website run live=yes)
