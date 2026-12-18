@@ -162,7 +162,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   claude/project-thread-qbmo49 | the owner's choice on 2026-12-18 ("Take them back", "first take back the stuff in a
   hotfix"); the cards look as in the stills OK'd that morning | no rules, no new APK
 
-## Since 2.02.2
+## Since 2.02.2 (released as 2.02.3, shown as Versie 1.0.3, on 2026-12-18)
 
 - 2026-12-18 | Sunny route tile size: the same rule as the steep route's refit (at most 6.5 tiles wide and 8 rows, 58 px
   or more on the 392 x 730 phone; tenth levels at most 7 x 8.5, 52 px or more). Sunny boards are made on the phone and had
@@ -253,6 +253,9 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   OK'd by the owner on 2026-12-18 ("Add option for google, microsoft 3d and twitter emojis in settings") | no rules, no
   functions, no new APK; the website publish carries a CORS header for /play/fonts/emoji-*.ttf (older APKs fetch the
   fonts from omajong.nl)
+
+## Since 2.02.3
+
 - 2026-12-18 | Figure: the microphone is a coin piece (120 coins; whoever earned it at level 250 keeps it), a boombox
   is earned at ⛰️ level 140 instead; the dashboard switch "Ontwikkelaar" also makes every coin item of the shop free
   while it is on (nothing is stored in the save; what is earned or comes with a pass stays earned, also for the
