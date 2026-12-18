@@ -262,3 +262,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   developer) | claude/project-thread-qbmo49 | stills OK'd by the owner on 2026-12-18 (card "Yes, add it"; "only coins
   items free. Earned still earned") | no rules, no functions, no new APK; the switch "Ontwikkelaar" needs the family
   dashboard published (a release does it)
+- 2026-12-18 | Hotfix: the dashboard switch "Ontwikkelaar" is each player's own, also for the test account that
+  follows grandma's settings (there it was greyed out and the game read grandma's record only; the owner on 1.0.3: "I
+  cannot wear the 999 stuff as developer"); regression tests in t_dash.js and t_grandma.js | claude/project-thread-qbmo49
+  | nothing new to see (the switch is no longer grey for the test account on the dashboard) | no rules, no functions,
+  no new APK; needs the family dashboard published (a release does it)
