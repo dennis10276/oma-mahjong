@@ -219,3 +219,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   delete/privacy pages nl+en follow ("binnen 30 dagen"). Regression tests t_progress.js "no erase progress", t_circles.js
   (dashboard, nightly job, phone flow), circles_rules_emulator.js | claude/project-thread-wqatkh | stills OK'd by the
   owner on 2026-12-18 ("OK", 18:09 CET) | NEW rules.json (only the admin writes the approval); no new APK, no functions
+- 2026-12-18 | Sunny route: never closed (the 350 gate and the dashboard's gate are for the steep route only; sunny levels
+  are made on the phone); a player whose steep level is ahead starts the sunny climb at 101 higher: half a place per steep
+  level past 101 (steep 150 = place 25, 300 = family level, 500+ = the hardest), then climbs from there (hard levels still
+  step back) | claude/sun-head | the owner's choices on 2026-12-18 ("Yes" to sunny past 349; "start higher and climb from
+  there"); the screens only lose the 🔒 past 349, no stills | no rules, no new APK

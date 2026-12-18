@@ -62,7 +62,8 @@ function careAtFor(level) {
   if (z.careAt[level] == null) {
     const below = Object.keys(z.careAt).map(Number).filter(n => n < level && z.careAt[n] != null && Number.isFinite(Number(z.careAt[n])));
     const from = below.length ? Math.max(...below) : undefined;
-    z.careAt[level] = Layouts.careFit(level, sunAtt(), { open: (Number(S.level) || 1) > level, from, at: from != null ? Number(z.careAt[from]) : undefined });
+    const steep = Number(S.level) || 1;
+    z.careAt[level] = Layouts.careFit(level, sunAtt(), { open: steep > level, steep, from, at: from != null ? Number(z.careAt[from]) : undefined });
     save();
   }
   return z.careAt[level];
@@ -81,7 +82,7 @@ const boardVer = o => o.mode !== 'level' ? null : o.track === 'care' ? 'z' + Lay
 /* o = the level (kept between tries, so "Opnieuw" gives the same deal); restart = a new try */
 function begin(o, restart = false) {
   // closed levels (RULES.levels.blockedFrom): checked before a saved board is loaded, a deal is made or a try is counted
-  if (o.mode === 'level' && levelBlocked(o.level)) {
+  if (o.mode === 'level' && levelBlocked(o.level, !!o.sun)) {
     levelsSun = !!o.sun;
     show('levels');
     toast(blockedMessage(), 4500);
