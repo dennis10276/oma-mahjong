@@ -144,6 +144,9 @@ function begin(o, restart = false) {
     G.autoFinPaid = !!cur.autoFinPaid;
     G.goldPairsPaid = cur.goldPairsPaid ?? clearedGoldPairs();
     for (const i of cur.pk || []) if (tiles[i]) { tiles[i].parked = true; PrepBoard.detachTileNeighbors(G.nb, i); }   // (a tile put back beside the pile)
+    // a tile that 1.0.2 put back on its old spot after the tiles under it had gone hangs in the air: it goes beside the pile
+    // (lowest layer first, so a tile can only lean on tiles that stay in the pile; refreshParked finds its spot)
+    for (const i of tiles.map((t, i) => i).sort((a, b) => tiles[a].z - tiles[b].z)) if (G.alive[i] && !tiles[i].parked && !PrepBoard.restsOnPile(G, i)) { tiles[i].parked = true; PrepBoard.detachTileNeighbors(G.nb, i); }
     setObstacles(cur.ob);
     G.mv = cur.mv || 0; G.clock = cur.ck || null; G.luckyN = cur.ln | 0; if (cur.cc != null) G.clockClearedAt = cur.cc;
     G.mile = mileOf();
@@ -735,7 +738,7 @@ function onMatch(c, face, gold, flow) {
     const fx = themeFx();
     FX.burst(c.x, c.y - 10, 12, big);
     FX.emoji(c.x, c.y - 10, big ? [fx.pair[0], fx.pair[1], fx.big, fx.pair[2]] : fx.pair, big ? 8 : 5);
-    if (showBee) flyBy(fx.fly);
+    if (showBee && fx.fly) flyBy(fx.fly);   // (only the sunflower bee flies: THEME_FX)
   });
 }
 /* a quarter, half and three quarters of the pile cleared: a little party on the progress bar */
