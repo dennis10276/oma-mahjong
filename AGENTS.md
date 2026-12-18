@@ -305,6 +305,12 @@ The owner uses more than one AI agent on this project. Read this before changing
   rim (`.on-clock`, `onClock()`), the counter says "8 zetten". On a player's first 5 clock levels (`RULES.clockHelp.cards`)
   a sheet at the edge of the screen says where the clock lies and what lies on it; the same sheet opens on a tap on a
   clock tile that cannot be taken. A sheet (`openSheet`) never covers the tile it talks about.
+- Who gets that help (owner, 2026-12-18: "I dont want to see this as a good player", "Dont show it to anyone on steep
+  route. Only grandma or grandpa's"): `clockHelpOn()` in clock.js = the oma/opa mark (`gpOf(S)`) or grandma's own phone
+  (`isGrandma`). Everyone else sees the bare clock with its number: no start card, no hand, no rims, no word after the
+  number, no sheet on a tap. The played lessons keep it all; the ring message and the calm clock stay for everyone.
+  The word alone ("8 zetten") stays for everyone while the clock is new: up to level `clockFrom + clockHelp.cards` (85),
+  `clockWordOn()` (owner, 2026-12-18: "keep that for the first 5 clock levels then skip the moves").
 - The ring message says what still lay on the clock. "Laat zien waar ik begin" starts the level again with the hand on the
   level's own stored solution up to the clock tile and on until the tray is nearly empty (`clockGuide`). Only when she
   asks: the 1.68 rule (no automatic tips between tries) stands. Every clock level needs a stored solution that reaches the
