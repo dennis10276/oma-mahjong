@@ -34,7 +34,7 @@ function syncEarnedFrames() {
 FRAMES.forEach(f => Object.defineProperty(f, 'name', { get: () => f.shop ? (isEn() ? f.shop.en : f.shop.nl) : tx('fr_' + f.id) }));
 const frameOk = id => (FRAMES.find(f => f.id === id) || FRAMES[0]).ok();
 // with a dressed figure (figure/wardrobe.js) the ring shows its head instead of the emoji
-const ringPic = e => { const f = e.fig && typeof Figure !== 'undefined' ? Figure.decodeFig(e.fig) : null; return f ? Figure.headSVG(f) : e.avatar; };
+const ringPic = e => { const f = e.fig && typeof Figure !== 'undefined' ? (typeof figOf === 'function' ? figOf(e) : Figure.decodeFig(e.fig)) : null; return f ? Figure.headSVG(f) : e.avatar; };
 const avatarHTML = (e, cls = 'ra', online = false) => `<span class="${cls} fr-${e.frame && e.frame !== 'none' ? e.frame : 'none'}${e.fig ? ' has-fig' : ''}">${ringPic(e)}${online ? '<span class="presence-dot" aria-hidden="true"></span>' : ''}</span>`;
 
 // a player who won level 1 must choose a name before anything else: then the dashboard sees them

@@ -800,8 +800,14 @@ The owner uses more than one AI agent on this project. Read this before changing
   `label` the level shown when that is the level reached (349/350, 399/400 ... 499/500). When levels are added, keep something
   cooler above the last open level: the best piece must never be reachable while more levels are planned
   (`t_figure.js` checks that pieces wait above the last open level). The headphones are a plain coin piece (140; owner:
-  "look basic and should just be buyable"). Whoever had passed a piece's 1.0 level keeps it (`was` in the catalog,
-  `figKeepOld`, once per save: `S.figV` 2).
+  "look basic and should just be buyable"). Nobody has a steep piece before its level (hotfix 2026-12-18; the owner, at
+  level 350, had the dragon wings with a tick and "level 450": "How can I already have the 450 stuff?", choice "Take
+  them back"): 1.0.1 had let players keep what 1.0 gave lower (gold at 300, the dragon set at 335-349). `figKeepOld`
+  (once per save, `S.figV` 3) takes such a piece out of the save and out of `S.figSeen` (so it is told as new when
+  earned), and the figure wears the best steep piece that is earned in that place (`figBestSteep`). `figOf(e)` does the
+  same for someone else's score line (by its `level`), so the ranking never shows a steep piece above a player's own
+  level. Only the headphones stay with whoever had passed level 150 in 1.0 (`was: 150`). Never let a save keep a route
+  piece that the ladder does not give: when a level moves up, the piece goes back (`t_figure.js` checks every level).
 - Earning a piece is a moment (owner, 2026-12-18: "avatars and the dress-up figure now"; `features/figure/news.js`). Before,
   the win that earned a piece said nothing. Now the rewards after the win screen (or the home screen, as one of the
   "other" pop-ups, at most one per app open) show "Nieuw voor je poppetje!": my own figure wearing the piece, how it was
