@@ -19,8 +19,11 @@ const figItem = id => findCatalogItem('fig', id);
 const figItemOf = (slot, piece) => SHOP_CATALOG.fig.find(x => x.slot === slot && x.piece === piece) || null;
 const figName = it => isEn() ? it.en : it.nl;
 // earned: the steep route (the family levels, S.level), the sunny route, week wins, or the Familiepas
+// the developer (the dashboard's switch "Ontwikkelaar", S.cfg.dev): has the level 999 set (the catalog's `dev` pieces) without level 999
+const figDev = () => !!(S.cfg && S.cfg.dev === true);
+const figByDev = it => !!(it && it.dev && figDev() && !(S.level > it.steep));
 function figEarned(it) {
-  if (it.steep) return S.level > it.steep;
+  if (it.steep) return S.level > it.steep || figByDev(it);
   if (it.sun) return (typeof sunLevel === 'function' ? sunLevel() : 1) > it.sun;
   if (it.weeks) return (S.weekWins || 0) >= it.weeks;
   if (it.pass) return hasPass();
@@ -56,14 +59,14 @@ function syncEarnedFig() {
   if (!S.owned) return;
   figKeepOld();
   const own = Array.isArray(S.owned.fig) ? S.owned.fig : (S.owned.fig = []);
-  for (const it of SHOP_CATALOG.fig) if ((it.earnOnly || it.pass) && !own.includes(it.id) && figEarned(it)) own.push(it.id);
+  for (const it of SHOP_CATALOG.fig) if ((it.earnOnly || it.pass) && !own.includes(it.id) && figEarned(it) && !figByDev(it)) own.push(it.id);   // (the developer's set is never stored: it goes with the switch)
 }
 // owned: bought, given, or earned (also before the shop has stored an earned piece in S.owned)
 const figOwns = it => !it || (figKeepOld(), ShopEconomy.ownsItem(S, 'fig', it.id)) || !!((it.earnOnly || it.pass) && figEarned(it));
 // what it takes, in a few words: ⛰️ Level 100 / 🌻 Level 25 / 🏆 1 week winnen / Familiepas
 // the level a piece shows: `label` when the catalog gives one (the level reached), else the level that must be won
 const figLvl = it => it.label || it.steep || it.sun || 0;
-const figHow = it => it.steep ? tx('figSteep', figLvl(it)) : it.sun ? tx('figSun', it.sun) : it.weeks ? tx('figWeeks', it.weeks) : it.pass ? tx('shopAvPass') : '';
+const figHow = it => figByDev(it) ? tx('figDevHow') : it.steep ? tx('figSteep', figLvl(it)) : it.sun ? tx('figSun', it.sun) : it.weeks ? tx('figWeeks', it.weeks) : it.pass ? tx('shopAvPass') : '';
 
 // my figure, with anything I no longer own taken off (a piece is only worn when it is mine)
 function myFig() {
@@ -84,7 +87,7 @@ function figOf(e) {
   const f = e && e.fig ? Figure.decodeFig(e.fig) : null;
   if (f && e.level > 0) for (const slot of Figure.FIG_SLOTS) {
     const it = figItemOf(slot, f[slot]);
-    if (it && it.earnOnly && it.steep && !(e.level > it.steep)) f[slot] = figBestSteep(slot, e.level);
+    if (it && it.earnOnly && it.steep && !it.dev && !(e.level > it.steep)) f[slot] = figBestSteep(slot, e.level);   // (not the developer's set: its wearer has it by the switch)
   }
   return f;
 }
@@ -195,7 +198,8 @@ function figWornHTML(e, mine) {
     `<button class="fig-wp${kind(it)}" data-figpiece="${it.id}" data-figpid="${esc(e.id)}" aria-label="${esc(figName(it))}"><span class="fig-pv">${figPieceSVG(f, it)}</span></button>`).join('')}</div></div>`;
 }
 // why they have it, and on someone else's card my own distance to it as a goal (never a shop offer)
-function figWhy(it) {
+function figWhy(it, e) {
+  if (it.dev && !((e ? e.level : S.level) > it.steep)) return tx('figWhyDev', figLvl(it));   // worn below its level: the developer
   return it.weeks ? tx('figWhyWeeks', it.weeks) : it.steep ? tx('figWhySteep', figLvl(it)) : it.sun ? tx('figWhySun', it.sun) : it.pass ? tx('figWhyPass') : it.price ? tx('figWhyBought') : tx('figWhyFree');
 }
 // my own distance to a piece (owner: "let this window show how far away you are"): the big line, a bar, and where I am
@@ -218,7 +222,7 @@ function openPiece(piece, e) {
   const d = document.createElement('div');
   d.id = 'figPiece'; d.className = 'fig-piece';
   d.innerHTML = `<div class="fig-piece-box${it.steep ? ' steep' : ''}"><div class="fig-pv">${figPieceSVG(f, it)}</div><h3>${esc(figName(it))}</h3>
-    <p class="why">${figWhy(it)}</p>${goal}<button class="link-btn" id="figPieceClose">${tx('close')}</button></div>`;
+    <p class="why">${figWhy(it, e)}</p>${goal}<button class="link-btn" id="figPieceClose">${tx('close')}</button></div>`;
   d.onclick = ev => { if (ev.target === d || ev.target.id === 'figPieceClose') closePiece(); };
   document.body.appendChild(d);
   if (typeof Sound !== 'undefined') Sound.select();

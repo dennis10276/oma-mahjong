@@ -806,8 +806,8 @@ The owner uses more than one AI agent on this project. Read this before changing
   sure the max isnt reached yet"; then "Make it 350 and 500 for dragon" and "Spread them"): the gold suit and the golden wings come on
   reaching level 350 (level 349 won, the LAST open steep level; 350 and up are closed, `RULES.levels.blockedFrom`). The
   dragon set is spread over the new levels (flame suit 400, dragon wings 450, flame crown 475, the dragon last, on
-  reaching level 500) and waits for them: `figSoon(it)` = a steep piece of a closed level; the wardrobe shows those under "✨ Nieuwe levels · komen
-  nog", a tap says so, and nothing counts down to them. In the catalog `steep` is the level that must be won and
+  reaching level 500) and waits for them: `figSoon(it)` = a steep piece of a closed level; its card is a locked card like any other ("⛰️ Level 450"),
+  a tap says the level is not there yet, and nothing counts down to it. In the catalog `steep` is the level that must be won and
   `label` the level shown when that is the level reached (349/350, 399/400 ... 499/500). When levels are added, keep something
   cooler above the last open level: the best piece must never be reachable while more levels are planned
   (`t_figure.js` checks that pieces wait above the last open level). The headphones are a plain coin piece (140; owner:
@@ -819,6 +819,28 @@ The owner uses more than one AI agent on this project. Read this before changing
   same for someone else's score line (by its `level`), so the ranking never shows a steep piece above a player's own
   level. Only the headphones stay with whoever had passed level 150 in 1.0 (`was: 150`). Never let a save keep a route
   piece that the ladder does not give: when a level moves up, the piece goes back (`t_figure.js` checks every level).
+- The wardrobe is ONE list per place (owner, 2026-12-18: "We should stop with saying in the app what I want outfits to do.
+  Like groot en opvallend en lief en klein" and "we can just show in the card how to earn so we can stack it all under
+  eachother"): no headings per route, no subtitles; `figOrder` puts free and coin pieces first, then the earned pieces by
+  level with both routes together (the card says 🌻 or ⛰️ and the level), then week wins, then the Familiepas. An earned
+  piece has a gold card (`.won`). RULE: what the owner wants a group of pieces to be (small, sweet, big, bold, flamboyant)
+  is never text in the app; `t_figure.js` looks for those words in every tab and in `TEXT`. The Familiepas pieces and
+  avatars are for everyone with a pass (`hasPass()`, profile.js): a family of mine has the pass, or my Familiepas+ credit
+  is on no family yet. The ladder has no holes: climbing helmet at steep 75, the Viking helmet moved to 150 ("looks too
+  cool already for level 75"; `figKeepOld` `S.figV` 4 takes it back below 150 and the figure wears the climbing helmet),
+  the microphone at 140; the sunny route earns cool pieces too, only calmer (pilot glasses 120, rainbow jumper 145,
+  lantern 225, dragonfly wings 240, sun crown 250, fox 260, sun suit 270).
+- Three whole sets above the dragon (owner, 2026-12-18: "not just a suite but a full outfit for future 999", then on the
+  drawings: "Make C more themed in my mahjong game. I like B and A as well for 600-800 range but a but tuned down on the
+  A one"). Each set is six pieces (shoes, pet, hand, hat, back, suit). Diamond, calm: 600, 620, 640, 660, 680, suit 700.
+  Night sky: 720, 740, 760, 775, 790, suit 800. The Grandmaster of Omajong, all six on reaching level 999: a green and
+  gold suit with the wooden tray as its belt and sunflowers on the hem, a crown and a fan of Omajong's own sunflower
+  tiles, the golden tile, a golden turtle that carries a small pile, gold slippers (`TILE()` in figure.js draws the
+  game's tile: cream face, yellow rim, green side). A code-themed suit was drawn first and taken out again (the owner:
+  "a code themed suite isnt cool for everyone"). The 999 set has `dev: true` in the catalog: the dashboard switch
+  "Ontwikkelaar" (`PARTS` id `dev`, `solo`, group Bijzonder; on only when a player's own cfg has `dev: true`, never by
+  the "all players" row) gives it to the developer now. It is never stored in `S.owned`, its card says "💻 Ontwikkelaar"
+  without a level tick, and `figOf` leaves it on in a score line. The switch needs the dashboard published.
 - Earning a piece is a moment (owner, 2026-12-18: "avatars and the dress-up figure now"; `features/figure/news.js`). Before,
   the win that earned a piece said nothing. Now the rewards after the win screen (or the home screen, as one of the
   "other" pop-ups, at most one per app open) show "Nieuw voor je poppetje!": my own figure wearing the piece, how it was

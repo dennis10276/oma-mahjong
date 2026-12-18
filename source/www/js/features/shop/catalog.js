@@ -302,8 +302,12 @@ const SHOP_CATALOG = Object.freeze({
      set is spread over the new levels (flame suit 400, dragon wings 450, flame crown 475, the dragon last at 500) and
      waits for them: a tap on its card says it comes with the new levels (figSoon, figure/wardrobe.js). `label: N` is the
      level a piece shows ("level 350") when that is the level reached, one more than the level won (`steep`). When
-     levels are added, keep something cooler above the last open level; add pieces between 350 and 500, never above
-     the dragon without the owner.
+     levels are added, keep something cooler above the last open level.
+     Above the dragon come three whole sets, each a suit, hat, back, hand, pet and shoes (owner, 2026-12-18, on three drawn
+     looks: "Make C more themed in my mahjong game. I like B and A as well for 600-800 range but a but tuned down on the A
+     one"): diamond 600-700, the night sky 720-800, and at level 999 the grandmaster of Omajong, made of the game's own
+     tiles, tray and sunflowers. That last one began as "a developer outfit which can be earned in level 999 for normal
+     players": `dev` = also worn by whoever has the dashboard's switch "Ontwikkelaar" (figDev, figure/wardrobe.js).
      Nobody has a steep piece before its level: what 1.0 gave lower (gold at 300, the dragon set at 335-349) went back
      on 2026-12-18 (figKeepOld, the owner: "Take them back"), and so did the Viking helmet of a player below 150. `was: 150` on the headphones: whoever had passed that
      level in 1.0 keeps them.
@@ -329,6 +333,9 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'outfit_gold', slot: 'outfit', piece: 'gold', price: 0, earnOnly: 'how_fig', steep: 349, label: 350, nl: 'Gouden pak', en: 'Gold suit' },
     { id: 'outfit_pimp', slot: 'outfit', piece: 'pimp', price: 0, earnOnly: 'how_fig', steep: 325, nl: 'Pimpjas', en: 'Fur coat' },
     { id: 'outfit_flame', slot: 'outfit', piece: 'flame', price: 0, earnOnly: 'how_fig', steep: 399, label: 400, nl: 'Vlammenpak', en: 'Flame suit' },
+    { id: 'outfit_diamond', slot: 'outfit', piece: 'diamond', price: 0, earnOnly: 'how_fig', steep: 699, label: 700, nl: 'Diamanten pak', en: 'Diamond suit' },
+    { id: 'outfit_galaxy', slot: 'outfit', piece: 'galaxy', price: 0, earnOnly: 'how_fig', steep: 799, label: 800, nl: 'Sterrenpak', en: 'Star suit' },
+    { id: 'outfit_master', slot: 'outfit', piece: 'master', price: 0, earnOnly: 'how_fig', steep: 999, dev: true, nl: 'Grootmeesterpak', en: 'Grandmaster robe' },
     { id: 'hat_curlers', slot: 'hat', piece: 'curlers', price: 0, starter: true, nl: 'Krulspelden', en: 'Curlers' },
     { id: 'hat_santa', slot: 'hat', piece: 'santa', price: 60, nl: 'Kerstmuts', en: 'Santa hat' },
     { id: 'hat_cap', slot: 'hat', piece: 'cap', price: 70, nl: 'Pet', en: 'Cap' },
@@ -349,6 +356,9 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'hat_mohawk', slot: 'hat', piece: 'mohawk', price: 0, earnOnly: 'how_fig', steep: 225, nl: 'Vuurkuif', en: 'Fire mohawk' },
     { id: 'hat_feathers', slot: 'hat', piece: 'feathers', price: 0, earnOnly: 'how_fig', steep: 270, nl: 'Carnavalskroon', en: 'Carnival crown' },
     { id: 'hat_flamecrown', slot: 'hat', piece: 'flamecrown', price: 0, earnOnly: 'how_fig', steep: 474, label: 475, nl: 'Vlammenkroon', en: 'Flame crown' },
+    { id: 'hat_crystalcrown', slot: 'hat', piece: 'crystalcrown', price: 0, earnOnly: 'how_fig', steep: 659, label: 660, nl: 'Kristallen kroon', en: 'Crystal crown' },
+    { id: 'hat_starhalo', slot: 'hat', piece: 'starhalo', price: 0, earnOnly: 'how_fig', steep: 774, label: 775, nl: 'Sterrenkrans', en: 'Star halo' },
+    { id: 'hat_tilecrown', slot: 'hat', piece: 'tilecrown', price: 0, earnOnly: 'how_fig', steep: 999, dev: true, nl: 'Tegelkroon', en: 'Tile crown' },
     { id: 'hat_crown', slot: 'hat', piece: 'crown', price: 0, earnOnly: 'how_fig', weeks: 3, nl: 'Kroon', en: 'Crown' },
     { id: 'hat_flowers', slot: 'hat', piece: 'flowers', price: 0, pass: true, nl: 'Bloemenkrans', en: 'Flower crown' },
     { id: 'glasses_round', slot: 'glasses', piece: 'round', price: 0, starter: true, nl: 'Ronde bril', en: 'Round glasses' },
@@ -381,6 +391,9 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'hand_mic', slot: 'hand', piece: 'mic', price: 0, earnOnly: 'how_fig', steep: 140, nl: 'Microfoon', en: 'Microphone' },
     { id: 'hand_guitar', slot: 'hand', piece: 'guitar', price: 0, earnOnly: 'how_fig', steep: 280, nl: 'Gouden gitaar', en: 'Gold guitar' },
     { id: 'hand_torch', slot: 'hand', piece: 'torch', price: 0, earnOnly: 'how_fig', steep: 330, nl: 'Fakkel', en: 'Torch' },
+    { id: 'hand_bigdiamond', slot: 'hand', piece: 'bigdiamond', price: 0, earnOnly: 'how_fig', steep: 639, label: 640, nl: 'Grote diamant', en: 'Big diamond' },
+    { id: 'hand_starstaff', slot: 'hand', piece: 'starstaff', price: 0, earnOnly: 'how_fig', steep: 759, label: 760, nl: 'Sterrenstaf', en: 'Star staff' },
+    { id: 'hand_goldtile', slot: 'hand', piece: 'goldtile', price: 0, earnOnly: 'how_fig', steep: 999, dev: true, nl: 'Gouden tegel', en: 'Golden tile' },
     { id: 'hand_trophy', slot: 'hand', piece: 'trophy', price: 0, earnOnly: 'how_fig', weeks: 1, nl: 'Beker', en: 'Trophy' },
     { id: 'shoes_normal', slot: 'shoes', piece: 'normal', price: 0, starter: true, nl: 'Gewone schoenen', en: 'Plain shoes' },
     { id: 'shoes_slippers', slot: 'shoes', piece: 'slippers', price: 50, nl: 'Pantoffels', en: 'Slippers' },
@@ -394,6 +407,9 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'shoes_gold', slot: 'shoes', piece: 'gold', price: 0, earnOnly: 'how_fig', steep: 175, nl: 'Gouden sneakers', en: 'Gold sneakers' },
     { id: 'shoes_platform', slot: 'shoes', piece: 'platform', price: 0, earnOnly: 'how_fig', steep: 240, nl: 'Plateauzolen', en: 'Platform shoes' },
     { id: 'shoes_rocket', slot: 'shoes', piece: 'rocket', price: 0, earnOnly: 'how_fig', steep: 320, nl: 'Raketlaarzen', en: 'Rocket boots' },
+    { id: 'shoes_crystal', slot: 'shoes', piece: 'crystal', price: 0, earnOnly: 'how_fig', steep: 599, label: 600, nl: 'Kristallen laarzen', en: 'Crystal boots' },
+    { id: 'shoes_star', slot: 'shoes', piece: 'star', price: 0, earnOnly: 'how_fig', steep: 719, label: 720, nl: 'Sterrenlaarzen', en: 'Star boots' },
+    { id: 'shoes_goldslip', slot: 'shoes', piece: 'goldslip', price: 0, earnOnly: 'how_fig', steep: 999, dev: true, nl: 'Gouden muiltjes', en: 'Golden slippers' },
     { id: 'pet_cat', slot: 'pet', piece: 'cat', price: 120, nl: 'Kat', en: 'Cat' },
     { id: 'pet_dog', slot: 'pet', piece: 'dog', price: 120, nl: 'Hond', en: 'Dog' },
     { id: 'pet_rabbit', slot: 'pet', piece: 'rabbit', price: 140, nl: 'Konijn', en: 'Rabbit' },
@@ -408,6 +424,9 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'pet_eagle', slot: 'pet', piece: 'eagle', price: 0, earnOnly: 'how_fig', steep: 210, nl: 'Adelaar', en: 'Eagle' },
     { id: 'pet_leopard', slot: 'pet', piece: 'leopard', price: 0, earnOnly: 'how_fig', steep: 290, nl: 'Sneeuwluipaard', en: 'Snow leopard' },
     { id: 'pet_dragon', slot: 'pet', piece: 'dragon', price: 0, earnOnly: 'how_fig', steep: 499, label: 500, nl: 'Draak', en: 'Dragon' },
+    { id: 'pet_icewolf', slot: 'pet', piece: 'icewolf', price: 0, earnOnly: 'how_fig', steep: 619, label: 620, nl: 'Witte wolf', en: 'White wolf' },
+    { id: 'pet_planet', slot: 'pet', piece: 'planet', price: 0, earnOnly: 'how_fig', steep: 739, label: 740, nl: 'Eigen planeet', en: 'Own planet' },
+    { id: 'pet_turtle', slot: 'pet', piece: 'turtle', price: 0, earnOnly: 'how_fig', steep: 999, dev: true, nl: 'Tegelschildpad', en: 'Tile turtle' },
     { id: 'pet_lion', slot: 'pet', piece: 'lion', price: 0, earnOnly: 'how_fig', weeks: 10, nl: 'Leeuw', en: 'Lion' },
     { id: 'pet_chick', slot: 'pet', piece: 'chick', price: 0, pass: true, nl: 'Kuiken', en: 'Chick' },
     { id: 'back_backpack', slot: 'back', piece: 'backpack', price: 80, nl: 'Rugzak', en: 'Backpack' },
@@ -417,6 +436,9 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'back_peacock', slot: 'back', piece: 'peacock', price: 0, earnOnly: 'how_fig', steep: 190, nl: 'Pauwenstaart', en: 'Peacock tail' },
     { id: 'back_goldwings', slot: 'back', piece: 'goldwings', price: 0, earnOnly: 'how_fig', steep: 349, label: 350, nl: 'Gouden vleugels', en: 'Golden wings' },
     { id: 'back_dragonwings', slot: 'back', piece: 'dragonwings', price: 0, earnOnly: 'how_fig', steep: 449, label: 450, nl: 'Drakenvleugels', en: 'Dragon wings' },
+    { id: 'back_crystalwings', slot: 'back', piece: 'crystalwings', price: 0, earnOnly: 'how_fig', steep: 679, label: 680, nl: 'Kristallen vleugels', en: 'Crystal wings' },
+    { id: 'back_moon', slot: 'back', piece: 'moon', price: 0, earnOnly: 'how_fig', steep: 789, label: 790, nl: 'Maansikkel', en: 'Crescent moon' },
+    { id: 'back_tilefan', slot: 'back', piece: 'tilefan', price: 0, earnOnly: 'how_fig', steep: 999, dev: true, nl: 'Tegelwaaier', en: 'Fan of tiles' },
     { id: 'back_mantle', slot: 'back', piece: 'mantle', price: 0, earnOnly: 'how_fig', weeks: 5, nl: 'Koningsmantel', en: 'Royal mantle' },
     { id: 'back_angel', slot: 'back', piece: 'angel', price: 0, pass: true, nl: 'Engelenvleugels', en: 'Angel wings' },
   ]),

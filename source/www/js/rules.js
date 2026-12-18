@@ -107,8 +107,10 @@ const HELP = {
 const PARTS = [
   { id: 'levels', group: 'easy', label: 'Zonnige route als hoofdknop', note: 'Spelen start de zonnige route (langzamer moeilijker, geen wekker); de steile route staat eronder' },
   { id: 'perfect', group: 'easy', label: 'Altijd PERFECT', note: 'Het PERFECT-teken staat altijd bij de naam, ook zonder de steile route. Zet uit voor een oma die het zelf wil verdienen' },
+  // (solo: a switch of its own, never part of Super-omamodus. The developer's set: owner, 2026-12-18, features/figure)
+  { id: 'dev', group: 'special', solo: true, label: 'Ontwikkelaar', note: 'Heeft de Grootmeester-set (pak, kroon, tegelwaaier, gouden tegel, schildpad, muiltjes) voor het poppetje. Spelers verdienen die pas op level 999' },
 ];
-const PART_GROUPS = { easy: 'Makkelijker spelen' };
+const PART_GROUPS = { easy: 'Makkelijker spelen', special: 'Bijzonder' };
 
 /* Grandma: her player id, or a name starting with "Oma" (in case she ever reinstalls the app).
    `like` = players who always get exactly what grandma gets (OmajongTEST: to see what she sees). */
@@ -142,7 +144,7 @@ const isCarePlayer = (pid, name, cfg = {}) => 'super' in cfg ? cfg.super : isGra
    dashboard's Super-omamodus switch when that was set by hand, else it is on for grandma herself and for a player with
    the oma tag: `tag`, her own answer to "70 or older?" on her phone (features/grandma/grandma.js); the dashboard does
    not know that answer and shows the switch as it would be without it) */
-const partOn = (id, pid, name, cfg = {}, tag = false) => id in cfg ? cfg[id]
+const partOn = (id, pid, name, cfg = {}, tag = false) => id === 'dev' ? cfg.dev === true : id in cfg ? cfg[id]
   : id === 'perfect' ? ('super' in cfg ? cfg.super : GRANDMA.pids.includes(pid) || GRANDMA.like.includes(pid) || tag)
   : isCarePlayer(pid, name, cfg);
 // the help one player gets: the same for everyone

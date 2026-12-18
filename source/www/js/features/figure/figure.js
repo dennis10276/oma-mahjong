@@ -84,20 +84,22 @@
 
   function body(B, f, sk, shoes, legsOnly) {
     let s = `<ellipse cx="60" cy="153" rx="30" ry="5" fill="rgba(60,40,10,.16)"/>`;
-    const pants = { jeans: '#3f6fa8', chinos: '#c9a46a', grey: '#5d5f6b', shorts: '#3f6fa8' }[B.legs];
+    const pants = f.pants || { jeans: '#3f6fa8', chinos: '#c9a46a', grey: '#5d5f6b', shorts: '#3f6fa8' }[B.legs];   // (a set's suit brings its own trousers)
     // legs and shoes
     if (B.legs === 'jeans' || B.legs === 'chinos' || B.legs === 'grey') s += `<path d="M45 116 h13 v29 h-13 Z M62 116 h13 v29 h-13 Z" fill="${pants}"/>`;
     else s += `<rect x="47" y="118" width="9" height="28" rx="4" fill="${sk[1]}"/><rect x="64" y="118" width="9" height="28" rx="4" fill="${sk[1]}"/>`;
+    if (f.legline && (B.legs === 'jeans' || B.legs === 'chinos' || B.legs === 'grey')) s += `<path d="M46.5 118 v26 M73.5 118 v26" stroke="${f.legline}" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>`;
     s += (SHOES[shoes] || SHOES.normal)(B, sk);
     if (legsOnly) return s;
-    // the garment
-    const T = B.top;
+    // the garment (`own`: a set's suit has its own front, so the base's collar, print and belt stay off)
+    const T = f.own && !['oma', 'dress'].includes(B.top) ? 'plain' : B.top;
     if (T === 'oma' || T === 'dress') {
       s += `<path d="M42 76 Q60 68 78 76 L90 128 Q60 136 30 128 Z" fill="${f.main}"/><path d="M30 128 Q60 136 90 128 L88 120 Q60 128 32 120 Z" fill="${f.dark}"/>`;
-      if (T === 'oma') s += `<path d="M52 74 L60 84 L68 74" fill="${f.trim}"/>` + [92, 101, 110].map(y => `<circle cx="60" cy="${y}" r="1.8" fill="${f.trim}"/>`).join('');
+      if (f.own) { /* its own front */ }
+      else if (T === 'oma') s += `<path d="M52 74 L60 84 L68 74" fill="${f.trim}"/>` + [92, 101, 110].map(y => `<circle cx="60" cy="${y}" r="1.8" fill="${f.trim}"/>`).join('');
       else s += `<rect x="39" y="100" width="42" height="6" rx="3" fill="${f.dark}"/><path d="M54 74 Q60 80 66 74" stroke="${f.trim}" stroke-width="2.5" fill="none"/>`;
     } else {
-      if (B.legs === 'skirt') s += `<path d="M42 104 L78 104 L86 126 Q60 131 34 126 Z" fill="${B.kid ? '#3f6fa8' : f.dark}"/>`;
+      if (B.legs === 'skirt') s += `<path d="M42 104 L78 104 L86 126 Q60 131 34 126 Z" fill="${f.pants || (B.kid ? '#3f6fa8' : f.dark)}"/>`;
       if (B.legs === 'shorts') s += `<path d="M41 112 h38 v14 h-16 v-4 h-6 v4 h-16 Z" fill="${pants}"/>`;
       const bottom = B.legs === 'skirt' ? 106 : 118;
       s += `<path d="M42 76 Q60 69 78 76 L80 ${bottom} L40 ${bottom} Z" fill="${f.main}"/>`;
@@ -119,6 +121,7 @@
     // arms
     s += `<path d="M44 80 Q32 92 33 110" stroke="${f.main}" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="33" cy="113" r="6" fill="${sk[0]}"/>`;
     s += `<path d="M76 80 Q90 88 90 102" stroke="${f.main}" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="90" cy="105" r="6" fill="${sk[0]}"/>`;
+    if (f.arms) s += f.arms;   // on the shoulders and cuffs
     return s;
   }
 
@@ -164,6 +167,8 @@
         + `<circle cx="60" cy="${y}" r="7" fill="${f.trim}" stroke="${f.dark}" stroke-width="1.2"/><path d="M56.5 ${y + 1} q3.5 3.5 7 0" stroke="${f.dark}" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="57.5" cy="${y - 2}" r="1" fill="${f.dark}"/><circle cx="62.5" cy="${y - 2}" r="1" fill="${f.dark}"/>`
         + (['polo', 'shirt', 'vest'].includes(B.top) ? '' : (([a, b]) => `<path d="M${a} ${bot - 3} H${b}" stroke="${f.trim}" stroke-width="2.2" stroke-dasharray="4 3"/>`)(span(bot - 3)));   // (not on a belt)
     }
+    // a set's own front, drawn for a top that ends at 118 and pressed or stretched to this base's hem
+    if (f.art) s += `<g transform="translate(0 78) scale(1 ${((bot - 78) / 40).toFixed(3)}) translate(0 -78)">${f.art}</g>`;
     if (f.flames) {
       const [a, b] = span(bot), n = 5, w = (b - a) / n;
       for (let i = 0; i < n; i++) s += FLAME(a + (i + .5) * w, bot + (dress ? 6 : 0), w * 1.25, 16 + (i % 2) * 9 + (i === 2 ? 6 : 0));
@@ -381,6 +386,109 @@
       + `<path d="M42 88 L-1 69 M30 86 L16 70 M20 84 L8 68 M42 94 L4 106 M30 99 L20 104" stroke="#3fb8a0" stroke-width=".8" fill="none" opacity=".7"/><path d="M4 70 q8 -2 14 2" stroke="#fff" stroke-width="2" fill="none" opacity=".8" stroke-linecap="round"/>`) + SP(2, 58, 3) + SP(118, 58, 3) + SP(8, 116, 2.4) + SP(112, 116, 2.4) }),
   });
 
+  /* ---------- the three top sets (owner, 2026-12-18) ----------
+     "I want a developer outfit which can be earned in level 999 for normal players. Should be very cool", then "everyone should
+     want it. And a code themed suite isnt cool for everyone", "not just a suite but a full outfit", and on three drawn looks:
+     "Make C more themed in my mahjong game. I like B and A as well for 600-800 range but a bit tuned down on the A one."
+     C = the grandmaster of Omajong (level 999): the game's own tiles (cream face, yellow rim, green side), its golden tile,
+     its wooden tray as the belt, sunflowers. A = diamond (600-700, the calm one), B = the night sky (720-800).
+     Each is a whole set: suit, hat, back, hand, pet, shoes. A suit with `own` has its own front (`art`, drawn for a top that
+     ends at 118) and its own trousers (`pants`, `legline`); `arms` lies on the shoulders and cuffs. */
+  const STAR = (x, y, r, c = '#ffd23f', e = '#e0a800') => `<path d="${Array.from({ length: 10 }, (_, i) => { const a = Math.PI * (i / 5 - .5), q = i % 2 ? r * .45 : r; return (i ? 'L' : 'M') + (x + q * Math.cos(a)).toFixed(1) + ' ' + (y + q * Math.sin(a)).toFixed(1); }).join(' ')} Z" fill="${c}" stroke="${e}" stroke-width="${Math.max(.6, r / 9).toFixed(1)}" stroke-linejoin="round"/>`;
+  // a crystal standing on (x,y), h high and w wide, leaning rot degrees
+  const CRY = (x, y, w, h, rot = 0, c1 = '#bfeaff', c2 = '#eaf8ff', e = '#5fb4e6') => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M${-w / 2} 0 V${-h + w * .9} L0 ${-h} L${w / 2} ${-h + w * .9} V0 Z" fill="${c1}" stroke="${e}" stroke-width="1.1" stroke-linejoin="round"/><path d="M${-w / 2} 0 V${-h + w * .9} L0 ${-h} V0 Z" fill="${c2}"/><path d="M${-w / 2} ${-h + w * .9} L0 ${-h + w * 1.5} L${w / 2} ${-h + w * .9} M0 ${-h + w * 1.5} V0" stroke="${e}" stroke-width=".7" fill="none" opacity=".8"/></g>`;
+  // a cut gem, its point down at (x, y + 8k)
+  const GEM = (x, y, k, c = '#7fd1ff', e = '#2f8fd0') => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-10 -7 L-5 -13 H5 L10 -7 L0 8 Z" fill="${c}" stroke="${e}" stroke-width="${(1.4 / k).toFixed(2)}" stroke-linejoin="round"/><path d="M-10 -7 H10 M-5 -13 L-3 -7 L0 8 L3 -7 L5 -13" stroke="${e}" stroke-width="${(.9 / k).toFixed(2)}" fill="none"/><path d="M-5 -13 L-8.4 -8 h4.6 Z M-3 -7 L0 8 L3 -7 Z" fill="#fff" opacity=".75"/></g>`;
+  // what is on an Omajong tile, drawn small around (0,0): the pictures of the sunflower tiles
+  const FLOWER = (r, c = '#ffcf2e', mid = '#7a4a1a') => PETAL(10, r * .36, r * .62, r * .62, c) + `<circle r="${(r * .42).toFixed(2)}" fill="${mid}"/>`;
+  const TILE_FACES = [
+    FLOWER(7),
+    `<path d="M-6.5 3.5 A6.5 6.5 0 0 1 6.5 3.5" stroke="#e2384f" stroke-width="2.2" fill="none"/><path d="M-4.3 3.5 A4.3 4.3 0 0 1 4.3 3.5" stroke="#ffcf2e" stroke-width="2.2" fill="none"/><path d="M-2.1 3.5 A2.1 2.1 0 0 1 2.1 3.5" stroke="#3c9ad4" stroke-width="2.2" fill="none"/>`,
+    `<path d="M-3.5 -3 q-4 -5 -1 -6.5 q3 0 3 6 M3.5 -3 q4 -5 1 -6.5 q-3 0 -3 6" fill="#dff3ff" stroke="#8ecbf0" stroke-width=".7"/><ellipse cy="1.5" rx="4.6" ry="5.6" fill="#ffcf2e" stroke="#3b2a14" stroke-width=".8"/><path d="M-4.3 0 h8.6 M-4.2 3.2 h8.4" stroke="#3b2a14" stroke-width="1.7"/>`,
+    `<path d="M0 1 V7" stroke="#2f7a2a" stroke-width="1.6" stroke-linecap="round"/>${[[-3, -3], [3, -3], [-3, 2.4], [3, 2.4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.3" fill="#4fae3a"/>`).join('')}<circle r="1.2" fill="#2f7a2a"/>`,
+    `<path d="M-7 -2.5 A7 7 0 0 0 7 -2.5 Z" fill="#e2384f"/><path d="M-7 -2.5 A7 7 0 0 0 7 -2.5" stroke="#4fae3a" stroke-width="1.8" fill="none"/><circle cx="-2.4" cy="0" r=".8" fill="#3b2a14"/><circle cx="2.4" cy="0" r=".8" fill="#3b2a14"/><circle cy="2.4" r=".8" fill="#3b2a14"/>`,
+    `<path d="M0 0 V7.5 M0 5 q-4 -1 -4.5 -4 M0 6 q4 -1 4.5 -4" stroke="#4fae3a" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M-4.2 -7 l2.1 2.6 l2.1 -3.4 l2.1 3.4 l2.1 -2.6 v4.5 q-4.2 4.5 -8.4 0 Z" fill="#ff6fa3"/>`,
+  ];
+  // an Omajong tile, w by h around (x,y): the green side, the yellow rim, the cream face and its picture; gold = the golden tile
+  const TILE = (x, y, w, h, face, gold) => { const r = (w * .16).toFixed(1), bx = (-w / 2).toFixed(1), by = (-h / 2).toFixed(1), k = (w / 20).toFixed(2);
+    return `<g transform="translate(${x} ${y})"><rect x="${(+bx + w * .1).toFixed(1)}" y="${(+by + w * .13).toFixed(1)}" width="${w}" height="${h}" rx="${r}" fill="#5c9e34"/><rect x="${(+bx + w * .05).toFixed(1)}" y="${(+by + w * .065).toFixed(1)}" width="${w}" height="${h}" rx="${r}" fill="${gold ? '#c98c00' : '#efd27a'}"/>`
+      + `<rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="${r}" fill="${gold ? '#ffc531' : '#fffbe6'}" stroke="${gold ? '#c98c00' : '#efd27a'}" stroke-width="${(w * .04).toFixed(2)}"/><g transform="scale(${k})">${gold ? FLOWER(7.5, '#fff3a8', '#8a5a1a') : face}</g></g>`; };
+
+  Object.assign(OUTFITS, {
+    diamond: { nl: 'Diamanten pak', main: '#e3f4ff', dark: '#9fd3f2', trim: '#3c9ad4', own: true, pants: '#c4e4f8', legline: '#ffffff',
+      art: `<path d="M42.5 78 L56 85 L52 91 L42.5 97 Z" fill="#c4e8ff"/><path d="M77.5 78 L64 85 L68 91 L77.5 97 Z" fill="#a9dcf8"/>`
+        + `<path d="M42.5 97 L52 91 L60 105 L52 118 L42.5 118 Z" fill="#f4fbff"/><path d="M77.5 97 L68 91 L60 105 L68 118 L77.5 118 Z" fill="#cfeaff"/><path d="M60 105 L52 118 L68 118 Z" fill="#b3e0fb"/>`
+        + `<path d="M42.5 78 L56 85 M77.5 78 L64 85 M42.5 97 L52 91 M77.5 97 L68 91 M60 105 L52 118 M60 105 L68 118" stroke="#fff" stroke-width="1" opacity=".9"/>`
+        + `<path d="M50 76 L60 85 L70 76 L66.5 72.5 L60 78 L53.5 72.5 Z" fill="#fff" stroke="#8ecbf0" stroke-width="1" stroke-linejoin="round"/>` + GEM(60, 95.5, .92) + SP(47, 87, 2.4) + SP(72, 101, 2.2),
+      arms: `<path d="M27.6 106.5 h10.8 M84.6 98.5 h10.8" stroke="#7fd1ff" stroke-width="3" stroke-linecap="round"/><path d="M29 106.5 h3 M86 98.5 h3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>` },
+    galaxy: { nl: 'Sterrenpak', main: '#17296a', dark: '#0b1640', trim: '#ffd23f', own: true, pants: '#101d4d', legline: '#ffd23f',
+      art: `<ellipse cx="50" cy="104" rx="9" ry="6" fill="#35c0d8" opacity=".3"/><ellipse cx="70" cy="87" rx="7" ry="4.5" fill="#5fd0e8" opacity=".22"/><ellipse cx="66" cy="111" rx="7" ry="4" fill="#35c0d8" opacity=".22"/>`
+        + `<path d="M49 75.5 L60 88 L71 75.5" fill="#0b1640" stroke="#ffd23f" stroke-width="2.2" stroke-linejoin="round"/><path d="M63.5 90 A8.5 8.5 0 1 0 63.5 106 A6.5 6.5 0 1 1 63.5 90 Z" fill="#ffe27a" stroke="#e0a800" stroke-width=".8"/>`
+        + STAR(67, 95, 2.6) + [[46, 84, 1.7], [73, 81, 1.4], [47, 96, 1.2], [74, 103, 1.8], [52, 112, 1.5], [68, 113, 1.2], [45, 108, 1], [57, 84, 1]].map(([x, y, r]) => SP(x, y, r * 1.5, '#fff')).join('')
+        + `<path d="M43 116.5 H77" stroke="#ffd23f" stroke-width="2.4" stroke-dasharray="1.5 3.5" stroke-linecap="round"/>`,
+      arms: STAR(40, 78, 7) + STAR(80, 78, 7) + `<path d="M27.6 106.5 h10.8 M84.6 98.5 h10.8" stroke="#ffd23f" stroke-width="2.6" stroke-linecap="round"/>` + SP(31, 92, 2, '#fff') + SP(88, 90, 1.8, '#fff') },
+    // the grandmaster: Omajong's green and gold, the wooden tray with a pair in it as the belt, sunflowers along the hem
+    master: { nl: 'Grootmeesterpak', main: '#4f9f38', dark: '#2f6f22', trim: '#ffc531', own: true, pants: '#3a7f2a', legline: '#ffc531',
+      art: `<path d="M53.5 74 L60 83 L66.5 74 Z" fill="#fffbe6"/><path d="M68 74.5 L56 92" stroke="#ffc531" stroke-width="4" stroke-linecap="round"/><path d="M52 74.5 L66 97" stroke="#c98c00" stroke-width="5.2" stroke-linecap="round"/><path d="M52 74.5 L66 97" stroke="#ffc531" stroke-width="4" stroke-linecap="round"/>`
+        + `<rect x="42.5" y="97" width="35" height="10.5" rx="2" fill="#b9772e" stroke="#8a5420" stroke-width="1"/>` + [44.6, 52.8, 61, 69.2].map(x => `<rect x="${x}" y="98.8" width="6.2" height="7" rx="1.2" fill="#96591f"/>`).join('')
+        + [45.2, 53.4].map(x => `<rect x="${x}" y="99.2" width="5" height="6.2" rx="1.1" fill="#fffbe6" stroke="#efd27a" stroke-width=".6"/><circle cx="${x + 2.5}" cy="102.3" r="1.5" fill="#ffcf2e"/><circle cx="${x + 2.5}" cy="102.3" r=".7" fill="#7a4a1a"/>`).join('')
+        + [48, 60, 72].map(x => `<g transform="translate(${x} 113.2)">${FLOWER(3.6)}</g>`).join('') + `<path d="M45 86 q3 -3 6 0 M70 88 q3 -3 6 0" stroke="#8fd06a" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
+      arms: [40, 80].map(x => `<ellipse cx="${x}" cy="77.5" rx="9.5" ry="5" fill="#ffc531" stroke="#c98c00" stroke-width="1.2"/><g transform="translate(${x} 77.3)">${FLOWER(3.4, '#fff3a8')}</g>`).join('')
+        + `<path d="M27.2 105 h11.6 M84.2 97 h11.6" stroke="#ffc531" stroke-width="5" stroke-linecap="round"/><path d="M28 105 h10 M85 97 h10" stroke="#2f6f22" stroke-width="1.4"/>` },
+  });
+  Object.assign(HATS, {
+    crystalcrown: () => CRY(47, 21, 8, 21, -16) + CRY(73, 21, 8, 21, 16) + CRY(60, 20, 10, 31, 0, '#a9e0ff', '#f2fbff')
+      + `<path d="M34 28 Q60 16 86 28 L85.5 21 Q60 9 34.5 21 Z" fill="#dff3ff" stroke="#5fb4e6" stroke-width="1.3" stroke-linejoin="round"/>` + GEM(60, 20, .5) + `<circle cx="45" cy="21.5" r="1.8" fill="#7fd1ff"/><circle cx="75" cy="21.5" r="1.8" fill="#7fd1ff"/>` + SP(60, -16, 4) + SP(84, 4, 2.8),
+    starhalo: () => `<ellipse cx="60" cy="10" rx="34" ry="8" fill="none" stroke="#ffd23f" stroke-width="3.2"/><ellipse cx="60" cy="10" rx="34" ry="8" fill="none" stroke="#fff6c8" stroke-width="1"/><circle cx="60" cy="-10" r="15" fill="#ffd23f" opacity=".25"/>` + STAR(60, -10, 12.5) + SP(60, -10, 5, '#fff')
+      + STAR(26, 8, 5.5) + STAR(94, 8, 5.5) + STAR(40, -8, 3.8) + STAR(80, -8, 3.8) + SP(18, -8, 3, '#fff') + SP(102, -8, 3, '#fff') + SP(50, -24, 2.4, '#fff') + SP(72, -26, 2.4, '#fff'),
+    // three of the game's tiles stand in a gold band
+    tilecrown: () => `<path d="M40 20 Q22 10 26 -10 Q34 2 48 9 Z M80 20 Q98 10 94 -10 Q86 2 72 9 Z" fill="#ffc531" stroke="#c98c00" stroke-width="1.4" stroke-linejoin="round"/><path d="M38 14 Q30 6 29 -3 M82 14 Q90 6 91 -3" stroke="#fff3a8" stroke-width="1.4" fill="none" stroke-linecap="round"/>`
+      + `<g transform="rotate(-17 46 22)">${TILE(46, 7, 13, 17, TILE_FACES[1])}</g><g transform="rotate(17 74 22)">${TILE(73, 7, 13, 17, TILE_FACES[3])}</g>` + TILE(59.2, 1, 17, 23, TILE_FACES[0])
+      + `<path d="M34 28 Q60 15 86 28 L85.5 20 Q60 7 34.5 20 Z" fill="#ffc531" stroke="#c98c00" stroke-width="1.5" stroke-linejoin="round"/>` + [40, 47, 54, 66, 73, 80].map(x => `<circle cx="${x}" cy="${(20.5 + (x - 60) * (x - 60) / 125).toFixed(1)}" r="1.7" fill="#fffbe6"/>`).join('') + `<circle cx="60" cy="18.5" r="2.6" fill="#4fae3a" stroke="#fff3a8" stroke-width=".7"/>`
+      + [[35, -1], [85, 1]].map(([x, d]) => `<path d="M${x} 25 q${d * 2} 10 ${d} 22" stroke="#4fae3a" stroke-width="1.8" fill="none"/><circle cx="${x + d}" cy="47.5" r="2.4" fill="#ffc531" stroke="#c98c00" stroke-width=".7"/><path d="M${x + d - 2} 49.5 l-1 9 M${x + d} 50 v9.5 M${x + d + 2} 49.5 l1 9" stroke="#ffc531" stroke-width="1.7" stroke-linecap="round"/>`).join(''),
+  });
+  Object.assign(HANDS, {
+    bigdiamond: () => `<circle cx="92" cy="86" r="13" fill="#bfeaff" opacity=".35"/>` + GEM(92, 90, 1.1) + SP(81, 76, 3.2),
+    starstaff: () => `<path d="M91 118 V34" stroke="#c98c00" stroke-width="4.2" stroke-linecap="round"/><path d="M91 118 V34" stroke="#ffd23f" stroke-width="2.6" stroke-linecap="round"/><path d="M86 44 Q91 50 96 44" stroke="#ffd23f" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
+      + `<circle cx="91" cy="22" r="19" fill="#ffd23f" opacity=".22"/>` + STAR(91, 22, 15) + SP(91, 22, 6.5, '#fff') + SP(73, 8, 3.2, '#fff') + SP(110, 10, 3, '#fff') + SP(108, 38, 2.4, '#ffd23f') + SP(74, 36, 2.4, '#ffd23f'),
+    // the game's golden tile, held up and shining
+    goldtile: () => `<circle cx="93" cy="88" r="21" fill="#ffd23f" opacity=".25"/>` + [0, 40, 80, 120, 160, 200, 240, 280, 320].map(a => `<path d="M93 88 l0 -27" stroke="#ffd23f" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0 20 7 20" transform="rotate(${a} 93 88)"/>`).join('')
+      + `<g transform="rotate(9 93 90)">${TILE(92, 88, 21, 28, '', true)}</g>` + SP(78, 72, 3.4, '#fff') + SP(109, 80, 3, '#fff'),
+  });
+  Object.assign(PETS, {
+    icewolf: () => `<g transform="translate(20 138)"><path d="M9 11 Q24 12 19 -5" stroke="#9cc3df" stroke-width="8.5" fill="none" stroke-linecap="round"/><path d="M9 11 Q24 12 19 -5" stroke="#f7fbff" stroke-width="6.3" fill="none" stroke-linecap="round"/><path d="M19.5 -2 L19 -5" stroke="#7fd1ff" stroke-width="6.3" stroke-linecap="round"/>`
+      + `<path d="M-9 14 Q-12 0 -6 -5 H5 Q11 0 9 14 Z" fill="#f7fbff" stroke="#9cc3df" stroke-width="1.2" stroke-linejoin="round"/><path d="M-5 14 v-7 M4 14 v-7" stroke="#9cc3df" stroke-width="1.2" stroke-linecap="round"/><path d="M-4 -1 l2 4 l2 -3 l2 3 l2 -4" stroke="#bfdff2" stroke-width="1.2" fill="none" stroke-linejoin="round"/>`
+      + `<path d="M-10 -12 L-10.5 -26 L-2.5 -17 Z M7 -12 L7.5 -26 L-.5 -17 Z" fill="#f7fbff" stroke="#9cc3df" stroke-width="1.2" stroke-linejoin="round"/><path d="M-8.5 -15 L-8.8 -21.5 L-5 -17 Z M5.5 -15 L5.8 -21.5 L2 -17 Z" fill="#9fd9ff"/>`
+      + `<path d="M-11 -11 Q-11 -19 -1.5 -19 Q8 -19 8 -11 Q8 -6 3 -3 L-1.5 0 L-6 -3 Q-11 -6 -11 -11 Z" fill="#f7fbff" stroke="#9cc3df" stroke-width="1.2" stroke-linejoin="round"/><path d="M-4.5 -6.5 L-1.5 -1.5 L1.5 -6.5 Z" fill="#e3f1fb"/><ellipse cx="-1.5" cy="-3" rx="1.8" ry="1.3" fill="${INK}"/>`
+      + `<path d="M-8 -12.5 l4 1.8 M5 -12.5 l-4 1.8" stroke="${INK}" stroke-width="1.1" stroke-linecap="round"/><circle cx="-5.5" cy="-10" r="1.7" fill="#2f9be0"/><circle cx="2.5" cy="-10" r="1.7" fill="#2f9be0"/><circle cx="-5.5" cy="-10" r=".7" fill="${INK}"/><circle cx="2.5" cy="-10" r=".7" fill="${INK}"/></g>`,
+    planet: () => `<ellipse cx="20" cy="151" rx="9" ry="2.2" fill="rgba(60,40,10,.14)"/><g transform="translate(20 126)"><circle r="16" fill="#35c0d8" opacity=".16"/><g transform="rotate(-18)"><ellipse rx="19" ry="5.5" fill="none" stroke="#e0a800" stroke-width="3.4"/><ellipse rx="19" ry="5.5" fill="none" stroke="#ffe27a" stroke-width="2"/></g>`
+      + `<circle r="10.5" fill="#2fa8d8" stroke="#1b6fa8" stroke-width="1.2"/><path d="M-9.5 -4 Q0 -7.5 9.5 -4 M-10.3 1 Q0 -2.5 10.3 1 M-8.5 6 Q0 3 8.5 6" stroke="#8fe0f5" stroke-width="1.8" fill="none" opacity=".85"/><circle cx="-4" cy="-5" r="2.2" fill="#fff" opacity=".5"/>`
+      + `<g transform="rotate(-18)"><path d="M-19 0 A19 5.5 0 0 0 19 0" fill="none" stroke="#e0a800" stroke-width="3.4"/><path d="M-19 0 A19 5.5 0 0 0 19 0" fill="none" stroke="#ffe27a" stroke-width="2"/></g><circle cx="15" cy="-14" r="3" fill="#fff3c4" stroke="#e0a800" stroke-width=".8"/></g>` + STAR(4, 108, 2.6) + SP(35, 112, 2.2, '#fff') + SP(6, 142, 2, '#ffd23f'),
+    // a golden turtle that carries a little pile of the game's tiles: two side by side, one resting on both
+    turtle: () => `<g transform="translate(22 140)"><path d="M12 8 l6 3 l-5 2 Z" fill="#8fcf6a" stroke="#4f9a3a" stroke-width="1" stroke-linejoin="round"/><ellipse cx="-8" cy="12.5" rx="4.4" ry="3" fill="#8fcf6a" stroke="#4f9a3a" stroke-width="1"/><ellipse cx="8" cy="12.5" rx="4.4" ry="3" fill="#8fcf6a" stroke="#4f9a3a" stroke-width="1"/>`
+      + `<circle cx="-16.5" cy="3" r="6" fill="#8fcf6a" stroke="#4f9a3a" stroke-width="1.1"/><circle cx="-18.5" cy="1.5" r="1.3" fill="${INK}"/><path d="M-20 5 q2 1.8 4 .500" stroke="${INK}" stroke-width="1" fill="none" stroke-linecap="round"/><ellipse cx="-14" cy="5.5" rx="1.8" ry="1.2" fill="#ff9fb2" opacity=".6"/>`
+      + `<path d="M-13 9 Q-13 -7 0 -7 Q13 -7 13 9 Z" fill="#ffc531" stroke="#c98c00" stroke-width="1.3" stroke-linejoin="round"/><path d="M-5 -6 L-7 1 L-3 8 M5 -6 L7 1 L3 8 M-7 1 H7 M-12 2 L-7 1 M12 2 L7 1" stroke="#c98c00" stroke-width="1" fill="none"/><path d="M-9 -2 q3 -3 6 -3.5" stroke="#fff3a8" stroke-width="1.4" fill="none" stroke-linecap="round"/><rect x="-14.5" y="8" width="29" height="3.6" rx="1.8" fill="#5c9e34"/>`
+      + TILE(-5, -12.5, 9, 11, TILE_FACES[4]) + TILE(5, -12.5, 9, 11, TILE_FACES[1]) + TILE(0, -24.5, 9, 11, TILE_FACES[0]) + `</g>`,
+  });
+  Object.assign(SHOES, {
+    crystal: () => `<path d="M45 128 h12 v20 h-16 q0 -6 4 -6 Z M63 128 h12 v14 q4 0 4 6 h-16 Z" fill="#e3f4ff" stroke="#5fb4e6" stroke-width="1.2" stroke-linejoin="round"/><path d="M45 132 h12 M63 132 h12" stroke="#7fd1ff" stroke-width="3"/>` + SP(46, 144, 2.4) + SP(74, 144, 2.4),
+    star: () => `<path d="M45 128 h12 v20 h-16 q0 -6 4 -6 Z M63 128 h12 v14 q4 0 4 6 h-16 Z" fill="#17296a" stroke="#0b1640" stroke-width="1.2" stroke-linejoin="round"/><path d="M45 131 h12 M63 131 h12" stroke="#ffd23f" stroke-width="2.6"/><path d="M41 148 h16 M63 148 h16" stroke="#ffd23f" stroke-width="2"/>`
+      + STAR(51, 139.5, 3.4) + STAR(69, 139.5, 3.4) + SP(36, 143, 2.4, '#ffd23f') + SP(34, 135, 1.6, '#fff') + SP(84, 143, 2.4, '#ffd23f') + SP(86, 135, 1.6, '#fff'),
+    goldslip: () => `<path d="M57 148 V140 h-6 q-6 0 -8 3 q-2 3 -5 1 q-2 -2 -1 -5 q-5 3 -2 8 q2 3 6 1 Z M63 148 V140 h6 q6 0 8 3 q2 3 5 1 q2 -2 1 -5 q5 3 2 8 q-2 3 -6 1 Z" fill="#ffc531" stroke="#c98c00" stroke-width="1.2" stroke-linejoin="round"/>`
+      + `<g transform="translate(51 143.5)">${FLOWER(3, '#fff3a8')}</g><g transform="translate(69 143.5)">${FLOWER(3, '#fff3a8')}</g><path d="M40 148.5 h17 M63 148.5 h17" stroke="#5c9e34" stroke-width="2" stroke-linecap="round"/>`,
+  });
+  Object.assign(BACKS, {
+    crystalwings: () => ({ b: BOTH(CRY(40, 100, 9, 30, -108, '#a9dcf8') + CRY(41, 96, 11, 46, -84, '#bfeaff') + CRY(42, 92, 12, 56, -60, '#cdeeff') + CRY(44, 88, 10, 44, -36, '#bfeaff')) + SP(-6, 56, 3.5) + SP(126, 56, 3.5) }),
+    moon: () => { const [x1, y1, r1, x2, y2, r2] = [60, 72, 72, 88, 56, 66], d = Math.hypot(x2 - x1, y2 - y1), q = (r1 * r1 - r2 * r2 + d * d) / (2 * d), h = Math.sqrt(r1 * r1 - q * q), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+      const P = [[x1 + q * ux - h * uy, y1 + q * uy + h * ux], [x1 + q * ux + h * uy, y1 + q * uy - h * ux]].map(p => p.map(v => v.toFixed(1)).join(' '));   // where the two circles of the crescent meet
+      return { b: `<circle cx="52" cy="76" r="80" fill="#ffe27a" opacity=".14"/><path d="M${P[0]} A${r1} ${r1} 0 1 1 ${P[1]} A${r2} ${r2} 0 1 0 ${P[0]} Z" fill="#ffe9a0" stroke="#e0a800" stroke-width="1.6" stroke-linejoin="round"/>`
+        + [[2, 86, 6], [14, 112, 4], [30, 130, 5], [-2, 60, 3.5], [8, 40, 4.5], [52, 139, 3.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f3cf6a" opacity=".85"/>`).join('')
+        + STAR(118, 20, 7) + STAR(134, 74, 5) + STAR(112, 122, 5.5) + STAR(128, 44, 3.5) + SP(104, 0, 3.5, '#fff') + SP(140, 56, 3, '#fff') + SP(124, 100, 3, '#fff') + SP(100, 138, 2.6, '#fff') }; },
+    // a fan of the game's tiles
+    tilefan: () => ({ b: `<circle cx="60" cy="70" r="74" fill="#ffd23f" opacity=".14"/>` + [-70, -45, -20, 20, 45, 70].map((a, i) => `<g transform="rotate(${a} 60 112)">${TILE(60, 22, 26, 34, TILE_FACES[[1, 4, 0, 0, 2, 3][i]])}</g>`).join('')
+      + SP(-22, 60, 4.5, '#ffd23f') + SP(142, 60, 4.5, '#ffd23f') + SP(24, 4, 3.5, '#fff') + SP(96, 4, 3.5, '#fff') }),
+  });
+
   function figureSVG(o = {}, crop = '') {
     const B = BASES[o.base] || BASES.oma;
     const f = OUTFITS[o.outfit] || OUTFITS.tulip;
@@ -416,6 +524,7 @@
     'hat.viking': [0, -20, 120, 160], 'hat.alpine': [0, -32, 120, 160], 'hat.mohawk': [0, -44, 120, 160], 'hat.feathers': [-8, -52, 128, 160], 'hat.flamecrown': [0, -48, 120, 160],
     'hand.guitar': [0, -14, 139, 160], 'pet.hedgehog': [-3, -14, 120, 160], 'pet.butterfly': [-4, -14, 120, 160], 'pet.eagle': [-3, -14, 120, 160], 'pet.dragon': [-6, -14, 120, 160],
     'shoes.rocket': [0, -14, 120, 166], 'back.dragonfly': [-6, -14, 126, 160], 'hand.lantern': [0, -14, 123, 160],
+    'hat.crystalcrown': [0, -22, 120, 160], 'hat.starhalo': [0, -30, 120, 160], 'back.crystalwings': [-11, -14, 131, 160], 'back.moon': [-30, -14, 145, 160], 'back.tilefan': [-46, -14, 167, 160],
     'back.peacock': [-40, -14, 160, 160], 'back.goldwings': [-22, -14, 142, 160], 'back.dragonwings': [-24, -14, 144, 160],
   };
   // ---- the code in scores/<pid>/fig: '1' + one base-36 position per slot ----
@@ -423,13 +532,13 @@
     base: ['oma', 'opa', 'girl', 'boy', 'w20', 'm20', 'w30', 'm30', 'w40', 'm40', 'w50', 'm50', 'wlong', 'mcurl', 'wcurl', 'mbald'],
     skin: ['s1', 's2', 's3', 's4', 's5'],
     hair: ['', 'brown', 'dark', 'blonde', 'red', 'grey', 'white', 'black', 'chestnut', 'pink', 'blue'],   // '' = the base's own colour
-    outfit: ['tulip', 'sky', 'sun', 'delft', 'sage', 'velvet', 'leather', 'gold', 'pimp', 'stripes', 'dots', 'xmas', 'overall', 'bloem', 'bee', 'disco', 'flame', 'rainbow', 'sunsuit'],
-    hat: ['none', 'curlers', 'straw', 'crown', 'beanie', 'chef', 'party', 'flowers', 'headphones', 'cap', 'beret', 'cowboy', 'santa', 'bow', 'antennae', 'sunpin', 'alpine', 'viking', 'mohawk', 'feathers', 'flamecrown', 'helmet', 'suncrown'],
+    outfit: ['tulip', 'sky', 'sun', 'delft', 'sage', 'velvet', 'leather', 'gold', 'pimp', 'stripes', 'dots', 'xmas', 'overall', 'bloem', 'bee', 'disco', 'flame', 'rainbow', 'sunsuit', 'diamond', 'galaxy', 'master'],
+    hat: ['none', 'curlers', 'straw', 'crown', 'beanie', 'chef', 'party', 'flowers', 'headphones', 'cap', 'beret', 'cowboy', 'santa', 'bow', 'antennae', 'sunpin', 'alpine', 'viking', 'mohawk', 'feathers', 'flamecrown', 'helmet', 'suncrown', 'crystalcrown', 'starhalo', 'tilecrown'],
     glasses: ['', 'none', 'round', 'square', 'sun', 'star', 'heart', 'cateye', 'monocle', 'daisy', 'ski', 'flame', 'diamond', 'aviator'],   // '' = the base's own (oma round, opa square)
-    hand: ['none', 'coffee', 'trophy', 'knit', 'flower', 'cookie', 'phone', 'mic', 'tea', 'paper', 'tulips', 'cake', 'balloon', 'can', 'icecream', 'basket', 'flag', 'guitar', 'torch', 'lantern'],
-    pet: ['none', 'cat', 'dog', 'chick', 'rabbit', 'hedgehog', 'ladybug', 'bee', 'butterfly', 'snail', 'lamb', 'goat', 'eagle', 'leopard', 'dragon', 'lion', 'fox'],
-    shoes: ['normal', 'sneakers', 'slippers', 'boots', 'clogs', 'gold', 'pumps', 'hiking', 'sandals', 'flowerboots', 'platform', 'rocket'],
-    back: ['none', 'backpack', 'flutter', 'angel', 'cape', 'peacock', 'goldwings', 'dragonwings', 'mantle', 'dragonfly'],   // added 2026-12-17: an older code has no 11th character
+    hand: ['none', 'coffee', 'trophy', 'knit', 'flower', 'cookie', 'phone', 'mic', 'tea', 'paper', 'tulips', 'cake', 'balloon', 'can', 'icecream', 'basket', 'flag', 'guitar', 'torch', 'lantern', 'bigdiamond', 'starstaff', 'goldtile'],
+    pet: ['none', 'cat', 'dog', 'chick', 'rabbit', 'hedgehog', 'ladybug', 'bee', 'butterfly', 'snail', 'lamb', 'goat', 'eagle', 'leopard', 'dragon', 'lion', 'fox', 'icewolf', 'planet', 'turtle'],
+    shoes: ['normal', 'sneakers', 'slippers', 'boots', 'clogs', 'gold', 'pumps', 'hiking', 'sandals', 'flowerboots', 'platform', 'rocket', 'crystal', 'star', 'goldslip'],
+    back: ['none', 'backpack', 'flutter', 'angel', 'cape', 'peacock', 'goldwings', 'dragonwings', 'mantle', 'dragonfly', 'crystalwings', 'moon', 'tilefan'],   // added 2026-12-17: an older code has no 11th character
   };
   const SLOTS = Object.keys(KEYS);
   function encodeFig(o) {
