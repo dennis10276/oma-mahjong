@@ -309,18 +309,26 @@ const Layouts = (() => {
   const CARE_SIZE = { maxW: 6.5, maxH: 8 }, CARE_SIZE_TEN = { maxW: 7, maxH: 8.5 };
   const CARE_BOARD_V = 3;   // the saved sunny boards' version (board.js boardVer): raise it when sunny piles or deals change (2: tile size, 3: climb from 101)
   const careSize = level => level >= 10 && level % 10 === 0 ? CARE_SIZE_TEN : CARE_SIZE;
+  /* a sunny level's face-down share and first-try target, without building its pile (the dashboard shows them):
+     fixed = levels 1-100 (a few face-down tiles on top, `down` is then only an estimate: downN of a ~70-tile pile) */
+  function careDiff(level, at) {
+    const R = CARE_CLIMB;
+    if (level < R.from) return { fixed: true, place: null, down: careDownN(level) / 70, target: Math.max(difficultyFor(careEff(level)).target, careRate(level)) };
+    const fam = familyDiff(level), p = at ?? careFit(level);
+    const mix = (a, b, c) => a + (b - a) * Math.max(0, Math.min(1, c));
+    return p <= R.span ? { fixed: false, place: p, down: mix(R.down0, fam.down, p / R.span), target: mix(R.rate0, fam.target, p / R.span) }
+      : { fixed: false, place: p, down: mix(fam.down, R.endDown, (p - R.span) / R.span), target: mix(fam.target, R.endRate, (p - R.span) / R.span) };
+  }
   function forCare(level, aspect, scale, careAt) {
     const e = careEff(level);
     let target = level >= 10 && level % 10 === 0 ? 96 : Math.min(targetFor(Math.round(e)), 64 + Math.floor(rng(level * 53 + 11)() * 9) * 2);
     target = Math.max(8, Math.round(target * scale)); target -= target % 2;
     const res = buildPiles(level * 7919 + 999331, target, layersFor(e), aspect, level, careSize(level));
     const d = difficultyFor(e);
-    const R = CARE_CLIMB, fam = familyDiff(level), fresh = level >= R.from;
+    const fresh = level >= CARE_CLIMB.from;
     const at = fresh ? (careAt ?? careFit(level)) : null;
-    const mix = (a, b, c) => a + (b - a) * Math.max(0, Math.min(1, c));
-    const diff = !fresh ? { ...d, down: 0, downN: careDownN(level), target: Math.max(d.target, careRate(level)) }
-      : at <= R.span ? { ...d, down: mix(R.down0, fam.down, at / R.span), target: mix(R.rate0, fam.target, at / R.span) }
-      : { ...d, down: mix(fam.down, R.endDown, (at - R.span) / R.span), target: mix(fam.target, R.endRate, (at - R.span) / R.span) };
+    const cd = careDiff(level, at);
+    const diff = cd.fixed ? { ...d, down: 0, downN: careDownN(level), target: Math.max(d.target, careRate(level)) } : { ...d, down: cd.down, target: cd.target };
     return { ...res, kinds: kindsFor(res.tiles.length / 2, e, diff), seed: level * 104729 + 333, diff, track: 'care',
       ptsScale: oldSize(level, scale) / res.tiles.length, ...(fresh ? { careAt: at } : {}) };
   }
@@ -675,6 +683,6 @@ const Layouts = (() => {
     return ok ? path : null;
   }
 
-  return { SLOTS, MECH, CARE_BOARD_V, effLevel, careEff, careDownN, CARE_CLIMB, careFit, rng, shuffleArr, targetFor, forLevel, forDate, ease, makeDeal, deal, botWinRate, neighbors, isFree, iceNeighbors, takeable, obstacles, solve, buildPiles, difficultyFor, kindsFor, pairFacesFor, layersFor };
+  return { SLOTS, MECH, CARE_BOARD_V, effLevel, careEff, careDownN, CARE_CLIMB, careFit, careDiff, rng, shuffleArr, targetFor, forLevel, forDate, ease, makeDeal, deal, botWinRate, neighbors, isFree, iceNeighbors, takeable, obstacles, solve, buildPiles, difficultyFor, kindsFor, pairFacesFor, layersFor };
 })();
 if (typeof module !== 'undefined') module.exports = Layouts;

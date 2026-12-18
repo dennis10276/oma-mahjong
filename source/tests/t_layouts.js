@@ -213,6 +213,19 @@ module.exports = [
     },
   },
   {
+    name: 'sunny climb: careDiff gives a level\'s face-down share and target without building its pile (dashboard)',
+    async run(t) {
+      const bad = [];
+      for (const [lv, cp] of [[60, undefined], [101, 0], [140, 35], [200, 100], [250, 150], [300, 200], [300, 260]]) {
+        const a = Layouts.careDiff(lv, cp), b = Layouts.forLevel(lv, 1.6, 1, 'care', cp).diff;
+        if (lv >= 101 && (Math.abs(a.down - b.down) > 1e-9 || Math.abs(a.target - b.target) > 1e-9)) bad.push(`L${lv}/${cp}: differs from the dealt level`);
+      }
+      t.eq(bad, [], 'the same numbers the game deals with');
+      t.eq(Layouts.careDiff(60).fixed, true, 'levels 1-100: fixed');
+      t.eq([Layouts.careDiff(140, 35).fixed, Layouts.careDiff(140, 35).place], [false, 35], 'from 101: its place');
+    },
+  },
+  {
     name: 'sunny climb continues from a stored place (grandma: no jump when the climb moved to 101)',
     async run(t) {
       const fit = Layouts.careFit;

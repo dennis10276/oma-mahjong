@@ -200,6 +200,13 @@ The owner uses more than one AI agent on this project. Read this before changing
   ice and locks stay. Tests: `t_layouts.js`, `t_grandma.js`. History: 1.61 caught her up with the family over 119-143,
   1.88 restarted the climb at 157 ("She's struggling too much": 36 tries on 156, 50+ on 157).
   OmajongTEST follows its own tries on this climb, not grandma's.
+  On the dashboard (owner, 2026-12-18: "Make it clear for me on the dash on what difficulty a sunny level is played by a
+  player"): `site/dash/sun-level.js` puts one line under every sunny level in Alle levels (🟢 makkelijk 0-33, 🟡 gemiddeld
+  34-66, 🟠 pittig 67-99, 🔵 familie-niveau 100, 🔴 zwaarder dan familie 101-199, 🔥 maximaal 200; the place, the
+  face-down share from `Layouts.careDiff`, and ▲/▼ when the climb moved more than its one step, with the reason) and the
+  card "🌻 Zonnig nu". 1-100 show "vast · oma-niveau", a try without `cp` "moeilijkheid onbekend". The start event of a
+  sunny level carries `sa: 1` when the steep route is ahead. The dashboard loads `play/layouts.js` and works without
+  `careDiff` (an older game). Test: `t_dash_sun.js`.
 
 - Two routes (owner, 2026-12-15: "build it like this. The perfect is only obtainable from the steile route. For normal players
   the steile route is the spelen button and the zonnige route under it. No clock on the sunny route"). ⛰️ Steile route = the levels
