@@ -106,7 +106,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   the owner in words and the stills on 2026-12-17 ("OK, release 1.0"); "Make them only on sunny" + his card pick "Only the
   helper at loss 5" | no rules; the app part is in the NEW APK
 
-## Since 2.02
+## Since 2.02 (released as 2.02.1, shown as Versie 1.0.1, on 2026-12-18)
 
 - 2026-12-18 | The figure: earning a piece is a moment. A win that earns a piece shows "Nieuw voor je poppetje!" (my
   own figure wearing it, how it was earned, what comes next, "Aantrekken"); players from before get ONE pop-up for
@@ -137,3 +137,27 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   OFF until the closed test has a build: RULES.playTest.on (game update, no APK) | claude/project-thread-w5kh14 |
   stills OK'd by the owner on 2026-12-18 ("Ok on the test card but make sure only android user get this") | no rules,
   no new APK
+
+## Since 2.02.1
+
+- 2026-12-18 | HOTFIX ranking: the hearts were cut off on the right (owner on 1.0.1: "On the right side the heart is
+  cut off"). A long line of family news on top of the list made the list's one column, and every row with it, wider than
+  the pink block. The column can no longer grow past the block (also the All-time list, the news pop-up, the task
+  list); the news line ends in "…". Regression test "ranking hotfix: a long family news line..." (red on 1.0.1) |
+  claude/project-thread-hih6e8 | still OK'd by the owner on 2026-12-18 ("OK") | no rules, no new APK
+- 2026-12-18 | The 58 buried clocks from level 110 are moved: every clock shows a corner, lies face-up with at most 3
+  tiles on it, and stays on its own pile (the deepest tile that fits) or, for 10 levels, the nearest tile beside it.
+  Moves are the level's own count, at least 15 and at most 25. No level got easier: on 51 levels pictures swapped places
+  so the partners of the tiles on the route lie deeper; 122, 160, 201, 213, 222, 224 and 280 also got one new pair (one
+  tile on the clock's pile, both resting on two or more tiles). 272 and 300 changed boards: 300 is the original 272 (the
+  coming boss level), 272 has 300's board. Saved games on these levels and past 349 start the level again (revision 14);
+  progress and stars stay | claude/project-thread-9szmu1 | stills OK'd by the owner on 2026-12-18 ("Clock levels can be
+  added to that yes") | no rules, no new APK
+- 2026-12-18 | Hotfix figure: nobody has a route piece before its level. 1.0.1 moved the gold set to level 350 and the
+  dragon pieces to 400-500 but let players keep what 1.0 had given lower, so a player at level 350 had the dragon wings
+  with a tick and "level 450". Those pieces go back (out of the save; told as new on the day they are earned), the
+  figure wears the best steep piece that is earned in their place, and the ranking never shows a steep piece above a
+  player's own level. Only the headphones (a coin piece now) stay with whoever had passed level 150. Regression test
+  "figure: nobody has a route piece before its level" (red on 1.0.1; checks every level 1-350) |
+  claude/project-thread-qbmo49 | the owner's choice on 2026-12-18 ("Take them back", "first take back the stuff in a
+  hotfix"); the cards look as in the stills OK'd that morning | no rules, no new APK

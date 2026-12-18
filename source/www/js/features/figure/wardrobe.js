@@ -29,13 +29,26 @@ function figEarned(it) {
 // a steep piece of a level that is not open yet (RULES.levels.blockedFrom): it waits for the new levels; the wardrobe
 // shows it under "Nieuwe levels · komen nog", and nothing counts down to it (owner, 2026-12-18: "Make sure the max isnt reached yet")
 const figSoon = it => !!(it && it.steep && levelBlocked(it.steep));
-// once (S.figV 2): a piece that 1.0 gave at a lower steep level (`was` in the catalog: the gold set at 300, the dragon set
-// at 335-349, the headphones at 150) stays with whoever had passed that level before the ladder changed
+// once per save (S.figV 3), when the ladder changed on 2026-12-18:
+// - the headphones became a coin piece (`was: 150` in the catalog): whoever had passed level 150 in 1.0 keeps them;
+// - a steep piece that the ladder does not give (yet) goes back. 1.0 gave the gold set at 300 and the dragon set at
+//   335-349, and 1.0.1 let players keep those: the owner, at level 350, had the dragon wings with a tick and "level
+//   450" ("How can I already have the 450 stuff?", his choice: "Take them back"). The figure then wears the best steep
+//   piece that IS earned in that place, and the piece is told as new on the day it is earned.
 function figKeepOld() {
-  if (!S.owned || S.figV >= 2) return;
+  if (!S.owned || S.figV >= 3) return;
   const own = Array.isArray(S.owned.fig) ? S.owned.fig : (S.owned.fig = []);
-  for (const it of SHOP_CATALOG.fig) if (it.was && S.level > it.was && !own.includes(it.id)) own.push(it.id);
-  S.figV = 2;
+  if (!(S.figV >= 2)) for (const it of SHOP_CATALOG.fig) if (it.was && !it.steep && S.level > it.was && !own.includes(it.id)) own.push(it.id);
+  const back = SHOP_CATALOG.fig.filter(it => it.earnOnly && it.steep && !figEarned(it) && own.includes(it.id));
+  if (back.length) {
+    const gone = back.map(it => it.id);
+    S.owned.fig = own.filter(id => !gone.includes(id));
+    if (Array.isArray(S.figSeen)) S.figSeen = S.figSeen.filter(id => !gone.includes(id));
+    for (const it of back) if (S.fig && S.fig[it.slot] === it.piece) {
+      S.fig[it.slot] = figBestSteep(it.slot, S.level);
+    }
+  }
+  S.figV = 3;
 }
 function syncEarnedFig() {
   if (!S.owned) return;
@@ -61,7 +74,18 @@ function myFig() {
   return f;
 }
 const figCode = () => S.figOn ? Figure.encodeFig(myFig()) : '';
-const figOf = e => e && e.fig ? Figure.decodeFig(e.fig) : null;
+// the best steep piece of a place that a level has earned, else the plain one
+const figBestSteep = (slot, level) => { const b = SHOP_CATALOG.fig.filter(x => x.slot === slot && x.steep && level > x.steep).sort((x, y) => y.steep - x.steep)[0]; return b ? b.piece : FIG_DEFAULT[slot]; };
+// someone's figure as their score line gives it. A steep piece above that player's own level is never shown: a line
+// written by 1.0.1 can still carry a piece that went back (hotfix 2026-12-18), until that player opens the game again
+function figOf(e) {
+  const f = e && e.fig ? Figure.decodeFig(e.fig) : null;
+  if (f && e.level > 0) for (const slot of Figure.FIG_SLOTS) {
+    const it = figItemOf(slot, f[slot]);
+    if (it && it.earnOnly && it.steep && !(e.level > it.steep)) f[slot] = figBestSteep(slot, e.level);
+  }
+  return f;
+}
 
 // ---------- the wardrobe (shop, Avatars tab) ----------
 function figOptions(slot) {

@@ -110,18 +110,53 @@ module.exports = [
     },
   },
   {
-    name: 'figure: whoever had a piece in 1.0 keeps it when the ladder changes (gold at 300, dragon set at 335-349, headphones at 150)',
-    async run(t) {
-      const ids = ['hat_headphones', 'outfit_gold', 'back_goldwings', 'outfit_flame', 'back_dragonwings', 'pet_dragon'];
+    // hotfix 2026-12-18 (owner, at level 350 in 1.0.1: "How can I already have the 450 stuff?"): 1.0.1 let whoever had passed
+    // a piece's 1.0 level keep it, so the dragon wings stood there with a tick and "level 450"
+    name: 'figure: nobody has a route piece before its level; what 1.0.1 let players keep from the old ladder goes back (only the headphones stay)',
+    async run(t, { click, sleep }) {
+      const WAS = { outfit_gold: 300, back_goldwings: 300, outfit_flame: 335, back_dragonwings: 340, hat_flamecrown: 345, pet_dragon: 349 };   // the 1.0 levels
+      const ids = ['hat_headphones', ...Object.keys(WAS)];
+      const kept = lv => ['hat_headphones', ...Object.keys(WAS).filter(id => lv > WAS[id])];   // what a 1.0.1 save holds
       const owns = p => p.evaluate(ids => ids.map(id => figOwns(findCatalogItem('fig', id))), ids);
-      let p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-fgk1', level: 338, econV: 2, figOn: true, fig: { base: 'opa', outfit: 'gold', hat: 'headphones', back: 'goldwings' } } });
-      t.eq(await owns(p), [true, true, true, true, false, false], 'a 1.0 player at level 338 keeps the headphones, the gold set and the flame suit (past 335), not what he had not reached');
-      t.eq(await p.evaluate(() => { const f = Figure.decodeFig(figCode()); return [f.outfit, f.hat, f.back, __mj.S.figV]; }), ['gold', 'headphones', 'goldwings', 2], 'and keeps wearing them');
-      await p.evaluate(() => { __mj.S.level = 346; });
-      t.eq(await owns(p), [true, true, true, true, false, false], 'the keeping happens once: a level won later follows the new ladder');
-      p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-fgk2', level: 140, econV: 2 } });
+      // the owner's own save: level 350, the dragon set kept and worn
+      let p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-fgk1', level: 350, econV: 2, figV: 2, figOn: true, owned: { fig: kept(350) },
+        fig: { base: 'boy', outfit: 'flame', hat: 'flamecrown', back: 'dragonwings', pet: 'dragon' } } });
+      t.eq(await owns(p), [true, true, true, false, false, false, false], 'at level 350: the headphones (a coin piece now) and the gold set (level 350) are mine, no dragon piece');
+      t.eq(await p.evaluate(() => { const f = Figure.decodeFig(figCode()), S = __mj.S; return [f.outfit, f.back, f.hat, f.pet, S.figV, ['outfit_flame', 'back_dragonwings', 'hat_flamecrown', 'pet_dragon'].filter(id => S.figSeen.includes(id) || S.owned.fig.includes(id))]; }),
+        ['gold', 'goldwings', 'feathers', 'leopard', 3, []], 'the figure wears the best piece that IS earned in each place; the dragon pieces are out of the save and will be told as new when they are earned');
+      await openAvatars(p, click, sleep);
+      const bad = [];
+      for (const slot of ['outfit', 'hat', 'glasses', 'hand', 'pet', 'shoes', 'back']) {
+        await p.evaluate(slot => document.querySelector(`[data-ftab="${slot}"]`).click(), slot); await sleep(150);
+        bad.push(...await p.evaluate(() => [...document.querySelectorAll('.fig-list .earn-only.got')].map(e => e.textContent).filter(x => (/⛰️ level (\d+)/.exec(x) || [0, 0])[1] > __mj.S.level)));
+      }
+      t.eq(bad, [], 'no card in any place has a tick with a level above my own');
+      await p.evaluate(() => document.querySelector('[data-ftab="back"]').click()); await sleep(150);
+      t.eq(await p.evaluate(() => { const c = document.querySelector('[data-fid="back_dragonwings"]'); return [c.classList.contains('locked'), c.closest('.fig-list').classList.contains('soon'), c.querySelector('.earn-only').textContent, !!c.querySelector('.earn-only.got')]; }),
+        [true, true, '⛰️ level 450', false], 'the dragon wings are a grey card under "Nieuwe levels", level 450, no tick');
+      await p.evaluate(() => { RULES.levels.blockedFrom = 501; __mj.S.level = 400; });
+      t.eq(await p.evaluate(() => [figOwns(findCatalogItem('fig', 'outfit_flame')), figNewsList().map(it => it.id).join()]), [true, 'outfit_flame'], 'on reaching level 400 the flame suit is earned and told as new');
+      // between 300 and 349: the gold set was kept too
+      p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-fgk2', level: 338, econV: 2, figV: 2, figOn: true, owned: { fig: kept(338) }, fig: { base: 'opa', outfit: 'gold', hat: 'headphones', back: 'goldwings' } } });
+      t.eq(await owns(p), [true, false, false, false, false, false, false], 'at level 338: no gold set (level 350) and no flame suit, the headphones stay');
+      t.eq(await p.evaluate(() => { const f = Figure.decodeFig(figCode()); return [f.outfit, f.hat, f.back]; }), ['pimp', 'headphones', 'peacock'], 'and the figure wears the fur coat (325) and the peacock tail (190) in their place');
+      // straight from 1.0 (no 1.0.1 in between): 1.0 had stored the pieces as earned
+      p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-fgk3', level: 338, econV: 2, owned: { fig: kept(338) } } });
+      t.eq(await owns(p), [true, false, false, false, false, false, false], 'a save straight from 1.0 at level 338: the same');
+      p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-fgk4', level: 160, econV: 2 } });
+      t.eq(await owns(p), [true, false, false, false, false, false, false], 'a 1.0 player past level 150 who never opened the wardrobe still has the headphones');
+      p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-fgk5', level: 140, econV: 2 } });
       await p.evaluate(() => { syncEarnedFig(); __mj.S.level = 301; });
-      t.eq(await owns(p), [false, false, false, false, false, false], 'a player who was at 140 gets none of them for free later');
+      t.eq(await owns(p), [false, false, false, false, false, false, false], 'a player who was at 140 gets none of them for free later');
+      // someone else's line, written by 1.0.1 and not opened since: the ranking never shows a piece above that player's level
+      t.eq(await p.evaluate(() => { const code = Figure.encodeFig({ ...FIG_DEFAULT, base: 'boy', outfit: 'gold', hat: 'flamecrown', back: 'dragonwings', pet: 'dragon', glasses: 'sun' });
+        const of = lv => { const e = { fig: code, level: lv, avatar: '😊' }, f = figOf(e); return [f.outfit, f.hat, f.back, f.pet, f.glasses, ringPic(e) === Figure.headSVG(f), /flamecrown/.test(JSON.stringify(f))].join(); };
+        return [of(340), of(350), of(500)]; }),
+        ['pimp,feathers,peacock,leopard,sun,true,false', 'gold,feathers,goldwings,leopard,sun,true,false', 'gold,flamecrown,dragonwings,dragon,sun,true,true'],
+        'a line at level 340 shows the fur coat, at 350 the gold set, never a dragon piece; the ring shows the same head; at 500 everything is theirs');
+      // every level: what is in the save is what the ladder gives
+      t.eq(await p.evaluate(() => { const S = __mj.S, bad = []; for (let lv = 1; lv <= 350; lv++) { S.level = lv; S.figV = 2; S.owned.fig = SHOP_CATALOG.fig.filter(it => it.steep).map(it => it.id); syncEarnedFig();
+        for (const id of S.owned.fig) { const it = findCatalogItem('fig', id); if (it.steep && !(lv > it.steep)) bad.push(lv + ':' + id); } } return bad; }), [], 'at no level does a save keep a steep piece of a level that is not won');
     },
   },
   {
@@ -210,7 +245,7 @@ module.exports = [
     async run(t, { FakeDB, sleep }) {
       const F = require('../www/js/features/figure/figure.js');
       const fig = F.encodeFig({ base: 'oma', outfit: 'sun', hat: 'crown', glasses: 'sun', hand: 'can', pet: 'cat', back: 'goldwings' });
-      const db = new FakeDB({ scores: { pRiet: { name: 'Oma Riet', avatar: '👵', points: 200, level: 306, t: 1, fig } } });
+      const db = new FakeDB({ scores: { pRiet: { name: 'Oma Riet', avatar: '👵', points: 200, level: 350, t: 1, fig } } });
       const p = await t.phone({ size: [360, 640], db, state: { pid: 'pFigMe', name: 'Sanne', level: 289, weekWins: 1, coins: 0 } });
       await p.evaluate(() => __mj.show('ranking')); await sleep(800);
       t.eq(await p.evaluate(() => [figWornHTML({ id: 'x', name: 'Els' }, false), figWornHTML({ id: 'x', name: 'Els', fig: 'junk' }, false)]), ['', ''], 'no figure, no row');
