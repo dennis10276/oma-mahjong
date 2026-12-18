@@ -490,7 +490,7 @@
         + [[2, 86, 6], [14, 112, 4], [30, 130, 5], [-2, 60, 3.5], [8, 40, 4.5], [52, 139, 3.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f3cf6a" opacity=".85"/>`).join('')
         + STAR(118, 20, 7) + STAR(134, 74, 5) + STAR(112, 122, 5.5) + STAR(128, 44, 3.5) + SP(104, 0, 3.5, '#fff') + SP(140, 56, 3, '#fff') + SP(124, 100, 3, '#fff') + SP(100, 138, 2.6, '#fff') }; },
     // a fan of the game's tiles
-    tilefan: () => ({ b: `<circle cx="60" cy="70" r="74" fill="#ffd23f" opacity=".14"/>` + [-70, -45, -20, 20, 45, 70].map((a, i) => `<g transform="rotate(${a} 60 112)">${TILE(60, 22, 26, 34, TILE_FACES[[1, 4, 0, 0, 2, 3][i]])}</g>`).join('')
+    tilefan: () => ({ b: `<circle cx="60" cy="70" r="74" fill="#ffd23f" opacity=".14"/>` + [-70, -45, -20, 20, 45, 70].map((a, i) => `<g transform="rotate(${a} 60 112)">${TILE(60, 22, 26, 34, TILE_FACES[[1, 2, 0, 0, 2, 3][i]])}</g>`).join('')
       + SP(-22, 60, 4.5, '#ffd23f') + SP(142, 60, 4.5, '#ffd23f') + SP(24, 4, 3.5, '#fff') + SP(96, 4, 3.5, '#fff') }),
   });
 
