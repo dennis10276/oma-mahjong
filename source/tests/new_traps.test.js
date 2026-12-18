@@ -95,3 +95,13 @@ test('a frozen clock counts as opened in time, and a part without ice has no ice
   assert.equal(ideaHolds({ solution: [11, 10, 12], clock: { i: 10 } }, icePartOf(), [10, 11, 12]), true);
   assert.equal(ideaHolds({ solution: [11, 10, 12], clock: { i: 10 } }, { ice: [0, 0, 0], choice: [2] }, [10, 11, 12]), null);
 });
+
+test('a hand-written part keeps its number when other part files are added beside it', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'new-parts-'));
+  fs.writeFileSync(path.join(dir, 'under-the-ice.part.json'), JSON.stringify(recipe));
+  const before = freshDonors(dir).donors[0].level;
+  fs.writeFileSync(path.join(dir, 'a-first.part.json'), JSON.stringify({ ...recipe, name: 'a-first' }));
+  const after = freshDonors(dir).donors;
+  assert.equal(after.find(donor => donor.name === 'under-the-ice').level, before);
+  assert.notEqual(after.find(donor => donor.name === 'a-first').level, before);
+});

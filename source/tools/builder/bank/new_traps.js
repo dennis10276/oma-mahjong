@@ -54,8 +54,11 @@ function freshDonors(dir, { firstLevel = 20000, firstPartLevel = 30000, maxTiles
         tiles: move.tiles, minutes: {}, runway: move.runway, part, fresh: true });
     }
   }
-  for (const [index, file] of fs.readdirSync(dir).filter(name => name.endsWith('.part.json')).sort().entries()) {
-    const recipe = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')), level = firstPartLevel + index;
+  // the number comes from the name, so it stays the same when files are added; saved boards name their parts by it
+  const numberOf = name => firstPartLevel + [...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
+  for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.part.json')).sort()) {
+    const recipe = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')), level = numberOf(recipe.name);
+    if (donors.some(donor => donor.level === level)) throw Error(file + ': the name gives a number another part already has, rename it');
     donors.push({ level, decision: 0, name: recipe.name, title: recipe.title || null, tiles: recipe.wrong, minutes: {}, part: partOf(recipe, level, file), fresh: true });
   }
   return { donors, skipped };
