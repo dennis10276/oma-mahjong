@@ -125,3 +125,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   below the fold (your row pulses, the row above nods). The "Tik op iemand voor de hele kaart" line is gone |
   claude/project-thread-hih6e8 | stills OK'd by the owner on 2026-12-18 (three things taken out on his comments, then
   "OK") | no rules, no new APK
+- 2026-12-18 | The clock's help is only for grandmas and grandpas (the 👵/👴 mark, or a name that starts with Oma): the
+  start card with the hand, the orange rims, the sheet on a tap on a covered clock. Everyone else on the steep route sees
+  the bare clock with its number; the word after the number ("8 zetten") stays for everyone up to level 85 (the first
+  five clock levels), then only for grandmas and grandpas. The played lessons, the ring message and the calm clock are
+  unchanged | claude/project-thread-3aj8va | stills OK'd by the owner on 2026-12-18 ("yes OK") | no rules, no new APK
