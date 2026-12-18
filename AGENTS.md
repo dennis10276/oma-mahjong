@@ -324,8 +324,12 @@ The owner uses more than one AI agent on this project. Read this before changing
   `node source/tools/sim/clock_ladder.js --from 110 --to 349 --write`, report `source/analysis/clock-ladder-2026-12-18.json`.
   The clock stays where the designer put it: on its own pile, moved up to the deepest tile that shows a corner with at most
   3 on it, never face-down; only where no tile of the pile fits, the nearest tile beside it (BESIDE in
-  `tests/t_clock_rule.js`). Moves: its own count, at least 15, at most 25. The test players' chances are measured and
-  reported, not chosen on: most of these levels got easier (the dig was their difficulty). Boards 272 and 300 changed
+  `tests/t_clock_rule.js`). Moves: its own count, at least 15, at most 25. "Levels can get harder but not easier", and
+  when the clock is reached too quickly "we dont make the clock lower but put on tiles on the route to the clock": where
+  the test players (sensible + strong) did better than in 1.0, (A) pictures swap places so the partners of the tiles on
+  the clock lie deeper (`deepen`, `swaps` in the report); only where that was not enough (B) one new pair is added, one
+  tile on the clock's pile, its partner far away, both resting wholly on two or more tiles below (`addRoute`, `added`
+  and the old tiles/pictures in `board`; ADDED in the test). No level of the 58 is easier than in 1.0. Boards 272 and 300 changed
   places ("Keep the origional 272 as 300", the coming boss level): 300 is the original 272, clock and all (excused from
   "at most 3 on it", the corner shows); 272 has 300's board. The stored chances of the designed boards stay 0. Saved games
   on those levels and past 349 start again (`boardVersions` 14, `repeatVersion` 14); progress and stars stay.
