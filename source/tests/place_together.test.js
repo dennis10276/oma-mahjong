@@ -1,0 +1,65 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const P = require('../tools/builder/bank/parts');
+const { places, placeTogether, shortage } = require('../tools/builder/bank/place_together');
+
+// Two stacks of two, one stack of three and two loose tiles. A tile is 2 x 2; z is the layer.
+const tiles = [
+  [0, 0, 0], [0, 0, 1],                 // 0 under 1
+  [6, 0, 0], [6, 0, 1],                 // 2 under 3
+  [12, 0, 0], [12, 0, 1], [12, 0, 2],   // 4 under 5 under 6
+  [18, 0, 0], [24, 0, 0],               // 7 and 8 lie alone
+];
+const host = { tiles, clock: { i: 8, n: 9 }, obst: { keys: [], locks: [], ice: {} } };
+const part = fields => ({ level: 1, minutes: 1, on: [], side: [], tray: [], ...fields,
+  down: fields.labels.map(() => false), ice: fields.labels.map(() => 0), key: fields.key ?? fields.labels.map(() => false),
+  lock: fields.labels.map(() => false), clock: fields.clock ?? fields.labels.map(() => false), source: fields.labels.map((_, i) => i) });
+// tile 0 lies on tile 1; the wrong move is the top tile
+const topWrong = part({ on: [[0, 1]], choice: [0], labels: [0, 1] });
+const bottomWrong = part({ on: [[0, 1]], choice: [1], labels: [0, 1] });
+
+test('finds every exact place, the same ones parts.js accepts', () => {
+  // a tile lies on every tile below it that it overlaps, so 6 lies on 4 as well as on 5
+  const found = places(tiles, topWrong);
+  assert.deepEqual(found.map(m => m.join('>')).sort(), ['1>0', '3>2', '5>4', '6>4', '6>5']);
+  assert.ok(found.every(m => P.fits(tiles, topWrong, m)));
+  assert.deepEqual(P.places(tiles, topWrong, 100, 1).map(m => m.join('>')).sort(), found.map(m => m.join('>')).sort());
+});
+
+test('keeps only places where the wrong move is free at the start', () => {
+  const joint = placeTogether(host, [topWrong]);
+  assert.deepEqual(joint.map(j => j.slots[0].join('>')).sort(), ['1>0', '3>2', '6>4', '6>5']);   // 5 lies under 6
+  assert.deepEqual(placeTogether(host, [bottomWrong]), []);
+  assert.deepEqual(shortage(host, [bottomWrong]), [{ part: 0, exact: 5, wrongFree: 0, offSpecials: 0 }]);
+});
+
+test('places several parts on separate tiles', () => {
+  const joint = placeTogether(host, [topWrong, topWrong, topWrong], { limit: 20 });
+  assert.ok(joint.length > 0);
+  for (const { slots } of joint) assert.equal(new Set(slots.flat()).size, 6);
+});
+
+test('plain part tiles stay off the host clock and keys; a part key may take a host key', () => {
+  const loose = part({ choice: [0], labels: [0] });
+  const guarded = { ...host, obst: { ...host.obst, keys: [7] } };
+  assert.ok(placeTogether(guarded, [loose], { limit: 20 }).every(j => ![7, 8].includes(j.slots[0][0])));
+  const keyPart = part({ choice: [0], labels: [0], key: [true] });
+  assert.ok(placeTogether(guarded, [keyPart], { limit: 20 }).some(j => j.slots[0][0] === 7));
+});
+
+test('ranks the place first where the twin of the wrong tile lies deepest', () => {
+  // wrong tile alone; its twin (same picture) under one cover tile
+  const buriedTwin = part({ on: [[2, 1]], choice: [0], labels: [0, 0, 1] });
+  const best = placeTogether(host, [buriedTwin], { limit: 1 })[0];
+  assert.equal(best.slots[0][1], 4);   // twin on the bottom of the stack of three: two tiles above it
+});
+
+test('a part of loose tiles on a wide board is searched to a cap instead of listing every place', () => {
+  const wide = { tiles: Array.from({ length: 40 }, (_, i) => [i * 6, 0, 0]), clock: { i: 0, n: 9 }, obst: { keys: [] } };
+  const loose = part({ choice: [0], labels: [0, 1, 2, 3, 4, 5, 6, 7] });
+  assert.equal(places(wide.tiles, loose, { limit: 50 }).length, 50);
+  const joint = placeTogether(wide, [loose, loose], { limit: 4 });
+  assert.equal(joint.length, 4);
+  assert.ok(new Set(joint.map(j => j.slots[0][0])).size > 1, 'the capped search still spreads over the board');
+});
