@@ -50,6 +50,7 @@ function attempt(mix, layout, players, { seed, wallMs, iters, twinsMs = 120000, 
     easy: pairs?.easy ?? null, open: pairs?.open ?? null, secondWait: waits?.s2 ?? null,
     twinsApart: closeTwins(design).meets, touching: closeTwins(design).close.length, touchingBefore,
     layoutOk: F.measureForBuild(design, { targets }).ok && !F.layoutFailure(design, { targets }), clockCorners: P.seen(design.tiles, design.clock.i) });
+  if (mix.fresh != null) Object.assign(record, { fresh: idOf(mix.parts[mix.fresh]), freshName: mix.parts[mix.fresh].name, freshBites: record.bites[mix.fresh] });
   record.qualified = record.result === 'built' && record.fiveMinutes && record.twinsApart && record.layoutOk && record.clockCorners >= 1;
   return record;
 }
@@ -65,19 +66,33 @@ function withExtras(mix, plain, layout, random, most) {
   return extras.length ? { parts: [...mix.parts, ...extras], sourceMinutes: mix.sourceMinutes, extras: extras.length } : mix;
 }
 
-module.exports = { attempt, withExtras };
+// One new trap idea on top (Dennis 2026-12-18: new traps that are "easily split in parts and mixable to other layouts").
+// It adds no proved minutes: the five minutes stay with the measured parts. Mix rules hold: one clock, two keys, 30 part tiles.
+const MOST_PART_TILES = 30;
+function withFresh(mix, fresh, layout, random) {
+  const count = (donors, of) => donors.reduce((n, donor) => n + of(donor.part), 0);
+  const clocks = part => Number(part.clock.some(Boolean)), keys = part => part.key.filter(Boolean).length, size = part => part.source.length;
+  const fits = fresh.filter(donor => donor.level !== layout.level && !mix.parts.some(other => other.level === donor.level) &&
+    count([...mix.parts, donor], clocks) <= 1 && count([...mix.parts, donor], keys) <= 2 && count([...mix.parts, donor], size) <= MOST_PART_TILES);
+  if (!fits.length) return mix;
+  return { ...mix, parts: [...mix.parts, fits[Math.floor(random() * fits.length)]], fresh: mix.parts.length };
+}
+
+module.exports = { attempt, withExtras, withFresh };
 
 if (require.main === module) {
   const { values } = parseArgs({ options: { minutes: { type: 'string' }, bases: { type: 'string' }, out: { type: 'string' }, seed: { type: 'string', default: '1' },
     hours: { type: 'string', default: '8' }, 'job-minutes': { type: 'string', default: '8' }, iters: { type: 'string', default: '150' },
-    'min-clock': { type: 'string', default: '20' }, 'max-clock': { type: 'string', default: '25' }, 'extra-parts': { type: 'string', default: '2' } } });
-  if (!values.minutes || !values.out) throw Error('Use --minutes trap-minutes-per-move.json --out folder [--bases bases.json] [--seed N] [--hours 8] [--job-minutes 8] [--iters 150]');
+    'min-clock': { type: 'string', default: '20' }, 'max-clock': { type: 'string', default: '25' }, 'extra-parts': { type: 'string', default: '2' }, fresh: { type: 'string' } } });
+  if (!values.minutes || !values.out) throw Error('Use --minutes trap-minutes-per-move.json --out folder [--bases bases.json] [--seed N] [--hours 8] [--job-minutes 8] [--iters 150] [--fresh folder of idea boards]');
   const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
   const { donors, players, layouts } = catalogue(read(values.minutes));
   const mixes = fiveMinuteMixes(donors, players);
   const plain = donors.filter(donor => donor.part.source.length >= 3 && donor.part.source.length <= 6 &&
     ![...donor.part.key, ...donor.part.lock, ...donor.part.clock, ...donor.part.ice].some(Boolean) &&
     players.some(player => (donor.measuredMs?.[player] ?? 0) >= 30000));
+  // --fresh: one new trap part (new_traps.js) takes the place of one extra plain part
+  const fresh = values.fresh ? require('./new_traps').freshDonors(values.fresh).donors : [];
   const hosts = layouts.map(layout => ({ level: layout.level, tiles: layout.tiles }))
     .concat(values.bases ? read(values.bases).bases.map(base => ({ level: base.trial, tiles: base.design.tiles })) : []);
   const seed = Number(values.seed), until = Date.now() + Number(values.hours) * 3600000, random = rng(seed * 7919 + 13);
@@ -85,7 +100,7 @@ if (require.main === module) {
   const log = path.join(values.out, 'attempts-' + seed + '.jsonl');
   for (let job = 0; Date.now() < until; job++) {
     const five = mixes[Math.floor(random() * mixes.length)], layout = hosts[Math.floor(random() * hosts.length)];
-    const mix = withExtras(five, plain, layout, random, Number(values['extra-parts']));
+    const mix = withFresh(withExtras(five, plain, layout, random, Math.max(0, Number(values['extra-parts']) - Number(fresh.length > 0))), fresh, layout, random);
     if (mix.parts.some(donor => donor.level === layout.level)) continue;   // never a part on its own level's layout
     const jobSeed = Math.floor(random() * 1e9);
     const wallMs = Math.min(Number(values['job-minutes']) * 60000, until - Date.now());
