@@ -181,19 +181,20 @@ The owner uses more than one AI agent on this project. Read this before changing
   for shape 1.6 (`RULES.levels.aspect`). Grandma's own track still follows her screen. The
   extra-large tiles setting is removed (it changed the level). Keep the table: changing it changes
   levels people are playing.
-- Grandma catches up with the family (owner, 2026-10-24; from 1.61): her own track keeps levels 1-118
-  exactly as they were. From 119 her face-down tiles follow the family's rule (any tile, a share of
-  the pile, both twins possible) and her deal target follows the family's; both climb evenly from
-  8% / 75% at 118 to the family's 40% / 42% at 143 (`CARE_CATCHUP` in `www/layouts.js`). Her pile
-  sizes stay her own. Long term the owner wants her fully at family level, maybe ~100 levels on.
-- Grandma starts afresh at 157 (owner, 2026-11-30, release 1.88: "She's struggling too much"; she needed 36 tries
-  on 156 and 50+ on 157). From 157 her face-down share and deal target go back to her 118 values (8% / 75%, family
-  face-down rule) and climb evenly to the family's 40% / 42% over 100 levels (`CARE_RESET` in `www/layouts.js`).
-  The climb follows her: a level that took 4+ tries puts the next levels 10 levels lower on the climb, 3 first-try
-  wins in a row 3 higher (at most 20 ahead of plan, never past the family; `Layouts.careFit` from `S.att`). Worked
-  out once when a level first opens and kept in `S.careAt`, so every try is the same board; logged as `cp` in the
-  start event. Her track never has the alarm clock (designed levels are not on it; `t_layouts.js` checks). Ice and
-  locks stay. 119-156 are unchanged. OmajongTEST follows its own tries on this climb, not grandma's.
+- The sunny route's climb (owner, 2026-12-18: "We want to fix 1-100 and then let the climb adapt like it does now. If the
+  player has a higher level on steep route then current sunny then I want it to be made harder and harder without limit if
+  they keep winning"; design and plan `source/analysis/sun-climb-2026-12-18*.md`). Sunny levels 1-100 are fixed (the old
+  care rule: a few face-down tiles on top, high first-try target). From 101 every level has a place on a climb
+  (`CARE_CLIMB`, `Layouts.careFit` from the sunny tries `S.att.Z<n>`): 0 = 8% face-down (family rule) / 75% target,
+  100 = the family's 40% / 42%; one place per level, 10 back after a level of 4+ tries, 3 up after 3 first-try wins in a
+  row, at most 20 ahead of plan and never past the family. Steep ahead (`S.level` above the sunny level when it first
+  opens): neither limit; past the family the share and target move over the next 100 places to the end point 70% / 15%
+  and stay there. Worked out once when a level first opens and kept in `S.sun.careAt` (every try the same board; logged
+  as `cp`), going on from the last stored place below it (`careAtFor` in board.js), so grandma's climb, which started at
+  157 before, carries on without a jump. Pile sizes follow the sunny tile rule (`t_sun_size.js`). Never the alarm clock;
+  ice and locks stay. Tests: `t_layouts.js`, `t_grandma.js`. History: 1.61 caught her up with the family over 119-143,
+  1.88 restarted the climb at 157 ("She's struggling too much": 36 tries on 156, 50+ on 157).
+  OmajongTEST follows its own tries on this climb, not grandma's.
 
 - Two routes (owner, 2026-12-15: "build it like this. The perfect is only obtainable from the steile route. For normal players
   the steile route is the spelen button and the zonnige route under it. No clock on the sunny route"). ⛰️ Steile route = the levels
