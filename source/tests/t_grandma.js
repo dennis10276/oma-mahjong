@@ -102,6 +102,13 @@ module.exports = [
       t.eq(got, open, 'steep ahead: the open climb');
       t.ok(got > shut, 'further than the "20 ahead" limit allows', [got, shut]);
       t.eq(await p.evaluate(() => __mj.G.o.careAt), got, 'the board is dealt with that place');
+      // a half-played sunny board from the build with the tile-size rule only (board version z2) starts again: the climb changed it
+      await p.evaluate(() => { __mj.G.mv = 2; saveCur(); const c = JSON.parse(localStorage.getItem(CUR)); c.hv = 'z2'; localStorage.setItem(CUR, JSON.stringify(c)); });
+      await startSun(p, 131, false);
+      t.eq(await p.evaluate(() => __mj.G.mv), 0, 'a z2 save starts the level again');
+      await p.evaluate(() => { __mj.G.mv = 2; saveCur(); });
+      await startSun(p, 131, false);
+      t.eq(await p.evaluate(() => __mj.G.mv), 2, 'a save made now resumes');
       // grandma's case: steep level 1, a place stored for 175 by the old climb; 180 goes on from there
       const g = await t.phone({ state: { name: 'Riet', pid: 'test-sun-anchor', level: 1, sunV: 1,
         sun: { level: 180, stars: {}, pts: {}, careAt: { 175: 30 } }, att: z(175, [2, 2, 2, 2, 2]) } });
