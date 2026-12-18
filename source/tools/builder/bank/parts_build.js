@@ -286,7 +286,7 @@ function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown
   const clean = !startGates.clockFree && !startGates.freeKeys.length && FAIR.keysApart(best.board).ok;
   // A verified, concealed key and clock need no extra digging to make the level harder.
   const unchanged={design:best.board,clock:{min:best.k},added:[]};
-  const h=multipleDecisions && clean ? unchanged : harden(best.board, { fatal: [], spare, cap: maxClock, wallMs: Math.max(0, wallMs - (Date.now() - start)), noFree: true, keep: d => keepers.every(q => biting({ d, ...q })) && (P.stays(d)?.s2 ?? 1) < MAX_SECOND_WAIT && calm(d) });
+  const h=multipleDecisions && clean ? unchanged : harden(best.board, { fatal: [], spare, cap: maxClock, wallMs: Math.max(0, wallMs - (Date.now() - start)), noFree: true, keep: d => keepers.every(q => biting({ d, ...q })) && P.traySwitches(P.stays(d)) && calm(d) });
   if (h.fail==='noGain' && clean) Object.assign(h,unchanged);
   if (!h.design) return { fail: 'harden:' + h.fail, ...out() };
   const hardenedGates = openingSpecials(h.design);
