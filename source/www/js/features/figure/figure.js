@@ -401,18 +401,23 @@
   const GEM = (x, y, k, c = '#7fd1ff', e = '#2f8fd0') => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-10 -7 L-5 -13 H5 L10 -7 L0 8 Z" fill="${c}" stroke="${e}" stroke-width="${(1.4 / k).toFixed(2)}" stroke-linejoin="round"/><path d="M-10 -7 H10 M-5 -13 L-3 -7 L0 8 L3 -7 L5 -13" stroke="${e}" stroke-width="${(.9 / k).toFixed(2)}" fill="none"/><path d="M-5 -13 L-8.4 -8 h4.6 Z M-3 -7 L0 8 L3 -7 Z" fill="#fff" opacity=".75"/></g>`;
   // what is on an Omajong tile, drawn small around (0,0): the pictures of the sunflower tiles
   const FLOWER = (r, c = '#ffcf2e', mid = '#7a4a1a') => PETAL(10, r * .36, r * .62, r * .62, c) + `<circle r="${(r * .42).toFixed(2)}" fill="${mid}"/>`;
-  const TILE_FACES = [
-    FLOWER(7),
-    `<path d="M-6.5 3.5 A6.5 6.5 0 0 1 6.5 3.5" stroke="#e2384f" stroke-width="2.2" fill="none"/><path d="M-4.3 3.5 A4.3 4.3 0 0 1 4.3 3.5" stroke="#ffcf2e" stroke-width="2.2" fill="none"/><path d="M-2.1 3.5 A2.1 2.1 0 0 1 2.1 3.5" stroke="#3c9ad4" stroke-width="2.2" fill="none"/>`,
-    `<path d="M-3.5 -3 q-4 -5 -1 -6.5 q3 0 3 6 M3.5 -3 q4 -5 1 -6.5 q-3 0 -3 6" fill="#dff3ff" stroke="#8ecbf0" stroke-width=".7"/><ellipse cy="1.5" rx="4.6" ry="5.6" fill="#ffcf2e" stroke="#3b2a14" stroke-width=".8"/><path d="M-4.3 0 h8.6 M-4.2 3.2 h8.4" stroke="#3b2a14" stroke-width="1.7"/>`,
-    `<path d="M0 1 V7" stroke="#2f7a2a" stroke-width="1.6" stroke-linecap="round"/>${[[-3, -3], [3, -3], [-3, 2.4], [3, 2.4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.3" fill="#4fae3a"/>`).join('')}<circle r="1.2" fill="#2f7a2a"/>`,
-    `<path d="M-7 -2.5 A7 7 0 0 0 7 -2.5 Z" fill="#e2384f"/><path d="M-7 -2.5 A7 7 0 0 0 7 -2.5" stroke="#4fae3a" stroke-width="1.8" fill="none"/><circle cx="-2.4" cy="0" r=".8" fill="#3b2a14"/><circle cx="2.4" cy="0" r=".8" fill="#3b2a14"/><circle cy="2.4" r=".8" fill="#3b2a14"/>`,
-    `<path d="M0 0 V7.5 M0 5 q-4 -1 -4.5 -4 M0 6 q4 -1 4.5 -4" stroke="#4fae3a" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M-4.2 -7 l2.1 2.6 l2.1 -3.4 l2.1 3.4 l2.1 -2.6 v4.5 q-4.2 4.5 -8.4 0 Z" fill="#ff6fa3"/>`,
-  ];
-  // an Omajong tile, w by h around (x,y): the green side, the yellow rim, the cream face and its picture; gold = the golden tile
-  const TILE = (x, y, w, h, face, gold) => { const r = (w * .16).toFixed(1), bx = (-w / 2).toFixed(1), by = (-h / 2).toFixed(1), k = (w / 20).toFixed(2);
-    return `<g transform="translate(${x} ${y})"><rect x="${(+bx + w * .1).toFixed(1)}" y="${(+by + w * .13).toFixed(1)}" width="${w}" height="${h}" rx="${r}" fill="#5c9e34"/><rect x="${(+bx + w * .05).toFixed(1)}" y="${(+by + w * .065).toFixed(1)}" width="${w}" height="${h}" rx="${r}" fill="${gold ? '#c98c00' : '#efd27a'}"/>`
-      + `<rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="${r}" fill="${gold ? '#ffc531' : '#fffbe6'}" stroke="${gold ? '#c98c00' : '#efd27a'}" stroke-width="${(w * .04).toFixed(2)}"/><g transform="scale(${k})">${gold ? FLOWER(7.5, '#fff3a8', '#8a5a1a') : face}</g></g>`; };
+  // the faces are the game's own: emoji of the Zonnebloem tiles (tiles.js THEMES.sunflower)
+  const TILE_FACES = ['🌻', '🌈', '🐝', '🍀', '🍉', '🌷'];
+  const EMO = `font-family="'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif" text-anchor="middle" dominant-baseline="central"`;
+  /* An Omajong tile as the board draws it (owner, 2026-12-18: "The tiles of the grootmeester should be the real tiles"),
+     w wide around (x,y); the height follows the board's tile (57 by 71). The numbers are style.css `body.sunny .tile`:
+     corners 14%, the cream face (a 160deg gradient), the yellow rim half a depth away, the green side a whole depth, the
+     emoji at 68% of the width. gold = the board's golden tile (`.tile.gold`): a gold face with a gold edge, a glow and ✨.
+     The gradients are filled in by figureSVG (#OTF, #OTG), with ids of its own for every picture. */
+  const TILE = (x, y, w, _h, face, gold) => { const h = w * 1.245, d = w * .0874, bx = -w / 2, by = -h / 2, n = v => +v.toFixed(2);
+    const box = (dx, dy, g = 0) => `x="${n(bx + dx - g)}" y="${n(by + dy - g)}" width="${n(w + 2 * g)}" height="${n(h + 2 * g)}" rx="${n(w * .14 + g)}" ry="${n(h * .14 + g)}"`;
+    const pic = `<text y="${n(h * .01)}" font-size="${n(w * .677)}" ${EMO}>${face}</text>`;
+    return `<g transform="translate(${x} ${y})">` + (gold
+      ? `<rect ${box(0, 0, w * .09)} fill="#ffc800" opacity=".3"/><rect ${box(0, 0, w * .045)} fill="#ffc800" opacity=".35"/><rect ${box(0, 0, -w * .0175)} fill="url(#OTG)" stroke="#e0a800" stroke-width="${n(w * .035)}"/>${pic}<text x="${n(w * .37)}" y="${n(-h * .4)}" font-size="${n(w * .23)}" ${EMO}>✨</text>`
+      : `<rect ${box(d * 1.1, d * 1.5)} fill="#3c2800" opacity=".16"/><rect ${box(d, d * 1.2)} fill="#5c9e34"/><rect ${box(d * .5, d * .6)} fill="#efd27a"/><rect ${box(0, 0)} fill="url(#OTF)"/>${pic}`) + `</g>`; };
+  const TILE_DEFS = k => `<defs><linearGradient id="otf${k}" x1=".24" y1="-.07" x2=".76" y2="1.07"><stop offset="0" stop-color="#fffef4"/><stop offset=".55" stop-color="#fff6d0"/><stop offset="1" stop-color="#f9e39a"/></linearGradient>`
+    + `<linearGradient id="otg${k}" x1=".24" y1="-.07" x2=".76" y2="1.07"><stop offset="0" stop-color="#fff8d0"/><stop offset=".55" stop-color="#ffe680"/><stop offset="1" stop-color="#f2c230"/></linearGradient></defs>`;
+  let tilePics = 0;   // (an id of its own per picture: a gradient in a hidden screen's picture would not paint another's tiles)
 
   Object.assign(OUTFITS, {
     diamond: { nl: 'Diamanten pak', main: '#e3f4ff', dark: '#9fd3f2', trim: '#3c9ad4', own: true, pants: '#c4e4f8', legline: '#ffffff',
@@ -431,7 +436,7 @@
     master: { nl: 'Grootmeesterpak', main: '#4f9f38', dark: '#2f6f22', trim: '#ffc531', own: true, pants: '#3a7f2a', legline: '#ffc531',
       art: `<path d="M53.5 74 L60 83 L66.5 74 Z" fill="#fffbe6"/><path d="M68 74.5 L56 92" stroke="#ffc531" stroke-width="4" stroke-linecap="round"/><path d="M52 74.5 L66 97" stroke="#c98c00" stroke-width="5.2" stroke-linecap="round"/><path d="M52 74.5 L66 97" stroke="#ffc531" stroke-width="4" stroke-linecap="round"/>`
         + `<rect x="42.5" y="97" width="35" height="10.5" rx="2" fill="#b9772e" stroke="#8a5420" stroke-width="1"/>` + [44.6, 52.8, 61, 69.2].map(x => `<rect x="${x}" y="98.8" width="6.2" height="7" rx="1.2" fill="#96591f"/>`).join('')
-        + [45.2, 53.4].map(x => `<rect x="${x}" y="99.2" width="5" height="6.2" rx="1.1" fill="#fffbe6" stroke="#efd27a" stroke-width=".6"/><circle cx="${x + 2.5}" cy="102.3" r="1.5" fill="#ffcf2e"/><circle cx="${x + 2.5}" cy="102.3" r=".7" fill="#7a4a1a"/>`).join('')
+        + TILE(47.5, 102.1, 4.6, 0, TILE_FACES[0]) + TILE(55.7, 102.1, 4.6, 0, TILE_FACES[0])
         + [48, 60, 72].map(x => `<g transform="translate(${x} 113.2)">${FLOWER(3.6)}</g>`).join('') + `<path d="M45 86 q3 -3 6 0 M70 88 q3 -3 6 0" stroke="#8fd06a" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
       arms: [40, 80].map(x => `<ellipse cx="${x}" cy="77.5" rx="9.5" ry="5" fill="#ffc531" stroke="#c98c00" stroke-width="1.2"/><g transform="translate(${x} 77.3)">${FLOWER(3.4, '#fff3a8')}</g>`).join('')
         + `<path d="M27.2 105 h11.6 M84.2 97 h11.6" stroke="#ffc531" stroke-width="5" stroke-linecap="round"/><path d="M28 105 h10 M85 97 h10" stroke="#2f6f22" stroke-width="1.4"/>` },
@@ -453,7 +458,7 @@
       + `<circle cx="91" cy="22" r="19" fill="#ffd23f" opacity=".22"/>` + STAR(91, 22, 15) + SP(91, 22, 6.5, '#fff') + SP(73, 8, 3.2, '#fff') + SP(110, 10, 3, '#fff') + SP(108, 38, 2.4, '#ffd23f') + SP(74, 36, 2.4, '#ffd23f'),
     // the game's golden tile, held up and shining
     goldtile: () => `<circle cx="93" cy="88" r="21" fill="#ffd23f" opacity=".25"/>` + [0, 40, 80, 120, 160, 200, 240, 280, 320].map(a => `<path d="M93 88 l0 -27" stroke="#ffd23f" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0 20 7 20" transform="rotate(${a} 93 88)"/>`).join('')
-      + `<g transform="rotate(9 93 90)">${TILE(92, 88, 21, 28, '', true)}</g>` + SP(78, 72, 3.4, '#fff') + SP(109, 80, 3, '#fff'),
+      + `<g transform="rotate(9 93 90)">${TILE(92, 88, 21, 28, TILE_FACES[0], true)}</g>` + SP(78, 72, 3.4, '#fff') + SP(109, 80, 3, '#fff'),
   });
   Object.assign(PETS, {
     icewolf: () => `<g transform="translate(20 138)"><path d="M9 11 Q24 12 19 -5" stroke="#9cc3df" stroke-width="8.5" fill="none" stroke-linecap="round"/><path d="M9 11 Q24 12 19 -5" stroke="#f7fbff" stroke-width="6.3" fill="none" stroke-linecap="round"/><path d="M19.5 -2 L19 -5" stroke="#7fd1ff" stroke-width="6.3" stroke-linecap="round"/>`
@@ -517,6 +522,7 @@
         if (e) box = [Math.min(box[0], e[0]), Math.min(box[1], e[1]), Math.max(box[2], e[2]), Math.max(box[3], e[3])];
       }
     }
+    if (inner.includes('url(#OT')) { const k = ++tilePics; inner = TILE_DEFS(k) + inner.replace(/url\(#OTF\)/g, `url(#otf${k})`).replace(/url\(#OTG\)/g, `url(#otg${k})`); }   // Omajong tiles in it (TILE)
     return `<svg viewBox="${box[0]} ${box[1]} ${box[2] - box[0]} ${box[3] - box[1]}" xmlns="http://www.w3.org/2000/svg" role="img">${inner}</svg>`;
   }
   // how far a big piece reaches beyond the plain figure's box (0 -14 120 160): [left, top, right, bottom]. A test checks them.

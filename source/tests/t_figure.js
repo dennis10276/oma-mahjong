@@ -70,7 +70,7 @@ module.exports = [
         'no headings, one list; earned and coin pieces in colour; unearned grey with a lock and what it takes; an earned piece says how it was earned');
       // (owner, 2026-12-18: "we can just show in the card how to earn so we can stack it all under eachother")
       t.eq(await p.evaluate(() => [...document.querySelectorAll('#shop .fig-list [data-fid]')].map(c => c.dataset.fid.replace('hat_', '')).join()),
-        'curlers,santa,cap,beret,beanie,chef,cowboy,headphones,bow,straw,alpine,helmet,party,viking,antennae,sunpin,mohawk,suncrown,feathers,flamecrown,crystalcrown,starhalo,tilecrown,crown',
+        'curlers,santa,cap,beret,beanie,chef,cowboy,headphones,bow,straw,alpine,helmet,party,viking,antennae,sunpin,mohawk,suncrown,feathers,flamecrown,starhalo,crystalcrown,tilecrown,crown',
         'coin pieces first, then both routes together by level, then the week win');
       t.eq(await p.evaluate(() => [...document.querySelectorAll('#shop .fig-list [data-fid]')].filter(c => { const it = findCatalogItem('fig', c.dataset.fid); return (it.sun || it.steep || it.weeks) && !/[🌻⛰️🏆]/u.test(c.querySelector('.earn-only').textContent); }).length), 0,
         'every earned piece says on its own card how: 🌻 level, ⛰️ level or 🏆 weeks');
@@ -186,8 +186,9 @@ module.exports = [
   {
     // owner, 2026-12-18: "I want a developer outfit which can be earned in level 999 for normal players. Should be very cool", "everyone
     // should want it. And a code themed suite isnt cool for everyone", "not just a suite but a full outfit for future 999 as well",
-    // and on the three drawn looks: "Make C more themed in my mahjong game. I like B and A as well for 600-800 range"
-    name: 'figure: three whole sets above the dragon (diamond 600-700, night sky 720-800, the grandmaster of Omajong at 999); the dashboard switch "Ontwikkelaar" gives the 999 set to the developer, never with a level tick',
+    // and on the three drawn looks: "Make C more themed in my mahjong game. I like B and A as well for 600-800 range"; on the stills:
+    // "The tiles of the grootmeester should be the real tiles. swap A and B on when earned."
+    name: 'figure: three whole sets above the dragon (night sky 600-700, diamond 720-800, the grandmaster of Omajong at 999, made of the real tiles of the game); the dashboard switch "Ontwikkelaar" gives the 999 set to the developer, never with a level tick',
     async run(t, { click, sleep, FakeDB, cfgEvents, cfgPath }) {
       const SLOTS = ['outfit', 'hat', 'back', 'hand', 'pet', 'shoes'];
       const SETS = { diamond: ['diamond', 'crystalcrown', 'crystalwings', 'bigdiamond', 'icewolf', 'crystal'], sky: ['galaxy', 'starhalo', 'moon', 'starstaff', 'planet', 'star'], master: ['master', 'tilecrown', 'tilefan', 'goldtile', 'turtle', 'goldslip'] };
@@ -195,17 +196,29 @@ module.exports = [
       let p = await t.phone({ size: [392, 785], state: { name: 'Daan', pid: 'test-dv1', level: 350, econV: 2, coins: 9000, figOn: true } });
       t.eq(await p.evaluate(([SLOTS, SETS]) => Object.entries(SETS).map(([k, set]) => { const its = set.map((piece, i) => figItemOf(SLOTS[i], piece));
         return [k, its.every(Boolean), its.map(it => figLvl(it)).join(), its.every(it => it.earnOnly && !it.price && figSoon(it) && !figOwns(it)), its.filter(it => it.dev).length]; }), [SLOTS, SETS]),
-        [['diamond', true, '700,660,680,640,620,600', true, 0], ['sky', true, '800,775,790,760,740,720', true, 0], ['master', true, '999,999,999,999,999,999', true, 6]],
-        'each set is a suit, hat, back, hand, pet and shoes; diamond 600-700, the night sky 720-800, the whole grandmaster set at 999; all wait for the new levels');
+        [['diamond', true, '800,775,790,760,740,720', true, 0], ['sky', true, '700,660,680,640,620,600', true, 0], ['master', true, '999,999,999,999,999,999', true, 6]],
+        'each set is a suit, hat, back, hand, pet and shoes; the night sky 600-700, diamond 720-800, the whole grandmaster set at 999; all wait for the new levels');
       t.eq(await p.evaluate(() => { const svg = o => Figure.figureSVG({ base: 'opa', ...o }); const m = svg({ outfit: 'master', back: 'tilefan', hand: 'goldtile', pet: 'turtle', hat: 'tilecrown' });
         return [(m.match(/#5c9e34/g) || []).length >= 10, /#b9772e/.test(svg({ outfit: 'master' })), /3dff9a|&lt;\/&gt;/.test(m), Figure.FIG_KEYS.outfit.includes('dev')]; }), [true, true, false, false],
         'the grandmaster set is made of the game\'s own tiles (their green side) and its wooden tray; nothing of the code suit is left');
+      // the real tiles: the faces of the Zonnebloem tiles, the board's own colours, the board's golden tile; and each picture paints its own
+      t.eq(await p.evaluate(() => { const set = { base: 'opa', outfit: 'master', back: 'tilefan', hand: 'goldtile', pet: 'turtle', hat: 'tilecrown' }, m = Figure.figureSVG(set), m2 = Figure.figureSVG(set);
+        const faces = [...m.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map(x => x[1]).filter(f => f !== '✨'), css = [...document.styleSheets].flatMap(sh => [...sh.cssRules]).map(r => r.cssText).filter(c => /^body\.sunny \.tile \{|^#board \.tile\.gold:not\(\.back\) \{/.test(c)).join(' ');
+        const rgb = h => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`, cols = ['#fffef4', '#fff6d0', '#f9e39a', '#efd27a', '#5c9e34', '#fff8d0', '#ffe680', '#f2c230', '#e0a800'];
+        const id = x => (x.match(/id="(otf\d+)"/) || [])[1];
+        return [faces.length, faces.every(f => Tiles.THEMES.sunflower.faces.includes(f)), cols.filter(c => !m.includes(c)), cols.filter(c => !css.includes(c) && !css.includes(rgb(c))), /✨/.test(m), /url\(#OT/.test(m), !!id(m) && id(m) !== id(m2)]; }),
+        [15, true, [], [], true, false, true], '15 tiles (fan 6, crown 3, turtle 3, tray 2, the golden one), every face a Zonnebloem tile face, the colours are those of style.css, and two pictures never share a gradient');
+      t.eq(await p.evaluate(async () => { const set = { base: 'opa', pet: 'turtle' }, a = document.createElement('div'), b = document.createElement('div'); a.style.display = 'none'; a.innerHTML = Figure.figureSVG(set); b.innerHTML = Figure.figureSVG(set); b.style.cssText = 'position:fixed;left:0;top:0;width:300px;z-index:99999;background:#000';
+        document.body.append(a, b); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const face = [...b.querySelectorAll('rect')].find(r => /otf/.test(r.getAttribute('fill'))), bb = face.getBoundingClientRect(), fill = getComputedStyle(face).fill, def = b.querySelector(fill.match(/#otf\d+/)[0]);
+        const r = [!!def && b.contains(def), bb.width > 10 && Math.abs(bb.width / bb.height - 57.2 / 71.2) < .02]; a.remove(); b.remove(); return r; }),
+        [true, true], 'a tile paints from its own picture also when the same figure sits in a hidden screen; it has the board tile\'s shape (57 by 71)');
       await openAvatars(p, click, sleep);
       await p.evaluate(() => document.querySelector('[data-ftab="outfit"]').click()); await sleep(200);
       t.eq(await p.evaluate(() => { const c = document.querySelector('[data-fid="outfit_master"]'), ids = [...document.querySelectorAll('.fig-list [data-fid]')].map(x => x.dataset.fid);
         return [c.classList.contains('locked'), c.querySelector('.earn-only').textContent, ShopEconomy.buyItem(__mj.S, 'fig', 'outfit_master', {}).ok, ShopEconomy.canGiftShopItem('fig', 'outfit_master'), ids.slice(-4).join(),
           [...document.querySelectorAll('.fig-list .fig-cell')].filter(x => x.querySelector('.nm').scrollWidth > x.clientWidth + 1).length]; }),
-        [true, '⛰️ level 999', false, false, 'outfit_flame,outfit_diamond,outfit_galaxy,outfit_master', 0], 'a player: grey cards at the end of the list, level 999 last, not for sale, not to give; every name fits its card');
+        [true, '⛰️ level 999', false, false, 'outfit_flame,outfit_galaxy,outfit_diamond,outfit_master', 0], 'a player: grey cards at the end of the list, level 999 last, not for sale, not to give; every name fits its card');
       await p.evaluate(() => { RULES.levels.blockedFrom = 1001; __mj.S.level = 999; });
       t.eq(await p.evaluate(() => [figOwns(findCatalogItem('fig', 'outfit_master')), figOwns(findCatalogItem('fig', 'outfit_galaxy')), figOwns(findCatalogItem('fig', 'shoes_crystal'))]), [false, true, true], 'at level 999, not yet won: the two lower sets, not the grandmaster');
       await p.evaluate(() => { __mj.S.level = 1000; syncEarnedFig(); });

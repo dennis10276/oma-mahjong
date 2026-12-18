@@ -832,11 +832,15 @@ The owner uses more than one AI agent on this project. Read this before changing
   lantern 225, dragonfly wings 240, sun crown 250, fox 260, sun suit 270).
 - Three whole sets above the dragon (owner, 2026-12-18: "not just a suite but a full outfit for future 999", then on the
   drawings: "Make C more themed in my mahjong game. I like B and A as well for 600-800 range but a but tuned down on the
-  A one"). Each set is six pieces (shoes, pet, hand, hat, back, suit). Diamond, calm: 600, 620, 640, 660, 680, suit 700.
-  Night sky: 720, 740, 760, 775, 790, suit 800. The Grandmaster of Omajong, all six on reaching level 999: a green and
+  A one"; on the stills: "The tiles of the grootmeester should be the real tiles. swap A and B on when earned"). Each set
+  is six pieces (shoes, pet, hand, hat, back, suit). Night sky: 600, 620, 640, 660, 680, suit 700. Diamond, calm: 720,
+  740, 760, 775, 790, suit 800. The Grandmaster of Omajong, all six on reaching level 999: a green and
   gold suit with the wooden tray as its belt and sunflowers on the hem, a crown and a fan of Omajong's own sunflower
-  tiles, the golden tile, a golden turtle that carries a small pile, gold slippers (`TILE()` in figure.js draws the
-  game's tile: cream face, yellow rim, green side). A code-themed suit was drawn first and taken out again (the owner:
+  tiles, the golden tile, a golden turtle that carries a small pile, gold slippers. `TILE()` in figure.js is the board's
+  real tile, by the numbers of style.css (`body.sunny .tile`: 57 by 71, corners 14%, the cream gradient, yellow rim, green
+  side, the emoji of the Zonnebloem faces; gold = `.tile.gold` with ✨). When the tile's look changes in style.css, change
+  `TILE()` with it (`t_figure.js` compares the colours). Each picture gets gradient ids of its own (`tilePics`): a
+  gradient that sits in a hidden screen's picture does not paint another picture's tiles. A code-themed suit was drawn first and taken out again (the owner:
   "a code themed suite isnt cool for everyone"). The 999 set has `dev: true` in the catalog: the dashboard switch
   "Ontwikkelaar" (`PARTS` id `dev`, `solo`, group Bijzonder; on only when a player's own cfg has `dev: true`, never by
   the "all players" row) gives it to the developer now. It is never stored in `S.owned`, its card says "💻 Ontwikkelaar"

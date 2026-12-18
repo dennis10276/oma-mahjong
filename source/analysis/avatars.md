@@ -174,8 +174,10 @@ familypass and familypass+ Also we can just show in the card how to earn so we c
 - A developer suit with a code theme was drawn and taken out ("a code themed suite isnt cool for everyone ... not just a
   suite but a full outfit for future 999 as well"). Three looks were drawn; the owner: "Make C more themed in my mahjong
   game. I like B and A as well for 600-800 range but a but tuned down on the A one."
-  - Diamond (calm): crystal boots 600, white wolf 620, big diamond 640, crystal crown 660, crystal wings 680, suit 700.
-  - Night sky: star boots 720, own planet 740, star staff 760, star halo 775, crescent moon 790, star suit 800.
+  On the stills of that: "The tiles of the grootmeester should be the real tiles. swap A and B on when earned."
+  - Night sky: star boots 600, own planet 620, star staff 640, star halo 660, crescent moon 680, star suit 700.
+  - Diamond (calm): crystal boots 720, white wolf 740, big diamond 760, crystal crown 775, crystal wings 790, suit 800.
   - The Grandmaster of Omajong, all six pieces at level 999: suit with the wooden tray as belt, tile crown, tile fan,
-    golden tile, tile turtle, gold slippers; all drawn with the game's own sunflower tiles.
+    golden tile, tile turtle, gold slippers. Its tiles are the board's real tiles (same face, rim, side and emoji; the
+    golden tile is the board's golden tile).
 - The developer has the 999 set now by the dashboard switch "Ontwikkelaar" (per player, off for everyone else).
