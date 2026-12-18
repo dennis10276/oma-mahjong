@@ -52,12 +52,15 @@ function attempt(mix, layout, players, { seed, wallMs, iters, twinsMs = 120000, 
     layoutOk: F.measureForBuild(design, { targets }).ok && !F.layoutFailure(design, { targets }), clockCorners: P.seen(design.tiles, design.clock.i) });
   if (mix.fresh != null) Object.assign(record, { fresh: idOf(mix.parts[mix.fresh]), freshName: mix.parts[mix.fresh].name, freshBites: record.bites[mix.fresh],
     ideaHolds: route.ok ? require('./new_traps').ideaHolds(design, parts[mix.fresh], joint.slots[mix.fresh]) : null });
-  record.qualified = record.result === 'built' && record.fiveMinutes && record.twinsApart && record.layoutOk && record.clockCorners >= 1;
+  record.qualified = record.result === 'built' && record.fiveMinutes && record.twinsApart && record.layoutOk && record.clockCorners >= 1 && newTrapCounts(record);
   return record;
 }
 
 // Extra trap parts on top of a five-minute mix (Dennis 2026-12-17: "put extra trap parts on top and make it like 20-25"):
 // small plain parts, which mix best, from levels the mix and the layout do not use.
+// A new trap must bite, and an ice trap must still read as designed (new_traps.js ideaHolds); else the board does not count.
+const newTrapCounts = record => record.fresh == null || (record.freshBites.length > 0 && record.ideaHolds !== false);
+
 function withExtras(mix, plain, layout, random, most) {
   const extras = [], count = most > 0 ? 1 + Math.floor(random() * most) : 0;
   for (let tries = 0; tries < 40 && extras.length < count; tries++) {
@@ -79,7 +82,7 @@ function withFresh(mix, fresh, layout, random) {
   return { ...mix, parts: [...mix.parts, fits[Math.floor(random() * fits.length)]], fresh: mix.parts.length };
 }
 
-module.exports = { attempt, withExtras, withFresh };
+module.exports = { attempt, withExtras, withFresh, newTrapCounts };
 
 if (require.main === module) {
   const { values } = parseArgs({ options: { minutes: { type: 'string' }, bases: { type: 'string' }, out: { type: 'string' }, seed: { type: 'string', default: '1' },

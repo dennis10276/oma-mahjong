@@ -41,3 +41,17 @@ test('with no new parts the mix comes back untouched', () => {
   const mix = { parts: [donor(276, 7)], sourceMinutes: {} };
   assert.equal(withFresh(mix, [], layout, first), mix);
 });
+
+// Trial of 2026-12-18: on 24 of 30 boards the hand-written ice part bit, but only as a buried twin.
+const { newTrapCounts } = require('../tools/builder/bank/mix_night');
+
+test('a board with a new trap counts only when the trap bites and its ice idea still holds', () => {
+  assert.equal(newTrapCounts({ fresh: '30000/0', freshBites: [2, 5], ideaHolds: true }), true);
+  assert.equal(newTrapCounts({ fresh: '30000/0', freshBites: [2, 5], ideaHolds: null }), true);    // a trap without ice
+  assert.equal(newTrapCounts({ fresh: '30000/0', freshBites: [2, 5], ideaHolds: false }), false);
+  assert.equal(newTrapCounts({ fresh: '30000/0', freshBites: [], ideaHolds: true }), false);
+});
+
+test('a board without a new trap is not held to it', () => {
+  assert.equal(newTrapCounts({}), true);
+});
