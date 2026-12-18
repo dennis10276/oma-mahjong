@@ -140,3 +140,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
 
 ## Since 2.02.1
 
+- 2026-12-18 | HOTFIX ranking: the hearts were cut off on the right (owner on 1.0.1: "On the right side the heart is
+  cut off"). A long line of family news on top of the list made the list's one column, and every row with it, wider than
+  the pink block. The column can no longer grow past the block (also the All-time list, the news pop-up, the task
+  list); the news line ends in "…". Regression test "ranking hotfix: a long family news line..." (red on 1.0.1) |
+  claude/project-thread-hih6e8 | still OK'd by the owner on 2026-12-18 ("OK") | no rules, no new APK
