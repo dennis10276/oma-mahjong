@@ -188,8 +188,13 @@ The owner uses more than one AI agent on this project. Read this before changing
   (`CARE_CLIMB`, `Layouts.careFit` from the sunny tries `S.att.Z<n>`): 0 = 8% face-down (family rule) / 75% target,
   100 = the family's 40% / 42%; one place per level, 10 back after a level of 4+ tries, 3 up after 3 first-try wins in a
   row, at most 20 ahead of plan and never past the family. Steep ahead (`S.level` above the sunny level when it first
-  opens): neither limit; past the family the share and target move over the next 100 places to the end point 70% / 15%
-  and stay there. Worked out once when a level first opens and kept in `S.sun.careAt` (every try the same board; logged
+  opens): neither limit, and the climb starts higher (owner, same day: "start higher and climb from there"): at 101 half a
+  place per steep level past 101 (`CARE_CLIMB.head`; steep 150 = place 25, steep 300 = the family level, 500+ = the end
+  point); past the family the share and target move over the next 100 places to the end point 70% / 15% and stay there.
+  The head start counts only where the climb begins (no stored place yet); a stored place is never lifted.
+  The sunny route is never closed (owner, 2026-12-18: "Yes" to keeping it open past 349): `levelBlocked(level, sun)`
+  is false for sunny levels, for the built-in gate (`RULES.levels.blockedFrom`) and the dashboard's alike, because sunny
+  levels are made on the phone and nothing waits for approval. Test: `t_level_gate.js`. Worked out once when a level first opens and kept in `S.sun.careAt` (every try the same board; logged
   as `cp`), going on from the last stored place below it (`careAtFor` in board.js), so grandma's climb, which started at
   157 before, carries on without a jump. Pile sizes follow the sunny tile rule (`t_sun_size.js`). Never the alarm clock;
   ice and locks stay. Tests: `t_layouts.js`, `t_grandma.js`. History: 1.61 caught her up with the family over 119-143,

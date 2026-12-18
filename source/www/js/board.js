@@ -62,7 +62,8 @@ function careAtFor(level) {
   if (z.careAt[level] == null) {
     const below = Object.keys(z.careAt).map(Number).filter(n => n < level && z.careAt[n] != null && Number.isFinite(Number(z.careAt[n])));
     const from = below.length ? Math.max(...below) : undefined;
-    z.careAt[level] = Layouts.careFit(level, sunAtt(), { open: (Number(S.level) || 1) > level, from, at: from != null ? Number(z.careAt[from]) : undefined });
+    const steep = Number(S.level) || 1;
+    z.careAt[level] = Layouts.careFit(level, sunAtt(), { open: steep > level, steep, from, at: from != null ? Number(z.careAt[from]) : undefined });
     save();
   }
   return z.careAt[level];
