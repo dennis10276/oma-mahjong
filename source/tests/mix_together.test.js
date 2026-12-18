@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { fiveMinuteMixes } = require('../tools/builder/bank/mix_together');
+const { fiveMinuteMixes, clockTight } = require('../tools/builder/bank/mix_together');
 
 const players = ['Dennis', 'Blind'];
 const donor = (level, dennis, blind, extra = {}) => ({ level, decision: 0, measuredMs: { Dennis: dennis * 60000, Blind: blind * 60000 },
@@ -25,4 +25,22 @@ test('a mix never takes two parts of one level, two clocks or more than two keys
 test('the reported source minutes are the sum per player', () => {
   const [mix] = fiveMinuteMixes([donor(260, 2, 1), donor(261, 2, 2), donor(262, 1.5, 2.25)], players);
   assert.deepEqual(mix.sourceMinutes, { Dennis: 5.5, Blind: 5.25 });
+});
+
+// Dennis 2026-12-18: "for 350+ we want 1 spare clock move max"
+test('a clock number that is the shortest way, or one move more, is kept', () => {
+  assert.equal(clockTight({ clock: { n: 23 } }, { k: 23 }), true);
+  assert.equal(clockTight({ clock: { n: 23 } }, { k: 22 }), true);
+});
+
+test('two spare clock moves, an unsure search or no search result are refused', () => {
+  assert.equal(clockTight({ clock: { n: 23 } }, { k: 21 }), false);
+  assert.equal(clockTight({ clock: { n: 23 } }, { k: 22, unsure: true }), false);
+  assert.equal(clockTight({ clock: { n: 23 } }, null), false);
+  assert.equal(clockTight({ clock: { n: 23 } }, { k: 24 }), false);
+});
+
+test('the tight pass keeps only a clock number that is the shortest way', () => {
+  assert.equal(clockTight({ clock: { n: 23 } }, { k: 23 }, 0), true);
+  assert.equal(clockTight({ clock: { n: 23 } }, { k: 22 }, 0), false);
 });

@@ -87,14 +87,18 @@ function screen(host, mix, players, { seed = 1, joints = 3, deals = 6, minClock 
 }
 
 // Move look-alike pictures apart (separate.js) while every proved part keeps biting and the clock stays where it is.
+// Dennis 2026-12-18: "for 350+ we want 1 spare clock move max": the shown number is the shortest way or one move more.
+const MAX_SPARE = 1;
+const clockTight = (design, shortest, spare = MAX_SPARE) => Boolean(shortest) && !shortest.unsure && shortest.k <= design.clock.n && design.clock.n - shortest.k <= spare;
+
 function separateTwins(design, mix, players, slots, { seed, wallMs }) {
   const minimum = E.clockShortest(E.game(clone(design)), { nodes: 180000, ms: 4000 })?.k;
   const choices = mix.parts.map((donor, i) => donor.part.choice.map(tile => slots[i][tile]));
-  const validate = candidate => {
+  const validateWith = spare => candidate => {
     const route = E.trace(E.game(candidate), candidate.solution);
     if (!route.ok) return { ok: false, why: 'route' };
     const shortest = E.clockShortest(E.game(clone(candidate)), { nodes: 180000, ms: 850 });
-    if (!shortest || shortest.unsure || shortest.k !== minimum) return { ok: false, why: 'clock' };
+    if (!clockTight(candidate, shortest, spare)) return { ok: false, why: 'clock' };
     const evidence = P.decisions(candidate, choices, { budget: { nodes: 20000, ms: 1500 }, until: Date.now() + 8000 });
     if (!denseEvidence(evidence, mix.parts, players, route.clockStart, FLOOR_MINUTES)) return { ok: false, why: 'parts' };
     const pairs = P.pairs(candidate, candidate.solution), waits = P.stays(candidate, candidate.solution);
@@ -102,11 +106,16 @@ function separateTwins(design, mix, players, slots, { seed, wallMs }) {
     return FAIR.guessFree(candidate, { ms: 950 }).result === 'yes' ? { ok: true } : { ok: false, why: 'guess' };
   };
   // Dennis 2026-12-18: first trade touching tiles with tiles taken after the clock (part tiles keep their picture), then the general pass.
-  // The clock number stays the same: the shown number is the shortest way, and a shorter way would give spare moves.
-  const started = Date.now(), traded = tradeAfterClock(design, { validate, protect: slots.flat(), wallMs: wallMs / 3 }).design;
-  if (closeTwins(traded).meets) return traded;
-  const repair = separate(traded, { seed, peek: true, k: minimum, validate, wallMs: Math.max(1500, wallMs - (Date.now() - started)) });
-  return repair.validated && repair.after.meets ? repair.design : null;
+  // The shown clock number stays. First only trades that keep it the shortest way; if that fails, once more with one spare move
+  // (a loose trade taken early can end in a dead end, so the tight pass goes first).
+  for (let spare = 0; spare <= MAX_SPARE; spare++) {
+    const validate = validateWith(spare), started = Date.now();
+    const traded = tradeAfterClock(design, { validate, protect: slots.flat(), wallMs: wallMs / 3 }).design;
+    if (closeTwins(traded).meets) return traded;
+    const repair = separate(traded, { seed, peek: true, k: minimum, validate, wallMs: Math.max(1500, wallMs - (Date.now() - started)) });
+    if (repair.validated && repair.after.meets) return repair.design;
+  }
+  return null;
 }
 
 function qualify(host, mix, players, screened, { seed = 1, wallMs = 150000, iters = 16 } = {}) {
@@ -134,7 +143,7 @@ function qualify(host, mix, players, screened, { seed = 1, wallMs = 150000, iter
   return { accepted: true, design, clock: design.clock.n, proof, slots: screened.slots, pairs: P.pairs(design, design.solution) };
 }
 
-module.exports = { fiveMinuteMixes, screen, qualify, separateTwins };
+module.exports = { fiveMinuteMixes, screen, qualify, separateTwins, clockTight };
 
 if (require.main === module) {
   const { values } = parseArgs({ options: { minutes: { type: 'string' }, bases: { type: 'string' }, out: { type: 'string' },
