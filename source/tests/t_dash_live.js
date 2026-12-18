@@ -48,7 +48,7 @@ function sample(now) {
     },
     reports: { r1: { by: 'pA', about: 'pB', what: 'name', t: now - H }, r2: { by: 'pA', about: 'pC', what: 'avatar', t: now - 2 * H, done: true } },
     blocks: { pA: { pB: 1, pC: 2 }, pB: { pC: 3 } },
-    deletions: { pZ: now - 5 * D },
+    deletions: { pZ: now - 5 * D, pDone: { t: now - 9 * D, ok: now - 8 * D, done: now - 8 * D } },   // (an approved one is not waiting)
     passOrders: {
       o1: { cid: 'c2', src: 'play', order: 'GPA.1', state: 'granted', t: now - 2 * D },
       o2: { cid: 'c2', src: 'mollie', order: 'tr_1', state: 'granted', t: now - 40 * D },
@@ -213,7 +213,7 @@ module.exports = [
         await p.evaluate(() => document.querySelector('#cfgBox [data-remove]').click()); await sleep(1500);
         t.eq([db.get('scores/pGone'), db.get('plays/pGone'), db.get('plays/cfg-pGone'), db.get('hearts/pAnn/pGone'), db.get('plays/msg-pAnn/m'), db.get('owners/pGone'), db.get('pidOf/u1')],
           [null, null, null, null, null, null, null], 'everything of the player is gone');
-        t.ok(typeof db.get('deletions/pGone') === 'number', 'the nightly job is told (archive recordings)');
+        t.ok(db.get('deletions/pGone/ok') > 0 && db.get('deletions/pGone/t') > 0, 'approved at once: the nightly job is told (archive recordings)', db.get('deletions/pGone'));
         t.ok(db.get('scores/pAnn') && db.get('plays/pAnn'), 'the others stay');
         t.eq(errs, [], 'no errors on the dashboard');
       } finally { await ctx.close(); site.close(); }

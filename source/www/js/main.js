@@ -128,12 +128,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) appS
     save();
   } }
 // (window.__mjBoot: tests wait for it, so a stuck gift is settled before they look at the wallet)
-window.__mjBoot = fetchOnline().then(async ok => { if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } maybeOfferInvite(); if (!otherPopup('seat') && !otherPopup('tester')) otherPopup('playtest'); setTimeout(() => ACCOUNT.need === 'play' ? maybeOfferGoogle() : otherPopup('google'), 1800); });   // (one "other" pop-up per open: features/welcome)
+// (checkDeletion first: once the owner approved "delete my data" this phone starts over, features/circles/screen.js)
+window.__mjBoot = fetchOnline().then(async ok => { if (ok && await checkDeletion() === 'done') return; if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } maybeOfferInvite(); if (!otherPopup('seat') && !otherPopup('tester')) otherPopup('playtest'); setTimeout(() => ACCOUNT.need === 'play' ? maybeOfferGoogle() : otherPopup('google'), 1800); });   // (one "other" pop-up per open: features/welcome)
 // back to the app after a while (phones keep it in memory): the same as opening it again
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
-  if (hiddenAt && Date.now() - hiddenAt > 10 * 60000) fetchOnline().then(ok => { if (ok) checkPassed(); });
+  if (hiddenAt && Date.now() - hiddenAt > 10 * 60000) fetchOnline().then(ok => { if (ok) { checkPassed(); checkDeletion(); } });
 });
 startHeartStream();
 updatePresence();

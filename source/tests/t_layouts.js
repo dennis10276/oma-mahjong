@@ -200,6 +200,19 @@ module.exports = [
     },
   },
   {
+    name: 'sunny climb, steep route ahead: a head start of half the gap between the steep level and 101',
+    async run(t) {
+      const R = Layouts.CARE_CLIMB, fit = Layouts.careFit;
+      t.eq(R.head, 0.5, 'half a place per steep level past 101');
+      t.eq([150, 300, 500, 1000].map(steep => fit(101, {}, { open: true, steep })), [25, 100, 200, 200], 'steep 150, 300, 500, 1000: the start place (at most the end point)');
+      t.eq(fit(101, {}, { steep: 300 }), 0, 'not ahead: no head start');
+      t.eq(fit(111, {}, { open: true, steep: 300 }), 110, 'and climbs from there');
+      t.eq(fit(105, { L101: 9, L102: 9, L103: 9, L104: 9 }, { open: true, steep: 300 }), 64, 'hard levels still step back from it');
+      t.eq(fit(180, {}, { from: 175, at: 30, open: true, steep: 500 }), 35, 'once a place is stored the climb goes on from there');
+      t.ok(Math.abs(Layouts.forLevel(101, 1.6, 1, 'care', fit(101, {}, { open: true, steep: 300 })).diff.down - 0.4) < 1e-9, 'steep 300: sunny 101 already at the family face-down share');
+    },
+  },
+  {
     name: 'sunny climb continues from a stored place (grandma: no jump when the climb moved to 101)',
     async run(t) {
       const fit = Layouts.careFit;

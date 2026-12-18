@@ -192,3 +192,41 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   place (no jump). Sunny 101+ get new boards for whoever has not played them; a half-played sunny board starts again
   (sunny board version 3); progress and stars stay | claude/sun-climb | owner approved the design on 2026-12-18 ("Your
   design it good", "build it"); no screen changes, so no stills | no rules, no new APK
+- 2026-12-18 | The figure's wardrobe and three top sets. The wardrobe is one list per place: no route headings and no
+  words about what a group of pieces is meant to be; each card says how it is earned, an earned piece has a gold card.
+  The Familiepas pieces and avatars are for everyone with a pass (also a Familiepas+ that is on no family yet). The
+  ladder's holes are filled: climbing helmet at steep 75, the Viking helmet moved to 150 (players between 75 and 150
+  hand it back and wear the climbing helmet), microphone at 140, and seven calm cool pieces on the sunny route (120 to
+  270). Three whole sets of six pieces wait for the new levels: Night sky 600-700, Diamond 720-800, and the
+  Grandmaster of Omajong at level 999, made of the board's real tiles. The dashboard switch "Ontwikkelaar" (per
+  player, off for everyone) gives the 999 set to the developer now. Tests t_figure.js, t_dash.js |
+  claude/project-thread-qbmo49 | stills OK'd by the owner on 2026-12-18 ("Ok in next") | no rules, no new APK; the
+  switch "Ontwikkelaar" needs the family dashboard published (comes with the release, or `release.py --dashboard-only`)
+- 2026-12-18 | HOTFIX family promo + the family button. A Familiepas+ holder (owner on 1.0.1, a tester with the pass:
+  "I don't want to see this as a family pass+ holder") gets no "start a family, a year free" line after a win, no
+  "you are player N" news, and nobody who already plays in a family (the test family included) is asked to start one.
+  The line after a win is a gold button now (start / invite / "Familiepas+ kopen"). The Familiepas+ is promoted where it
+  can be bought, never to holders, in grandma mode or on the test family: after a win and on the home screen's family
+  button ("Familiepas+ kopen · Voor altijd · nog N"), not on the ranking. A holder's home button shows "Nog N van de 250"
+  and is gone once the 250 are taken. Pass screen: "Zonder Familiepas+: een jaar gratis, tot <date>". The free family of
+  the first 250 stays one year (owner's card choice). Regression cases in t_family_win_promo.js |
+  claude/project-thread-vspvpe | stills OK'd by the owner on 2026-12-18 ("OK", 17:54 CET) | no rules, no new APK
+- 2026-12-18 | Settings: no "Voortgang wissen" (one tap erased everything). "Mijn gegevens wissen" is a request: the phone
+  writes deletions/<pid>, settings show "Wissen aangevraagd op …", the player plays on. The owner clicks Wissen (removes
+  everything online at once, writes { t, ok }) or Afwijzen (removes the request, the button comes back) on the family
+  dashboard, section Gegevens wissen; the live dashboard counts waiting requests and puts them on the to-do list. The
+  nightly job only finishes approved ones (archive) and marks them done; the phone wipes itself once approved. Site
+  delete/privacy pages nl+en follow ("binnen 30 dagen"). Regression tests t_progress.js "no erase progress", t_circles.js
+  (dashboard, nightly job, phone flow), circles_rules_emulator.js | claude/project-thread-wqatkh | stills OK'd by the
+  owner on 2026-12-18 ("OK", 18:09 CET) | NEW rules.json (only the admin writes the approval); no new APK, no functions
+- 2026-12-18 | Sunny route: never closed (the 350 gate and the dashboard's gate are for the steep route only; sunny levels
+  are made on the phone); a player whose steep level is ahead starts the sunny climb at 101 higher: half a place per steep
+  level past 101 (steep 150 = place 25, 300 = family level, 500+ = the hardest), then climbs from there (hard levels still
+  step back) | claude/sun-head | the owner's choices on 2026-12-18 ("Yes" to sunny past 349; "start higher and climb from
+  there"); the screens only lose the 🔒 past 349, no stills | no rules, no new APK
+- 2026-12-18 | Clock help stops after level 85: from steep level 86 nobody gets help with the clock (no "zetten", orange
+  rims, card, sheet on a tap, "Laat zien waar ik begin", calm clock or "5 zetten" warning; the ring message only says after
+  how many moves it rang). A grandma or grandpa gets it all back on a level after the clock rang there 3 times in a row
+  (a full tray breaks the row; the third ring offers the calm clock), until she wins it. Levels 81-85 and the lessons as
+  before. Regression tests t_clock_help.js | claude/project-thread-bdttap | stills OK'd by the owner on 2026-12-18
+  ("OK", 22:24 CET) | no rules, no new APK

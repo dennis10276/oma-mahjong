@@ -291,23 +291,6 @@
     return { S, migrated: true, freshInstall: false, hadSun, oldTotalStars };
   }
 
-  /** Erase progress (`settings.js` `confirmReset`) without re-triggering migration. */
-  function resetProgressState(S, now = new Date()) {
-    pendingGiftSpends.delete(S);
-    const keepLang = S.lang;
-    const keepPid = S.pid;
-    const keepName = S.name;
-    const keepAvatar = S.avatar;
-    const fresh = econDefaults(now);
-    for (const k of Object.keys(S)) delete S[k];
-    Object.assign(S, fresh);
-    if (keepLang !== undefined) S.lang = keepLang;
-    if (keepPid !== undefined) S.pid = keepPid;
-    if (keepName !== undefined) S.name = keepName;
-    if (keepAvatar !== undefined) S.avatar = keepAvatar;
-    return S;
-  }
-
   function normalizePendingGiftOut(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const p = raw.payload;
@@ -1192,7 +1175,6 @@
     newWeekObj,
     econDefaults,
     loadAndMigrateSave,
-    resetProgressState,
     addCoins,
     spendCoins,
     onCoins,

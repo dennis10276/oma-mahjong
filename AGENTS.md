@@ -188,8 +188,13 @@ The owner uses more than one AI agent on this project. Read this before changing
   (`CARE_CLIMB`, `Layouts.careFit` from the sunny tries `S.att.Z<n>`): 0 = 8% face-down (family rule) / 75% target,
   100 = the family's 40% / 42%; one place per level, 10 back after a level of 4+ tries, 3 up after 3 first-try wins in a
   row, at most 20 ahead of plan and never past the family. Steep ahead (`S.level` above the sunny level when it first
-  opens): neither limit; past the family the share and target move over the next 100 places to the end point 70% / 15%
-  and stay there. Worked out once when a level first opens and kept in `S.sun.careAt` (every try the same board; logged
+  opens): neither limit, and the climb starts higher (owner, same day: "start higher and climb from there"): at 101 half a
+  place per steep level past 101 (`CARE_CLIMB.head`; steep 150 = place 25, steep 300 = the family level, 500+ = the end
+  point); past the family the share and target move over the next 100 places to the end point 70% / 15% and stay there.
+  The head start counts only where the climb begins (no stored place yet); a stored place is never lifted.
+  The sunny route is never closed (owner, 2026-12-18: "Yes" to keeping it open past 349): `levelBlocked(level, sun)`
+  is false for sunny levels, for the built-in gate (`RULES.levels.blockedFrom`) and the dashboard's alike, because sunny
+  levels are made on the phone and nothing waits for approval. Test: `t_level_gate.js`. Worked out once when a level first opens and kept in `S.sun.careAt` (every try the same board; logged
   as `cp`), going on from the last stored place below it (`careAtFor` in board.js), so grandma's climb, which started at
   157 before, carries on without a jump. Pile sizes follow the sunny tile rule (`t_sun_size.js`). Never the alarm clock;
   ice and locks stay. Tests: `t_layouts.js`, `t_grandma.js`. History: 1.61 caught her up with the family over 119-143,
@@ -312,6 +317,14 @@ The owner uses more than one AI agent on this project. Read this before changing
   number, no sheet on a tap. The played lessons keep it all; the ring message and the calm clock stay for everyone.
   The word alone ("8 zetten") stays for everyone while the clock is new: up to level `clockFrom + clockHelp.cards` (85),
   `clockWordOn()` (owner, 2026-12-18: "keep that for the first 5 clock levels then skip the moves").
+- No help from level 86 (owner, 2026-12-18: "make sure that normal players dont get any help after 85"; grandmas "Only get
+  it back once they lose a clock level to the clock 3 times in a row"): on steep levels above `clockFrom + clockHelp.cards`
+  the clock is bare for everyone: no word, no rims, no card, no sheet on a tap, no "Laat zien waar ik begin", no calm clock
+  (not offered, and one switched on earlier gives no extra moves there; the Settings row hides once a normal player is past
+  85), no "5 zetten" warning; the ring message only says after how many moves it rang (`clockText`). A grandma or grandpa
+  gets all of it back on that level after `clockHelp.backAfter` (3) rings in a row there (`S.ckRing.r`, a full tray sets it
+  back to 0, `clockStuck`); the third ring then offers the calm clock. It stays back on that level until she wins it
+  (`S.ckRing.h`). `clockAid()` / `clockHelpNow()` in clock.js. Levels 81-85 and the played lessons are unchanged.
 - The ring message says what still lay on the clock. "Laat zien waar ik begin" starts the level again with the hand on the
   level's own stored solution up to the clock tile and on until the tray is nearly empty (`clockGuide`). Only when she
   asks: the 1.68 rule (no automatic tips between tries) stands. Every clock level needs a stored solution that reaches the

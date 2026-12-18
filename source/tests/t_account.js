@@ -121,7 +121,7 @@ module.exports = [
       const p = await t.phone({ state: { pid: PID, level: 6 }, db, init: APP, initArg: GTOK });
       await p.evaluate(() => pushScore()); await sleep(400);
       await p.evaluate(() => googleLogin(null)); await sleep(700);
-      t.ok(await p.evaluate(() => deleteMyData()), 'deleted');
+      await p.evaluate(() => removeOwnData());   // (after the owner approved "delete my data", t_circles.js)
       t.eq(db.auth.deleted, ['u1'], 'the Firebase account u1 is deleted (with its Google link)');
       t.eq(await p.evaluate(() => [Auth.uid(), Auth.linked()]), ['', false], 'the phone forgets it');
     },

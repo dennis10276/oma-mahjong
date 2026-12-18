@@ -966,13 +966,22 @@ async function makeRestoreCode(pid, btn) {
 // Removing a player (owner, 2026-12-15: "I should be able to remove players from the dashboard as beheerder").
 // Admin only. Deletes everything of the player in the database, the same list as "Mijn gegevens wissen" in the app
 // (remove-player.js, shared with the nightly job): score line (so the ranking), play history, recordings, hearts and
-// messages they sent, their place in circles, sign-in link. deletions/<pid> is written first, so the nightly job also
-// removes their recordings from the private archive and finishes anything that was refused here.
+// messages they sent, their place in circles, sign-in link. deletions/<pid> = { t, ok } is written first, so the nightly
+// job also removes their recordings from the private archive and finishes anything that was refused here.
 // Cannot be undone. A phone that still has the game would start again under the same name on its next level.
 function removeBox(pid) {
   if (!DashAuth.admin()) return '';
   return `<h3 class="cfg-group">🗑️ Speler verwijderen</h3><div class="cfgs"><div class="cfg"><span><b>Alles van ${esc(nameOf(pid))} wissen</b><small>Haalt de speler uit de ranglijst en van dit dashboard: scores, speelgeschiedenis, opnames, verstuurde hartjes en berichten, plekken in kringen en de koppeling met de telefoon. Kan niet ongedaan worden. Speelt deze telefoon nog, dan komt de speler bij het volgende level terug als nieuwe regel.</small></span>
     <button class="rc-btn" data-remove="1">Verwijderen…</button></div></div>`;
+}
+// the database as remove-player.js wants it, with the admin's sign-in (also circles-admin.js: an approved "delete my data")
+function adminIO() {
+  const fail = r => { throw new Error('HTTP ' + (r ? r.status : '?')); };
+  return {
+    get: async (p, params = {}) => { await dbAuthReady(); const r = await fetch(dbUrl(p, new URLSearchParams(params).toString()), { cache: 'no-store' }); if (r.status === 401 || r.status === 403) return null; if (!r.ok) fail(r); return r.json(); },
+    del: async p => { const r = await dbSend(p, null, 'DELETE'); if (!r.ok) fail(r); },
+    put: async (p, v) => { const r = await dbSend(p, v); if (!r.ok) fail(r); },
+  };
 }
 async function removePlayer(pid, btn) {
   const name = nameOf(pid);
@@ -981,14 +990,9 @@ async function removePlayer(pid, btn) {
   if (typed === null) return;
   if (typed.trim() !== String(name).trim()) { alert('De naam klopt niet: er is niets verwijderd.'); return; }
   btn.disabled = true; btn.textContent = 'Bezig…';
-  const fail = r => { throw new Error('HTTP ' + (r ? r.status : '?')); };
-  const io = {
-    get: async (p, params = {}) => { await dbAuthReady(); const r = await fetch(dbUrl(p, new URLSearchParams(params).toString()), { cache: 'no-store' }); if (r.status === 401 || r.status === 403) return null; if (!r.ok) fail(r); return r.json(); },
-    del: async p => { const r = await dbSend(p, null, 'DELETE'); if (!r.ok) fail(r); },
-    put: async (p, v) => { const r = await dbSend(p, v); if (!r.ok) fail(r); },
-  };
-  await dbSend(`deletions/${pid}`, { '.sv': 'timestamp' }).catch(() => null);   // (the nightly job finishes the archive; refused under the old rules)
-  const res = await RemovePlayer.remove(pid, io);
+  // (approved at once: the nightly job finishes the archive, and a phone that asked for it wipes itself; refused under old rules)
+  await dbSend(`deletions/${pid}`, { t: { '.sv': 'timestamp' }, ok: { '.sv': 'timestamp' } }).catch(() => null);
+  const res = await RemovePlayer.remove(pid, adminIO());
   const key = p => p === `scores/${pid}` || p === `plays/${pid}`;
   const bad = res.failed.filter(([p]) => key(p));
   if (bad.length) { alert(`Verwijderen lukte niet helemaal (${bad.map(f => f[0]).join(', ')}). Zijn de nieuwste databaseregels gepubliceerd? De nachtelijke taak probeert het opnieuw.`); btn.disabled = false; btn.textContent = 'Verwijderen…'; return; }
