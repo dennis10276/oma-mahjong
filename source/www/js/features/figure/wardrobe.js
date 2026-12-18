@@ -40,10 +40,12 @@ const figSoon = it => !!(it && it.steep && levelBlocked(it.steep));
 //   piece that IS earned in that place, and the piece is told as new on the day it is earned.
 //   Later that day the Viking helmet moved from 75 to 150 ("looks too cool already for level 75"): S.figV 4 runs the same
 //   take-back once more, so a player below 150 hands it in and wears the climbing helmet of 75.
+// - the microphone became a coin piece too (`was: 250`, S.figV 5; the owner: "make it buyable and make the earned things
+//   for 140 something a bit cooler"): whoever had passed level 250 keeps it; the boombox is the steep piece of 140 now.
 function figKeepOld() {
-  if (!S.owned || S.figV >= 4) return;
+  if (!S.owned || S.figV >= 5) return;
   const own = Array.isArray(S.owned.fig) ? S.owned.fig : (S.owned.fig = []);
-  if (!(S.figV >= 2)) for (const it of SHOP_CATALOG.fig) if (it.was && !it.steep && S.level > it.was && !own.includes(it.id)) own.push(it.id);
+  for (const it of SHOP_CATALOG.fig) if (it.was && !it.steep && !(S.figV >= (it.wasV || 2)) && S.level > it.was && !own.includes(it.id)) own.push(it.id);   // (wasV: the S.figV that made it a coin piece)
   const back = SHOP_CATALOG.fig.filter(it => it.earnOnly && it.steep && !figEarned(it) && own.includes(it.id));
   if (back.length) {
     const gone = back.map(it => it.id);
@@ -53,7 +55,7 @@ function figKeepOld() {
       S.fig[it.slot] = figBestSteep(it.slot, S.level);
     }
   }
-  S.figV = 4;
+  S.figV = 5;
 }
 function syncEarnedFig() {
   if (!S.owned) return;

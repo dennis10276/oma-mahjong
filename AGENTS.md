@@ -829,7 +829,8 @@ The owner uses more than one AI agent on this project. Read this before changing
   avatars are for everyone with a pass (`hasPass()`, profile.js): a family of mine has the pass, or my Familiepas+ credit
   is on no family yet. The ladder has no holes: climbing helmet at steep 75, the Viking helmet moved to 150 ("looks too
   cool already for level 75"; `figKeepOld` `S.figV` 4 takes it back below 150 and the figure wears the climbing helmet),
-  the microphone at 140; the sunny route earns cool pieces too, only calmer (pilot glasses 120, rainbow jumper 145,
+  a boombox at 140 (the microphone, level 250 up to 1.0.2, is a coin piece of 120 now: "make it buyable and make the earned
+  things for 140 something a bit cooler"; `was: 250`, `wasV: 5`: whoever had earned it keeps it); the sunny route earns cool pieces too, only calmer (pilot glasses 120, rainbow jumper 145,
   lantern 225, dragonfly wings 240, sun crown 250, fox 260, sun suit 270).
 - Three whole sets above the dragon (owner, 2026-12-18: "not just a suite but a full outfit for future 999", then on the
   drawings: "Make C more themed in my mahjong game. I like B and A as well for 600-800 range but a but tuned down on the
