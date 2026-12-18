@@ -4,7 +4,7 @@
 // those pictures elsewhere; the rest is filled with pairs. Then a hill-climb (swap pictures of filler tiles, flip a
 // filler face-down, move the clock or a key) keeps the board with the most minutes of parts that still bite, the
 // clock 15-30 moves away. Last, harden.js (noFree, keep: the same parts still bite) and the fairness checks.
-const { otherMelters } = require('./place_together');
+const { otherMelters } = require('./place_together'), { dealApart, sameTogether } = require('./separate');
 const E = require('../engine.js'), P = require('./parts.js'), FAIR = require('./fairness.js'), { harden, openingSpecials } = require('./harden.js');
 const clone = x => JSON.parse(JSON.stringify(x));
 const PICTURES = 36, MIN_CLOCK = 15, CAP = 30, MAX_OPEN = 1, MAX_EASY = 0.4;
@@ -152,6 +152,8 @@ function dress(tiles, placed, r, fillerDown = 0, hostFaces = null, host = null) 
   while (keys.length < 2) keys.push(pick(notFree.filter(i => !keys.includes(i)), r));
   if (!locks.length) locks.push(clock);
   // design.down is the list of face-down tile indices (engine.js game())
+  // Dennis 2026-12-18: "make sure the builder places the same tiles not together". Part tiles keep their pictures.
+  dealApart(tiles, faces, reserved, r).forEach((face, tile) => { faces[tile] = face; });
   return { tiles, faces, down: [...down.keys()].filter(i => down[i] && !ice[i]), clock: { i: clock, n: CAP },
     obst: { ice, keys: keys.slice(0, 2), locks: locks.filter(l => !keys.slice(0, 2).includes(l)), ...silver },
     ...(host?.solution ? { solution: host.solution } : {}) };
@@ -191,7 +193,13 @@ function judge(d, placed, minClock, maxClock, spare, multipleDecisions, keepGuid
   return { board, k: c.k, res, score, inRange, pr };
 }
 
+// A change that puts more of the same picture together is not taken (Dennis 2026-12-18).
 function mutate(d, placed, r, fillerDown = 0) {
+  const o = change(d, placed, r, fillerDown);
+  return sameTogether(o.tiles, o.faces) > sameTogether(d.tiles, d.faces) ? clone(d) : o;
+}
+
+function change(d, placed, r, fillerDown = 0) {
   const o = clone(d), fixed = new Set(placed.flatMap(q => q.slots)), filler = [...Array(o.tiles.length).keys()].filter(i => !fixed.has(i));
   const kind = r();
   if (kind < 0.28 && d.solution) {
@@ -295,4 +303,4 @@ function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown
   return { ...out(), hardened: h.added, ...(multipleDecisions ? {evidence} : {}) };
 }
 
-module.exports = { build, fillerPairs, dress };
+module.exports = { build, fillerPairs, dress, mutate };

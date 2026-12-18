@@ -29,8 +29,8 @@ const clone = x => JSON.parse(JSON.stringify(x));
 const rngOf = seed => { let a = (seed >>> 0) || 1; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const W_VIS = 10, W_FOUR = 5, W_ANY = 1;
 
-function geometry(design) {
-  const T = design.tiles.map(t => Array.isArray(t) ? { x: t[0], y: t[1], z: t[2] } : t), n = T.length;
+function closeness(tiles) {
+  const T = tiles.map(t => Array.isArray(t) ? { x: t[0], y: t[1], z: t[2] } : t), n = T.length;
   const close = Array.from({ length: n }, () => new Uint8Array(n));   // 0 no, 1 touch, 2 row
   for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
     const dx = Math.abs(T[a].x - T[b].x), dy = Math.abs(T[a].y - T[b].y); let r = 0;
@@ -42,9 +42,56 @@ function geometry(design) {
     }
     close[a][b] = close[b][a] = r;
   }
+  return { T, n, close };
+}
+function geometry(design) {
+  const { T, n, close } = closeness(design.tiles);
   const vis = tileVisibility(T, { alive: new Uint8Array(n).fill(1), down: Uint8Array.from({ length: n }, (_, i) => (design.down || []).includes(i) ? 1 : 0), openPeek: -1 }, null).tiles.map(v => !!v.picture);
   return { T, n, close, vis };
 }
+// Dennis 2026-12-18: "make sure the builder places the same tiles not together". The deal itself keeps them apart, so the
+// repair below (separate) is for what is left.
+const nearCache = new Map();
+function nearLists(tiles) {
+  const key = JSON.stringify(tiles);
+  if (!nearCache.has(key)) {
+    if (nearCache.size > 200) nearCache.clear();
+    const { close, n } = closeness(tiles);
+    nearCache.set(key, Array.from({ length: n }, (_, a) => [...Array(n).keys()].filter(b => close[a][b])));
+  }
+  return nearCache.get(key);
+}
+// how many pairs of tiles with the same picture lie together (touching, or in one row with nothing between)
+function sameTogether(tiles, faces) {
+  const near = nearLists(tiles);
+  let count = 0;
+  for (let a = 0; a < faces.length; a++) for (const b of near[a]) if (b > a && faces[a] === faces[b]) count++;
+  return count;
+}
+// Trade pictures between tiles that are not fixed until no picture lies beside itself. Picture counts stay the same.
+function dealApart(tiles, faces, fixed, random) {
+  const near = nearLists(tiles), out = faces.slice(), movable = [...out.keys()].filter(tile => !fixed.has(tile));
+  const clashes = tile => near[tile].reduce((sum, other) => sum + (out[other] === out[tile]), 0);
+  const shuffled = list => list.map(item => [random(), item]).sort((a, b) => a[0] - b[0]).map(row => row[1]);
+  for (let round = 0; round < 30; round++) {
+    const bad = shuffled(movable.filter(tile => clashes(tile)));
+    if (!bad.length) break;
+    let improved = false;
+    for (const tile of bad) {
+      if (!clashes(tile)) continue;
+      for (const other of shuffled(movable)) {
+        if (out[other] === out[tile]) continue;
+        const before = clashes(tile) + clashes(other);
+        [out[tile], out[other]] = [out[other], out[tile]];
+        if (clashes(tile) + clashes(other) < before) { improved = true; break; }
+        [out[tile], out[other]] = [out[other], out[tile]];
+      }
+    }
+    if (!improved) break;
+  }
+  return out;
+}
+
 const groupsOf = faces => { const g = new Map(); faces.forEach((f, t) => { if (!g.has(f)) g.set(f, []); g.get(f).push(t); }); return g; };
 // close pairs inside one picture group
 function groupClose(geo, tiles) { const out = []; for (let i = 0; i < tiles.length; i++) for (let j = i + 1; j < tiles.length; j++) { const w = geo.close[tiles[i]][tiles[j]]; if (w) out.push([tiles[i], tiles[j], w === 1 ? 'touch' : 'row']); } return out; }
@@ -377,4 +424,4 @@ function tradeAfterClock(design, opts = {}) {
   return { ...out, design: cur, after: closeTwins(cur, geo) };
 }
 
-module.exports = { separate, swapStage, tradeAfterClock, closeTwins, geometry, summary, defaultValidator, trayWalk, matchPrefix };
+module.exports = { separate, swapStage, tradeAfterClock, closeTwins, sameTogether, dealApart, geometry, summary, defaultValidator, trayWalk, matchPrefix };
