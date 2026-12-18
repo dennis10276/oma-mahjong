@@ -14,12 +14,13 @@
    when the way of the lessons works on it: each tile on the clock with its twin, then the clock tile and its twin, and
    the level can still be finished after that (a free clock that loses the level when taken at once is a trap). The
    number is that way plus `slack` moves, so the first clocks leave room (about 8 moves, as before).
-   Levels 110 and up (owner, 2026-12-18: "fix the 59 buried clocks"): only a corner and at most 3 tiles on the clock are
-   required there, so a level that keeps that rule keeps its clock. A level that breaks it gets the tile that leaves the
-   level as hard as it was for the test players, never harder (the level order was measured with the old clocks): as many
-   tiles on it as it had (at most 3), then fewer; a tile with a face-down, locked or frozen tile on it only when no open
-   one fits. The stored chances of the hand-designed boards (250 and up) stay 0: they were never measured. The levels
-   past 349 repeat 150-349 with these clocks, so the table's repeatVersion goes up too.
+   Levels 110 and up (owner, 2026-12-18: "fix the 59 buried clocks"; then "They should keep their current clock or go to
+   max 25. levels can get harder but not easier"): only a corner and at most 3 tiles on the clock are required there, so a
+   level that keeps that rule keeps its clock. A level that breaks it keeps its number of moves (at most MAX_LATER) and gets
+   the tile on which the test players do NOT better than on the buried clock (within the noise of the measurement, TOL),
+   the one closest to how hard it was. Where no tile is that hard with the same moves, one move fewer, and so on (harder is
+   allowed). The stored chances of the hand-designed boards (250 and up) stay 0: they were never
+   measured. The levels past 349 repeat 150-349 with these clocks, so the table's repeatVersion goes up too.
 
    The run is deterministic: the same table gives the same result, so it can be run again on a newer table. A level
    that already has its ladder clock is left alone. */
@@ -33,7 +34,7 @@ const REPORT_LATER = path.join(__dirname, '../../analysis/clock-ladder-2026-12-1
 const REVISION = 14;                                  // save revision of a board whose clock moved (the table's highest was 13)
 // moves to spare after the way of the lessons (each tile on the clock with its twin, then the clock tile); null: the level's own spare
 const slack = lv => lv < 84 ? 7 : lv < 90 ? 5 : lv < 100 ? 4 : lv < 110 ? 3 : null;
-const RUNS = 200;
+const RUNS = 200, MAX_LATER = 25, TOL = 0.03;   // from 110: most moves on a clock; how much better the test players may do (noise of 200 runs)
 const hash = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const arg = (name, dflt) => { const k = process.argv.indexOf(name); return k < 0 ? dflt : +process.argv[k + 1]; };
 
@@ -70,8 +71,46 @@ function natural(d, g, f) {
   return end ? { route: path.concat(end), way } : null;
 }
 
+// from 110: the same number of moves (at most MAX_LATER), a tile that shows a corner with at most 3 on it, and the level
+// not easier for the test players (sensible + strong) than it was; the closest to how hard it was. Where no tile is that
+// hard, the hardest one (marked `easier`, the test lists those levels).
+function pickLater(lv, d, g, base) {
+  const top = Math.min(d.clock.n, MAX_LATER);
+  // where no tile is as hard with the same moves, fewer moves (harder is allowed, easier is not)
+  let first = null;
+  for (let n = top; n >= 1; n--) {
+    const p = pickWith(lv, d, g, base, n, n === top ? null : 'fewer');
+    if (!p) break;                                     // (with fewer moves no tile can be reached in time either)
+    if (!p.easier) return p;
+    first = first || p;
+  }
+  // no tile is as hard with any number of moves (the buried clock itself was the difficulty): the hardest tile with the
+  // level's own moves, marked easier (a clock of 1 or 2 moves would only be a trick)
+  if (first) first.sim = rates(g, { i: first.i, n: first.n }, lv);
+  return first;
+}
+function pickWith(lv, d, g, base, n, why) {
+  const ob = d.obst || {}, special = new Set([...(ob.keys || []), ...(d.gold || [])]), found = [];
+  for (let i = 0; i < d.tiles.length; i++) {
+    if (special.has(i)) continue;
+    const f = R.facts(d, i);
+    if (f.vis < 1 || f.on > R.cap(lv)) continue;
+    const nat = natural(d, g, f); if (!nat || nat.way > n) continue;
+    if (!C.validSolution({ ...g, clock: { i, n } }, nat.route)) continue;
+    const sim = { sensible: +H.rate({ ...g, clock: { i, n } }, RUNS, 9100 + lv, H.persona('sensible')).rate.toFixed(3), strong: +H.rate({ ...g, clock: { i, n } }, RUNS, 9100 + lv, H.persona('strong')).rate.toFixed(3) };
+    found.push({ i, n, route: nat.route, way: nat.way, facts: f, sim, relaxed: [] });
+  }
+  if (!found.length) return null;
+  const sum = c => c.sim.sensible + c.sim.strong, ok = found.filter(c => sum(c) <= base + TOL);
+  const best = ok.length ? ok.sort((a, b) => Math.abs(sum(a) - base) - Math.abs(sum(b) - base) || a.i - b.i)[0] : { ...found.sort((a, b) => sum(a) - sum(b) || a.i - b.i)[0], easier: true };
+  if (!best.easier) best.sim = rates(g, { i: best.i, n }, lv);
+  if (why) best.fewer = true;
+  return best;
+}
+
 // the best tile of this board for the clock: { i, n, route, facts, relaxed, sim } or null
 function pick(lv, d, g, base) {
+  if (lv > R.FULL_UNTIL) return pickLater(lv, d, g, base);
   const ob = d.obst || {}, special = new Set([...(ob.keys || []), ...(d.gold || [])]);
   const full = lv <= R.FULL_UNTIL, cap = R.cap(lv);
   const now = R.facts(d), stored = d.solution.indexOf(d.clock.i) + 1;
@@ -128,7 +167,7 @@ function run() {
     if (lv >= R.FIRST) {
       const p = p0 = pick(lv, d, g, before.sim.sensible + before.sim.strong);
       if (!p) { out.kept = true; out.note = 'no tile of this board fits the rule'; rows.push(out); console.log(lv, 'NO FIT, kept'); continue; }
-      clock = { i: p.i, n: p.n }; route = p.route; out.relaxed = p.relaxed; if (p.harder) out.harder = true;
+      clock = { i: p.i, n: p.n }; route = p.route; out.relaxed = p.relaxed; if (p.easier) out.easier = true; if (p.fewer) out.fewer = true;
     }
     if (!C.validSolution({ ...g, clock }, route)) throw Error('Invalid solution at ' + lv);
     const sim = p0 ? p0.sim : rates(g, clock, lv), model = H.ratingModel(lv);
@@ -141,7 +180,7 @@ function run() {
     out.hash = hash(next); out.row = next;
     rows.push(out);
     console.log(lv, 'was', JSON.stringify(before.clock), `on ${before.facts.on} vis ${before.facts.vis}`, '->', JSON.stringify(next[7]), clock ? `on ${out.after.facts.on} vis ${out.after.facts.vis}` : 'no clock',
-      (out.relaxed || []).length ? 'RELAXED ' + out.relaxed : '', out.harder ? 'HARDER' : '', clock && out.after.facts.closed ? 'CLOSED ' + out.after.facts.closed : '', '| sensible', before.sim.sensible, '->', sim.sensible, '| strong', before.sim.strong, '->', sim.strong, '| focused', before.sim.focused, '->', sim.focused);
+      (out.relaxed || []).length ? 'RELAXED ' + out.relaxed : '', out.easier ? 'EASIER' : '', out.fewer ? 'FEWER MOVES' : '', clock && out.after.facts.closed ? 'CLOSED ' + out.after.facts.closed : '', '| sensible', before.sim.sensible, '->', sim.sensible, '| strong', before.sim.strong, '->', sim.strong, '| focused', before.sim.focused, '->', sim.focused);
   }
   if (!write) return;
   const changed = rows.filter(r => r.row);

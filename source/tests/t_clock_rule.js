@@ -83,10 +83,14 @@ module.exports = [
         t.ok(r.after.facts.vis >= 1 && r.after.facts.on <= 3, 'a corner shows and at most 3 lie on it: ' + r.level);
         t.eq(H.designVersion(r.level), Ladder.REVISION, 'a saved game on the old clock starts afresh: ' + r.level);
         if (r.level >= T.designedFrom) t.eq([row[8], row[9]], [was[8], was[9]], 'a hand-designed board keeps its (unmeasured) chances: ' + r.level);
-        // as hard as it was or easier for the two honest test players together; the one board where no tile managed that is named
-        t.eq(r.after.sim.sensible + r.after.sim.strong >= r.before.sim.sensible + r.before.sim.strong - 0.06, !r.harder, 'not harder than before: ' + r.level);
+        // owner 2026-12-18: "They should keep their current clock or go to max 25. levels can get harder but not easier"
+        t.ok(r.after.clock[1] <= Math.min(r.before.clock[1], 25), 'the same number of moves or fewer, at most 25: ' + r.level + ' (' + r.before.clock[1] + ' -> ' + r.after.clock[1] + ')');
+        t.eq(r.after.clock[1] < Math.min(r.before.clock[1], 25), !!r.fewer, 'fewer moves only where the report says so: ' + r.level);
+        t.eq(r.after.sim.sensible + r.after.sim.strong <= r.before.sim.sensible + r.before.sim.strong + 0.03, !r.easier, 'not easier for the test players than with the buried clock: ' + r.level);
       }
-      t.eq(rep.rows.filter(r => r.harder).map(r => r.level), [167], 'only level 167 has no tile that is as easy as its buried clock was');
+      // where every tile that shows a corner is easier with any number of moves (the buried clock itself was the
+      // difficulty); waiting for the owner's choice (18 Dec 2026). This list may only shrink.
+      t.eq(rep.rows.filter(r => r.easier).map(r => r.level), [121, 195, 228, 231, 273, 280], 'only the listed levels got easier');
       t.eq([H.designVersion(last + 1), old.repeatVersion, rep.repeat], [Ladder.REVISION, 13, { before: 13, after: Ladder.REVISION }], 'the repeated levels past the table start afresh too; the released table keeps its repeat revision');
     });
   } },
