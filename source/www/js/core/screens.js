@@ -65,7 +65,7 @@ function renderHome() {
 function renderRoutes(cur = loadCur()) {
   const first = playSun(), zl = sunLevel();
   function label(sun, n) {
-    if (levelBlocked(n)) return fx('levelOnHold', n);
+    if (levelBlocked(n, sun)) return fx('levelOnHold', n);
     if (sun) return cur?.key === 'Z' + n ? tx('routeContinue', '🌻', n) : tx('routeLevel', '🌻', n);
     return cur?.key === 'L' + n ? fx('continueLevel', n) : fx('levelN', n);
   }
@@ -76,7 +76,7 @@ function renderRoutes(cur = loadCur()) {
   $('#routeIcon').textContent = first ? '⛰️' : '🌻';
   $('#routeName').textContent = tx(first ? 'routeSteepShort' : 'routeSunShort');
   const otherLevel = first ? S.level : zl;
-  $('#routeLabel').textContent = (levelBlocked(otherLevel) ? '🔒' : '') + otherLevel;
+  $('#routeLabel').textContent = (levelBlocked(otherLevel, !first) ? '🔒' : '') + otherLevel;
   btn.setAttribute('aria-label', `${tx(first ? 'routeSteep' : 'routeSun')} · ${(first ? label(false, S.level) : label(true, zl)).replace(/^🌻 /, '').replace(/<[^>]+>/g, '')}`);
 }
 // grandma mode, doing well on the sunny route: once in a while, a nudge to try the steep route
@@ -104,7 +104,7 @@ function renderLevels() {
   $('#levelsFilter').hidden = sun;
   const N = Math.max(24, Math.ceil(((sun ? sunLevel() : S.level) + 8) / 12) * 12);
   const hold = $('#levelHold');
-  hold.hidden = !levelBlocked(N);
+  hold.hidden = !levelBlocked(N, sun);
   hold.textContent = hold.hidden ? '' : blockedMessage();
   holdPointers(hold, sun);
   if (sun) return renderSunLevels(N);
@@ -161,7 +161,7 @@ function holdPointers(hold, sun) {
   const missing = perfectBlockers().filter(l => !levelBlocked(l)), zl = sunLevel(), daily = !S.daily[todayKey()];
   const items = [
     !sun && missing.length ? ['hpStars', tx('holdStars', missing.length), () => { onlyMissingStars = true; renderLevels(); }] : null,
-    !levelBlocked(zl) ? ['hpSun', tx('holdSun', zl), () => startSun(zl)] : null,
+    ['hpSun', tx('holdSun', zl), () => startSun(zl)],
     daily ? ['hpDaily', tx('holdDaily'), () => startDaily(todayKey())] : null,
   ].filter(Boolean);
   if (!items.length) return;
@@ -176,7 +176,7 @@ function renderSunLevels(N) {
   area.scrollTop = 0;
   const grid = $('#levelGrid'); grid.innerHTML = '';
   for (let i = 1; i <= N; i++) {
-    const b = document.createElement('button'), st = sunStars(i), locked = i > zl || levelBlocked(i);
+    const b = document.createElement('button'), st = sunStars(i), locked = i > zl;
     b.className = 'lv' + (i === zl ? ' current' : '') + (locked ? ' locked' : '');
     b.innerHTML = locked ? `🔒<small style="color:rgba(255,255,255,.6)">${i}</small>` : `${i}<small>${i === zl && !st ? '▶' : starsStr(st)}</small>`;
     b.disabled = locked;

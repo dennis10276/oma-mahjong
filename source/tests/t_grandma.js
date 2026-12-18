@@ -98,7 +98,7 @@ module.exports = [
       await startSun(p, 131);
       const [got, open, shut] = await p.evaluate(() => {
         const a = {}; for (let n = 101; n <= 130; n++) a[n] = 1;
-        return [__mj.S.sun.careAt[131], Layouts.careFit(131, a, { open: true }), Layouts.careFit(131, a)];
+        return [__mj.S.sun.careAt[131], Layouts.careFit(131, a, { open: true, steep: 300 }), Layouts.careFit(131, a)];
       });
       t.eq(got, open, 'steep ahead: the open climb');
       t.ok(got > shut, 'further than the "20 ahead" limit allows', [got, shut]);
@@ -110,12 +110,16 @@ module.exports = [
       await p.evaluate(() => { __mj.G.mv = 2; saveCur(); });
       await startSun(p, 131, false);
       t.eq(await p.evaluate(() => __mj.G.mv), 2, 'a save made now resumes');
+      // a head start when the climb begins: steep 300 starts sunny 101 at the family level (half the gap)
+      const h = await t.phone({ state: { name: 'Daan', pid: 'test-sun-head', level: 300, sunV: 1, sun: { level: 101, stars: {}, pts: {}, careAt: {} } } });
+      await startSun(h, 101);
+      t.eq(await h.evaluate(() => [__mj.S.sun.careAt[101], __mj.G.o.careAt]), [100, 100], 'steep 300: sunny 101 starts at place 100');
       // grandma's case: steep level 1, a place stored for 175 by the old climb; 180 goes on from there
       const g = await t.phone({ state: { name: 'Riet', pid: 'test-sun-anchor', level: 1, sunV: 1,
         sun: { level: 180, stars: {}, pts: {}, careAt: { 175: 30 } }, att: z(175, [2, 2, 2, 2, 2]) } });
       await startSun(g, 180);
       t.eq(await g.evaluate(() => [__mj.S.sun.careAt[180], __mj.G.o.careAt]), [35, 35], 'on from her last stored place, not 56 higher');
-      t.eq(p.errors.concat(g.errors), [], 'no page errors');
+      t.eq(p.errors.concat(g.errors, h.errors), [], 'no page errors');
     },
   },
   { name: 'oma tag: "70 or older?" is asked once on the home screen; oma or opa gives the mark and the PERFECT sign for good, Settings can change it',

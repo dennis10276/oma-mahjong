@@ -271,16 +271,19 @@ const Layouts = (() => {
      higher (`open`), neither limit holds: past the family the face-down share and the target move evenly over the next
      `span` places to the end point (`endDown`, `endRate`) and stay there. Before 2026-12-18 levels 119-143 caught up with
      the family (1.61) and the climb started at 157 (1.88, "She's struggling too much"). */
-  const CARE_CLIMB = { from: 101, span: 100, down0: 0.08, rate0: 0.75, hard: 4, back: 10, run: 3, up: 3, ahead: 20, endDown: 0.70, endRate: 0.15 };
+  const CARE_CLIMB = { from: 101, span: 100, down0: 0.08, rate0: 0.75, hard: 4, back: 10, run: 3, up: 3, ahead: 20, endDown: 0.70, endRate: 0.15, head: 0.5 };
   // the place of level `level` on the climb, from the tries on the levels before it (att: { 101: 3, ... } or 'L101');
-  // o.open: the steep route is ahead (no limits up); o.from + o.at: a place already stored for level o.from, go on from
+  // o.open: the steep route is ahead (no limits up; o.steep, the steep level, gives the head start); o.from + o.at: a place already stored for level o.from, go on from
   // there (a stored place never changes, so the climb carries on from what the player really played)
   function careFit(level, att = {}, o = {}) {
     const R = CARE_CLIMB;
     if (level < R.from) return null;
     const tries = n => Number(att[n] ?? att['L' + n]) || 0;
     const start = o.from != null && o.from >= R.from && o.from < level ? o.from : R.from;
-    let pos = start === R.from ? 0 : Number(o.at) || 0, run = 0;
+    // steep ahead: the climb starts `head` places higher per steep level past 101 (owner, 2026-12-18: "start higher and
+    // climb from there"; steep 300 = the family level at once), at most the end point
+    const head = o.open ? Math.min(2 * R.span, Math.max(0, Math.round(((Number(o.steep) || 0) - R.from) * R.head))) : 0;
+    let pos = start === R.from ? head : Number(o.at) || 0, run = 0;
     for (let n = start; n < level; n++) {
       const t = tries(n);
       pos += 1;
