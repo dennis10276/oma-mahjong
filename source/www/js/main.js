@@ -79,6 +79,7 @@ Sound.setSfx(S.sfx); Sound.setMusic(S.music); Sound.applyAudio({ musicTrack: S.m
 applyLang();
 applyTheme();
 applyBg();
+applyEmoji();
 /* A visit from omajong.nl in this same tab (the site keeps an anonymous visit number in sessionStorage, no cookie):
    when this start makes a brand-new player, the site's visit trail gets "new player" with the new player id, so the
    admin sees which player the visit became (the owner, 17 Dec 2026). Not for a moved player (?overzetten=) or the test app. */

@@ -438,6 +438,22 @@ The owner uses more than one AI agent on this project. Read this before changing
   way). `core/util.js` wraps every 🪙 on screen in `<span class="coin">` showing one gold SVG (`COIN_URL`); the text stays 🪙.
   Keep writing plain 🪙 in code and texts. Test: `tests/t_coin.js`.
 
+- Emoji style (owner, 2026-12-18: "I want an option in the app to switch between ios emotions and android", then "I
+  want different Android phones to be able to switch to other brand emojis"): Settings "🌻 Emoji <set> ›" opens a picker:
+  the phone's own first (named iPhone, the Android maker from `Android.caps().maker`, else "Mijn telefoon"), then every
+  set the owner chose ("google, microsoft 3d and twitter"; `EMO_SETS` in `looks/looks.js`): Google (Noto), Microsoft 3D
+  (Fluent 3D, MIT) and Twitter (Twemoji, CC BY 4.0). Twemoji needs the credit line under the picker (`emoCredit`) and
+  `www/fonts/EMOJI-LICENSES.md`; never remove them. Fluent flat and OpenMoji were built and left out (emoji_fonts.py). NOT allowed: Apple, Samsung,
+  WhatsApp, Facebook/Meta, LG, HTC (no licence for other apps), JoyPixels (paid). `S.emo`, `applyEmoji()` sets
+  `body.emo-<id>`; style.css `--emo` (tiles, flying emoji) and `--emo-face` (every emoji in texts, via the body font list)
+  name the font. `www/fonts/emoji-<id>.ttf` hold only the game's own emoji (sbix PNGs, each set scaled to fill its square
+  like Google's, drawn at Noto's size and place) plus a preview strip `emoji-<id>.png`; a font is fetched only once
+  chosen. An Android app from before them (2.02.2 and older) fetches fonts and strips from omajong.nl/play/fonts/
+  (second `src`; `website/firebase.json` gives the fonts `Access-Control-Allow-Origin`). Canvas drawings use `emoFont()`;
+  pictures made of an SVG (the reminder's tiles picture, a figure turned into an image) keep the phone's own. A NEW EMOJI
+  in the game: run `python3 source/tools/emoji_fonts.py` (it scans www/), else `t_emoji_style.js` fails. Recorded as `em`
+  in `lookInfo()`.
+
 - Release 1.67 (2026-11-09): direct taps keep the tile under the finger even when blocked; only empty-space taps snap to the nearest free tile within 6–10 CSS pixels. Android portrait opt-outs are application-level manifest properties and require the 1.67 APK (code 83). The selected pink family leaderboard ships too. Physical iPad/Android-tablet testing remains outstanding. Verification: `source/analysis/tablet-tapping-2026-11-09.md`.
 
 - Board tiles live in one group per layer (`#board > .lyr > .tile`); `G.tiles[i].el` is the tile. A

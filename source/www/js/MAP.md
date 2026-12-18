@@ -32,7 +32,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `win.js` the win screen and the rewards after it
 - `loss/loss.js` a lost try gives something back (2.02): best try on a level (`S.best`, the mark on the bar), the kind loss pop-up, a way out to a sunny level or the daily puzzle after 3 losses (`S.exit`), the helper at the 5th loss (`S.lossGift`), wins in a row chip, praise with the name, the win sound step, the best time; rules in `LOSS_RULES`
 - `tips/tips.js` the "Wist je dat?" tips on the home screen
-- `looks/looks.js` backgrounds, themes, applying them
+- `looks/looks.js` backgrounds, themes, applying them; the emoji style of Settings (`applyEmoji`, `emoFont`)
 - `shop/screen.js` the Winkel screen: header, four swipeable tabs, `shopPage(tab)` builds one tab page
 - `looks/screen.js` Zonnebloem goal on home, the themes screen, the sunflower unlock pop-up
 - `trophies/trophies.js` the trophies and when they are earned

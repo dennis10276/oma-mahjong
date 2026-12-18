@@ -247,3 +247,9 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   climb, face-down share, ▲/▼ with the reason; card "🌻 Zonnig nu"); sunny start events carry `sa: 1` when the steep
   route is ahead | claude/dash-sun-difficulty | stills OK'd by the owner on 2026-12-18 ("OK") | no rules, no new APK;
   the dashboard shows percentages once this game version is live
+- 2026-12-18 | Emoji style in Settings: "🌻 Emoji" opens a picker with the phone's own emoji (named iPhone / the
+  Android maker / Mijn telefoon), Google, Microsoft 3D and Twitter; tiles, flying emoji and texts follow; each set is a
+  small font fetched only when chosen (Apple, Samsung etc. may not be shipped) | claude/project-thread-hrgz2g | stills
+  OK'd by the owner on 2026-12-18 ("Add option for google, microsoft 3d and twitter emojis in settings") | no rules, no
+  functions, no new APK; the website publish carries a CORS header for /play/fonts/emoji-*.ttf (older APKs fetch the
+  fonts from omajong.nl)

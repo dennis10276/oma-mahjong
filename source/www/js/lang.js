@@ -202,6 +202,8 @@ const TEXT = {
   set_music: ['🎵 Muziek', '🎵 Music'],
   set_musicShuffle: ['🎶 Muziek door elkaar', '🎶 Mix the music'],   // not 🔀 or "Shuffle": those were the old Schudden helper
   set_vibrate: ['📳 Trillen', '📳 Vibration'],
+  set_emo: ['🌻 Emoji', '🌻 Emoji'], emoTitle: ['Emoji', 'Emoji'], emoOwn: ['Mijn telefoon', 'My phone'],
+  emoCredit: ['Emoji: Google Noto (Apache 2.0) · Microsoft Fluent (MIT) · Twemoji door Twitter (CC BY 4.0)', 'Emoji: Google Noto (Apache 2.0) · Microsoft Fluent (MIT) · Twemoji by Twitter (CC BY 4.0)'],
   set_lang: ['🌐 Taal', '🌐 Language'],
   howToPlay: ['Hoe speel je?', 'How to play'],
   // taking over your old progress on a new phone, with a code from the family dashboard (js/features/restore)

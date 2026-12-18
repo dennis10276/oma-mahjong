@@ -33,7 +33,7 @@ const srv = http.createServer((req, res) => {
   fs.createReadStream(f).pipe(res);
 });
 srv.listen(0, '127.0.0.1', () => parentPort.postMessage(srv.address().port));`;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
 function serve(dir, mounts = {}, { hang = [] } = {}) {
   const { Worker } = require('worker_threads');
   return new Promise(resolve => {
