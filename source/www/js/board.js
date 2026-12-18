@@ -738,7 +738,7 @@ function onMatch(c, face, gold, flow) {
     const fx = themeFx();
     FX.burst(c.x, c.y - 10, 12, big);
     FX.emoji(c.x, c.y - 10, big ? [fx.pair[0], fx.pair[1], fx.big, fx.pair[2]] : fx.pair, big ? 8 : 5);
-    if (showBee) flyBy(fx.fly);
+    if (showBee && fx.fly) flyBy(fx.fly);   // (only the sunflower bee flies: THEME_FX)
   });
 }
 /* a quarter, half and three quarters of the pile cleared: a little party on the progress bar */

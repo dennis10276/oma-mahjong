@@ -16,21 +16,27 @@ module.exports = [
     async run(t) {
       const p = await t.phone({ state: BASE });
       const r = await p.evaluate(() => ({ ids: SHOP_CATALOG.tiles.map(x => x.id).filter(id => !THEME_FX[id]), sun: THEME_FX.sunflower,
-        fb: themeFx('nope') === THEME_FX.classic, counts: Object.values(THEME_FX).every(f => f.pair.length === 3 && f.star.length === 2 && f.big && f.fly) }));
+        fb: themeFx('nope') === THEME_FX.classic, counts: Object.values(THEME_FX).every(f => f.pair.length === 3 && f.star.length === 2 && f.big),
+        flyers: Object.entries(THEME_FX).filter(([, f]) => f.fly).map(([id]) => id) }));
       t.eq(r.ids, [], 'every tile theme in the shop has its effects');
       t.eq(r.sun, { pair: ['🌻', '🌼', '✨'], big: '🐝', fly: '🐝', star: ['🌻', '✨'] }, 'sunflower unchanged');
       t.ok(r.fb && r.counts, 'unknown falls back to classic; every theme the same shape');
+      t.eq(r.flyers, ['sunflower'], 'only the sunflower bee flies across the board (owner 2026-12-18: the Hollands bike looked like a loose tile)');
     },
   },
   {
-    name: 'B fx: a big combo showers and flies the theme\'s own emoji (classic, sunflower)',
+    name: 'B fx: a big combo showers the theme\'s own emoji; only the sunflower bee flies across',
     async run(t, { startLevel, sleep }) {
       const p = await t.phone({ state: BASE });
       await startLevel(p, 12); await spy(p);
       const combo = theme => p.evaluate(theme => { S.theme = theme; __fx.emoji = []; __fx.fly = [];
         onMatch({ x: 120, y: 200 }, faceOf(0), false, { flow: 3, charged: false }); }, theme);
       await combo('classic'); await sleep(250);
-      t.eq(await p.evaluate(() => [__fx.emoji[0], __fx.fly]), [['🎋🏮🐉✨', 8], ['🐉']], 'classic: bamboo, lantern, the dragon flies');
+      t.eq(await p.evaluate(() => [__fx.emoji[0], __fx.fly]), [['🎋🏮🐉✨', 8], []], 'classic: bamboo, lantern, the dragon in the shower; nothing flies');
+      for (const [th, sh] of [['tiles_dutch', '🌷🧀🚲✨'], ['tiles_kitchen', '☕🥐🧁✨']]) {   // ("a flying bike" on level 124, 2026-12-18)
+        await combo(th); await sleep(250);
+        t.eq(await p.evaluate(() => [__fx.emoji[0], __fx.fly, document.querySelectorAll('.bee').length]), [[sh, 8], [], 0], th + ': its shower, no bike or cupcake flying over the board');
+      }
       await combo('sunflower'); await sleep(250);
       t.eq(await p.evaluate(() => [__fx.emoji[0], __fx.fly]), [['🌻🌼🐝✨', 8], ['🐝']], 'sunflower: as before, the bee');
       await p.evaluate(() => { S.theme = 'tiles_dutch'; __fx.emoji = []; onMatch({ x: 120, y: 200 }, faceOf(0), false, { flow: 1, charged: false }); });
