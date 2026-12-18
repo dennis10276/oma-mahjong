@@ -426,9 +426,9 @@ The owner uses more than one AI agent on this project. Read this before changing
 - Emoji style (owner, 2026-12-18: "I want an option in the app to switch between ios emotions and android", then "I
   want different Android phones to be able to switch to other brand emojis"): Settings "🌻 Emoji <set> ›" opens a picker:
   the phone's own first (named iPhone, the Android maker from `Android.caps().maker`, else "Mijn telefoon"), then every
-  set whose licence lets an app carry it (`EMO_SETS` in `looks/looks.js`): Google (Noto), Microsoft 3D and Microsoft
-  (Fluent 3D / flat, MIT), Twitter (Twemoji, CC BY 4.0) and OpenMoji (CC BY-SA 4.0). The two CC sets need the credit line
-  under the picker (`emoCredit`) and `www/fonts/EMOJI-LICENSES.md`; never remove them. NOT allowed: Apple, Samsung,
+  set the owner chose ("google, microsoft 3d and twitter"; `EMO_SETS` in `looks/looks.js`): Google (Noto), Microsoft 3D
+  (Fluent 3D, MIT) and Twitter (Twemoji, CC BY 4.0). Twemoji needs the credit line under the picker (`emoCredit`) and
+  `www/fonts/EMOJI-LICENSES.md`; never remove them. Fluent flat and OpenMoji were built and left out (emoji_fonts.py). NOT allowed: Apple, Samsung,
   WhatsApp, Facebook/Meta, LG, HTC (no licence for other apps), JoyPixels (paid). `S.emo`, `applyEmoji()` sets
   `body.emo-<id>`; style.css `--emo` (tiles, flying emoji) and `--emo-face` (every emoji in texts, via the body font list)
   name the font. `www/fonts/emoji-<id>.ttf` hold only the game's own emoji (sbix PNGs, each set scaled to fill its square

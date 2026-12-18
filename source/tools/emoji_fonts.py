@@ -5,9 +5,9 @@ emojis"). One font per set whose licence lets an app carry it:
 
   www/fonts/emoji-android.ttf  Google's Noto emoji (Android's own; Apache 2.0 / OFL, github.com/googlefonts/noto-emoji)
   www/fonts/emoji-3d.ttf       Microsoft Fluent 3D (MIT, github.com/microsoft/fluentui-emoji), round and shaded
-  www/fonts/emoji-ms.ttf       Microsoft Fluent flat (MIT; Windows 11 and Teams)
   www/fonts/emoji-tw.ttf       Twemoji (Twitter/X, Discord; pictures CC BY 4.0, jdecked/twemoji: credit required)
-  www/fonts/emoji-om.ttf       OpenMoji (CC BY-SA 4.0, openmoji.org: credit required, the font stays CC BY-SA)
+  (Dennis chose these three; Microsoft Fluent flat (NPM 'ms') and OpenMoji (NPM 'om', CC BY-SA) were tried and left out:
+  add them to SETS, style.css, EMO_SETS and the credit line to bring them back.)
 
 NOT allowed, so never added: Apple (licensed only on Apple's devices), Samsung, WhatsApp, Facebook/Meta, LG, HTC and the
 like (their own, no licence for other apps), JoyPixels (paid licence). The credits line is `emoCredit` in lang.js.
@@ -213,9 +213,7 @@ def build(name, pictures, path):
 SETS = [   # id, font family (style.css), pictures
     ('android', 'OmaEmoAndroid', None),
     ('3d', 'OmaEmo3D', npm_pictures('3d')),
-    ('ms', 'OmaEmoMs', npm_pictures('ms')),
     ('tw', 'OmaEmoTw', npm_pictures('tw')),
-    ('om', 'OmaEmoOm', npm_pictures('om')),
 ]
 
 

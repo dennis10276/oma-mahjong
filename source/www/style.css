@@ -13,15 +13,11 @@
    (website/firebase.json lets the app's page read them) */
 @font-face { font-family: OmaEmoAndroid; src: url(fonts/emoji-android.ttf) format('truetype'), url(https://omajong.nl/play/fonts/emoji-android.ttf) format('truetype'); font-display: block; }
 @font-face { font-family: OmaEmo3D; src: url(fonts/emoji-3d.ttf) format('truetype'), url(https://omajong.nl/play/fonts/emoji-3d.ttf) format('truetype'); font-display: block; }
-@font-face { font-family: OmaEmoMs; src: url(fonts/emoji-ms.ttf) format('truetype'), url(https://omajong.nl/play/fonts/emoji-ms.ttf) format('truetype'); font-display: block; }
 @font-face { font-family: OmaEmoTw; src: url(fonts/emoji-tw.ttf) format('truetype'), url(https://omajong.nl/play/fonts/emoji-tw.ttf) format('truetype'); font-display: block; }
-@font-face { font-family: OmaEmoOm; src: url(fonts/emoji-om.ttf) format('truetype'), url(https://omajong.nl/play/fonts/emoji-om.ttf) format('truetype'); font-display: block; }
 :root { --emo-sys: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'; --emo: var(--emo-sys), sans-serif; }
 body.emo-android { --emo-face: OmaEmoAndroid; --emo: OmaEmoAndroid, var(--emo-sys), sans-serif; }
 body.emo-3d { --emo-face: OmaEmo3D; --emo: OmaEmo3D, var(--emo-sys), sans-serif; }
-body.emo-ms { --emo-face: OmaEmoMs; --emo: OmaEmoMs, var(--emo-sys), sans-serif; }
 body.emo-tw { --emo-face: OmaEmoTw; --emo: OmaEmoTw, var(--emo-sys), sans-serif; }
-body.emo-om { --emo-face: OmaEmoOm; --emo: OmaEmoOm, var(--emo-sys), sans-serif; }
 
 :root {
   --ink: #3b2a14;

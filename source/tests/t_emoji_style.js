@@ -33,7 +33,7 @@ module.exports = [
       const now = gameEmoji(), built = new Set(info.all);
       const missing = now.filter(e => !built.has(e));
       t.eq(missing.join(' '), '', 'every emoji in the game is in the fonts');
-      for (const id of ['android', '3d', 'ms', 'tw', 'om']) {
+      for (const id of ['android', '3d', 'tw']) {
         const f = `emoji-${id}.ttf`;
         t.ok(info.fonts[f], f + ' is built');
         // (a set may lack a few, e.g. Fluent flat has no family emoji: the phone's own draws those)
@@ -58,10 +58,10 @@ module.exports = [
       t.eq(await p.evaluate(() => document.querySelector('#mEmo').textContent), 'Mijn telefoon ›', 'Settings names the style in use');
       await p.click('#mEmo'); await sleep(300);
       const row = await p.evaluate(() => [...document.querySelectorAll('#modalBox [data-emo]')].map(b => [b.dataset.emo, b.querySelector('b').textContent, b.classList.contains('on')]));
-      t.eq(JSON.stringify(row), JSON.stringify([['', 'Mijn telefoon', true], ['android', 'Google', false], ['3d', 'Microsoft 3D', false], ['ms', 'Microsoft', false], ['tw', 'Twitter', false], ['om', 'OpenMoji', false]]),
+      t.eq(JSON.stringify(row), JSON.stringify([['', 'Mijn telefoon', true], ['android', 'Google', false], ['3d', 'Microsoft 3D', false], ['tw', 'Twitter', false]]),
         'the picker: the phone\'s own first and lit, then every set');
       t.ok(await p.evaluate(() => [...document.querySelectorAll('#modalBox img.emo-strip')].every(i => i.complete && i.naturalWidth === 320)), 'every set shows its strip');
-      t.ok(await p.evaluate(() => /Twemoji.*CC BY 4\.0.*OpenMoji.*CC BY-SA/.test(document.querySelector('.emo-credit').textContent)), 'the credits the licences ask for');
+      t.ok(await p.evaluate(() => /Twemoji.*CC BY 4\.0/.test(document.querySelector('.emo-credit').textContent)), 'the credits the licences ask for');
       t.ok(await p.evaluate(() => { const b = document.querySelector('#modalBox').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 1; }), 'the picker fits on the screen');
       await sleep(300);
       t.eq(fetched.length, 0, 'opening Settings and the picker fetches no emoji font');
@@ -70,7 +70,7 @@ module.exports = [
       await p.click('#modalBox [data-emo="3d"]'); await sleep(200);
       await p.evaluate(() => emoReady);
       t.eq(await p.evaluate(() => [__mj.S.emo, document.body.classList.contains('emo-3d'), document.querySelector('#modalBox [data-emo="3d"]').classList.contains('on')]), ['3d', true, true], 'saved, on the page and lit');
-      t.ok(!fetched.some(u => /emoji-(android|ms|tw|om)\.ttf/.test(u)), 'only the chosen font is fetched', fetched);
+      t.ok(!fetched.some(u => /emoji-(android|tw)\.ttf/.test(u)), 'only the chosen font is fetched', fetched);
       t.ok(await p.evaluate(() => document.fonts.check('40px OmaEmo3D', '🌻')), 'the 3D font is in');
       t.ok(fetched.some(u => u.endsWith('fonts/emoji-3d.ttf')), 'the 3D font is fetched', fetched);
       const d3 = await pixels(p, 'OmaEmo3D');
@@ -102,7 +102,7 @@ module.exports = [
       const p = await phone({ size: [390, 844], ios: true, state: { level: 12 } });
       await closeModal(p); await p.evaluate(() => openEmojiPicker()); await sleep(250);
       const row = await p.evaluate(() => [...document.querySelectorAll('#modalBox [data-emo] b')].map(b => b.textContent));
-      t.eq(row, ['iPhone', 'Google', 'Microsoft 3D', 'Microsoft', 'Twitter', 'OpenMoji'], 'an iPhone names its own iPhone');
+      t.eq(row, ['iPhone', 'Google', 'Microsoft 3D', 'Twitter'], 'an iPhone names its own iPhone');
       t.ok(await p.evaluate(() => document.querySelector('#modalBox [data-emo=""]').classList.contains('on')), 'its own lit by default');
       await p.click('#modalBox [data-emo="android"]'); await sleep(200); await p.evaluate(() => emoReady);
       t.ok(await p.evaluate(() => document.body.classList.contains('emo-android') && document.fonts.check('40px OmaEmoAndroid', '🌻')), 'Android font in use');
@@ -110,7 +110,7 @@ module.exports = [
       t.ok(a[0] > 200 && Math.abs(a[0] - sys[0]) < 0.15 * sys[0], 'the Android font draws Google\'s sunflower, as big as the system one', [a, sys]);
       // every set draws its own sunflower, and none is the phone's own
       const seen = [sys.join()];
-      for (const f of ['OmaEmo3D', 'OmaEmoMs', 'OmaEmoTw', 'OmaEmoOm']) {
+      for (const f of ['OmaEmo3D', 'OmaEmoTw']) {
         await p.evaluate(f => document.fonts.load('40px ' + f, '🌻'), f);
         const px = await pixels(p, f); t.ok(px[0] > 150 && !seen.includes(px.join()), f + ' draws a sunflower of its own', px); seen.push(px.join());
       }

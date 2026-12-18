@@ -42,7 +42,8 @@ function applyBg() {
   $('#bg').className = id === 'sunfield' ? 'sunfield' : '';
 }
 // ---------- the emoji style (owner, 2026-12-18: "I want an option in the app to switch between ios emotions and android",
-// then "I want different Android phones to be able to switch to other brand emojis") ----------
+// then "I want different Android phones to be able to switch to other brand emojis"; he chose "google, microsoft 3d and
+// twitter"; Microsoft flat and OpenMoji were built and left out) ----------
 // '' = the phone's own emoji (an iPhone: Apple's; an Android: its maker's, e.g. Samsung's), or one of the sets whose
 // licence lets the game carry it (EMO_SETS). Apple, Samsung, WhatsApp, Facebook and the like may not be put in the app
 // (their own, no licence for other apps); an iPhone or a Samsung keeps its own as the '' choice. Each set is a font with
@@ -51,9 +52,7 @@ function applyBg() {
 const EMO_SETS = [
   { id: 'android', font: 'OmaEmoAndroid', name: 'Google' },     // Noto, Android's own
   { id: '3d', font: 'OmaEmo3D', name: 'Microsoft 3D' },         // Fluent 3D, round and shaded
-  { id: 'ms', font: 'OmaEmoMs', name: 'Microsoft' },            // Fluent flat (Windows 11)
   { id: 'tw', font: 'OmaEmoTw', name: 'Twitter' },              // Twemoji (also Discord)
-  { id: 'om', font: 'OmaEmoOm', name: 'OpenMoji' },             // drawn with a line
 ];
 const EMO_FONTS = Object.fromEntries(EMO_SETS.map(e => [e.id, e.font]));
 const EMO_SYS = "'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif";
