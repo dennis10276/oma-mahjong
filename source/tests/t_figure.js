@@ -142,7 +142,7 @@ module.exports = [
         fig: { base: 'boy', outfit: 'flame', hat: 'flamecrown', back: 'dragonwings', pet: 'dragon' } } });
       t.eq(await owns(p), [true, true, true, false, false, false, false], 'at level 350: the headphones (a coin piece now) and the gold set (level 350) are mine, no dragon piece');
       t.eq(await p.evaluate(() => { const f = Figure.decodeFig(figCode()), S = __mj.S; return [f.outfit, f.back, f.hat, f.pet, S.figV, ['outfit_flame', 'back_dragonwings', 'hat_flamecrown', 'pet_dragon'].filter(id => S.figSeen.includes(id) || S.owned.fig.includes(id))]; }),
-        ['gold', 'goldwings', 'feathers', 'leopard', 4, []], 'the figure wears the best piece that IS earned in each place; the dragon pieces are out of the save and will be told as new when they are earned');
+        ['gold', 'goldwings', 'feathers', 'leopard', 5, []], 'the figure wears the best piece that IS earned in each place; the dragon pieces are out of the save and will be told as new when they are earned');
       await openAvatars(p, click, sleep);
       const bad = [];
       for (const slot of ['outfit', 'hat', 'glasses', 'hand', 'pet', 'shoes', 'back']) {
@@ -176,8 +176,16 @@ module.exports = [
       // the Viking helmet moved from level 75 to 150 (owner, 2026-12-18: "looks too cool already for level 75"): a 1.0.2 save below 150 hands it in
       const viking = async (lv, pid) => { const q = await t.phone({ size: [392, 785], state: { name: 'Daan', pid, level: lv, econV: 2, figV: 3, figOn: true, owned: { fig: ['hat_alpine', 'hat_viking'] }, fig: { base: 'opa', hat: 'viking' } } });
         return q.evaluate(() => { const S = __mj.S, it = id => findCatalogItem('fig', id); return [Figure.decodeFig(figCode()).hat, figOwns(it('hat_viking')), figOwns(it('hat_helmet')), S.figSeen.includes('hat_viking'), S.figV]; }); };
-      t.eq([await viking(100, 'test-fgk6'), await viking(151, 'test-fgk7')], [['helmet', false, true, false, 4], ['viking', true, true, true, 4]],
+      t.eq([await viking(100, 'test-fgk6'), await viking(151, 'test-fgk7')], [['helmet', false, true, false, 5], ['viking', true, true, true, 5]],
         'at level 100 the Viking helmet goes back and the figure wears the climbing helmet of level 75; past level 150 it stays');
+      // the microphone became a coin piece (owner, 2026-12-18: "microphone is buyable now. make it buyable and make the earned things for 140
+      // something a bit cooler"): whoever had earned it at level 250 keeps it, the others buy it; the boombox is the piece of level 140
+      const mic = async (lv, pid, st = {}) => { const q = await t.phone({ size: [392, 785], state: { name: 'Daan', pid, level: lv, econV: 2, coins: 200, figV: 4, figOn: true, ...st } });
+        return q.evaluate(() => { const S = __mj.S, it = id => findCatalogItem('fig', id), m = it('hand_mic'), had = figOwns(m), buy = had ? null : ShopEconomy.buyItem(S, 'fig', 'hand_mic', {}).ok;
+          return [m.price, !!m.earnOnly, had, buy, S.coins, figOwns(it('hand_boombox')), figHow(it('hand_boombox')), S.figV]; }); };
+      t.eq([await mic(251, 'test-fgk8'), await mic(200, 'test-fgk9'), await mic(120, 'test-fgk10'), await mic(300, 'test-fgk11', { figV: 5 })],
+        [[120, false, true, null, 200, true, '⛰️ level 140', 5], [120, false, false, true, 80, true, '⛰️ level 140', 5], [120, false, false, true, 80, false, '⛰️ level 140', 5], [120, false, false, true, 80, true, '⛰️ level 140', 5]],
+        'a save from before it past level 250 keeps the microphone without paying; below 250 it costs 120 coins; the boombox is earned at level 140; a new save past 250 (figV 5) buys it like everyone');
       // every level: what is in the save is what the ladder gives
       t.eq(await p.evaluate(() => { const S = __mj.S, bad = []; for (let lv = 1; lv <= 350; lv++) { S.level = lv; S.figV = 2 + lv % 2; S.owned.fig = SHOP_CATALOG.fig.filter(it => it.steep).map(it => it.id); syncEarnedFig();
         for (const id of S.owned.fig) { const it = findCatalogItem('fig', id); if (it.steep && !(lv > it.steep)) bad.push(lv + ':' + id); } } return bad; }), [], 'at no level does a save keep a steep piece of a level that is not won');
@@ -188,7 +196,7 @@ module.exports = [
     // should want it. And a code themed suite isnt cool for everyone", "not just a suite but a full outfit for future 999 as well",
     // and on the three drawn looks: "Make C more themed in my mahjong game. I like B and A as well for 600-800 range"; on the stills:
     // "The tiles of the grootmeester should be the real tiles. swap A and B on when earned."
-    name: 'figure: three whole sets above the dragon (night sky 600-700, diamond 720-800, the grandmaster of Omajong at 999, made of the real tiles of the game); the dashboard switch "Ontwikkelaar" gives the 999 set to the developer, never with a level tick',
+    name: 'figure: three whole sets above the dragon (night sky 600-700, diamond 720-800, the grandmaster of Omajong at 999, made of the real tiles of the game); the dashboard switch "Ontwikkelaar" gives the developer the 999 set (marked with a laptop) and every coin item for free; earned stays earned',
     async run(t, { click, sleep, FakeDB, cfgEvents, cfgPath }) {
       const SLOTS = ['outfit', 'hat', 'back', 'hand', 'pet', 'shoes'];
       const SETS = { diamond: ['diamond', 'crystalcrown', 'crystalwings', 'bigdiamond', 'icewolf', 'crystal'], sky: ['galaxy', 'starhalo', 'moon', 'starstaff', 'planet', 'star'], master: ['master', 'tilecrown', 'tilefan', 'goldtile', 'turtle', 'goldslip'] };
@@ -228,15 +236,28 @@ module.exports = [
       const db = new FakeDB({ plays: { [cfgPath('test-dv2')]: cfgEvents({ dev: true }) } });
       p = await t.phone({ size: [392, 785], db, state: { name: 'Daan', pid: 'test-dv2', level: 350, econV: 2, figOn: true, figSeen: [], fig: { base: 'boy' } } });
       for (let i = 0; i < 30 && !(await p.evaluate(() => !!(__mj.S.cfg && __mj.S.cfg.dev))); i++) await sleep(100);
-      t.eq(await p.evaluate(() => { const it = findCatalogItem('fig', 'outfit_master'); return [SHOP_CATALOG.fig.filter(x => x.dev).every(figOwns), figOwns(findCatalogItem('fig', 'outfit_galaxy')), figNewsList().filter(x => x.dev).length, figWhy(it), figHow(it)]; }),
-        [true, false, 6, '💻 Van de maker van Omajong. Spelers verdienen het op level 999.', '💻 Ontwikkelaar'], 'the developer has the 999 set (not the other two), it is told as new, and it says whose it is');
+      t.eq(await p.evaluate(() => { const it = findCatalogItem('fig', 'outfit_master'); return [SHOP_CATALOG.fig.filter(x => x.dev).every(figOwns), figNewsList().filter(x => x.dev).length, figWhy(it), figHow(it)]; }),
+        [true, 6, '💻 Van de maker van Omajong. Spelers verdienen het op level 999.', '💻 ⛰️ level 999'], 'the developer has the 999 set, it is told as new, and it says whose it is');
+      // owner, 2026-12-18: "Me as developer should have everything unlocked for coins so I can test it all", then "only coins items free.
+      // Earned still earned": with the switch on, everything that is sold for coins is the developer's without paying, in every part of
+      // the shop; nothing of it is stored; what is earned or comes with the pass stays locked (but the level 999 set)
+      t.eq(await p.evaluate(() => { const S = __mj.S, cats = Object.keys(SHOP_CATALOG).filter(c => Array.isArray(SHOP_CATALOG[c]) && SHOP_CATALOG[c][0] && typeof SHOP_CATALOG[c][0] === 'object');
+        const coin = c => SHOP_CATALOG[c].filter(x => x.price > 0 && !x.earnOnly && !x.pass), locked = c => SHOP_CATALOG[c].filter(x => x.earnOnly || x.pass), owns = c => x => ShopEconomy.ownsItem(S, c, x.id);
+        syncEarnedFig(); if (typeof syncEarnedAvatars === 'function') syncEarnedAvatars();
+        const before = JSON.stringify(S.owned), lockedOn = cats.map(c => locked(c).filter(owns(c)).map(x => x.id).join());
+        S.coins = 500; const buy = ShopEconomy.buyItem(S, 'fig', 'hand_cake', {});
+        const r = [cats.filter(c => coin(c).length).length >= 8, cats.filter(c => !coin(c).every(owns(c))), figOwns(findCatalogItem('fig', 'hand_cake')), buy.ok, buy.reason, S.coins, JSON.stringify(S.owned) === before,
+          SHOP_CATALOG.fig.filter(x => (x.earnOnly || x.pass) && figOwns(x) && !figEarned(x)).every(x => x.dev), figOwns(findCatalogItem('fig', 'pet_dragon')), figOwns(findCatalogItem('fig', 'outfit_galaxy')), figHow(findCatalogItem('fig', 'pet_dragon'))];
+        S.cfg = {}; r.push(cats.map(c => locked(c).filter(owns(c)).map(x => x.id).join()).join('|') === lockedOn.join('|'), cats.filter(c => coin(c).some(x => !(S.owned[c] || []).includes(x.id) && owns(c)(x))), figOwns(findCatalogItem('fig', 'hand_cake'))); S.cfg = { dev: true }; return r; }),
+        [true, [], true, false, 'already_owned', 500, true, true, false, false, '⛰️ level 500', true, [], false],
+        'every coin item of every shop part is the developer\'s without paying and without being stored; earned and pass items are exactly as locked as with the switch off (only the 999 set is worn by the switch); with the switch off the coin items are for sale again');
       await p.evaluate(() => { figNewsTake(); if (!document.querySelector('#modal').classList.contains('hidden')) closeModal(); });
       await openAvatars(p, click, sleep);
       await p.evaluate(() => document.querySelector('[data-ftab="outfit"]').click()); await sleep(200);
-      t.eq(await p.evaluate(() => { const c = document.querySelector('[data-fid="outfit_master"]'); return [c.classList.contains('locked'), c.querySelector('.earn-only.got').textContent, /level/.test(c.querySelector('.earn-only.got').textContent)]; }),
-        [false, '✓ 💻 Ontwikkelaar', false], 'the card is in colour with "Ontwikkelaar", no level');
+      t.eq(await p.evaluate(() => { const c = document.querySelector('[data-fid="outfit_master"]'); return [c.classList.contains('locked'), c.querySelector('.earn-only.got').textContent]; }),
+        [false, '✓ 💻 ⛰️ level 999'], 'the card is in colour, with 💻 before what it takes: open by the switch, not earned');
       await p.evaluate(() => document.querySelector('[data-fid="outfit_master"]').click()); await sleep(300);
-      t.eq(await p.evaluate(() => [Figure.decodeFig(figCode()).outfit, __mj.S.owned.fig.some(id => findCatalogItem('fig', id).dev), __mj.S.figV]), ['master', false, 4], 'a tap puts it on and into the code; it is never stored as owned, and the take-back leaves it alone');
+      t.eq(await p.evaluate(() => [Figure.decodeFig(figCode()).outfit, __mj.S.owned.fig.some(id => findCatalogItem('fig', id).dev), __mj.S.figV]), ['master', false, 5], 'a tap puts it on and into the code; it is never stored as owned, and the take-back leaves it alone');
       t.eq(await p.evaluate(() => { __mj.S.cfg = {}; const r = [figOwns(findCatalogItem('fig', 'outfit_master')), Figure.decodeFig(figCode()).outfit]; __mj.S.cfg = { dev: true }; return r; }), [false, 'tulip'], 'switch off: the set is gone from the figure');
       // others see it on the developer's card
       t.eq(await p.evaluate(() => { const it = findCatalogItem('fig', 'pet_turtle'), code = Figure.encodeFig({ ...FIG_DEFAULT, outfit: 'master', pet: 'turtle', hat: 'starhalo' }), e = { id: 'x', name: 'Maker', fig: code, level: 350 };
@@ -447,9 +468,9 @@ module.exports = [
       await click(p, '#btnShop'); await sleep(300);
       await p.evaluate(() => [...document.querySelectorAll('#shop .shop-tabs button')].find(b => b.textContent === 'Avatars').click()); await sleep(500);
       t.eq(await p.evaluate(() => [document.querySelector('.fig-next h4').textContent, [...document.querySelectorAll('.fig-nx')].map(b => [b.dataset.fignext, b.querySelector('b').textContent, b.querySelector('small').textContent])]),
-        ['Volgende voor jou', [['hand_flower', 'Zonnebloem', '🌻 nog 15 levels'], ['hand_mic', 'Microfoon', '⛰️ nog 13 levels']]], 'the wardrobe names the next piece of each route and how far it is');
+        ['Volgende voor jou', [['hand_flower', 'Zonnebloem', '🌻 nog 15 levels'], ['hand_boombox', 'Boombox', '⛰️ nog 13 levels']]], 'the wardrobe names the next piece of each route and how far it is');
       await p.evaluate(() => document.querySelector('.fig-nx.steep').click()); await sleep(400);
-      t.eq(await p.evaluate(() => [document.querySelector('.fig-tabs button.on').dataset.ftab, document.querySelector('[data-fid="hand_mic"]').classList.contains('locked')]), ['hand', true], 'a tap goes to that piece\'s own (still grey) card');
+      t.eq(await p.evaluate(() => [document.querySelector('.fig-tabs button.on').dataset.ftab, document.querySelector('[data-fid="hand_boombox"]').classList.contains('locked')]), ['hand', true], 'a tap goes to that piece\'s own (still grey) card');
       // "Alles aantrekken": the best new piece of each slot, and the figure becomes my picture
       p = await t.phone({ size: [392, 785], state: { ...st, pid: 'test-fgn3b', figOn: true, fig: { base: 'opa', outfit: 'sky', pet: 'cat' } } });
       await p.waitForSelector('#fnWear');

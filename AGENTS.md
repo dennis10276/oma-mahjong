@@ -865,7 +865,8 @@ The owner uses more than one AI agent on this project. Read this before changing
   avatars are for everyone with a pass (`hasPass()`, profile.js): a family of mine has the pass, or my Familiepas+ credit
   is on no family yet. The ladder has no holes: climbing helmet at steep 75, the Viking helmet moved to 150 ("looks too
   cool already for level 75"; `figKeepOld` `S.figV` 4 takes it back below 150 and the figure wears the climbing helmet),
-  the microphone at 140; the sunny route earns cool pieces too, only calmer (pilot glasses 120, rainbow jumper 145,
+  a boombox at 140 (the microphone, level 250 up to 1.0.2, is a coin piece of 120 now: "make it buyable and make the earned
+  things for 140 something a bit cooler"; `was: 250`, `wasV: 5`: whoever had earned it keeps it); the sunny route earns cool pieces too, only calmer (pilot glasses 120, rainbow jumper 145,
   lantern 225, dragonfly wings 240, sun crown 250, fox 260, sun suit 270).
 - Three whole sets above the dragon (owner, 2026-12-18: "not just a suite but a full outfit for future 999", then on the
   drawings: "Make C more themed in my mahjong game. I like B and A as well for 600-800 range but a but tuned down on the
@@ -880,8 +881,12 @@ The owner uses more than one AI agent on this project. Read this before changing
   gradient that sits in a hidden screen's picture does not paint another picture's tiles. A code-themed suit was drawn first and taken out again (the owner:
   "a code themed suite isnt cool for everyone"). The 999 set has `dev: true` in the catalog: the dashboard switch
   "Ontwikkelaar" (`PARTS` id `dev`, `solo`, group Bijzonder; on only when a player's own cfg has `dev: true`, never by
-  the "all players" row) gives it to the developer now. It is never stored in `S.owned`, its card says "💻 Ontwikkelaar"
-  without a level tick, and `figOf` leaves it on in a score line. The switch needs the dashboard published.
+  the "all players" row) gives it to the developer now (never stored in `S.owned`; its card shows 💻 before the level, `figByDev`; `figOf`
+  leaves `dev` pieces on in a score line). The same switch makes every COIN item of the whole shop free for the
+  developer, to test it all (owner: "Me as developer should have everything unlocked for coins so I can test it all",
+  then "only coins items free. Earned still earned"): `ShopEconomy.devOwns`, read by `ownsItem`; nothing is stored, so
+  it is gone with the switch. What is earned or comes with the pass stays locked until it is earned. The switch
+  needs the dashboard published.
 - Earning a piece is a moment (owner, 2026-12-18: "avatars and the dress-up figure now"; `features/figure/news.js`). Before,
   the win that earned a piece said nothing. Now the rewards after the win screen (or the home screen, as one of the
   "other" pop-ups, at most one per app open) show "Nieuw voor je poppetje!": my own figure wearing the piece, how it was

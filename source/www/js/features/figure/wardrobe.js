@@ -19,11 +19,13 @@ const figItem = id => findCatalogItem('fig', id);
 const figItemOf = (slot, piece) => SHOP_CATALOG.fig.find(x => x.slot === slot && x.piece === piece) || null;
 const figName = it => isEn() ? it.en : it.nl;
 // earned: the steep route (the family levels, S.level), the sunny route, week wins, or the Familiepas
-// the developer (the dashboard's switch "Ontwikkelaar", S.cfg.dev): has the level 999 set (the catalog's `dev` pieces) without level 999
+// the developer (the dashboard's switch "Ontwikkelaar", S.cfg.dev): wears the level 999 set (the catalog's `dev` pieces)
+// without level 999, and has every coin piece without paying (ShopEconomy.devOwns). Everything else that is earned
+// stays earned (owner, 2026-12-18: "only coins items free. Earned still earned"). figEarned is the real rule.
 const figDev = () => !!(S.cfg && S.cfg.dev === true);
-const figByDev = it => !!(it && it.dev && figDev() && !(S.level > it.steep));
+const figByDev = it => !!(it && it.dev && figDev() && !figEarned(it));
 function figEarned(it) {
-  if (it.steep) return S.level > it.steep || figByDev(it);
+  if (it.steep) return S.level > it.steep;
   if (it.sun) return (typeof sunLevel === 'function' ? sunLevel() : 1) > it.sun;
   if (it.weeks) return (S.weekWins || 0) >= it.weeks;
   if (it.pass) return hasPass();
@@ -40,10 +42,12 @@ const figSoon = it => !!(it && it.steep && levelBlocked(it.steep));
 //   piece that IS earned in that place, and the piece is told as new on the day it is earned.
 //   Later that day the Viking helmet moved from 75 to 150 ("looks too cool already for level 75"): S.figV 4 runs the same
 //   take-back once more, so a player below 150 hands it in and wears the climbing helmet of 75.
+// - the microphone became a coin piece too (`was: 250`, S.figV 5; the owner: "make it buyable and make the earned things
+//   for 140 something a bit cooler"): whoever had passed level 250 keeps it; the boombox is the steep piece of 140 now.
 function figKeepOld() {
-  if (!S.owned || S.figV >= 4) return;
+  if (!S.owned || S.figV >= 5) return;
   const own = Array.isArray(S.owned.fig) ? S.owned.fig : (S.owned.fig = []);
-  if (!(S.figV >= 2)) for (const it of SHOP_CATALOG.fig) if (it.was && !it.steep && S.level > it.was && !own.includes(it.id)) own.push(it.id);
+  for (const it of SHOP_CATALOG.fig) if (it.was && !it.steep && !(S.figV >= (it.wasV || 2)) && S.level > it.was && !own.includes(it.id)) own.push(it.id);   // (wasV: the S.figV that made it a coin piece)
   const back = SHOP_CATALOG.fig.filter(it => it.earnOnly && it.steep && !figEarned(it) && own.includes(it.id));
   if (back.length) {
     const gone = back.map(it => it.id);
@@ -53,7 +57,7 @@ function figKeepOld() {
       S.fig[it.slot] = figBestSteep(it.slot, S.level);
     }
   }
-  S.figV = 4;
+  S.figV = 5;
 }
 function syncEarnedFig() {
   if (!S.owned) return;
@@ -62,11 +66,12 @@ function syncEarnedFig() {
   for (const it of SHOP_CATALOG.fig) if ((it.earnOnly || it.pass) && !own.includes(it.id) && figEarned(it) && !figByDev(it)) own.push(it.id);   // (the developer's set is never stored: it goes with the switch)
 }
 // owned: bought, given, or earned (also before the shop has stored an earned piece in S.owned)
-const figOwns = it => !it || (figKeepOld(), ShopEconomy.ownsItem(S, 'fig', it.id)) || !!((it.earnOnly || it.pass) && figEarned(it));
+const figOwns = it => !it || (figKeepOld(), ShopEconomy.ownsItem(S, 'fig', it.id)) || !!((it.earnOnly || it.pass) && (figEarned(it) || figByDev(it)));   // (ownsItem: also the coin pieces of the developer)
 // what it takes, in a few words: ⛰️ Level 100 / 🌻 Level 25 / 🏆 1 week winnen / Familiepas
 // the level a piece shows: `label` when the catalog gives one (the level reached), else the level that must be won
 const figLvl = it => it.label || it.steep || it.sun || 0;
-const figHow = it => figByDev(it) ? tx('figDevHow') : it.steep ? tx('figSteep', figLvl(it)) : it.sun ? tx('figSun', it.sun) : it.weeks ? tx('figWeeks', it.weeks) : it.pass ? tx('shopAvPass') : '';
+// (mine only by the developer's switch: 💻 before it, so the developer still sees what a piece takes)
+const figHow = it => (figByDev(it) ? '💻 ' : '') + (it.steep ? tx('figSteep', figLvl(it)) : it.sun ? tx('figSun', it.sun) : it.weeks ? tx('figWeeks', it.weeks) : it.pass ? tx('shopAvPass') : '');
 
 // my figure, with anything I no longer own taken off (a piece is only worn when it is mine)
 function myFig() {
@@ -85,7 +90,7 @@ const figBestSteep = (slot, level) => { const b = SHOP_CATALOG.fig.filter(x => x
 // written by 1.0.1 can still carry a piece that went back (hotfix 2026-12-18), until that player opens the game again
 function figOf(e) {
   const f = e && e.fig ? Figure.decodeFig(e.fig) : null;
-  if (f && e.level > 0) for (const slot of Figure.FIG_SLOTS) {
+  if (f && e.level > 0 && !(figDev() && e.id === S.pid)) for (const slot of Figure.FIG_SLOTS) {   // (the developer sees their own line as they dressed it)
     const it = figItemOf(slot, f[slot]);
     if (it && it.earnOnly && it.steep && !it.dev && !(e.level > it.steep)) f[slot] = figBestSteep(slot, e.level);   // (not the developer's set: its wearer has it by the switch)
   }
@@ -200,6 +205,7 @@ function figWornHTML(e, mine) {
 // why they have it, and on someone else's card my own distance to it as a goal (never a shop offer)
 function figWhy(it, e) {
   if (it.dev && !((e ? e.level : S.level) > it.steep)) return tx('figWhyDev', figLvl(it));   // worn below its level: the developer
+  if ((!e || e.id === S.pid) && figByDev(it)) return tx('figDevHow');   // my own, by the switch
   return it.weeks ? tx('figWhyWeeks', it.weeks) : it.steep ? tx('figWhySteep', figLvl(it)) : it.sun ? tx('figWhySun', it.sun) : it.pass ? tx('figWhyPass') : it.price ? tx('figWhyBought') : tx('figWhyFree');
 }
 // my own distance to a piece (owner: "let this window show how far away you are"): the big line, a bar, and where I am

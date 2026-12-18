@@ -167,7 +167,8 @@ familypass and familypass+ Also we can just show in the card how to earn so we c
   card says how it is earned. An earned piece has a gold card. The theme words above ("small and sweet", "big and bold")
   were the brief for the drawings and are no longer text anywhere in the app.
 - Hats: climbing helmet at steep 75, the Viking helmet at 150 (players between 75 and 150 hand it back and wear the
-  climbing helmet), microphone at 140.
+  climbing helmet), a boombox at 140. The microphone (level 250 before) is a coin piece of 120 coins ("microphone is
+  buyable now. make it buyable and make the earned things for 140 something a bit cooler"); whoever earned it keeps it.
 - Sunny route, cool but calm: pilot glasses 120, rainbow jumper 145, lantern 225, dragonfly wings 240, sun crown 250,
   fox 260, sun suit 270.
 - Familiepas pieces and avatars: for every pass holder, also a Familiepas+ that is on no family yet.
