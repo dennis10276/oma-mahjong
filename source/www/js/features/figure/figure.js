@@ -402,7 +402,7 @@
   // what is on an Omajong tile, drawn small around (0,0): the pictures of the sunflower tiles
   const FLOWER = (r, c = '#ffcf2e', mid = '#7a4a1a') => PETAL(10, r * .36, r * .62, r * .62, c) + `<circle r="${(r * .42).toFixed(2)}" fill="${mid}"/>`;
   // the faces are the game's own: emoji of the Zonnebloem tiles (tiles.js THEMES.sunflower)
-  const TILE_FACES = ['🌻', '', '🐝', '🍀', '', '', '🐞'];   // (the owner chose them on the still, 2026-12-18: sunflower, bee, ladybird, clover; "no rainbow in total")
+  const TILE_FACES = ['🌻', '', '🐝', '🍀', '🍉', '', '🐞'];   // (the owner chose them on the stills, 2026-12-18: sunflower, bee, ladybird, clover, watermelon; "no rainbow in total")
   const EMO = `font-family="'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif" text-anchor="middle" dominant-baseline="central"`;
   /* An Omajong tile as the board draws it (owner, 2026-12-18: "The tiles of the grootmeester should be the real tiles"),
      w wide around (x,y); the height follows the board's tile (57 by 71). The numbers are style.css `body.sunny .tile`:
@@ -490,7 +490,7 @@
         + [[2, 86, 6], [14, 112, 4], [30, 130, 5], [-2, 60, 3.5], [8, 40, 4.5], [52, 139, 3.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f3cf6a" opacity=".85"/>`).join('')
         + STAR(118, 20, 7) + STAR(134, 74, 5) + STAR(112, 122, 5.5) + STAR(128, 44, 3.5) + SP(104, 0, 3.5, '#fff') + SP(140, 56, 3, '#fff') + SP(124, 100, 3, '#fff') + SP(100, 138, 2.6, '#fff') }; },
     // a fan of the game's tiles
-    tilefan: () => ({ b: `<circle cx="60" cy="70" r="74" fill="#ffd23f" opacity=".14"/>` + [-70, -45, -20, 20, 45, 70].map((a, i) => `<g transform="rotate(${a} 60 112)">${TILE(60, 22, 26, 34, TILE_FACES[[3, 2, 0, 0, 6, 3][i]])}</g>`).join('')
+    tilefan: () => ({ b: `<circle cx="60" cy="70" r="74" fill="#ffd23f" opacity=".14"/>` + [-70, -45, -20, 20, 45, 70].map((a, i) => `<g transform="rotate(${a} 60 112)">${TILE(60, 22, 26, 34, TILE_FACES[[3, 2, 0, 0, 6, 4][i]])}</g>`).join('')
       + SP(-22, 60, 4.5, '#ffd23f') + SP(142, 60, 4.5, '#ffd23f') + SP(24, 4, 3.5, '#fff') + SP(96, 4, 3.5, '#fff') }),
   });
 
