@@ -67,7 +67,7 @@ function startDaily(k) {
   begin({ mode: 'daily', date: k, key: 'D' + k, track: '', title: tx('dailyTitle', d.getDate(), monthName(d.getMonth()).slice(0, 3)), fixedAspect: sameShape(''), makeSpec: a => Layouts.forDate(dnum(k), a, 1, '') });
 }
 // which version of a ready-made level a saved board belongs to (designed: its design version, early: the table's)
-// (sunny route: 'z' + Layouts.CARE_BOARD_V; a sunny save from before the size rule of 2.02.2 has none and starts again,
+// (sunny route: 'z' + Layouts.CARE_BOARD_V; a sunny save from 2.02.2 or older has none and starts again,
 // because a resume only compares the tile count and the old faces would land on another pile)
 const boardVer = o => o.mode !== 'level' ? null : o.track === 'care' ? 'z' + Layouts.CARE_BOARD_V : Hard.applies(o.level, o.track) ? Hard.designVersion(o.level) : Hard.appliesEarly(o.level, o.track) ? 'e' + Hard.earlyV() : null;
 

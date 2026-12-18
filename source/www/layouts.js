@@ -304,7 +304,7 @@ const Layouts = (() => {
   /* The sunny route's tile size (owner, 2026-12-18: "the rules we set on with 60px on my phone roughly where only every
      10th level could be a smaller size"): the same rule as the steep route's refit of 251-349. An ordinary board is at
      most 6.5 tiles wide and 8 rows high (58 px or more on the 392 x 730 reference phone), a tenth level's party pile at
-     most 7 x 8.5 (52 px or more). Before 2.02.2 sunny boards had no cap (some 9 wide, 42 px). Test: t_sun_size.js. */
+     most 7 x 8.5 (52 px or more). Up to 2.02.2 sunny boards had no cap (some 9 wide, 42 px). Test: t_sun_size.js. */
   const CARE_SIZE = { maxW: 6.5, maxH: 8 }, CARE_SIZE_TEN = { maxW: 7, maxH: 8.5 };
   const CARE_BOARD_V = 2;   // the saved sunny boards' version (board.js boardVer): raise it when sunny piles change
   const careSize = level => level >= 10 && level % 10 === 0 ? CARE_SIZE_TEN : CARE_SIZE;

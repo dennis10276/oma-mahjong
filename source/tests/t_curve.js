@@ -110,7 +110,7 @@ module.exports = [
       const grandma=await t.phone({state:{name:'OmaHanny',pid:'test-grandma-save',level:85,sunV:undefined}});
       await startSun(grandma,85);   // (her levels are her sunny route since 2026-12-15)
       await grandma.evaluate(()=>{G.mv=2;saveCur();const c=JSON.parse(localStorage.getItem(CUR));delete c.hv;localStorage.setItem(CUR,JSON.stringify(c));__mj.startSun(85);});
-      // 2.02.2: a sunny board saved before the size rule (no hv) starts again; one saved now resumes (t_sun_size.js)
+      // after 2.02.2: a sunny board saved by 2.02.2 or older (no hv) starts again; one saved now resumes (t_sun_size.js)
       t.eq(await grandma.evaluate(()=>[G.mv,G.o.track]),[0,'care'],'an old sunny save (no hv) starts the level again');
       await grandma.evaluate(()=>{G.mv=2;saveCur();__mj.startSun(85);});
       t.eq(await grandma.evaluate(()=>[G.mv,G.o.track]),[2,'care'],'grandma saved boards are preserved');
