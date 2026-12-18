@@ -27,6 +27,7 @@ function wrongMoves(design, takes, { budget = { nodes: 60000, ms: 3000 } } = {})
 
 // A hand-written trap (*.part.json): tiles by name with a picture letter, what lies on what, what lies left of what, the
 // wrong move. It names its own melters: on a host the builder makes the ice thicker for every other melter (parts_build.js).
+// row: [['P', 'K']] = P lies in the row above K (same layer, next row on the screen); such a tile melts without having to go anyway.
 // first: the tiles the route must take before the wrong tile and no later than the clock (default: every frozen tile; [] = no order).
 // waiting: pictures that already wait in the tray when the trap is met (the builder puts one tile of each earlier on the route).
 //   { name, title, tiles: { F: { picture: 'a', ice: 1 }, R: { picture: 'b' } }, on: [['R', 'F']], side: [['S', 'F']], wrong: ['S'] }
@@ -38,7 +39,7 @@ function partOf(recipe, level, file) {
   return { level, minutes: 0, source: names.map((_, index) => index),
     on: (recipe.on || []).map(pair => pair.map(at)), side: (recipe.side || []).map(pair => pair.map(at)), choice: recipe.wrong.map(at),
     labels: specs.map(spec => pictures.indexOf(spec.picture)), tray: (recipe.waiting || []).map(waits), down: flag('down'), ice: specs.map(spec => spec.ice || 0),
-    key: flag('key'), lock: flag('lock'), clock: flag('clock'), ownMelters: true, ...(recipe.first ? { first: recipe.first.map(at) } : {}) };
+    key: flag('key'), lock: flag('lock'), clock: flag('clock'), ownMelters: true, ...(recipe.row ? { row: recipe.row.map(pair => pair.map(at)) } : {}), ...(recipe.first ? { first: recipe.first.map(at) } : {}) };
 }
 
 function freshDonors(dir, { firstLevel = 20000, firstPartLevel = 30000, maxTiles = 11 } = {}) {

@@ -129,3 +129,11 @@ test('a trap file with an empty list has no order to hold', () => {
   fs.writeFileSync(path.join(dir, 'first.part.json'), JSON.stringify({ ...recipe, name: 'first', first: [] }));
   assert.equal(ideaHolds({ solution: [12, 11, 30, 10], clock: { i: 30 } }, freshDonors(dir).donors[0].part, [10, 11, 12, 13]), null);
 });
+
+test('a trap file can name a tile in the row above another; without it the part has no rows', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'new-parts-'));
+  fs.writeFileSync(path.join(dir, 'rows.part.json'), JSON.stringify({ ...recipe, name: 'rows', row: [['S', 'F']] }));
+  assert.deepEqual(freshDonors(dir).donors[0].part.row, [[2, 0]]);
+  fs.writeFileSync(path.join(dir, 'rows.part.json'), JSON.stringify({ ...recipe, name: 'rows' }));
+  assert.equal(freshDonors(dir).donors[0].part.row, undefined);
+});

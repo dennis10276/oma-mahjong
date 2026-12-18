@@ -23,6 +23,10 @@ function relations(tiles) {
     for (const above of game.nb.above[below]) table[above * count + below] |= 1;
     for (const left of game.nb.left[below] || []) table[left * count + below] |= 2;
   }
+  // 4: a lies in the row above b (same layer, the next row on the screen, overlapping in x). Only hand-written traps name it.
+  for (let a = 0; a < count; a++) for (let b = 0; b < count; b++) {
+    if (tiles[a][2] === tiles[b][2] && tiles[a][1] + 2 === tiles[b][1] && Math.abs(tiles[a][0] - tiles[b][0]) < 2) table[a * count + b] |= 4;
+  }
   return { game, count, table };
 }
 
@@ -30,6 +34,7 @@ function wanted(part) {
   const size = part.source.length, want = new Uint8Array(size * size);
   for (const [a, b] of part.on) want[a * size + b] |= 1;
   for (const [a, b] of part.side) want[a * size + b] |= 2;
+  for (const [a, b] of part.row || []) want[a * size + b] |= 4;
   return want;
 }
 
@@ -55,6 +60,7 @@ function linkedOrder(size, want) {
 function places(tiles, part, { limit = PLACE_CAP, geometry = relations(tiles), allowed = null, slotOrder = null } = {}) {
   const { count, table } = geometry, size = part.source.length, want = wanted(part), order = linkedOrder(size, want);
   const map = new Array(size).fill(-1), taken = new Uint8Array(count), found = [];
+  const seen = part.row ? 7 : 3;   // measured parts were cut without rows, so rows are not held against them
   const slots = slotOrder ?? [...Array(count).keys()];
   (function extend(depth) {
     if (found.length >= limit) return;
@@ -66,8 +72,8 @@ function places(tiles, part, { limit = PLACE_CAP, geometry = relations(tiles), a
       let fits = true;
       for (let earlier = 0; earlier < depth && fits; earlier++) {
         const other = order[earlier], otherSlot = map[other];
-        fits = table[slot * count + otherSlot] === want[tile * size + other] &&
-          table[otherSlot * count + slot] === want[other * size + tile];
+        fits = (table[slot * count + otherSlot] & seen) === want[tile * size + other] &&
+          (table[otherSlot * count + slot] & seen) === want[other * size + tile];
       }
       if (!fits) continue;
       map[tile] = slot; taken[slot] = 1;

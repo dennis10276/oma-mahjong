@@ -1,0 +1,6 @@
+{ "name": "melting-pair", "title": "The melting pair",
+  "from": "idea 47, The melting pair; round 1 idea 3",
+  "looksRight": "The frozen clock needs two more melters and the free tile on its left is one",
+  "fails": "Its twin lies under the clock, so it waits; the tiles in the row above and the row below the clock are a pair: together they melt twice and use no tray slot",
+  "tiles": { "S": { "picture": "s" }, "K": { "picture": "k", "clock": true, "ice": 2 }, "P": { "picture": "p" }, "P2": { "picture": "p" }, "S2": { "picture": "s" } },
+  "on": [["K", "S2"]], "side": [["S", "K"]], "row": [["P", "K"], ["K", "P2"]], "wrong": ["S"] }

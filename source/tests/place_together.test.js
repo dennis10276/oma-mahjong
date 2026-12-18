@@ -84,3 +84,32 @@ test('a measured part with ice has no such preference', () => {
   for (let seed = 1; seed <= 12; seed++) first.add(placeTogether(iceHost, [besideIce({})], { seed })[0].slots[0].join('>'));
   assert.ok(first.size > 1);
 });
+
+// Dennis 2026-12-18: the roof has to go anyway and tiles underneath can never go first, so the melters that are a real
+// choice are the tiles at the side and in the next row. A hand-written trap can name "a lies in the row above b".
+const twoRows = [
+  [0, 0, 0], [2, 0, 0], [4, 0, 0],     // 0 1 2
+  [1, 2, 0], [3, 2, 0],                // 3 lies under 0 and 1 on the screen, 4 under 1 and 2
+  [20, 0, 0], [22, 0, 0],              // a row with nothing below it
+  [40, 0, 0],
+];
+const rowHost = { tiles: twoRows, clock: { i: 7, n: 9 }, obst: { keys: [], locks: [], ice: {} } };
+
+test('a trap that names a tile in the row above is only placed where one lies there', () => {
+  const rowPart = { ...part({ choice: [0], labels: [0, 1] }), row: [[0, 1]] };
+  assert.deepEqual(places(twoRows, rowPart).map(m => m.join('>')).sort(), ['0>3', '1>3', '1>4', '2>4']);
+});
+
+test('a trap that names rows keeps its other tiles out of the next row', () => {
+  // side by side and nothing else: with rows named, a tile of the pair may not also lie in the other's next row (never true
+  // for a side pair), and a third unrelated tile may not lie in the row above or below either of them
+  const strict = { ...part({ side: [[0, 1]], choice: [0], labels: [0, 1, 2] }), row: [] };
+  const found = places(twoRows, strict).map(m => m.join(','));
+  assert.ok(found.includes('5,6,7'));
+  assert.ok(!found.includes('0,1,3'));    // 3 lies in the row below 0 and 1
+});
+
+test('a measured part does not look at rows', () => {
+  const loose = part({ side: [[0, 1]], choice: [0], labels: [0, 1, 2] });
+  assert.ok(places(twoRows, loose).map(m => m.join(',')).includes('0,1,3'));
+});
