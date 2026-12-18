@@ -119,8 +119,8 @@ module.exports = {
     const mine = (pid, c) => ({ circles: { cw: c }, myCircles: { [pid]: { cw: true } }, invites: { ABC234: { cid: 'cw', by: c.owner, t: 1 } } });
     // my own family with others in it: the Familiepas+ after a win and on the ranking, and the tap opens its screen
     let q = await plusOf({ ...mine('test-buy', fam('test-buy', 3)), founders: { count: 120, of: { 'test-buy': 12 }, free: { 'test-buy': 'cw' } } }, 'test-buy');
-    t.ok(/Familiepas\+ · voor altijd/.test(q.line) && /Nooit reclame · 24 spelers · nog 130 plekken/.test(q.line), 'after a win: the Familiepas+, with what it is and the places left', q.line);
-    t.ok(/Familiepas\+/.test(q.home) && /Voor altijd · nog 130/.test(q.home) && /Uitnodigen/.test(q.home), 'and on the home screen, in place of the family name, with the invite button still beside it', q.home);
+    t.ok(/Familiepas\+ kopen/.test(q.line) && /Voor altijd · nooit reclame · 24 spelers · nog 130 plekken/.test(q.line), 'after a win: the Familiepas+, with what it is and the places left', q.line);
+    t.ok(/Familiepas\+ kopen/.test(q.home) && /Voor altijd · nog 130/.test(q.home) && /Uitnodigen/.test(q.home), 'and on the home screen, in place of the family name and saying it is for sale (owner: "Kopen? not clear you can buy"), with the invite button still beside it', q.home);
     t.ok(/€\s?19,99/.test(q.homeTap), 'the home button opens the Familiepas+ screen too', q.homeTap);
     t.eq(q.strip, '', 'not on the ranking (owner, 18 Dec 2026: "already pretty full")');
     t.ok(/Familiepas\+/.test(q.opened) && /€\s?19,99/.test(q.opened), 'the tap opens the Familiepas+ screen with its price', q.opened);

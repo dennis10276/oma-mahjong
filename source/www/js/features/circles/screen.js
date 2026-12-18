@@ -371,7 +371,7 @@ function renderHomeFamily() {
   const plus = st.id === 'family' && !!plusPromoFamily();
   box.dataset.state = st.id; box.dataset.plus = plus ? '1' : '';
   $('#homeFamilyIcon').textContent = plus ? '⭐' : st.id === 'alone' ? '📨' : '🌻';
-  $('#homeFamilyTitle').textContent = plus ? tx('passTitlePlus') : st.id === 'none' ? tx('familyHomeTitle') : st.id === 'alone' ? tx('familyHomeInvite') : st.c.name || tx('familyLaunchTitle');
+  $('#homeFamilyTitle').textContent = plus ? tx('plusPromoTitle') : st.id === 'none' ? tx('familyHomeTitle') : st.id === 'alone' ? tx('familyHomeInvite') : st.c.name || tx('familyLaunchTitle');
   $('#homeFamilyCount').textContent = plus ? tx('plusPromoHome', Circles.placesLeft(circleData.f)) : st.id === 'none' ? (hasPlus() ? tx('familyHomePlus') : founderAvailability()) : st.id === 'alone' ? st.c.name || ''
     : holder && founderCountFresh ? tx('familyHomeLeft', Circles.placesLeft(circleData.f)) : tx('circleMembers', Circles.count(st.c));
   $('#btnHomeFamily').onclick = () => {
