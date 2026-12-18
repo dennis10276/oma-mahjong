@@ -74,7 +74,7 @@ const CirclesAdmin = (() => {
       <div class="tbl-wrap"><table class="ca-tbl"><tr><th>Gevraagd</th><th>Speler</th><th></th></tr>${wait.map(([pid, t]) => `<tr>
       <td>${when(t)}</td><td><b>${esc(nm(pid))}</b><br><small>${esc(lvl(pid))} · ${esc(pid)}</small></td>
       <td><button class="btn" data-del-ok="${esc(pid)}">Wissen…</button> <button class="btn" data-del-no="${esc(pid)}">Afwijzen</button></td></tr>`).join('')}
-      ${done.map(([pid, v]) => `<tr class="ca-done"><td>${when(v.t)}</td><td>${esc(nm(pid))}<br><small>${esc(pid)}</small></td><td>gewist ${when(v.ok)}${v.done ? ' · opnames weg ✓' : ' · opnames volgen vannacht'}</td></tr>`).join('')}</table></div>`;
+      ${done.map(([pid, v]) => `<tr class="ca-done"><td>${when(v.t)}</td><td>${nm(pid) === pid ? 'gewiste speler' : esc(nm(pid))}<br><small>${esc(pid)}</small></td><td>gewist ${when(v.ok)}${v.done ? ' · opnames weg ✓' : ' · opnames volgen vannacht'}</td></tr>`).join('')}</table></div>`;
   }
   async function approveDeletion(pid, btn) {
     const t = data.deletions[pid];
