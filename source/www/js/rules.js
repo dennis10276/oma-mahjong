@@ -28,7 +28,9 @@ const RULES = {
   // help with the alarm clock (features/clock/clock.js): the start card on a player's first `cards` clock levels; the calm clock
   // gives `calmExtra` moves more, is offered after the `calmAfter`-th ring on one level, and after `calmBack` levels won at the
   // first try the game asks whether the ordinary clock may come back
-  clockHelp: { cards: 5, calmExtra: 5, calmAfter: 3, calmBack: 3 },
+  // From the level after the first `cards` clock levels (86) there is no help; a grandma or grandpa gets it back on a level
+  // after `backAfter` rings in a row there (features/clock/clock.js clockAid)
+  clockHelp: { cards: 5, calmExtra: 5, calmAfter: 3, calmBack: 3, backAfter: 3 },
   /* PERFECT (owner, 2026-12-17: "You only get it if every level on steep route is no helpers and maybe if you beaten level 85 on
      steep"; "omas should get it always cause they're always perfect", with a switch to turn that off): the sign needs steep
      level `from` beaten and 3 stars on every steep level; a grandma-mode player (part 'perfect') always shows it. */

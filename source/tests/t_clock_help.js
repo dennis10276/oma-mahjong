@@ -21,43 +21,102 @@ const sheetOk = p => p.evaluate(() => {
 });
 
 module.exports = [
-  { name: 'clock help: only grandmas and grandpas get it; everyone else on the steep route sees the bare clock with its number (no card, no hand, no rims, no sheet on a tap; the word only on their first five clock levels)', async run(t, { modal }) {
+  { name: 'clock help: only grandmas and grandpas get it, on the first clock levels (81-85); from level 86 nobody does, the bare clock with its number (no card, no hand, no rims, no sheet on a tap, no word)', async run(t, { modal }) {
     const look = p => p.evaluate(() => ({ badge: $('#clockBadge').textContent, left: clockLeft(), on: onClock().length, rims: G.tiles.filter(t => t.el.classList.contains('on-clock')).length, hands: document.querySelectorAll('.board-hand').length, intro: !!G.introducing }));
     const tapClock = async p => { await p.evaluate(() => { clockTapped(); }); await sleep(600); };
-    // level 90 has a tile on the clock; 81 is a first clock level (ckCards 0: the card would come)
-    for (const [who, extra, help] of [['a steep player', {}, false], ['a steep player with the calm clock', { calm: true, calmSeen: true }, false], ['a player who said no to the 70 question', { oma70: false }, false],
+    const open = async (p, lv) => {
+      await p.evaluate(lv => { clearCur(); startLevel(lv); }, lv);
+      await p.waitForFunction(lv => G && G.key === 'L' + lv && !$('#buildMsg'), lv); await sleep(700);
+    };
+    // (since the clock ladder of 2.01 the clocks of 81-85 lie free: the rims count what lies on it, 0 there; level 90 has a tile on it)
+    const early = 84;
+    for (const [who, extra, gp] of [['a steep player', {}, false], ['a steep player with the calm clock', { calm: true, calmSeen: true }, false], ['a player who said no to the 70 question', { oma70: false }, false],
       ['a grandma (mark)', { oma70: true, gp: 'oma' }, true], ['a grandpa (mark)', { oma70: true, gp: 'opa' }, true], ['a name that starts with Oma', { name: 'Oma Riet' }, true]]) {
       const p = await t.phone({ state: { name: 'Daan', pid: 'test-clock-who', level: 95, sunSeen: true, ckCards: 0, seenSp: seen, theme: 'sunflower', bg: 'sunfield', ...extra } });
-      await p.evaluate(() => { clearCur(); startLevel(81); });
-      await p.waitForFunction(() => G && G.key === 'L81' && !$('#buildMsg')); await sleep(700);
+      await open(p, 81);
       let m = await modal(p);
-      t.eq(!!(m && m.buttons.includes('ckGo')), help, `${who}: the start card on a first clock level`, m);
+      t.eq(!!(m && m.buttons.includes('ckGo')), gp, `${who}: the start card on a first clock level`, m);
       if (m) { await p.evaluate(() => $('#ckGo').click()); await sleep(200); }
-      await p.evaluate(() => { clearCur(); startLevel(90); });
-      await p.waitForFunction(() => G && G.key === 'L90' && !$('#buildMsg')); await sleep(700);
-      if (await modal(p)) { await p.evaluate(() => $('#ckGo').click()); await sleep(200); }
-      const s = await look(p);
-      if (!t.ok(s.on > 0, 'level 90: a tile lies on the clock')) return;
-      const icon = extra.calm ? '🌤️' : '⏰';
-      t.eq([s.badge, s.rims, s.hands], [icon + s.left + (help ? 'zetten' : ''), help ? s.on : 0, 0], `${who}: the counter and the rims`);
-      await tapClock(p);
-      m = await modal(p);
-      t.eq(!!m, help, `${who}: a tap on the covered clock tile`, m);
-      if (m) await p.evaluate(() => closeModal());
-      // a move later it is still so (the badge is drawn again on every move)
-      await p.evaluate(() => onTap(G.tiles.findIndex((t, i) => i !== G.clock.i && G.alive[i] && !G.down[i] && canTake(i)))); await sleep(500);
-      const s2 = await look(p);
-      t.eq([s2.badge, s2.rims], [icon + s2.left + (help ? (s2.left === 1 ? 'zet' : 'zetten') : ''), help ? s2.on : 0], `${who}: after a move`);
+      // level 81-85: grandmas and grandpas get it all (everyone else has the word only while they are not past 85 yet: below)
+      for (const [lv, help, word] of [[early, gp, gp], [90, false, false]]) {
+        await open(p, lv);
+        if (await modal(p)) { await p.evaluate(() => $('#ckGo').click()); await sleep(200); }
+        const s = await look(p);
+        if (lv === 90 && !t.ok(s.on > 0, 'level 90: a tile lies on the clock')) return;
+        const icon = extra.calm && lv <= 85 ? '🌤️' : '⏰';
+        t.eq([s.badge, s.rims, s.hands], [icon + s.left + (word ? 'zetten' : ''), help ? s.on : 0, 0], `${who}, level ${lv}: the counter and the rims`);
+        await tapClock(p);
+        m = await modal(p);
+        t.eq(!!m, help, `${who}, level ${lv}: a tap on the covered clock tile`, m);
+        if (m) await p.evaluate(() => closeModal());
+        // a move later it is still so (the badge is drawn again on every move)
+        await p.evaluate(() => onTap(G.tiles.findIndex((t, i) => i !== G.clock.i && G.alive[i] && !G.down[i] && canTake(i)))); await sleep(500);
+        const s2 = await look(p);
+        t.eq([s2.badge, s2.rims], [icon + s2.left + (word ? (s2.left === 1 ? 'zet' : 'zetten') : ''), help ? s2.on : 0], `${who}, level ${lv}: after a move`);
+      }
       t.eq(p.errors, [], 'no browser errors');
     }
     // the word alone stays for everyone while the clock is new: the first five clock levels (81-85), then it goes
     for (const [level, word] of [[81, true], [85, true], [86, false]]) {
       const p = await t.phone({ state: { name: 'Daan', pid: 'test-clock-word', level, sunSeen: true, ckCards: 0, seenSp: seen } });
-      await p.evaluate(() => { clearCur(); startLevel(81); });
-      await p.waitForFunction(() => G && G.key === 'L81' && !$('#buildMsg')); await sleep(700);
+      await open(p, Math.min(level, 85));
       const s = await look(p);
       t.eq([await modal(p), s.badge, s.rims, s.hands], [null, '⏰' + s.left + (word ? 'zetten' : ''), 0, 0], `a steep player at level ${level}: ${word ? 'the word, nothing else' : 'the bare number'}`);
     }
+  }},
+  { name: 'clock help from level 86: a normal player never gets any (no show-me button, no calm clock, no warning); a grandma gets it back on a level after three rings in a row there', async run(t, { startLevel, click, modal }) {
+    const spy = p => p.evaluate(() => { window.__toasts = []; const old = toast; window.toast = (m, ...a) => { __toasts.push(m); return old(m, ...a); }; });
+    const stuck = async p => { await p.evaluate(() => { G.tray = [0, 1, 2, 3]; checkStuck(); }); await sleep(800); };
+    const retry = async p => { await click(p, '#sRetry'); await sleep(800); };
+    // a normal player: the calm clock was on, five rings and a full tray on level 90
+    const p = await t.phone({ state: { name: 'Daan', pid: 'test-clock-none', level: 95, sunSeen: true, seenSp: seen, calm: true, calmSeen: true, calmWins: 9 } });
+    await startLevel(p, 90);
+    t.eq(await p.evaluate(() => [modalFree(), !!G.clock.calm]), [true, false], 'the calm clock that was on gives nothing from 86, and is not offered back (no pop-up)');
+    await spy(p);
+    await p.evaluate(() => { G.clock.n = G.mv + 6; onTap(G.tiles.findIndex((t, i) => i !== G.clock.i && G.alive[i] && !G.down[i] && canTake(i))); }); await sleep(400);
+    t.eq(await p.evaluate(() => [clockLeft(), __toasts.length]), [5, 0], 'no "5 zetten" warning');
+    for (let k = 1; k <= 5; k++) {
+      await ring(p);
+      const m = await modal(p);
+      t.ok(m.buttons[0] === 'sRetry' && !m.buttons.some(b => ['sShow', 'calmYes', 'calmNo'].includes(b)), `ring ${k}: no show-me button, no calm clock`, m.buttons);
+      t.ok(m.text.includes(await plain(p, 'clockText', await p.evaluate(() => G.clock.n))) && !m.text.includes((await plain(p, 'clk_rang_on', 1)).slice(0, 12)), `ring ${k}: only after how many moves it rang`, m.text);
+      await retry(p);
+      t.eq(await p.evaluate(() => [G.tiles.filter(t => t.el.classList.contains('on-clock')).length, /zet/.test($('#clockBadge').textContent), !!G.clock.calm]), [0, false, false], `try ${k + 1}: still the bare clock`);
+    }
+    await p.evaluate(() => onTap(G.clock.i)); await sleep(800);
+    t.eq(await modal(p), null, 'a tap on the covered clock tile: nothing');
+    await p.evaluate(() => openSettings());
+    t.eq(await p.evaluate(() => !!$('#modalBox .tog[data-k="calm"]')), false, 'Settings has no calm clock switch (it can do nothing for her any more)');
+    await p.evaluate(() => closeModal());
+    t.eq(p.errors, [], 'no browser errors');
+    // a grandma: two rings, a full tray (the row is broken), two rings: still nothing; the third ring in a row brings it back
+    const g = await t.phone({ state: { name: 'Riet', pid: 'test-clock-back', level: 95, sunSeen: true, seenSp: seen, ...gran } });
+    await startLevel(g, 90);
+    const bare = async (label) => t.eq(await g.evaluate(() => [modalFree(), G.tiles.filter(t => t.el.classList.contains('on-clock')).length, /zet/.test($('#clockBadge').textContent)]), [true, 0, false], label);
+    await bare('grandma on level 90: the bare clock, no start card');
+    for (const [k, step] of [[1, 'ring'], [2, 'ring'], [3, 'stuck'], [4, 'ring'], [5, 'ring']]) {
+      if (step === 'stuck') await stuck(g); else await ring(g);
+      const m = await modal(g);
+      t.ok(!m.buttons.some(b => ['sShow', 'calmYes'].includes(b)), `grandma, loss ${k} (${step}): no help yet`, m.buttons);
+      await retry(g);
+      await bare(`grandma, try ${k + 1}: the bare clock`);
+    }
+    await ring(g);
+    let m = await modal(g);
+    t.eq(m.buttons, ['calmYes', 'calmNo'], 'the third ring in a row: the calm clock is offered');
+    await click(g, '#calmNo'); await sleep(200);
+    m = await modal(g);
+    t.ok(m.buttons.includes('sShow') && m.text.includes(await plain(g, 'clk_rang_on', await g.evaluate(() => onClock().length))), 'then the ring message with "show me where to begin" and what lay on the clock', m);
+    await retry(g);
+    const s = await g.evaluate(() => ({ on: onClock().length, rims: G.tiles.filter(t => t.el.classList.contains('on-clock')).length, word: /zet/.test($('#clockBadge').textContent) }));
+    t.eq([s.rims, s.word], [s.on, true], 'the next try: the rims and the word are back');
+    await g.evaluate(() => onTap(G.clock.i)); await sleep(800);
+    m = await modal(g);
+    t.ok(m && m.buttons.includes('ckGo'), 'a tap on the covered clock tile: the sheet', m);
+    if (m) await g.evaluate(() => closeModal());
+    await startLevel(g, 91);
+    if (await g.evaluate(() => !!G.clock)) await bare('another level: the bare clock again');
+    t.eq(g.errors, [], 'no browser errors');
   }},
   { name: 'clock help: the start card shows where the clock lies on a player\'s first five clock levels, once per level, and never covers the clock tile', async run(t, { click, modal }) {
     for (const [lang, size] of [['nl', [320, 568]], ['en', [390, 820]]]) {
@@ -92,7 +151,8 @@ module.exports = [
     }
   }},
   { name: 'clock help: a tap on a covered clock tile opens the sheet with what it needs; a tap beside it plays on; a free clock tile is simply taken', async run(t, { startLevel, modal }) {
-    const p = await t.phone({ state: { name: 'Daan', pid: 'test-clock-tap', level: 95, sunSeen: true, seenSp: seen, ...gran } });
+    // (from level 86 only after three rings in a row there: the help came back)
+    const p = await t.phone({ state: { name: 'Daan', pid: 'test-clock-tap', level: 95, sunSeen: true, seenSp: seen, ckRing: { k: 'L90', n: 3, r: 3, h: 1 }, ...gran } });
     await startLevel(p, 90);
     const n = await p.evaluate(() => onClock().length);
     if (!t.ok(n > 0, 'level 90: a tile lies on the clock')) return;
@@ -132,7 +192,8 @@ module.exports = [
   }},
   { name: 'clock help: the ring message says what lay on the clock; "show me where to begin" restarts with a hand on the stored solution up to the clock', async run(t, { startLevel, click, modal }) {
     const pid = 'test-clock-ring';
-    const p = await t.phone({ size: [360, 640], state: { name: 'Daan', pid, level: 95, sunSeen: true, seenSp: seen } });
+    // (a grandma whose help came back on level 90: from 86 only after three rings in a row there)
+    const p = await t.phone({ size: [360, 640], state: { name: 'Daan', pid, level: 95, sunSeen: true, seenSp: seen, ckRing: { k: 'L90', n: 3, r: 3, h: 1 }, ...gran } });
     await startLevel(p, 90);
     const n = await p.evaluate(() => onClock().length);
     await ring(p);
@@ -183,7 +244,7 @@ module.exports = [
   }},
   { name: 'calm clock: offered after the third ring on one level; five moves more, a green counter, no third star; switched in the sheet and in Settings; the ordinary clock is offered back after three first-try wins', async run(t, { startLevel, click, modal }) {
     const pid = 'test-calm';
-    const p = await t.phone({ state: { name: 'Daan', pid, level: 95, sunSeen: true, seenSp: seen } });
+    const p = await t.phone({ state: { name: 'Daan', pid, level: 85, sunSeen: true, seenSp: seen } });
     await startLevel(p, 83);
     const base = await p.evaluate(() => G.clock.n);
     for (let k = 1; k <= 3; k++) {
@@ -207,7 +268,7 @@ module.exports = [
     await click(p, '#calmYes'); await sleep(900);
     let s = await p.evaluate(() => ({ calm: S.calm, ck: G.clock, mv: G.mv, badge: $('#clockBadge').textContent, cls: $('#clockBadge').classList.contains('calm'), stars: starsFor(G), free: modalFree(), bg: getComputedStyle($('#clockBadge')).backgroundImage }));
     t.eq([s.calm, s.ck.n, s.ck.calm, s.mv, s.free], [true, base84 + 5, 1, 0, true], 'yes: the level starts again with five moves more');
-    t.eq([s.badge, s.cls, /69, 210, 138/.test(s.bg), s.stars], ['🌤️' + (base84 + 5), true, true, 2], 'a green counter with the sun; this try gives at most two stars');
+    t.eq([s.badge, s.cls, /69, 210, 138/.test(s.bg), s.stars], ['🌤️' + (base84 + 5) + 'zetten', true, true, 2], 'a green counter with the sun; this try gives at most two stars');
     // saved and resumed: still calm
     await p.evaluate(() => { saveCur(); show('home'); startLevel(84); }); await sleep(900);
     t.eq(await p.evaluate(() => [G.clock.n, G.clock.calm]), [base84 + 5, 1], 'a resumed level keeps its calm clock (no second bonus)');
@@ -229,10 +290,10 @@ module.exports = [
     t.eq([m && m.buttons, await p.evaluate(() => G.introducing)], [['calmBackYes', 'calmBackNo'], true], 'the ordinary clock is offered back before the level');
     await click(p, '#calmBackNo'); await sleep(200);
     t.eq(await p.evaluate(() => [S.calm, S.calmWins, S.calmAsk, !!G.clock.calm, G.introducing, modalFree()]), [true, 0, 6, true, false, true], 'no: she keeps it, and is asked later (after six)');
-    await p.evaluate(() => { S.calmWins = 6; clearCur(); startLevel(86); }); await sleep(900);
-    const base86 = await p.evaluate(() => G.clock.n - 5);
+    await p.evaluate(() => { S.calmWins = 6; clearCur(); startLevel(85); }); await sleep(900);
+    const base85 = await p.evaluate(() => G.clock.n - 5);
     await click(p, '#calmBackYes'); await sleep(200);
-    t.eq(await p.evaluate(() => [S.calm, G.clock.n, !!G.clock.calm, G.introducing, starsFor(G)]), [false, base86, false, false, 3], 'yes: this level already has the ordinary clock');
+    t.eq(await p.evaluate(() => [S.calm, G.clock.n, !!G.clock.calm, G.introducing, starsFor(G)]), [false, base85, false, false, 3], 'yes: this level already has the ordinary clock');
     await drain(p);
     t.eq(p.db.plays(pid).filter(e => e.k === 'calm').map(e => [e.on, e.why]), [[1, 'offer'], [0, 'settings'], [1, 'card'], [0, 'nudge']], 'the dashboard sees every switch');
     t.eq(p.errors, [], 'no browser errors');

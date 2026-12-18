@@ -224,3 +224,9 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   level past 101 (steep 150 = place 25, 300 = family level, 500+ = the hardest), then climbs from there (hard levels still
   step back) | claude/sun-head | the owner's choices on 2026-12-18 ("Yes" to sunny past 349; "start higher and climb from
   there"); the screens only lose the 🔒 past 349, no stills | no rules, no new APK
+- 2026-12-18 | Clock help stops after level 85: from steep level 86 nobody gets help with the clock (no "zetten", orange
+  rims, card, sheet on a tap, "Laat zien waar ik begin", calm clock or "5 zetten" warning; the ring message only says after
+  how many moves it rang). A grandma or grandpa gets it all back on a level after the clock rang there 3 times in a row
+  (a full tray breaks the row; the third ring offers the calm clock), until she wins it. Levels 81-85 and the lessons as
+  before. Regression tests t_clock_help.js | claude/project-thread-bdttap | stills OK'd by the owner on 2026-12-18
+  ("OK", 22:24 CET) | no rules, no new APK

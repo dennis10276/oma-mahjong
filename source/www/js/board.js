@@ -295,10 +295,10 @@ function clockBadge() {
   G.tiles.forEach((t, k) => t.el && t.el.classList.toggle('clocked', on && k === G.clock.i));
   if (!on || !el || !G.tiles[G.clock.i].r) { if (ck) ck.remove(); G.tiles.forEach(t => t.el && t.el.classList.remove('on-clock')); return; }
   if (!ck) { ck = document.createElement('div'); ck.id = 'clockBadge'; ck.className = 'ck'; $('#board').appendChild(ck); }
-  const r = G.tiles[G.clock.i].r, left = clockLeft(), over = new Set(onClock()), help = clockHelpOn();
+  const r = G.tiles[G.clock.i].r, left = clockLeft(), over = new Set(onClock()), help = clockHelpNow();
   // the tiles lying on the clock tile keep an orange rim: they have to go first (2.01). The rim and the word after the
-  // number are help: the rim only for grandmas and grandpas and in the played lessons (clock.js clockHelpOn), the word
-  // also for everyone on their first clock levels (clockWordOn)
+  // number are help: the rim only for grandmas and grandpas and in the played lessons (clock.js clockHelpNow), the word
+  // also for everyone on their first clock levels (clockWordOn); from level 86 neither, until a grandma's help comes back
   G.tiles.forEach((t, k) => t.el && t.el.classList.toggle('on-clock', help && over.has(k)));
   ck.innerHTML = `<span>${G.clock.calm ? '🌤️' : '⏰'}</span><b>${left}</b>${clockWordOn() ? `<i>${tx('clockCount', left)}</i>` : ''}`;
   ck.classList.toggle('calm', !!G.clock.calm);   // (the calm clock: green, features/clock/clock.js)
@@ -882,6 +882,7 @@ function retryFlower(grit) {
 function gameOver() {
   const g = G;
   const grit = failTry();
+  clockStuck();   // (a full tray breaks a row of rings: features/clock/clock.js)
   setTimeout(() => {
     if (G !== g) return;
     Sound.stuck(); buzz([40, 80, 40]);
@@ -1056,7 +1057,7 @@ function clockMove(i) {
     praise(tx('clockSaved'));
     logLvl('clock', { ml: clockLeft() });
     clockBadge();
-  } else if (G.alive[G.clock.i]) { decorate(G.clock.i); if (clockLeft() === 5 && !(G.film && G.film.lesson)) toast(tx('clockHurry'), 2400); }   // (not in a played lesson: its own sentence says the number)
+  } else if (G.alive[G.clock.i]) { decorate(G.clock.i); if (clockLeft() === 5 && !(G.film && G.film.lesson) && clockWordOn()) toast(tx('clockHurry'), 2400); }   // (not in a played lesson: its own sentence says the number)
 }
 function checkClock() {
   if (!G || G.done || G.overShown || !clockOn() || clockLeft() > 0) return;
