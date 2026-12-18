@@ -63,3 +63,24 @@ test('a part of loose tiles on a wide board is searched to a cap instead of list
   assert.equal(joint.length, 4);
   assert.ok(new Set(joint.map(j => j.slots[0][0])).size > 1, 'the capped search still spreads over the board');
 });
+
+// A row of two, and rows of three with more tiles around the frozen tile. Thick ice hides a hand-written ice idea,
+// so the place where the fewest other tiles can melt the frozen tile comes first.
+const iceRows = [
+  [0, 0, 0], [2, 0, 0], [4, 0, 0], [2, 2, 0], [3, 0, 1],   // 0 beside 1: tiles 2, 3 and 4 melt 1 too
+  [0, 10, 0], [2, 10, 0],                                 // 5 beside 6: nothing else melts 6
+  [0, 20, 0], [2, 20, 0], [4, 20, 0],                     // 7 beside 8: tile 9 melts 8 too
+  [30, 0, 0],
+];
+const iceHost = { tiles: iceRows, clock: { i: 10, n: 9 }, obst: { keys: [], locks: [], ice: {} } };
+const besideIce = extra => ({ ...part({ side: [[0, 1]], choice: [0], labels: [0, 1] }), ice: [0, 1], ...extra });
+
+test('a part that names its own melters takes the place with the fewest other melters first', () => {
+  for (let seed = 1; seed <= 5; seed++) assert.deepEqual(placeTogether(iceHost, [besideIce({ ownMelters: true })], { seed })[0].slots[0], [5, 6]);
+});
+
+test('a measured part with ice has no such preference', () => {
+  const first = new Set();
+  for (let seed = 1; seed <= 12; seed++) first.add(placeTogether(iceHost, [besideIce({})], { seed })[0].slots[0].join('>'));
+  assert.ok(first.size > 1);
+});

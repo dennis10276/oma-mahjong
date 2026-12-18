@@ -1,0 +1,5 @@
+{ "name": "frozen-clock-under", "title": "The tile under the clock",
+  "looksRight": "A tap on the frozen clock lights the free tile beside it as a melter",
+  "fails": "The clock's roof has to go anyway and melts it; the side tile's twin lies under the clock and holds a tray slot until the clock is taken",
+  "tiles": { "K": { "picture": "k", "clock": true, "ice": 1 }, "R": { "picture": "b" }, "S": { "picture": "c" }, "S2": { "picture": "c" } },
+  "on": [["R", "K"], ["R", "S2"], ["K", "S2"]], "side": [["S", "K"]], "wrong": ["S"] }

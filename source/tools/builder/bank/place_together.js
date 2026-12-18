@@ -93,6 +93,12 @@ function ruleset(host, part, game) {
   return { wrongFree, offSpecials };
 }
 
+// A hand-written trap names its own melters. Every other tile that can melt one of its frozen tiles on this host makes the
+// ice one thicker (parts_build.js); tiles under the frozen tile can never go first and are not counted.
+const otherMelters = (game, slot, slots) => game.iceNb[slot].filter(tile => !slots.includes(tile) && !game.nb.above[tile].includes(slot)).length;
+// Thick ice hides the idea, so the place where a frozen tile gets the fewest other melters comes first.
+const mostOtherMelters = (game, part, slots) => Math.max(0, ...slots.map((slot, tile) => part.ice[tile] ? otherMelters(game, slot, slots) : 0));
+
 function candidates(host, part, geometry, random) {
   const { game, count } = geometry, rules = ruleset(host, part, game);
   const allowed = (tile, slot) => rules.wrongFree(tile, slot) && rules.offSpecials(tile, slot);
@@ -106,7 +112,8 @@ function candidates(host, part, geometry, random) {
   const wrongPicture = part.labels[part.choice[0]];
   const twins = part.labels.map((label, tile) => tile).filter(tile => !part.choice.includes(tile) && part.labels[tile] === wrongPicture);
   return found.map(slots => ({ slots,
-    score: twins.length ? Math.min(TWIN_DEPTH_CAP, Math.min(...twins.map(tile => tilesAbove(game, slots[tile])))) : 0 }));
+    score: (twins.length ? Math.min(TWIN_DEPTH_CAP, Math.min(...twins.map(tile => tilesAbove(game, slots[tile])))) : 0) -
+      (part.ownMelters ? (TWIN_DEPTH_CAP + 1) * mostOtherMelters(game, part, slots) : 0) }));
 }
 
 // Counts stop at PLACE_CAP.
@@ -144,4 +151,4 @@ function placeTogether(host, parts, { limit = 8, seed = 1 } = {}) {
   return [...found.values()].sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
-module.exports = { places, placeTogether, shortage };
+module.exports = { places, placeTogether, shortage, otherMelters };

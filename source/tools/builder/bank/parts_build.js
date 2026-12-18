@@ -4,6 +4,7 @@
 // those pictures elsewhere; the rest is filled with pairs. Then a hill-climb (swap pictures of filler tiles, flip a
 // filler face-down, move the clock or a key) keeps the board with the most minutes of parts that still bite, the
 // clock 15-30 moves away. Last, harden.js (noFree, keep: the same parts still bite) and the fairness checks.
+const { otherMelters } = require('./place_together');
 const E = require('../engine.js'), P = require('./parts.js'), FAIR = require('./fairness.js'), { harden, openingSpecials } = require('./harden.js');
 const clone = x => JSON.parse(JSON.stringify(x));
 const PICTURES = 36, MIN_CLOCK = 15, CAP = 30, MAX_SECOND_WAIT = 0.6, MAX_OPEN = 1, MAX_EASY = 0.4;   // 17 hardest live levels: never 0.6; 381 was 0.7
@@ -75,11 +76,9 @@ function fillerPairs(faces, incumbent, next, r, route) {
   pairs.forEach(([a,b],i)=>{ faces[a]=faces[b]=next+(offset+i)%available; });
 }
 
-// A hand-written trap names its own melters. On a host other tiles can melt the frozen tile too (the roof, the rows
-// above and below); each makes the ice one thicker, so the part's own melters still decide (Dennis 2026-12-18: "the ice can
-// add 1 maybe if the stuff on top makes it thaw too quickly"). Tiles under the frozen tile can never go first: not counted.
-const otherMelters = (g, slot, slots) => g.iceNb[slot].filter(tile => !slots.includes(tile) && !g.nb.above[tile].includes(slot)).length;
-
+// On a host other tiles can melt a hand-written trap's frozen tile too (the roof, the rows above and below); each makes the
+// ice one thicker, so the part's own melters still decide (Dennis 2026-12-18: "the ice can add 1 maybe if the stuff on top
+// makes it thaw too quickly").
 function dress(tiles, placed, r, fillerDown = 0, hostFaces = null, host = null) {
   const n = tiles.length, faces = new Array(n).fill(-1), down = new Array(n).fill(0), ice = {}, keys = [], locks = [];
   let clock = -1, next = 0;
