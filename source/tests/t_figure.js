@@ -70,9 +70,9 @@ module.exports = [
       t.eq(await p.evaluate(() => { const g = document.querySelector('.fig-grp.soon'), c = document.querySelector('[data-fid="hat_flamecrown"]'), h = document.querySelector('[data-fid="hat_headphones"]');
         return [[...g.children].map(x => x.textContent).join(' '), c.closest('.fig-list').classList.contains('soon'), c.classList.contains('locked'), c.querySelector('.earn-only').textContent,
           h.classList.contains('locked'), h.querySelector('.price').textContent.trim(), !!h.closest('.fig-list.steep')]; }),
-        ['✨ Nieuwe levels komen nog 0/1', true, true, '⛰️ level 475', false, '140 🪙', false], 'the flame crown waits under "Nieuwe levels · komen nog"; the headphones are a coin piece with a price');
+        ['✨ Nieuwe levels komen nog 0/1', true, true, '⛰️ level 500', false, '140 🪙', false], 'the flame crown waits under "Nieuwe levels · komen nog"; the headphones are a coin piece with a price');
       await p.evaluate(() => document.querySelector('[data-fid="hat_flamecrown"]').click()); await sleep(200);
-      t.ok(await p.evaluate(() => /Komt met de nieuwe levels: ⛰️ level 475/.test(document.querySelector('.toast, #toast')?.textContent || '')), 'a tap says it comes with the new levels');
+      t.ok(await p.evaluate(() => /Komt met de nieuwe levels: ⛰️ level 500/.test(document.querySelector('.toast, #toast')?.textContent || '')), 'a tap says it comes with the new levels');
       await p.evaluate(() => document.querySelector('[data-ftab="back"]').click()); await sleep(200);
       await p.evaluate(() => document.querySelector('[data-fid="back_cape"]').click()); await sleep(200);
       t.eq(await p.evaluate(() => [__mj.S.fig.back, Figure.decodeFig(figCode()).back]), ['cape', 'cape'], 'an earned back piece goes on and into the code');
@@ -94,10 +94,11 @@ module.exports = [
       await p.evaluate(() => { __mj.S.level = 350; });
       t.eq(await owns(['outfit_gold', 'back_goldwings', 'outfit_flame', 'back_dragonwings', 'hat_flamecrown', 'pet_dragon']), [true, true, false, false, false, false], 'level 349 won: the gold suit and the golden wings; the dragon set is not reached');
       t.eq(await p.evaluate(() => { const soon = SHOP_CATALOG.fig.filter(figSoon), open = SHOP_CATALOG.fig.filter(it => it.steep && !figSoon(it));
-        return [soon.map(it => it.id).sort().join(), Math.max(...open.map(it => it.steep)), open.filter(it => it.steep === 349).map(it => it.id).sort().join(), RULES.levels.blockedFrom, figNext('steep')]; }),
-        ['back_dragonwings,hat_flamecrown,outfit_flame,pet_dragon', 349, 'back_goldwings,outfit_gold', 350, null], 'the best piece that can be earned today is the gold set, on the last open level; four cooler pieces wait above it; nothing counts down to them');
+        return [soon.map(it => it.id + ':' + figHow(it)).sort().join(), Math.max(...open.map(it => it.steep)), open.filter(it => it.steep === 349).map(it => it.id + ':' + figHow(it)).sort().join(), RULES.levels.blockedFrom, figNext('steep')]; }),
+        ['back_dragonwings:⛰️ level 500,hat_flamecrown:⛰️ level 500,outfit_flame:⛰️ level 500,pet_dragon:⛰️ level 500', 349, 'back_goldwings:⛰️ level 350,outfit_gold:⛰️ level 350', 350, null], 'the best piece that can be earned today is the gold set, shown as level 350 (349 won); the dragon set waits for level 500; nothing counts down to it');
       await p.evaluate(() => { RULES.levels.blockedFrom = 501; __mj.S.level = 401; });
-      t.eq(await p.evaluate(() => [SHOP_CATALOG.fig.filter(figSoon).map(it => it.id).join(), figEarned(findCatalogItem('fig', 'outfit_flame')), figNext('steep').it.id]), ['', true, 'back_dragonwings'], 'once the new levels are open they are earned like any piece');
+      t.eq(await p.evaluate(() => [SHOP_CATALOG.fig.filter(figSoon).map(it => it.id).join(), figEarned(findCatalogItem('fig', 'pet_dragon')), figNext('steep').left, (__mj.S.level = 500, figEarned(findCatalogItem('fig', 'pet_dragon')))]), ['', false, 99, true],
+        'once the new levels are open the dragon set is 99 levels away from 401, and earned on reaching level 500');
       await p.evaluate(() => { RULES.levels.blockedFrom = 350; __mj.S.level = 326; });
       t.eq(await p.evaluate(() => { const S = __mj.S; S.coins = 200; return [findCatalogItem('fig', 'hat_headphones').price, ShopEconomy.buyItem(S, 'fig', 'hat_headphones', {}).ok, S.coins, ShopEconomy.canGiftShopItem('fig', 'hat_headphones')]; }), [140, true, 60, true], 'the headphones are for coins (140) and can be given');
       await p.evaluate(() => { __mj.S.weekWins = 3; __mj.S.sun = { level: 160, stars: {}, pts: {}, careAt: {} }; });
@@ -219,7 +220,7 @@ module.exports = [
       const pop = async id => { await p.evaluate(id => document.querySelector(`#modalBox [data-figpiece="${id}"]`).click(), id); await sleep(150);
         const r = await p.evaluate(() => [document.querySelector('#figPiece h3')?.textContent, document.querySelector('#figPiece .why')?.textContent, (document.querySelector('#figPiece .goal')?.textContent || '').replace(/\s+/g, " ").trim(), !!document.querySelector('#modalBox .rc-fig, #modalBox .fig-card')]);
         await p.evaluate(() => document.querySelector('#figPieceClose').click()); return r; };
-      t.eq(await pop('back_goldwings'), ['Gouden vleugels', '⛰️ Verdiend op de steile route: level 349', 'Jij: nog 61 levels Je bent bij ⛰️ level 289 van 349', true], 'why, and my distance as a goal; the card stays under it');
+      t.eq(await pop('back_goldwings'), ['Gouden vleugels', '⛰️ Verdiend op de steile route: level 350', 'Jij: nog 61 levels Je bent bij ⛰️ level 289 van 350', true], 'why, and my distance as a goal; the card stays under it');
       t.eq(await pop('hat_crown'), ['Kroon', '🏆 Verdiend met 3 weken winnen', 'Jij: nog 2 weken winnen Je hebt 1 van de 3 weken', true], 'week wins');
       t.eq(await pop('glasses_sun'), ['Zonnebril', '⛰️ Verdiend op de steile route: level 100', 'Jij hebt hem ook!', true], 'one I have too');
       t.eq(await pop('pet_cat'), ['Kat', '🪙 Gekocht in de winkel', '', true], 'a bought piece: no goal and no shop offer');

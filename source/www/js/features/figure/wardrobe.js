@@ -46,7 +46,9 @@ function syncEarnedFig() {
 // owned: bought, given, or earned (also before the shop has stored an earned piece in S.owned)
 const figOwns = it => !it || (figKeepOld(), ShopEconomy.ownsItem(S, 'fig', it.id)) || !!((it.earnOnly || it.pass) && figEarned(it));
 // what it takes, in a few words: ⛰️ Level 100 / 🌻 Level 25 / 🏆 1 week winnen / Familiepas
-const figHow = it => it.steep ? tx('figSteep', it.steep) : it.sun ? tx('figSun', it.sun) : it.weeks ? tx('figWeeks', it.weeks) : it.pass ? tx('shopAvPass') : '';
+// the level a piece shows: `label` when the catalog gives one (the level reached), else the level that must be won
+const figLvl = it => it.label || it.steep || it.sun || 0;
+const figHow = it => it.steep ? tx('figSteep', figLvl(it)) : it.sun ? tx('figSun', it.sun) : it.weeks ? tx('figWeeks', it.weeks) : it.pass ? tx('shopAvPass') : '';
 
 // my figure, with anything I no longer own taken off (a piece is only worn when it is mine)
 function myFig() {
@@ -127,7 +129,7 @@ function figTap(el) {
   const slot = el.dataset.fslot, val = el.dataset.fval, it = el.dataset.fid ? figItem(el.dataset.fid) : null;
   if (it && !figOwns(it)) {
     if (it.price) { buyPopup('fig', it.id); return; }
-    toast(it.pass ? tx('avatarPassHow') : figSoon(it) ? tx('figSoonToast', it.steep) : tx('figHowToast', figHow(it))); Sound.blocked(); return;
+    toast(it.pass ? tx('avatarPassHow') : figSoon(it) ? tx('figSoonToast', figLvl(it)) : tx('figHowToast', figHow(it))); Sound.blocked(); return;
   }
   S.fig = { ...myFig(), [slot]: val }; S.figOn = true;
   save(); pushScore(); logEvt('fig', { slot, v: val || '-' }); Sound.select(); refreshShop();
@@ -167,7 +169,7 @@ function figWornHTML(e, mine) {
 }
 // why they have it, and on someone else's card my own distance to it as a goal (never a shop offer)
 function figWhy(it) {
-  return it.weeks ? tx('figWhyWeeks', it.weeks) : it.steep ? tx('figWhySteep', it.steep) : it.sun ? tx('figWhySun', it.sun) : it.pass ? tx('figWhyPass') : it.price ? tx('figWhyBought') : tx('figWhyFree');
+  return it.weeks ? tx('figWhyWeeks', it.weeks) : it.steep ? tx('figWhySteep', figLvl(it)) : it.sun ? tx('figWhySun', it.sun) : it.pass ? tx('figWhyPass') : it.price ? tx('figWhyBought') : tx('figWhyFree');
 }
 // my own distance to a piece (owner: "let this window show how far away you are"): the big line, a bar, and where I am
 function figGoal(it) {
@@ -178,7 +180,7 @@ function figGoal(it) {
   const now = it.weeks ? (S.weekWins || 0) : it.steep ? S.level : (typeof sunLevel === 'function' ? sunLevel() : 1);
   const left = Math.max(1, need - now), pct = Math.max(4, Math.min(96, Math.round(100 * now / need)));
   return `<div class="goal"><b>${tx(it.weeks ? 'figGoalWeeks' : 'figGoalLevels', left)}</b><span class="goal-bar"><i style="width:${pct}%"></i></span>
-    <small>${tx(it.weeks ? 'figGoalNowWeeks' : it.steep ? 'figGoalNowSteep' : 'figGoalNowSun', now, at)}</small></div>`;
+    <small>${tx(it.weeks ? 'figGoalNowWeeks' : it.steep ? 'figGoalNowSteep' : 'figGoalNowSun', now, it.weeks ? at : figLvl(it))}</small></div>`;
 }
 // the small pop-up about one piece, on top of whatever is open (the card stays under it)
 function openPiece(piece, e) {

@@ -146,7 +146,8 @@ Winkel > Avatars and the right tab, so "something to earn" was invisible.
 the new levels could still add stuff thats worth getting (in terms of looking cool). The headphones look basic and should
 just be buyable."
 
-- Gold suit + golden wings: 300 -> 349 (the last open level). Dragon set: 335-349 -> 400, 450, 475, 500, shown as
-  "Nieuwe levels · komen nog" while those levels are closed. Headphones: steep 150 -> 140 coins.
+- Gold suit + golden wings: 300 -> on reaching level 350 (349 won, the last open level). The owner then: "Make it 350
+  and 500 for dragon": the whole dragon set: 335-349 -> on reaching level 500, shown as "Nieuwe levels · komen nog" while
+  those levels are closed. Headphones: steep 150 -> 140 coins.
 - A player who had passed the old level keeps the piece.
 - Still to do when the 350+ levels come: draw more pieces for 350-500 so every stretch has something worth getting.
