@@ -402,7 +402,7 @@
   // what is on an Omajong tile, drawn small around (0,0): the pictures of the sunflower tiles
   const FLOWER = (r, c = '#ffcf2e', mid = '#7a4a1a') => PETAL(10, r * .36, r * .62, r * .62, c) + `<circle r="${(r * .42).toFixed(2)}" fill="${mid}"/>`;
   // the faces are the game's own: emoji of the Zonnebloem tiles (tiles.js THEMES.sunflower)
-  const TILE_FACES = ['🌻', '🌈', '🐝', '🍀', '🍉', '🌷', '🐞'];
+  const TILE_FACES = ['🌻', '', '🐝', '🍀', '', '', '🐞'];   // (the owner chose them on the still, 2026-12-18: sunflower, bee, ladybird, clover; "no rainbow in total")
   const EMO = `font-family="'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif" text-anchor="middle" dominant-baseline="central"`;
   /* An Omajong tile as the board draws it (owner, 2026-12-18: "The tiles of the grootmeester should be the real tiles"),
      w wide around (x,y); the height follows the board's tile (57 by 71). The numbers are style.css `body.sunny .tile`:
@@ -448,7 +448,7 @@
       + STAR(26, 8, 5.5) + STAR(94, 8, 5.5) + STAR(40, -8, 3.8) + STAR(80, -8, 3.8) + SP(18, -8, 3, '#fff') + SP(102, -8, 3, '#fff') + SP(50, -24, 2.4, '#fff') + SP(72, -26, 2.4, '#fff'),
     // three of the game's tiles stand in a gold band
     tilecrown: () => `<path d="M40 20 Q22 10 26 -10 Q34 2 48 9 Z M80 20 Q98 10 94 -10 Q86 2 72 9 Z" fill="#ffc531" stroke="#c98c00" stroke-width="1.4" stroke-linejoin="round"/><path d="M38 14 Q30 6 29 -3 M82 14 Q90 6 91 -3" stroke="#fff3a8" stroke-width="1.4" fill="none" stroke-linecap="round"/>`
-      + `<g transform="rotate(-17 46 22)">${TILE(46, 7, 13, 17, TILE_FACES[1])}</g><g transform="rotate(17 74 22)">${TILE(73, 7, 13, 17, TILE_FACES[3])}</g>` + TILE(59.2, 1, 17, 23, TILE_FACES[0])
+      + `<g transform="rotate(-17 46 22)">${TILE(46, 7, 13, 17, TILE_FACES[2])}</g><g transform="rotate(17 74 22)">${TILE(73, 7, 13, 17, TILE_FACES[6])}</g>` + TILE(59.2, 1, 17, 23, TILE_FACES[0])
       + `<path d="M34 28 Q60 15 86 28 L85.5 20 Q60 7 34.5 20 Z" fill="#ffc531" stroke="#c98c00" stroke-width="1.5" stroke-linejoin="round"/>` + [40, 47, 54, 66, 73, 80].map(x => `<circle cx="${x}" cy="${(20.5 + (x - 60) * (x - 60) / 125).toFixed(1)}" r="1.7" fill="#fffbe6"/>`).join('') + `<circle cx="60" cy="18.5" r="2.6" fill="#4fae3a" stroke="#fff3a8" stroke-width=".7"/>`
       + [[35, -1], [85, 1]].map(([x, d]) => `<path d="M${x} 25 q${d * 2} 10 ${d} 22" stroke="#4fae3a" stroke-width="1.8" fill="none"/><circle cx="${x + d}" cy="47.5" r="2.4" fill="#ffc531" stroke="#c98c00" stroke-width=".7"/><path d="M${x + d - 2} 49.5 l-1 9 M${x + d} 50 v9.5 M${x + d + 2} 49.5 l1 9" stroke="#ffc531" stroke-width="1.7" stroke-linecap="round"/>`).join(''),
   });
@@ -473,7 +473,7 @@
     turtle: () => `<g transform="translate(22 140)"><path d="M12 8 l6 3 l-5 2 Z" fill="#8fcf6a" stroke="#4f9a3a" stroke-width="1" stroke-linejoin="round"/><ellipse cx="-8" cy="12.5" rx="4.4" ry="3" fill="#8fcf6a" stroke="#4f9a3a" stroke-width="1"/><ellipse cx="8" cy="12.5" rx="4.4" ry="3" fill="#8fcf6a" stroke="#4f9a3a" stroke-width="1"/>`
       + `<circle cx="-16.5" cy="3" r="6" fill="#8fcf6a" stroke="#4f9a3a" stroke-width="1.1"/><circle cx="-18.5" cy="1.5" r="1.3" fill="${INK}"/><path d="M-20 5 q2 1.8 4 .500" stroke="${INK}" stroke-width="1" fill="none" stroke-linecap="round"/><ellipse cx="-14" cy="5.5" rx="1.8" ry="1.2" fill="#ff9fb2" opacity=".6"/>`
       + `<path d="M-13 9 Q-13 -7 0 -7 Q13 -7 13 9 Z" fill="#ffc531" stroke="#c98c00" stroke-width="1.3" stroke-linejoin="round"/><path d="M-5 -6 L-7 1 L-3 8 M5 -6 L7 1 L3 8 M-7 1 H7 M-12 2 L-7 1 M12 2 L7 1" stroke="#c98c00" stroke-width="1" fill="none"/><path d="M-9 -2 q3 -3 6 -3.5" stroke="#fff3a8" stroke-width="1.4" fill="none" stroke-linecap="round"/><rect x="-14.5" y="8" width="29" height="3.6" rx="1.8" fill="#5c9e34"/>`
-      + TILE(-5, -12.5, 9, 11, TILE_FACES[4]) + TILE(5, -12.5, 9, 11, TILE_FACES[1]) + TILE(0, -24.5, 9, 11, TILE_FACES[0]) + `</g>`,
+      + TILE(-5, -12.5, 9, 11, TILE_FACES[2]) + TILE(5, -12.5, 9, 11, TILE_FACES[6]) + TILE(0, -24.5, 9, 11, TILE_FACES[0]) + `</g>`,
   });
   Object.assign(SHOES, {
     crystal: () => `<path d="M45 128 h12 v20 h-16 q0 -6 4 -6 Z M63 128 h12 v14 q4 0 4 6 h-16 Z" fill="#e3f4ff" stroke="#5fb4e6" stroke-width="1.2" stroke-linejoin="round"/><path d="M45 132 h12 M63 132 h12" stroke="#7fd1ff" stroke-width="3"/>` + SP(46, 144, 2.4) + SP(74, 144, 2.4),
@@ -490,7 +490,7 @@
         + [[2, 86, 6], [14, 112, 4], [30, 130, 5], [-2, 60, 3.5], [8, 40, 4.5], [52, 139, 3.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f3cf6a" opacity=".85"/>`).join('')
         + STAR(118, 20, 7) + STAR(134, 74, 5) + STAR(112, 122, 5.5) + STAR(128, 44, 3.5) + SP(104, 0, 3.5, '#fff') + SP(140, 56, 3, '#fff') + SP(124, 100, 3, '#fff') + SP(100, 138, 2.6, '#fff') }; },
     // a fan of the game's tiles
-    tilefan: () => ({ b: `<circle cx="60" cy="70" r="74" fill="#ffd23f" opacity=".14"/>` + [-70, -45, -20, 20, 45, 70].map((a, i) => `<g transform="rotate(${a} 60 112)">${TILE(60, 22, 26, 34, TILE_FACES[[1, 2, 0, 0, 6, 3][i]])}</g>`).join('')
+    tilefan: () => ({ b: `<circle cx="60" cy="70" r="74" fill="#ffd23f" opacity=".14"/>` + [-70, -45, -20, 20, 45, 70].map((a, i) => `<g transform="rotate(${a} 60 112)">${TILE(60, 22, 26, 34, TILE_FACES[[3, 2, 0, 0, 6, 3][i]])}</g>`).join('')
       + SP(-22, 60, 4.5, '#ffd23f') + SP(142, 60, 4.5, '#ffd23f') + SP(24, 4, 3.5, '#fff') + SP(96, 4, 3.5, '#fff') }),
   });
 
