@@ -89,7 +89,6 @@ const TEXT = {
   figHair_own: ['Eigen kleur', 'Own colour'], figHair_brown: ['Bruin', 'Brown'], figHair_dark: ['Donker', 'Dark'], figHair_blonde: ['Blond', 'Blonde'],
   figHair_red: ['Rood', 'Red'], figHair_grey: ['Grijs', 'Grey'], figHair_white: ['Wit', 'White'],
   figHair_black: ['Zwart', 'Black'], figHair_chestnut: ['Kastanje', 'Chestnut'], figHair_pink: ['Roze', 'Pink'], figHair_blue: ['Blauw', 'Blue'],
-  figDevHow: ['💻 Ontwikkelaar', '💻 Developer'], figWhyDev: [n => `💻 Het pak van de maker van Omajong. Spelers verdienen het op level ${n}.`, n => `💻 The suit of the maker of Omajong. Players earn it at level ${n}.`],
   figSteep: [n => `⛰️ level ${n}`, n => `⛰️ level ${n}`], figSun: [n => `🌻 level ${n}`, n => `🌻 level ${n}`],
   figWeeks: [n => n === 1 ? '🏆 1 week winnen' : `🏆 ${n} weken winnen`, n => n === 1 ? '🏆 win 1 week' : `🏆 win ${n} weeks`],
   figWornTap: ['tik voor uitleg', 'tap for more'],

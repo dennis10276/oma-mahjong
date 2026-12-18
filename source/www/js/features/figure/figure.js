@@ -17,10 +17,6 @@
   const SP = (x, y, r, c = '#fff') => `<path d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z" fill="${c}"/>`;
   // a flame with its tip at (0,-h), standing on y = 0, about w wide
   const FLAME = (x, y, w, h, c1 = '#f0541e', c2 = '#ffd23f') => `<g transform="translate(${x} ${y})"><path d="M0 ${-h} Q${w * .9} ${-h * .5} ${w * .5} 0 H${-w * .5} Q${-w * .95} ${-h * .4} ${-w * .3} ${-h * .62} Q${-w * .25} ${-h * .35} ${-w * .05} ${-h * .4} Q${-w * .35} ${-h * .75} 0 ${-h} Z" fill="${c1}"/><path d="M0 ${-h * .55} Q${w * .5} ${-h * .25} ${w * .28} 0 H${-w * .28} Q${-w * .5} ${-h * .25} 0 ${-h * .55} Z" fill="${c2}"/></g>`;
-  // the developer's suit: glowing cuffs, and code that floats up beside it ({ } and a few bits)
-  const DEV_ARMS = `<path d="M27.6 106.5 h10.8 M84.6 98.5 h10.8" stroke="#3dff9a" stroke-width="2.4" stroke-linecap="round"/>`
-    + `<path d="M21 62 q-4.5 0 -4.5 4.5 v3 q0 3.5 -3.5 3.5 q3.5 0 3.5 3.5 v3 q0 4.5 4.5 4.5 M99 56 q4.5 0 4.5 4.5 v3 q0 3.5 3.5 3.5 q-3.5 0 -3.5 3.5 v3 q0 4.5 -4.5 4.5" stroke="#3dff9a" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
-    + [[12, 92, 3, .9], [19, 100, 2.2, .6], [9, 106, 1.8, .4], [106, 86, 3, .9], [100, 94, 2.2, .6], [110, 99, 1.8, .4], [24, 50, 2, .5], [96, 46, 2, .5]].map(([x, y, r, o]) => `<rect x="${x}" y="${y}" width="${r}" height="${r}" fill="#35e0ff" opacity="${o}"/>`).join('');
   const OUTFITS = {
     sun: { nl: 'Zonnig geel', main: '#f6c232', dark: '#d99a17', trim: '#fff3c4' },
     tulip: { nl: 'Tulpenroze', main: '#e9618d', dark: '#c4436d', trim: '#ffd6e4' },
@@ -39,8 +35,6 @@
     bee: { nl: 'Bijenpak', main: '#ffcf2e', dark: '#3b2a14', trim: '#fff', pat: 'bee' },                      // sunny
     disco: { nl: 'Discopak', main: '#19b5a5', dark: '#0e8073', trim: '#eafffb', glit: true, collar: true },   // steep
     flame: { nl: 'Vlammenpak', main: '#1d1d24', dark: '#0c0c10', trim: '#ffc531', flames: true },             // steep
-    // the developer's own suit (owner, 2026-12-18: "a developer outfit ... Should be very cool"): a black hoodie that glows with code
-    dev: { nl: 'Ontwikkelaarspak', main: '#141a22', dark: '#080b10', trim: '#3dff9a', dev: true, pants: '#10151c' },
   };
   // shoes (owner, 2026-12-16: "Schoenen"); normal = the base's own pair
   const SHOE = (fill, stroke = 'none') => `<path d="M41 146 q0 -6 9 -6 h6 v8 h-15 Z M64 140 h6 q9 0 9 6 v2 h-15 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`;
@@ -88,22 +82,20 @@
 
   function body(B, f, sk, shoes, legsOnly) {
     let s = `<ellipse cx="60" cy="153" rx="30" ry="5" fill="rgba(60,40,10,.16)"/>`;
-    const pants = f.pants || { jeans: '#3f6fa8', chinos: '#c9a46a', grey: '#5d5f6b', shorts: '#3f6fa8' }[B.legs];
+    const pants = { jeans: '#3f6fa8', chinos: '#c9a46a', grey: '#5d5f6b', shorts: '#3f6fa8' }[B.legs];
     // legs and shoes
     if (B.legs === 'jeans' || B.legs === 'chinos' || B.legs === 'grey') s += `<path d="M45 116 h13 v29 h-13 Z M62 116 h13 v29 h-13 Z" fill="${pants}"/>`;
     else s += `<rect x="47" y="118" width="9" height="28" rx="4" fill="${sk[1]}"/><rect x="64" y="118" width="9" height="28" rx="4" fill="${sk[1]}"/>`;
-    if (f.dev && (B.legs === 'jeans' || B.legs === 'chinos' || B.legs === 'grey')) s += `<path d="M46.5 118 v26 M73.5 118 v26" stroke="${f.trim}" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>`;
     s += (SHOES[shoes] || SHOES.normal)(B, sk);
     if (legsOnly) return s;
     // the garment
-    const T = f.dev && !['oma', 'dress'].includes(B.top) ? 'plain' : B.top;   // (the developer's hoodie hides the base's own collar, print and belt)
+    const T = B.top;
     if (T === 'oma' || T === 'dress') {
       s += `<path d="M42 76 Q60 68 78 76 L90 128 Q60 136 30 128 Z" fill="${f.main}"/><path d="M30 128 Q60 136 90 128 L88 120 Q60 128 32 120 Z" fill="${f.dark}"/>`;
-      if (f.dev) { /* the hoodie has its own front */ }
-      else if (T === 'oma') s += `<path d="M52 74 L60 84 L68 74" fill="${f.trim}"/>` + [92, 101, 110].map(y => `<circle cx="60" cy="${y}" r="1.8" fill="${f.trim}"/>`).join('');
+      if (T === 'oma') s += `<path d="M52 74 L60 84 L68 74" fill="${f.trim}"/>` + [92, 101, 110].map(y => `<circle cx="60" cy="${y}" r="1.8" fill="${f.trim}"/>`).join('');
       else s += `<rect x="39" y="100" width="42" height="6" rx="3" fill="${f.dark}"/><path d="M54 74 Q60 80 66 74" stroke="${f.trim}" stroke-width="2.5" fill="none"/>`;
     } else {
-      if (B.legs === 'skirt') s += `<path d="M42 104 L78 104 L86 126 Q60 131 34 126 Z" fill="${f.pants || (B.kid ? '#3f6fa8' : f.dark)}"/>`;
+      if (B.legs === 'skirt') s += `<path d="M42 104 L78 104 L86 126 Q60 131 34 126 Z" fill="${B.kid ? '#3f6fa8' : f.dark}"/>`;
       if (B.legs === 'shorts') s += `<path d="M41 112 h38 v14 h-16 v-4 h-6 v4 h-16 Z" fill="${pants}"/>`;
       const bottom = B.legs === 'skirt' ? 106 : 118;
       s += `<path d="M42 76 Q60 69 78 76 L80 ${bottom} L40 ${bottom} Z" fill="${f.main}"/>`;
@@ -125,7 +117,6 @@
     // arms
     s += `<path d="M44 80 Q32 92 33 110" stroke="${f.main}" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="33" cy="113" r="6" fill="${sk[0]}"/>`;
     s += `<path d="M76 80 Q90 88 90 102" stroke="${f.main}" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="90" cy="105" r="6" fill="${sk[0]}"/>`;
-    if (f.dev) s += DEV_ARMS;
     return s;
   }
 
@@ -161,22 +152,6 @@
     if (f.collar) s += `<path d="M60 86 L42 70 L39 88 Z M60 86 L78 70 L81 88 Z" fill="${f.trim}" stroke="${f.dark}" stroke-width="1"/>`;
     if (f.glit) s += [[48, 90, 2.6], [70, 84, 2.2], [66, 100, 3], [52, 104, 2], [58, 94, 1.8], [73, 110, 2.2], [46, 112, 2.4]].filter(p => p[1] < bot - 2).map(([x, y, r]) => SP(x, y, r, '#fff')).join('');
     if (f.epaul) s += [40, 80].map(x => `<ellipse cx="${x}" cy="77" rx="9" ry="4.5" fill="#fff6c8" stroke="#c9900e" stroke-width="1.2"/>` + [-6, -2, 2, 6].map(d => `<path d="M${x + d} 80 v6" stroke="#c9900e" stroke-width="1.6" stroke-linecap="round"/>`).join('')).join('');
-    if (f.dev) {
-      const N = f.trim, C = '#35e0ff', [a, b] = span(bot - 2.5), [a1, b1] = span(88);
-      const short = bot < 110, ey = short ? bot - 12.5 : 104.6, k = short ? .78 : 1;   // a top over a skirt is shorter: everything sits higher and smaller
-      const E = (dx, dy) => `${(60 + dx * k).toFixed(1)} ${(ey + dy * k).toFixed(1)}`;
-      s += `<ellipse cx="60" cy="${ey - 4}" rx="${16 * k}" ry="${13 * k}" fill="${N}" opacity=".16"/>`
-        // the hood on the shoulders, with its cords
-        + `<path d="M42.5 78 Q60 97 77.5 78 Q72 69.5 60 69.5 Q48 69.5 42.5 78 Z" fill="${f.dark}" stroke="${N}" stroke-width="1.3" stroke-linejoin="round"/>`
-        + (short ? '' : `<path d="M55 87 v8 M65 87 v8" stroke="${C}" stroke-width="1.5" stroke-linecap="round"/><circle cx="55" cy="96.4" r="1.5" fill="${C}"/><circle cx="65" cy="96.4" r="1.5" fill="${C}"/>`)
-        // circuit lines from the shoulders, each ending in a node
-        + `<path d="M${a1 + 3} 86 v${7 * k} h4 v${9 * k} M${b1 - 3} 86 v${7 * k} h-4 v${9 * k}" stroke="${C}" stroke-width="1.2" fill="none" stroke-linejoin="round" opacity=".9"/>`
-        + [[a1 + 3, 86], [a1 + 7, 86 + 16 * k], [b1 - 3, 86], [b1 - 7, 86 + 16 * k]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="${C}"/>`).join('')
-        // </> on the chest: a wide soft line under a sharp one, so it glows
-        + [[5.5, .28], [2.3, 1]].map(([w, o]) => `<path d="M${E(-5.5, -4.6)} L${E(-10.5, 0)} L${E(-5.5, 4.6)} M${E(5.5, -4.6)} L${E(10.5, 0)} L${E(5.5, 4.6)} M${E(2.2, -6.2)} L${E(-2.2, 6.2)}" stroke="${N}" stroke-width="${w * k}" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`).join('')
-        // the hem: a line of bits
-        + `<path d="M${a + 1} ${bot - 2.5} H${b - 1}" stroke="${N}" stroke-width="2.4" stroke-dasharray="5 2 1.6 2 1.6 2"/>`;
-    }
     if (f.flames) {
       const [a, b] = span(bot), n = 5, w = (b - a) / n;
       for (let i = 0; i < n; i++) s += FLAME(a + (i + .5) * w, bot + (dress ? 6 : 0), w * 1.25, 16 + (i % 2) * 9 + (i === 2 ? 6 : 0));
@@ -408,7 +383,7 @@
     base: ['oma', 'opa', 'girl', 'boy', 'w20', 'm20', 'w30', 'm30', 'w40', 'm40', 'w50', 'm50', 'wlong', 'mcurl', 'wcurl', 'mbald'],
     skin: ['s1', 's2', 's3', 's4', 's5'],
     hair: ['', 'brown', 'dark', 'blonde', 'red', 'grey', 'white', 'black', 'chestnut', 'pink', 'blue'],   // '' = the base's own colour
-    outfit: ['tulip', 'sky', 'sun', 'delft', 'sage', 'velvet', 'leather', 'gold', 'pimp', 'stripes', 'dots', 'xmas', 'overall', 'bloem', 'bee', 'disco', 'flame', 'dev'],
+    outfit: ['tulip', 'sky', 'sun', 'delft', 'sage', 'velvet', 'leather', 'gold', 'pimp', 'stripes', 'dots', 'xmas', 'overall', 'bloem', 'bee', 'disco', 'flame'],
     hat: ['none', 'curlers', 'straw', 'crown', 'beanie', 'chef', 'party', 'flowers', 'headphones', 'cap', 'beret', 'cowboy', 'santa', 'bow', 'antennae', 'sunpin', 'alpine', 'viking', 'mohawk', 'feathers', 'flamecrown'],
     glasses: ['', 'none', 'round', 'square', 'sun', 'star', 'heart', 'cateye', 'monocle', 'daisy', 'ski', 'flame', 'diamond'],   // '' = the base's own (oma round, opa square)
     hand: ['none', 'coffee', 'trophy', 'knit', 'flower', 'cookie', 'phone', 'mic', 'tea', 'paper', 'tulips', 'cake', 'balloon', 'can', 'icecream', 'basket', 'flag', 'guitar', 'torch'],

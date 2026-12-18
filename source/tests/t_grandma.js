@@ -23,8 +23,7 @@ module.exports = [
       t.eq(await p.evaluate(() => __mj.S.fails.Z12), 1, 'one failed try counted (on the sunny route)');
       for (let k = 0; k < 3; k++) { await click(p, '#sRetry'); await sleep(900); t.eq(await p.evaluate(() => __mj.G.ez), 0, 'retries stay as they were'); await fillTray(p); }
       t.eq(await p.evaluate(() => [Object.keys(help()).sort().join(), help().lucky.fromLevel, help().toolsGoneFrom]), ['comboMs,jokersGoneFrom,lucky,toolsGoneFrom', 10, 50], 'she gets the help everyone gets');
-      t.eq(await p.evaluate(() => [PARTS.filter(x => !x.solo).map(x => x.id), PARTS.filter(x => x.solo).map(x => x.id), partOn('dev', __mj.S.pid, __mj.S.name, { super: true })]), [['levels', 'perfect'], ['dev'], false],
-        'two parts: her route, and always PERFECT; the developer switch stands alone and never comes with Super-omamodus');
+      t.eq(await p.evaluate(() => PARTS.map(x => x.id)), ['levels', 'perfect'], 'two parts: her route, and always PERFECT');
       t.eq(p.errors, [], 'no page errors');
     },
   },
