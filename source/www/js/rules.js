@@ -55,6 +55,13 @@ const RULES = {
   // web: Google's game ads on iPhone and the web (ads/web.js; needs AdSense approval for H5 games and omajong.nl),
   // client: the AdSense publisher id (ca-pub-...); webTest: Google's test ads (never in a release). soloUrl: the website's
   // solo pass page (iPhone and web buy it there; the app through Google Play).
+  /* The test family on Google Play (circles/screen.js maybePlayTest; owner 2026-12-18: "The current testers&friends
+     family should be auto testers"). Members of the test family on Android (the app from omajong.nl, or a browser) get
+     one card with two taps: join the Google Group that is the closed test's tester list, then the Play opt-in page, where
+     Play installs its own build over the app (same signing key, the game stays). on: switch it on once the closed test
+     has a build on Play. (window.__playTest: tests only) */
+  playTest: Object.assign({ on: false, group: 'https://groups.google.com/g/omajong-testers',
+    optIn: 'https://play.google.com/apps/testing/nl.oma.mahjong', againDays: 3 }, typeof window !== 'undefined' && window.__playTest || {}),
   ads: { on: false, unit: '', web: false, client: '', webTest: false, soloUrl: 'https://omajong.nl/reclamevrij/' },
   hearts: {
     showDays: 7,                               // "hartje onderweg / gezien" next to a name

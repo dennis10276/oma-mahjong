@@ -1780,3 +1780,9 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .must-update .big-btn { justify-content: center; text-align: center; min-height: 54px; padding: clamp(11px, 2.2vh, 18px) 6px; white-space: nowrap; }
 .must-update .big-btn .bb-text, .must-update .big-btn b { font-size: clamp(16px, 5.4vw, 22px); }
 .must-update .mu-help { margin: clamp(8px, 1.6vh, 14px) 0 0; font-size: clamp(12px, 1.8vh, 14px); line-height: 1.25; color: #7a5a1a; }
+/* the test family to Google Play (circles/screen.js maybePlayTest): two step buttons; the first turns into a tick once tapped */
+.play-test .big-btn { margin-top: 12px; }
+.play-test .big-btn b { font-size: clamp(20px, 6vw, 26px); }
+.play-test .big-btn small { font-size: 15px; }
+.play-test .big-btn.done { background: linear-gradient(#d6f3e1, #a9dfbf); box-shadow: 0 4px 0 #6cb98c; color: #1f5e3b; text-shadow: none; }
+.play-test .big-btn.done b::after { content: ' ✓'; }
