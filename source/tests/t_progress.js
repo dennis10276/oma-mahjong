@@ -1,5 +1,5 @@
 /* Progress outside a single level: daily tasks and the chest, the weekly challenge, unlocking
-   backgrounds and the prize theme, wiping progress, and continuing a level after closing the app. */
+   backgrounds and the prize theme, no "erase progress" button, and continuing a level after closing the app. */
 'use strict';
 const DAAN = { name: 'Daan', pid: 'test-prog' };
 // click through the pop-ups after a level; returns their titles
@@ -79,13 +79,18 @@ module.exports = [
     },
   },
   {
-    name: 'settings: wiping progress starts at level 1 but keeps sound, display and name',
-    async run(t, { modal, click, sleep }) {
-      const p = await t.phone({ state: { ...DAAN, level: 30, stars: { 1: 3, 2: 2 }, bonusStars: 5, sfx: false, music: false, bigTiles: true, contrast: true } });
+    // regression (owner, 18 Dec 2026: "take away the voortgang wissen button in settings"): one tap there erased a player's
+    // levels, stars and prizes for good; it must never come back, in Dutch or English
+    name: 'settings: no "erase progress" button (Voortgang wissen) anywhere in settings',
+    async run(t, { modal, sleep }) {
+      const p = await t.phone({ state: { ...DAAN, level: 30, stars: { 1: 3, 2: 2 }, bonusStars: 5, contrast: true } });
       t.ok(await p.evaluate(() => !Object.hasOwn(__mj.S, 'contrast')), 'old contrast preference is discarded when loading saved progress');
-      await p.evaluate(() => confirmReset()); await click(p, '#rsYes'); await sleep(300);
-      const s = await p.evaluate(() => { const S = __mj.S; return { level: S.level, stars: S.stars, bonus: S.bonusStars, sfx: S.sfx, music: S.music, big: !!S.bigTiles, legacyContrast: Object.hasOwn(S, 'contrast'), name: S.name, pid: S.pid }; });
-      t.eq(s, { level: 1, stars: {}, bonus: 0, sfx: false, music: false, big: false, legacyContrast: false, name: 'Daan', pid: 'test-prog' }, 'progress gone, settings kept');
+      for (const lang of ['nl', 'en']) {
+        await p.evaluate(l => { setLang(l); openSettings(); }, lang); await sleep(200);
+        const m = await modal(p), text = await p.evaluate(() => document.querySelector('#modalBox').innerText);
+        t.ok(!m.buttons.includes('mReset') && !/Voortgang wissen|Erase progress/i.test(text), lang + ': no erase-progress button', m.buttons);
+      }
+      t.eq(await p.evaluate(() => [typeof confirmReset, __mj.S.level]), ['undefined', 30], 'the erase code is gone and the progress stays');
     },
   },
   {

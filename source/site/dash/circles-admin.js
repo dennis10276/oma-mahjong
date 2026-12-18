@@ -1,13 +1,17 @@
-/* Family dashboard: circles and reports (admin only; these reads and writes need the dashboard's admin sign-in).
+/* Family dashboard: circles, reports and deletion requests (admin only; these reads and writes need the dashboard's admin sign-in).
    - Kringen: every circle with its owner, players and places; how many new players each player brought in (the
      "oil stain" number from the money plan); the family circle (today's players), where the admin puts players in and out.
    - Meldingen: reports from players (features/circles/screen.js openReport), newest first, with what was shown.
+   - Gegevens wissen: "Mijn gegevens wissen" from the app is a request; nothing goes until the admin clicks Wissen here
+     (owner, 18 Dec 2026). Wissen = approve ({ t, ok }) and remove everything online now (remove-player.js); the nightly
+     job removes the archived recordings, the phone wipes itself next time it opens. Afwijzen = the request goes, nothing
+     is removed, and the button comes back in the player's settings.
    Uses the game's own logic for every write (play/js/features/circles/circles.js) and dbGet/dbSend from rules.js.
    Shown when circles are on in the game (RULES.circles.on) or with ?kringen=1. */
 'use strict';
 
 const CirclesAdmin = (() => {
-  let data = { circles: {}, reports: {}, founders: {} };
+  let data = { circles: {}, reports: {}, founders: {}, deletions: {} };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nm = pid => (typeof nameOf === 'function' ? nameOf(pid) : pid);
   const when = t => t ? new Date(t).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
@@ -17,8 +21,8 @@ const CirclesAdmin = (() => {
   const legacyId = () => Object.keys(data.circles).find(cid => data.circles[cid].kind === 'legacy') || '';
 
   async function load() {
-    const [circles, reports, count, seats] = await Promise.all(['circles', 'reports', 'founders/count', 'founders/seats'].map(p => dbGet(p).catch(() => null)));
-    data = { circles: circles || {}, reports: reports || {}, founders: { count: count || 0, seats: seats || {} } };
+    const [circles, reports, count, seats, deletions] = await Promise.all(['circles', 'reports', 'founders/count', 'founders/seats', 'deletions'].map(p => dbGet(p).catch(() => null)));
+    data = { circles: circles || {}, reports: reports || {}, founders: { count: count || 0, seats: seats || {} }, deletions: deletions || {} };
   }
 
   // who brought whom: a member's invite code belongs to the player who made it (invites/<code>.by is not read here:
@@ -57,6 +61,38 @@ const CirclesAdmin = (() => {
       <td>${when(r.t)}</td><td><b>${esc(nm(r.about))}</b><br><small>${esc(data.circles[r.cid]?.name || '')}</small></td>
       <td>${what[r.what] || esc(r.what)}${r.text ? `<br><q>${esc(r.text)}</q>` : ''}</td><td>${esc(nm(r.by))}</td>
       <td>${r.done ? '✓' : `<button class="btn" data-done="${esc(id)}">Afgehandeld</button> <button class="btn" data-rename="${esc(r.about)}">Naam wissen</button> <button class="btn" data-kick="${esc(r.about)}">Uit alle kringen</button>`}</td></tr>`).join('')}</table></div>`;
+  }
+
+  // "Mijn gegevens wissen": a number is a request waiting for the admin; { t, ok[, done] } was approved
+  const waitingDeletions = () => Object.entries(data.deletions).filter(([, v]) => typeof v === 'number').sort(([, a], [, b]) => a - b);
+  function deletionsHTML() {
+    const wait = waitingDeletions();
+    const done = Object.entries(data.deletions).filter(([, v]) => v && typeof v === 'object' && v.ok).sort(([, a], [, b]) => b.ok - a.ok).slice(0, 5);
+    if (!wait.length && !done.length) return '<p>Geen verzoeken.</p>';
+    const lvl = pid => SCORES[pid] ? `level ${SCORES[pid].level || 1}` : 'niet meer in de ranglijst';
+    return `<p>Niets wordt gewist voordat jij op Wissen klikt. Wij beloven het binnen 30 dagen.</p>
+      <div class="tbl-wrap"><table class="ca-tbl"><tr><th>Gevraagd</th><th>Speler</th><th></th></tr>${wait.map(([pid, t]) => `<tr>
+      <td>${when(t)}</td><td><b>${esc(nm(pid))}</b><br><small>${esc(lvl(pid))} · ${esc(pid)}</small></td>
+      <td><button class="btn" data-del-ok="${esc(pid)}">Wissen…</button> <button class="btn" data-del-no="${esc(pid)}">Afwijzen</button></td></tr>`).join('')}
+      ${done.map(([pid, v]) => `<tr class="ca-done"><td>${when(v.t)}</td><td>${esc(nm(pid))}<br><small>${esc(pid)}</small></td><td>gewist ${when(v.ok)}${v.done ? ' · opnames weg ✓' : ' · opnames volgen vannacht'}</td></tr>`).join('')}</table></div>`;
+  }
+  async function approveDeletion(pid, btn) {
+    const t = data.deletions[pid];
+    if (typeof t !== 'number') return;
+    if (!confirm(`Alles van ${nm(pid)} wissen?\n\nNaam, plaatje, levels en punten, families, hartjes en berichten en de opnames gaan weg. Dit kan niet ongedaan worden.`)) return;
+    btn.disabled = true; btn.textContent = 'Bezig…';
+    const r = await dbSend(`deletions/${pid}`, { t, ok: { '.sv': 'timestamp' } }).catch(() => null);
+    if (!r || !r.ok) { alert('Goedkeuren lukte niet. Ben je ingelogd als beheerder en zijn de nieuwste databaseregels gepubliceerd?'); btn.disabled = false; btn.textContent = 'Wissen…'; return; }
+    const res = await RemovePlayer.remove(pid, adminIO());
+    if (typeof SCORES !== 'undefined') delete SCORES[pid];
+    alert(`${nm(pid)} is gewist${res.failed.length ? ` (${res.failed.length} onderdelen volgen vannacht)` : ''}. De opnames gaan vannacht; de telefoon begint opnieuw zodra het spel weer opent.`);
+    render();
+  }
+  async function refuseDeletion(pid) {
+    if (!confirm(`Het verzoek van ${nm(pid)} afwijzen? Er wordt niets gewist; in het spel komt de knop Mijn gegevens wissen terug.`)) return;
+    const r = await dbSend(`deletions/${pid}`, null, 'DELETE').catch(() => null);
+    if (!r || !r.ok) { alert('Afwijzen lukte niet (ben je ingelogd als beheerder?)'); return; }
+    render();
   }
 
   // the family circle: once, with every current player; seats 1..N by first game
@@ -116,8 +152,10 @@ const CirclesAdmin = (() => {
     if (box.hidden) return;
     await load();
     const open = Object.values(data.reports).filter(r => !r.done).length;
+    const asks = waitingDeletions().length;
     box.innerHTML = `<h2>Kringen <button class="btn" id="caRefresh" title="Opnieuw laden">↻</button></h2>${circlesHTML()}
-      <h2>Meldingen${open ? ` <span class="ca-badge">${open}</span>` : ''}</h2>${reportsHTML()}`;
+      <h2>Meldingen${open ? ` <span class="ca-badge">${open}</span>` : ''}</h2>${reportsHTML()}
+      <h2 id="caDeletions">Gegevens wissen${asks ? ` <span class="ca-badge">${asks}</span>` : ''}</h2>${deletionsHTML()}`;
     box.querySelector('#caRefresh').onclick = render;
     box.querySelector('#caMake')?.addEventListener('click', makeFamily);
     box.querySelector('#caAddGo')?.addEventListener('click', () => addToFamily(box.querySelector('#caAdd').value));
@@ -132,6 +170,8 @@ const CirclesAdmin = (() => {
     box.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => { if (await patch({ [`reports/${b.dataset.done}/done`]: true })) render(); });
     box.querySelectorAll('[data-rename]').forEach(b => b.onclick = () => rename(b.dataset.rename));
     box.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => kick(b.dataset.kick));
+    box.querySelectorAll('[data-del-ok]').forEach(b => b.onclick = () => approveDeletion(b.dataset.delOk, b));
+    box.querySelectorAll('[data-del-no]').forEach(b => b.onclick = () => refuseDeletion(b.dataset.delNo));
   }
   return { render, load, get data() { return data; } };
 })();

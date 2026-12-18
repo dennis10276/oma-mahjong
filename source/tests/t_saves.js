@@ -39,8 +39,8 @@ module.exports = names.map(name => ({
       }
     }
     if (name === 'old-fields') {
-      // the fields of 1.72 features stay in old saves and must not trip "erase progress"
-      await p.evaluate(() => { openSettings(); document.querySelector('#mReset').click(); document.querySelector('#rsYes').click(); });
+      // the fields of 1.72 features stay in old saves and must not trip the wipe after an approved "delete my data"
+      await p.evaluate(() => wipeLocal());
       await lib.sleep(600);
       t.eq(await p.evaluate(() => [__mj.S.level, Object.keys(__mj.S.stars).length]), [1, 0], 'progress wiped');
     }

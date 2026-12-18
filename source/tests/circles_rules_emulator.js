@@ -180,6 +180,14 @@ async function main() {
     // ---- delete my data: the queue for the nightly job ----
     await ok('cas asks for deletion', 'deletions/cas', 'PUT', { '.sv': 'timestamp' }, 'cas');
     await no('cas asks for deletion of bob', 'deletions/bob', 'PUT', { '.sv': 'timestamp' }, 'cas');
+    // only the admin approves (owner, 18 Dec 2026: "would need a click from me the developer")
+    await no('cas approves her own request', 'deletions/cas', 'PUT', { t: now, ok: now }, 'cas');
+    await no('dan asks with an approval already in it', 'deletions/dan', 'PUT', { t: now, ok: now }, 'dan');
+    await ok('the admin approves', 'deletions/cas', 'PUT', { t: now, ok: { '.sv': 'timestamp' } }, 'admin');
+    await no('the admin writes an approval without a time', 'deletions/cas', 'PUT', { t: now }, 'admin');
+    await no('cas changes the answer', 'deletions/cas/ok', 'PUT', now, 'cas');
+    await ok('cas reads her answer', 'deletions/cas', 'GET', undefined, 'cas');
+    await ok('the admin turns a request down', 'deletions/cas', 'DELETE', undefined, 'admin');
     console.log('PASS: circle rules hold on the Firebase emulator (counter, circles, invites, bonus, free week, messages, blocks, reports, legacy circle, ad gifts, deletion queue).');
   } finally { proc.kill(); }
 }
