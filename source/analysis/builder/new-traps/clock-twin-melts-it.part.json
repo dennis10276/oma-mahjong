@@ -1,0 +1,6 @@
+{ "name": "clock-twin-melts-it", "title": "The clock's twin melts it",
+  "from": "idea 43, The twin melts the clock",
+  "looksRight": "The frozen clock needs one more melter; the free tile on its left is one, and the tile on its right is only a single",
+  "fails": "The left tile's twin lies under the clock, so it waits; the right tile is the clock's own twin: it melts the clock and the clock takes it out of the tray at once",
+  "tiles": { "S": { "picture": "s" }, "K": { "picture": "k", "clock": true, "ice": 1 }, "K2": { "picture": "k" }, "S2": { "picture": "s" } },
+  "on": [["K", "S2"]], "side": [["S", "K"], ["K", "K2"]], "wrong": ["S"] }

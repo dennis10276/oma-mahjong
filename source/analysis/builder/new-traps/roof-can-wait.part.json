@@ -1,0 +1,6 @@
+{ "name": "roof-can-wait", "title": "The roof can wait",
+  "from": "idea 57, The roof can wait",
+  "looksRight": "The clock's roof is free and has to go anyway: lift it first",
+  "fails": "Its twin lies under the clock, so it waits until the clock is out, and the clock still needs its side tile gone, whose twin is buried. Do the side first and lift the roof last",
+  "tiles": { "K": { "picture": "k", "clock": true, "ice": 2 }, "R": { "picture": "r" }, "R2": { "picture": "r" }, "B": { "picture": "b" }, "B2": { "picture": "b" }, "Q": { "picture": "q" } },
+  "on": [["R", "K"], ["R", "R2"], ["K", "R2"], ["Q", "B2"]], "side": [["K", "B"]], "first": [], "wrong": ["R"] }

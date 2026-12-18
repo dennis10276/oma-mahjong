@@ -1,0 +1,6 @@
+{ "name": "face-down-melts-the-clock", "title": "The face-down tile melts the clock",
+  "from": "idea 10, The face-down pair melts",
+  "looksRight": "The frozen clock needs one more melter and the free face-up tile on its left is one",
+  "fails": "Its twin lies under the clock, so it waits; the face-down tile on the right turns over and goes with its free twin without a tray slot, and that melts the clock",
+  "tiles": { "S": { "picture": "s" }, "K": { "picture": "k", "clock": true, "ice": 1 }, "D": { "picture": "d", "down": true }, "D2": { "picture": "d" }, "S2": { "picture": "s" } },
+  "on": [["K", "S2"]], "side": [["S", "K"], ["K", "D"]], "wrong": ["S"] }

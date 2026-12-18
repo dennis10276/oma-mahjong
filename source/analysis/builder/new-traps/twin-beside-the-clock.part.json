@@ -1,0 +1,6 @@
+{ "name": "twin-beside-the-clock", "title": "The twin beside the clock",
+  "from": "F8, The twin is beside the clock",
+  "looksRight": "A free tile whose twin lies uncovered right beside the clock: an easy pair",
+  "fails": "The twin is boxed in between the frozen clock and a frozen wall that only the twin itself can melt; it comes free when the clock goes, so the tile waits the whole way",
+  "tiles": { "T": { "picture": "t" }, "W": { "picture": "w", "ice": 1 }, "T2": { "picture": "t" }, "K": { "picture": "k", "clock": true, "ice": 1 }, "R": { "picture": "r" } },
+  "on": [["R", "K"]], "side": [["W", "T2"], ["T2", "K"]], "first": ["K"], "wrong": ["T"] }

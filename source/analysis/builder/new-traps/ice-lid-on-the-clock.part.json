@@ -1,0 +1,6 @@
+{ "name": "ice-lid-on-the-clock", "title": "The ice is the clock's lid",
+  "from": "round 1 idea 1, with the frozen tile on the clock",
+  "looksRight": "The frozen tile on the clock must melt, and the free tile on its right is a melter",
+  "fails": "Its twin lies under the frozen tile and waits for it; the tile on the left also covers the clock, has to go anyway, and melts the lid just as well",
+  "tiles": { "C": { "picture": "c", "clock": true }, "S2": { "picture": "s" }, "F": { "picture": "f", "ice": 1 }, "S": { "picture": "s" }, "L": { "picture": "l" } },
+  "on": [["F", "C"], ["F", "S2"], ["S", "S2"], ["L", "C"]], "side": [["C", "S2"], ["L", "F"], ["F", "S"]], "wrong": ["S"] }

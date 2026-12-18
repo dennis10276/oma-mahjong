@@ -27,6 +27,7 @@ function wrongMoves(design, takes, { budget = { nodes: 60000, ms: 3000 } } = {})
 
 // A hand-written trap (*.part.json): tiles by name with a picture letter, what lies on what, what lies left of what, the
 // wrong move. It names its own melters: on a host the builder makes the ice thicker for every other melter (parts_build.js).
+// first: the tiles the route must take before the wrong tile and no later than the clock (default: every frozen tile; [] = no order).
 // waiting: pictures that already wait in the tray when the trap is met (the builder puts one tile of each earlier on the route).
 //   { name, title, tiles: { F: { picture: 'a', ice: 1 }, R: { picture: 'b' } }, on: [['R', 'F']], side: [['S', 'F']], wrong: ['S'] }
 function partOf(recipe, level, file) {
@@ -37,7 +38,7 @@ function partOf(recipe, level, file) {
   return { level, minutes: 0, source: names.map((_, index) => index),
     on: (recipe.on || []).map(pair => pair.map(at)), side: (recipe.side || []).map(pair => pair.map(at)), choice: recipe.wrong.map(at),
     labels: specs.map(spec => pictures.indexOf(spec.picture)), tray: (recipe.waiting || []).map(waits), down: flag('down'), ice: specs.map(spec => spec.ice || 0),
-    key: flag('key'), lock: flag('lock'), clock: flag('clock'), ownMelters: true };
+    key: flag('key'), lock: flag('lock'), clock: flag('clock'), ownMelters: true, ...(recipe.first ? { first: recipe.first.map(at) } : {}) };
 }
 
 function freshDonors(dir, { firstLevel = 20000, firstPartLevel = 30000, maxTiles = 11 } = {}) {
@@ -70,7 +71,7 @@ function freshDonors(dir, { firstLevel = 20000, firstPartLevel = 30000, maxTiles
 // clock, and without the wrong tile: that one is taken after them. Otherwise the part only bites like a plain buried twin.
 function ideaHolds(design, part, slots) {
   const at = new Map(design.solution.map((tile, index) => [tile, index]));
-  const frozen = slots.filter((_, k) => part.ice[k]), wrong = part.choice.map(k => slots[k]);
+  const frozen = part.first ? part.first.map(k => slots[k]) : slots.filter((_, k) => part.ice[k]), wrong = part.choice.map(k => slots[k]);
   if (!frozen.length) return null;
   return frozen.every(tile => at.get(tile) <= at.get(design.clock.i) && wrong.every(other => at.get(other) > at.get(tile)));
 }

@@ -113,3 +113,19 @@ test('a trap file can name pictures that wait in the tray when the trap is met',
   fs.writeFileSync(path.join(dir, 'waiting.part.json'), JSON.stringify({ ...recipe, name: 'waiting', waiting: ['z'] }));
   assert.throws(() => freshDonors(dir), /waiting\.part\.json.*z/);
 });
+
+// A wall of ice that only opens after the clock is part of some ideas: the file then names the tiles that must go first.
+test('a trap file can name which tiles the route must take before the wrong tile and no later than the clock', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'new-parts-'));
+  fs.writeFileSync(path.join(dir, 'first.part.json'), JSON.stringify({ ...recipe, name: 'first', first: ['R'] }));
+  const { part } = freshDonors(dir).donors[0];   // tiles F, R, S, S2; F frozen; wrong S
+  assert.deepEqual(part.first, [1]);
+  assert.equal(ideaHolds({ solution: [11, 30, 12, 10], clock: { i: 30 } }, part, [10, 11, 12, 13]), true);    // R, clock, S; F after the clock
+  assert.equal(ideaHolds({ solution: [12, 11, 30, 10], clock: { i: 30 } }, part, [10, 11, 12, 13]), false);   // S before R
+});
+
+test('a trap file with an empty list has no order to hold', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'new-parts-'));
+  fs.writeFileSync(path.join(dir, 'first.part.json'), JSON.stringify({ ...recipe, name: 'first', first: [] }));
+  assert.equal(ideaHolds({ solution: [12, 11, 30, 10], clock: { i: 30 } }, freshDonors(dir).donors[0].part, [10, 11, 12, 13]), null);
+});
