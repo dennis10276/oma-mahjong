@@ -388,3 +388,13 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   by themselves with the release; no rules, no new APK
 
 ## Since 2.02.7
+- 2026-12-19 | The name is Oma's Mahjong again (the owner: "We are going for Oma's Mahjong in the app and website. Change
+  everything now"): game texts, home heading, manifest, Android app name and the reminder's sender, the whole website
+  (header fits down to 320 px, home gallery picture), purchase mails, Mollie payment lines, mail sender name, dash
+  titles. Google Play name "Oma's Mahjong Puzzle" (his pick), but no title on the site says Puzzle ("Dont mention Puzzle
+  in titles on the site"). Stays Omajong: omajong.nl, mail addresses, Omajong.apk, log tags, and the KvK business name
+  "Omajong (eenmanszaak)" in privacy/terms/contact. Tests t_brand_name.js (red on the old code), t_site_name.js |
+  claude/project-thread-kk4hti | stills OK'd by the owner on 2026-12-19 13:22 CET (project files rename-omas-mahjong/) |
+  NEW APK for the name under the Android icon, normal update, no forced install (owner: "Leave it to normal update");
+  functions (mail/Mollie texts, SMTP_FROM) redeploy by themselves with the release; no rules. The owner changes the
+  Play Console app name and uploads the new feature graphics + screenshot 1 (project files play-store/graphics-1.0/)
