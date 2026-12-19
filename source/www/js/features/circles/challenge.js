@@ -78,7 +78,7 @@ const chalOpts = (lv, extra = {}) => {
 // stars and the level just won; '' when there is nothing to offer (once a day at most)
 function chalWinBtn({ stars, sun, daily }) {
   if (!chalOn() || !G || G.film || daily || sun || G.mode !== 'level' || !chalLevelOk(G.level) || !S.name) return '';
-  if (!(stars === 3 || G.clock) || G.peekUsed || G.undoUsed || G.rescued) return '';   // (a time without helpers: the receiver plays without them)
+  if (!(stars === 3 || G.clock) || G.peekUsed || G.undoUsed || G.rescued || G.ez) return '';   // (and never on an eased deal: the receiver gets the level as it is for everyone)   // (a time without helpers: the receiver plays without them)
   if (careMode() && !myCircleIds().length) return '';   // grandma mode only with a family to send it to
   if (S.chalDay === todayKey()) return '';
   S.chalDay = todayKey(); S.chalPend = { lv: G.level, s: Math.max(1, Math.round(G.elapsed)) }; save();

@@ -46,6 +46,12 @@ module.exports = [
       await winScreen(p, startLevel, sleep, 30);
       t.eq(await p.evaluate(() => !!document.querySelector('#wChal')), false, 'no button on level 30 (made per phone)');
       await p.evaluate(() => closeModal());
+      // a sunny level or an eased deal (help after losses) is never a challenge
+      await p.evaluate(() => { localStorage.removeItem('omamj.cur'); __mj.startSun(5); }); await p.waitForFunction(() => __mj.G && __mj.G.o.sun, null, { timeout: 20000 });
+      t.eq(await p.evaluate(() => chalWinBtn({ stars: 3, sun: true, daily: false })), '', 'no challenge from the sunny route');
+      await startLevel(p, 60); await p.waitForFunction(() => __mj.G && __mj.G.key === 'L60', null, { timeout: 20000 });
+      t.eq(await p.evaluate(() => { G.ez = 1; const b = chalWinBtn({ stars: 3, sun: false, daily: false }); G.ez = 0; return b; }), '', 'no challenge from an eased deal');
+      t.eq(await p.evaluate(() => S.chalDay || ''), '', 'and the day is not used up');
       // level 60 is a table level: the button, in place of the family line
       await winScreen(p, startLevel, sleep, 60);
       const btn = await p.evaluate(() => document.querySelector('#wChal')?.innerText.replace(/\s+/g, ' ') || '');
@@ -88,6 +94,8 @@ module.exports = [
       await p.click('#chGo');
       await p.waitForFunction(() => __mj.G && __mj.G.mode === 'chal' && __mj.G.level === 60, null, { timeout: 20000 });
       t.ok(await p.evaluate(() => document.querySelector('.toolbar').classList.contains('gone')), 'no helpers in a challenge (the times compare)');
+      const same = await p.evaluate(() => ({ sun: !!G.o.sun, track: G.o.track, ez: G.ez || 0, tiles: JSON.stringify(G.o.spec.tiles.map(t => [t.x, t.y, t.z])) === JSON.stringify(Hard.earlySpec(60).tiles.map(t => [t.x, t.y, t.z])) }));
+      t.eq(same, { sun: false, track: '', ez: 0, tiles: true }, 'the steep level 60 as it is for everyone: not sunny, not eased, the table board');
       // lost: nothing written
       await p.evaluate(() => gameOver()); await sleep(600);
       t.ok(/Net niet|Bijna|niet gelukt/i.test(await modalText(p)) && !!await p.$('#clAgain'), 'a lost try: try again', await modalText(p));
