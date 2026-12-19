@@ -348,5 +348,12 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   passedTest, passedLater go out with the release's automatic deploy; one-time IAM role "Firebase Cloud Messaging API
   Admin" for the functions' service account; no new APK
 
-## Since 2.02.5
+## Since 2.02.5 (released as 2.02.6, shown as Versie 1.0.6, on 2026-12-19)
 
+- Familie maken quick + invite sheet calm (the owner, 19 Dec: "Making a family felt a bit slow", "a big screen quick then
+  going to a smaller screen. Looks yellow and green"): busy text at once, the invite sheet right after the save with the
+  pass server call and reads behind it; the picture box waits with the logo and family name (no dark block), keeps its
+  size, no bounce on opening. Tests t_pass.js "quick", t_invite_sheet.js | claude/project-thread-ish1s8 | stills OK'd
+  19 Dec 11:57 CET (family-quick/overzicht.jpg) | no rules, no functions, no new APK
+
+## Since 2.02.6
