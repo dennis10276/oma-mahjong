@@ -1,7 +1,8 @@
 'use strict';
 // Build a board from hard parts of different live levels on another layout (hub updates/level-builder/parts-design.md).
 // Each part goes on a place where its relations hold; its pictures are new; the tray it had is made by extra tiles of
-// those pictures elsewhere; the rest is filled with pairs. Then a hill-climb (swap pictures of filler tiles, flip a
+// those pictures elsewhere; the rest is filled with pairs, for parts with given places along a winning order
+// (route_deal.js). Then a hill-climb (swap pictures of filler tiles, flip a
 // filler face-down, move the clock or a key) keeps the board with the most minutes of parts that still bite, the
 // clock 15-30 moves away. Last, harden.js (noFree, keep: the same parts still bite) and the fairness checks.
 const { otherMelters } = require('./place_together'), { dealApart, sameTogether } = require('./separate');

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
-// A long run that builds five-minute mixes the way 379 was built (bare layout, new pictures everywhere, minutes of
-// improving per board, hardening last), with the parts placed by place_together.js, and writes down every attempt so
-// the patterns can be read afterwards (Dennis 2026-12-17: "use the CPUs ... build the same way and find patterns").
+// A long run that builds five-minute mixes on bare layouts: parts placed by place_together.js, pictures dealt along a
+// winning order (parts_build.js, route_deal.js), then improved and hardened. Every attempt is written down so the
+// patterns can be read afterwards.
 //   node mix_night.js --minutes trap-minutes-per-move.json --out folder [--bases bases.json] [--seed N] [--hours 8] [--job-minutes 8] [--iters 150] [--min-clock 20] [--max-clock 25] [--extra-parts 2] [--rounds 3] [--stock earlier night folders, comma separated]
 // One process uses one core. Start several with different --seed into the same folder (run-mix-night.cmd does).
 // folder/attempts-<seed>.jsonl: one line per attempt. folder/boards/: every board the builder returned, passed or not.
