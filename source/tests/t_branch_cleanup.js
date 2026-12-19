@@ -1,4 +1,4 @@
-/* The workflow "Branches" runs tools/branch_cleanup.sh: finished thread branches go, idle ones are kept as a tag first
+/* The workflow "Branches" runs tools/branch_cleanup.sh: finished thread branches go, idle ones are put away on the archive branch first
    (the owner, 2026-12-19). Played here on a small repository on disk with made-up dates: nothing reaches GitHub. */
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -18,13 +18,12 @@ function world() {
   const branch = (name, from, daysAgo) => { git(work, ['checkout', '-q', '-B', name, from]); const sha = daysAgo == null ? git(work, ['rev-parse', 'HEAD']) : commit(daysAgo); git(work, ['push', '-q', 'origin', name]); return sha; };
   const run = (env = {}) => execFileSync('bash', [SCRIPT], { cwd: work, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', NOW: String(NOW), ...env } });
   const heads = () => git(origin, ['for-each-ref', '--format=%(refname:short)', 'refs/heads']).split('\n').filter(Boolean).sort();
-  const tags = () => Object.fromEntries(git(origin, ['for-each-ref', '--format=%(refname:short) %(objectname)', 'refs/tags']).split('\n').filter(Boolean).map(l => l.split(' ')));
-  return { dir, work, git, commit, branch, run, heads, tags };
+  return { dir, work, git, commit, branch, run, heads };
 }
 
 module.exports = [
   {
-    name: 'branch cleanup: finished thread branches go, idle ones become a tag first, everything else stays',
+    name: 'branch cleanup: finished thread branches go, idle ones are put away first, everything else stays',
     async run(t) {
       const w = world();
       try {
@@ -36,28 +35,31 @@ module.exports = [
         w.branch('claude/done-fresh', 'next', 0.2);                      // merged below, 5 hours old: stays for now
         w.git(w.work, ['checkout', '-q', 'next']); w.git(w.work, ['merge', '-q', '--no-ff', 'claude/done-fresh', '-m', 'merge']);
         w.git(w.work, ['push', '-q', 'origin', 'next']);
-        const idle = w.branch('claude/idle', 'main', 9);                 // own work, 9 days untouched: tag, then goes
+        const idle = w.branch('claude/idle', 'main', 9);                 // own work, 9 days untouched: put away, then goes
+        const idle2 = w.branch('claude/idle-too', 'main', 30);           // a second one: the same archive branch
         w.branch('claude/busy', 'main', 2);                              // own work, 2 days: stays
-        const clash = w.branch('claude/clash', 'main', 12);              // idle, but its tag name marks another commit: stays
-        w.git(w.work, ['push', '-q', 'origin', `${doneOld}:refs/tags/archive/claude/clash`]);
         w.branch('wip/builder', 'main', 40);                             // not a thread branch: never touched
         const before = w.heads();
 
         const dry = w.run({ DRY: '1' });
         t.eq(w.heads(), before, 'a dry run changes nothing');
-        t.ok(/dry run/.test(dry) && /deleted  claude\/done-old/.test(dry), 'and says what it would do', dry);
+        t.ok(/dry run/.test(dry) && /deleted  claude\/done-old/.test(dry) && /put away claude\/idle /.test(dry), 'and says what it would do', dry);
 
         const out = w.run();
-        t.eq(w.heads(), ['claude/busy', 'claude/clash', 'claude/done-fresh', 'main', 'next', 'wip/builder'], 'the finished and the idle thread branch are gone, the rest stays');
-        t.eq(w.tags()['archive/claude/idle'], idle, 'the idle branch lives on as a tag on its last commit');
-        t.eq(w.tags()['archive/claude/clash'], doneOld, 'a tag that already marks another commit is not moved');
-        t.ok(clash && /kept claude\/clash/.test(out), 'and that branch is kept with a warning', out);
-        t.ok(/1 deleted, 1 archived, 3 kept/.test(out), 'the count line', out);
-        w.git(w.work, ['fetch', '-q', 'origin', 'tag', 'archive/claude/idle']);
-        w.git(w.work, ['push', '-q', 'origin', 'refs/tags/archive/claude/idle:refs/heads/claude/idle']);
-        t.ok(w.heads().includes('claude/idle'), 'the tag brings the branch back');
-        t.ok(/0 deleted, 1 archived, 3 kept/.test(w.run()) && !w.heads().includes('claude/idle'), 'a later run archives it again without a second tag');
-        t.ok(w.heads().includes('main') && w.heads().includes('next') && w.heads().includes('wip/builder'), 'main, next and other branches never go');
+        t.eq(w.heads(), ['archive/threads', 'claude/busy', 'claude/done-fresh', 'main', 'next', 'wip/builder'], 'the finished and the idle thread branches are gone, the rest stays');
+        t.ok(/1 deleted, 2 put away, 2 kept/.test(out), 'the count line', out);
+        const kept = sha => { try { w.git(w.dir + '/origin.git', ['merge-base', '--is-ancestor', sha, 'archive/threads']); return true; } catch (e) { return false; } };
+        t.ok(kept(idle) && kept(idle2), 'both idle branches are kept alive by the archive branch');
+        const log = w.git(w.dir + '/origin.git', ['log', '--format=%s', 'archive/threads']);
+        t.ok(log.includes(`put away claude/idle ${idle}`) && log.includes(`put away claude/idle-too ${idle2}`), 'its messages name each branch and commit', log);
+        t.eq(w.git(w.dir + '/origin.git', ['ls-tree', 'archive/threads']), '', 'the archive branch itself holds no files');
+        w.git(w.work, ['fetch', '-q', 'origin', 'archive/threads']);
+        w.git(w.work, ['push', '-q', 'origin', `${idle}:refs/heads/claude/idle`]);
+        t.ok(w.heads().includes('claude/idle'), 'the commit from the message brings the branch back');
+        const again = w.run();
+        t.ok(/0 deleted, 1 put away, 2 kept/.test(again) && !w.heads().includes('claude/idle'), 'a later run puts it away again', again);
+        t.eq(w.git(w.dir + '/origin.git', ['log', '--format=%s', 'archive/threads']), log, 'without a second archive commit');
+        t.ok(['main', 'next', 'wip/builder'].every(b => w.heads().includes(b)), 'main, next and other branches never go');
       } finally { fs.rmSync(w.dir, { recursive: true, force: true }); }
     },
   },
