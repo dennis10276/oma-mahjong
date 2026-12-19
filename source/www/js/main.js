@@ -77,8 +77,10 @@ window.handleBack = () => {
 
 /* The Android test app only (owner, 19 Dec 2026: "Show me the test app in my theme I use on the normal app and with 1000
    coins"): once per TEST_SEED.v the test player gets at least `coins` coins and the owner's own look (owned and put on).
-   Raise v to give it again. Never in the real app or a browser. Test: t_test_app.js. */
-const TEST_SEED = { v: 1, coins: 1000, look: { tiles: 'sunflower', bg: 'sunfield' } };
+   Raise v to give it again. Never in the real app or a browser. Test: t_test_app.js.
+   v2 (owner: "I don't have the same background then my normal account"): his phone's ranking screenshot of 19 Dec 12:15
+   shows the Sterrennacht background ('night'), not the sunflower field. */
+const TEST_SEED = { v: 2, coins: 1000, look: { tiles: 'sunflower', bg: 'night' } };
 function testSeed(st = S) {
   if (!IS_TEST_APP || (Number(st.testSeed) || 0) >= TEST_SEED.v) return false;
   st.coins = Math.max(Math.floor(Number(st.coins) || 0), TEST_SEED.coins);

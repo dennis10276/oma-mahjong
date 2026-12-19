@@ -100,13 +100,18 @@ module.exports = [
       // owner, 19 Dec 2026: "Show me the test app in my theme I use on the normal app and with 1000 coins" (main.js testSeed)
       const st = { econV: 2, coins: 40, theme: 'classic', bg: 'bg' };
       const p = await t.phone({ init: TEST_UA, state: st });
-      const g = () => p.evaluate(() => ({ coins: S.coins, theme: S.theme, bg: S.bg, ownT: S.owned.tiles.includes(TEST_SEED.look.tiles), ownB: S.owned.bg.includes(TEST_SEED.look.bg), sunny: document.body.classList.contains('sunny'), seed: S.testSeed }));
+      const g = () => p.evaluate(() => ({ coins: S.coins, theme: S.theme, bg: S.bg, ownT: S.owned.tiles.includes(TEST_SEED.look.tiles), ownB: S.owned.bg.includes(TEST_SEED.look.bg), sunny: document.body.classList.contains('sunny'), seed: S.testSeed, shown: document.getElementById('bg').style.background.includes('rgb(61, 79, 168)') }));
       const a = await g();
-      t.eq([a.coins, a.theme, a.bg, a.ownT, a.ownB, a.sunny, a.seed], [1000, 'sunflower', 'sunfield', true, true, true, 1], 'test app: 1000 coins, the look owned and on', a);
+      // the owner's normal app shows Sterrennacht ('night'): the test app must show the same background on screen
+      t.eq([a.coins, a.theme, a.bg, a.ownT, a.ownB, a.sunny, a.seed, a.shown], [1000, 'sunflower', 'night', true, true, true, 2, true], 'test app: 1000 coins, the owner\'s look owned and on screen', a);
       await p.evaluate(() => { S.coins = 250; S.bg = 'bg'; save(); });
       await p.reload(); await p.waitForFunction(() => window.__mjReady === true, null, { timeout: 8000 });
       const b = await g();
       t.eq([b.coins, b.bg], [250, 'bg'], 'once: spent coins and a changed look stay as the player left them', b);
+      // a test player seeded by v1 (sunflower field) gets the owner's background once more, and coins back to 1000
+      const v1 = await t.phone({ init: TEST_UA, state: { ...st, coins: 300, theme: 'sunflower', bg: 'sunfield', testSeed: 1 } });
+      const c = await v1.evaluate(() => ({ coins: S.coins, bg: S.bg, seed: S.testSeed }));
+      t.eq([c.coins, c.bg, c.seed], [1000, 'night', 2], 'v2 reaches a player who already had v1', c);
       const real = await t.phone({ state: st });
       const r = await real.evaluate(() => ({ coins: S.coins, theme: S.theme, seed: S.testSeed }));
       t.eq([r.coins, r.theme, r.seed], [40, 'classic', null], 'the real game: nothing given', r);
