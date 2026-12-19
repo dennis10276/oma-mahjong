@@ -117,7 +117,12 @@ jobs:
       - name: Deploy the functions
         if: steps.want.outputs.functions == 'yes'
         working-directory: source/functions
-        # no --force: a deploy that would DELETE a live function stops and says so (deleting stays a person's choice)
+        # no --force: a deploy that would DELETE a live function stops and says so (deleting stays a person's choice).
+        # The settings (defineString in index.js) get their code defaults: without a terminal firebase-tools does not
+        # ask for them (19 Dec check: "In non-interactive mode but have no value for ... SITE, API_URL ...").
         run: |
+          if [ ! -f .env.oma-mahjong ]; then
+            node -e "const fs=require('fs');const re=/defineString\('(\w+)',\s*\{\s*default:\s*'([^']*)'/g;let m,o='';const s=fs.readFileSync('index.js','utf8');while((m=re.exec(s)))o+=m[1]+'='+JSON.stringify(m[2])+'\n';fs.writeFileSync('.env.oma-mahjong',o);console.log(o)"
+          fi
           npx --yes firebase-tools@15 deploy --only functions --project "$PROJECT" --non-interactive ${{ env.CHECK == 'yes' && '--dry-run' || '' }}
           echo "### Functions: ${{ env.CHECK == 'yes' && 'dry run passed' || 'deployed' }}" >> "$GITHUB_STEP_SUMMARY"

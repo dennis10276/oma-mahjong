@@ -81,6 +81,14 @@ module.exports = [
       t.ok(/needs:\s*rules/.test(wf), 'functions wait for the rules (one order: rules, then functions)');
       t.ok(/refs\/heads\/main/.test(wf), 'only main publishes');
       t.ok(!/FIREBASE_DB_SECRET|credentials_json/.test(wf), 'no key or secret in the workflow');
+      // the functions' settings get their code defaults (a deploy without a terminal cannot be asked for them)
+      const line = wf.split('\n').find(l => l.includes('node -e') && l.includes('defineString')).trim().replace(/^node -e "/, '').replace(/"$/, '');
+      const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'fn-'));
+      fs.copyFileSync(path.join(__dirname, '../functions/index.js'), path.join(dir, 'index.js'));
+      require('child_process').execFileSync(process.execPath, ['-e', line], { cwd: dir });
+      const env = fs.readFileSync(path.join(dir, '.env.oma-mahjong'), 'utf8');
+      t.ok(env.includes('SITE="https://omajong.nl"') && env.includes('SMTP_FROM="Omajong <support@omajong.nl>"'), 'the .env file holds the code defaults', env);
+      t.eq(env.trim().split('\n').length, 6, 'all six settings');
       const rel = fs.readFileSync(path.join(__dirname, '../release.py'), 'utf8');
       t.ok(rel.includes("'deploy.yml'"), 'release.py keeps the workflow in .github/workflows');
     },
