@@ -273,3 +273,12 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   claude/project-thread-thymtx | stills OK'd by the owner on 2026-12-18 ("OK"; project files website/play-name/) |
   no rules, no functions, no new APK; LIVE on omajong.nl since 2026-12-19 (site only: the website files went to main
   in 57a2cb2 on the owner's "go"; the game stayed 2.02.3)
+- 2026-12-19 | Improvements from the 19 Dec sweep: 🌐 Iedereen ranking chip (only players who said yes; one question
+  above her own row, a Settings switch, privacy page line + date; strangers get no heart or card; a player without
+  family starts there; top 50 + the few around me); no 🎁 without family; shop opens on Avatars, tabs are a picture
+  over a word, wardrobe parts one swipe row; win title by oma/opa mark or name, no solo line, Ranglijst/Menu buttons;
+  Settings: Sluiten under "Hoe speel je?", rare actions below; levels page scrolls as one on whole rows; player card
+  shows all stars and both routes; loss pop-up drops a share under 10%; plurals for 1, chest text, Spieken "4
+  seconden", music names wrap; tests t_world.js, t_improve_1219.js | claude/project-thread-ggymtp | stills OK'd by
+  the owner on 2026-12-19 ("Ok"; project files improvements-19dec/built/) | RULES: publish rules.json (scores/ stLv,
+  zLv, world); no functions, no new APK; the privacy page change goes live with the website
