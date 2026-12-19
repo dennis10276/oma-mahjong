@@ -16,6 +16,14 @@ WWW = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'www')
 idx_path, save_path = os.path.join(WWW, 'index.html'), os.path.join(WWW, 'js', 'core', 'save.js')
 save = open(save_path, encoding='utf-8').read()
 base = re.search(r"const APP_VERSION = '([^']*)';", save).group(1)
+# A release bumps the version on main only, so `next` keeps an older number (19 Dec 2026: next said 2.02.5 while 2.02.7
+# was out, and the owner's test app showed "5.100192", which looked like an old build). The test build therefore counts
+# from the newest released version that next.md names ("released as 2.02.7", "## Since 2.02.7") when that is higher.
+NEXT_MD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'analysis', 'next.md')
+num = lambda x: tuple(int(n) for n in x.split('.'))
+if os.path.exists(NEXT_MD):
+    seen = re.findall(r"(?:released as|^## Since) (\d+(?:\.\d+)+)", open(NEXT_MD, encoding='utf-8').read(), re.M)
+    base = max([base] + seen, key=num)
 v = f'{base}.{code}'
 save = re.sub(r"const APP_VERSION = '[^']*';", f"const APP_VERSION = '{v}';", save, count=1)
 open(save_path, 'w', encoding='utf-8').write(save)
