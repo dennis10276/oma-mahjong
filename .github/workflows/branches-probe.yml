@@ -13,15 +13,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Dry run of the cleanup
-        env:
-          DRY: '1'
-        run: bash source/tools/branch_cleanup.sh
-      - name: Tag and branch on an old commit, then remove both
+      - name: Probe 2
         run: |
+          git config user.name "branches"; git config user.email "branches@users.noreply.github.com"
           old=$(git rev-parse 'refs/tags/archive/wf-test^{commit}')
-          git push origin "$old:refs/tags/archive/zz-probe" && echo "tag made"
-          git push origin "$old:refs/heads/claude/zz-probe" && echo "branch made"
-          git push origin --force-with-lease="refs/heads/claude/zz-probe:$old" ":refs/heads/claude/zz-probe" && echo "branch removed"
-          git push origin ":refs/tags/archive/zz-probe" && echo "tag removed"
-          git ls-remote origin 'refs/heads/claude/zz-probe' 'refs/tags/archive/zz-probe' | wc -l
+          echo "--- delete a branch"; tip=$(git ls-remote origin refs/heads/claude/zz-probe | cut -f1); echo "tip $tip"
+          git push origin --force-with-lease="refs/heads/claude/zz-probe:$tip" ":refs/heads/claude/zz-probe" && echo "RESULT branch removed" || echo "RESULT branch delete refused"
+          echo "--- tag on main's tip"; git push origin "origin/main:refs/tags/archive/zz-probe-main" && echo "RESULT tag on main ok" || echo "RESULT tag on main refused"
+          git push origin ":refs/tags/archive/zz-probe-main" || true
+          echo "--- archive branch with an empty tree"
+          empty=$(git hash-object -t tree /dev/null)
+          root=$(git commit-tree "$empty" -m "archive of thread branches: every parent is a branch that was put away")
+          git push origin "$root:refs/heads/archive/zz-probe-threads" && echo "RESULT empty archive branch ok" || echo "RESULT empty archive branch refused"
+          m=$(git commit-tree "$empty" -p "$root" -p "$old" -m "put away wf-test $old")
+          git push origin "$m:refs/heads/archive/zz-probe-threads" && echo "RESULT archive merge ok" || echo "RESULT archive merge refused"
+          git push origin ":refs/heads/archive/zz-probe-threads" && echo "RESULT archive branch removed" || true
+          git ls-remote origin 'refs/heads/claude/zz-probe' 'refs/heads/archive/zz-probe-threads' 'refs/tags/archive/zz-probe*' | wc -l
