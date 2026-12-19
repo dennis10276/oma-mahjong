@@ -1,5 +1,6 @@
-# Temporary check (thread "Automate the rules.json publish"): why the keyless sign-in fails for github-functions.
-name: WIF check
+# TEMPORARY (thread "Automate the rules.json publish"): the workflow Deploy in check mode on this branch, to prove the
+# keyless sign-in after the owner's one-time setup. Changes nothing (compare only + functions dry run). Removed before next.
+name: Deploy check
 on:
   push:
     branches: ['claude/project-thread-wd4f7v']
@@ -7,32 +8,96 @@ on:
 permissions:
   contents: read
   id-token: write
+concurrency:
+  group: deploy-check
+  cancel-in-progress: false
+env:
+  PROJECT: oma-mahjong
+  WIF_PROVIDER: projects/397009585733/locations/global/workloadIdentityPools/github/providers/oma-mahjong-repo
+  RULES_ACCOUNT: github-rules@oma-mahjong.iam.gserviceaccount.com
+  FUNCTIONS_ACCOUNT: github-functions@oma-mahjong.iam.gserviceaccount.com
+  CHECK: ${{ true && 'yes' || 'no' }}
 jobs:
-  check:
+  rules:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        sa: [github-functions, github-website]
+    if: github.ref == 'refs/heads/main' || true
     steps:
-      - id: auth
-        continue-on-error: true
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rules wanted?
+        id: want
+        run: |
+          w=yes
+          if [ true ]; then
+            case "both" in rules|both) ;; *) w=no;; esac
+          fi
+          echo "rules=$w" >> "$GITHUB_OUTPUT"; echo "rules: $w, check only: $CHECK"
+      - name: rules.json is current (generated parts)
+        if: steps.want.outputs.rules == 'yes'
+        run: node source/firebase/rules_circles.js --check && node source/firebase/rules_test.js --check
+      - name: Sign in to Google (keyless, rules only)
+        if: steps.want.outputs.rules == 'yes'
+        id: auth
         uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: projects/397009585733/locations/global/workloadIdentityPools/github/providers/oma-mahjong-repo
-          service_account: ${{ matrix.sa }}@oma-mahjong.iam.gserviceaccount.com
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.RULES_ACCOUNT }}
           token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/firebase.database
-      - name: What the token may do
-        if: always()
+          create_credentials_file: false
+          access_token_lifetime: 600s
+          access_token_scopes: https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/firebase.database
+      - name: Publish the rules (when they differ from the live ones)
+        if: steps.want.outputs.rules == 'yes'
         env:
-          TOK: ${{ steps.auth.outputs.access_token }}
+          GOOGLE_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
-          echo "auth outcome: ${{ steps.auth.outcome }}"
-          [ -n "$TOK" ] || { echo "no token"; exit 0; }
-          curl -s "https://oauth2.googleapis.com/tokeninfo?access_token=$TOK" | grep -v access_token || true
-          for u in https://oma-mahjong-default-rtdb.firebaseio.com/.settings/rules.json https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app/.settings/rules.json; do
-            code=$(curl -s -o out.txt -w '%{http_code}' -H "Authorization: Bearer $TOK" "$u"); echo "GET rules $u -> $code $(head -c 200 out.txt)"
-          done
-          curl -s -o out.txt -w 'getIamPolicy SA -> %{http_code}\n' -X POST -H "Authorization: Bearer $TOK" "https://iam.googleapis.com/v1/projects/oma-mahjong/serviceAccounts/github-functions@oma-mahjong.iam.gserviceaccount.com:getIamPolicy"; head -c 600 out.txt; echo
-          curl -s -o out.txt -w 'list SAs -> %{http_code}\n' -H "Authorization: Bearer $TOK" "https://iam.googleapis.com/v1/projects/oma-mahjong/serviceAccounts"; grep -o '"email": "[^"]*"' out.txt || head -c 300 out.txt; echo
+          set -o pipefail
+          node source/tools/publish_rules.js ${{ (github.ref == 'refs/heads/main' && false) && '--apply' || '' }} | tee out.txt
+          { echo "### Database rules"; cat out.txt; } >> "$GITHUB_STEP_SUMMARY"
+
+  functions:
+    runs-on: ubuntu-latest
+    needs: rules
+    if: always() && (needs.rules.result == 'success' || needs.rules.result == 'skipped') && (github.ref == 'refs/heads/main' || true)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Functions wanted?
+        id: want
+        run: |
+          w=no
+          if [ true ]; then
+            case "both" in functions|both) w=yes;; esac
+          else
+            before="${{ github.event.before }}"
+            if [ -z "$before" ] || ! git cat-file -e "$before^{commit}" 2>/dev/null; then w=yes
+            elif ! git diff --quiet "$before" "${{ github.sha }}" -- source/functions; then w=yes; fi
+          fi
+          echo "functions=$w" >> "$GITHUB_OUTPUT"; echo "functions: $w, check only: $CHECK"
+      - uses: actions/setup-node@v4
+        if: steps.want.outputs.functions == 'yes'
+        with:
+          node-version: '22'
+      - name: Install and test
+        if: steps.want.outputs.functions == 'yes'
+        working-directory: source/functions
+        run: npm ci --no-audit --no-fund && npm test
+      - name: Sign in to Google (keyless, functions)
+        if: steps.want.outputs.functions == 'yes'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.FUNCTIONS_ACCOUNT }}
+      - name: Deploy the functions
+        if: steps.want.outputs.functions == 'yes'
+        working-directory: source/functions
+        # no --force: a deploy that would DELETE a live function stops and says so (deleting stays a person's choice)
+        run: |
+          npx --yes firebase-tools@15 deploy --only functions --project "$PROJECT" --non-interactive ${{ env.CHECK == 'yes' && '--dry-run' || '' }}
+          echo "### Functions: ${{ env.CHECK == 'yes' && 'dry run passed' || 'deployed' }}" >> "$GITHUB_STEP_SUMMARY"
