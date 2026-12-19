@@ -421,3 +421,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   area and claimed the player there; the phone never claimed in test/, so making or joining a family was refused in the
   test app (owner: "Can't make a family in the test app?"). A claim counts only in its own area; live phones unchanged.
   Test in t_auth.js | claude/project-thread-ish1s8 | nothing to see, no stills | no rules, no functions, no new APK
+- 2026-12-19 | Ranking: the 🌐 Iedereen chip sits top left, before the family chips, as a small round globe without text
+  (owner: "The 🌎 should go to the left in the top and not have text"); aria-label keeps Iedereen/Everyone. Test in
+  t_world.js | claude/project-thread-tarcg2 | stills OK 19 Dec 17:54 CET (project files ranking-globe/) | no rules, no
+  functions, no new APK
