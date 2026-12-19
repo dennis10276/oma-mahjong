@@ -457,6 +457,12 @@ module.exports = [
       t.eq(await seen(), true, 'and the list stays where it glided to');
       await p.evaluate(() => { raceVisit.t0 = -1e9; renderRanking(); });
       t.eq(await p.evaluate(() => [document.querySelectorAll('#rankList .intro').length, document.querySelectorAll('#rankList .rival-row').length]), [0, 0], 'after the moves a redraw is still');
+      // owner, 19 Dec 2026: "the animation is faster now ... Too fast": a redraw counted from the moment of the first draw,
+      // not from what the screen showed, so every fresh score made the moves jump on. Now it goes on exactly there.
+      await p.evaluate(() => renderRanking(true)); await sleep(250);
+      const at = await p.evaluate(() => { const a = document.querySelector('#rankList .race-tile .track > i').getAnimations().find(x => x.animationName === 'raceFill'); const was = a.currentTime; renderRanking(); return { was, el: -parseInt(document.querySelector('#rankList .race-tile').style.getPropertyValue('--el')) }; });
+      t.ok(Math.abs(at.el - at.was) < 30, 'a redraw early in the moves goes on where the screen was (no jump)', at);
+      await settled(p);
       await p.click('#rkAll');
       await p.waitForFunction(() => rankMode === 'all' && !document.querySelector('#rankViewport').classList.contains('rank-moving'), null, { timeout: 5000 });
       t.ok(await p.waitForFunction(() => { const rows = document.querySelector('#rankList .rl-scroll').getBoundingClientRect(), me = document.querySelector('#rankList .rrow.me').getBoundingClientRect(); return me.bottom <= rows.bottom + 1 && me.top >= rows.top - 1; }, null, { timeout: 6000 }).then(() => true, () => false), 'All-time: the list glides to my row there too');

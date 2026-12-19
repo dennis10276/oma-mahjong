@@ -182,9 +182,13 @@ module.exports = [
       const p = await t.phone({ db: new FakeDB(famDB()), init, day: T, state: STATE });
       await ready(p); await quiet(p);
       await p.evaluate(() => show('ranking')); await sleep(900);
-      const goal = await p.evaluate(() => { const g = document.querySelector('#rankList .fam-goal'); return g && { txt: g.innerText.replace(/\s+/g, ' '), marks: g.querySelectorAll('.pp').length }; });
-      t.ok(goal && goal.txt.includes('Samen deze week') && goal.txt.includes('1.010 / 1.200 pt'), '5 players: 1200 to reach, 1010 so far', goal);
+      const goal = await p.evaluate(() => { const g = document.querySelector('#rankList .fam-goal'); return g && { txt: g.innerText.replace(/\s+/g, ' '), label: g.getAttribute('aria-label'), marks: g.querySelectorAll('.pp').length, h: g.getBoundingClientRect().height }; });
+      t.ok(goal && goal.txt.includes('Samen') && goal.txt.includes('1.010 / 1.200 pt') && /Samen deze week/.test(goal.label), '5 players: 1200 to reach, 1010 so far', goal);
       t.ok(goal && !/Henk|Tim|Lisa|Oma/.test(goal.txt), 'no names on it', goal);
+      // one slim row (owner, 19 Dec 2026: "The weekdoel is taking too much space"); what it gives comes on a tap
+      t.ok(goal && goal.h <= 40 && !/kist/.test(goal.txt), 'one slim row without a line of text', goal);
+      await p.click('#rankList #rkGoal'); await sleep(300);
+      t.ok(await p.evaluate(() => /Halen jullie samen 1\.200 punten, dan krijgt iedereen maandag een kist/.test(document.querySelector('.toast, #toast')?.textContent || '')), 'a tap says what it gives');
       t.eq(await p.evaluate(() => famGoalOf(2)), 600, 'a family of 2 aims for 600');
       t.eq(await p.evaluate(() => famGoalOf(7)), 1200, 'more than 4 counts as 4');
 

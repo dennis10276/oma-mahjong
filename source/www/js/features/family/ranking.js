@@ -199,6 +199,7 @@ function bindRankPage(root) {
   if (mine) mine.onclick = () => showPerfectPlaque(myEntry(0));
   root.querySelectorAll('[data-world]').forEach(b => b.onclick = () => setWorld(b.dataset.world === '1'));   // (both pages carry them: no ids)
   if (typeof bindSeats === 'function') bindSeats(root);
+  if (typeof famGoalTell === 'function') famGoalTell(root.querySelector('#rkGoal'));
   // seintjes on in one tap (remind/remind.js remindEasyOn): the line goes once they can come
   root.querySelectorAll('[data-remon]').forEach(b => b.onclick = () => remindEasyOn(() => { if (curScreen === 'ranking') renderRanking(); }));
   const play = root.querySelector('#rkPlay');
@@ -380,12 +381,13 @@ function renderRanking(newVisit = false) {
   const bar = $('#circleBar');
   if (bar) { bar.innerHTML = circleBarHTML(); bindCircleBar(bar); }
   const rankList = $('#rankList'), keep = newVisit ? 0 : rankList.querySelector('.rl-scroll')?.scrollTop || 0;   // a new visit starts at the top and glides to my row
+  const was = newVisit ? null : raceAt(rankList);   // how far the moves of this visit were (family/race.js)
   rankList.innerHTML = rankPageHTML(rankMode);
   bindRankPage(rankList);
   const rows = rankList.querySelector('.rl-scroll');
   fitRankBlock(rankList);
   if (rows) rows.scrollTop = keep;
-  raceIntro(rankList, newVisit);   // the moves of a visit: the run along the track, the list gliding to my row (family/race.js)
+  raceIntro(rankList, newVisit, was);   // the moves of a visit: the run along the track, the list gliding to my row (family/race.js)
   RankNav.stale();   // the other page is drawn again ahead, while the phone is idle
   const online = !!DB_URL;
   $('#rankName').innerHTML = avatarHTML(myEntry(0), 'ra small');

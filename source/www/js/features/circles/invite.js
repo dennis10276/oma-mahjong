@@ -47,6 +47,7 @@ Object.assign(TEXT, {
   figWhyInvite: ['Iemand deed mee via jouw uitnodiging', 'Someone joined through your invite'],
   // Samen een weekdoel
   goalTitle: ['👪 Samen deze week', '👪 Together this week'],
+  goalShort: ['👪 Samen', '👪 Together'],
   goalOf: [(a, b) => `${a} / ${b} pt`, (a, b) => `${a} / ${b} pt`],
   goalText: [n => `Halen jullie samen ${n} punten, dan krijgt iedereen maandag een kist.`, n => `Reach ${n} points together and everyone gets a chest on Monday.`],
   goalDone: ['Gehaald! Maandag krijgt iedereen een kist.', 'Done! Everyone gets a chest on Monday.'],
@@ -190,9 +191,16 @@ function famGoalHTML() {
     run += e.points;
     return `<span class="pp" style="left:${Math.min(100, run / goal * 100).toFixed(1)}%">${esc(e.avatar || '🙂')}</span>`;
   }).join('');
-  return `<div class="fam-goal${done ? ' done' : ''}"><div class="fg-h"><span>${tx('goalTitle')}</span><small>${tx('goalOf', fmtN(Math.min(sum, goal * 9)), fmtN(goal))}</small></div>
-    <div class="fg-bar"><i style="width:${Math.min(100, sum / goal * 100).toFixed(1)}%"></i>${marks}<span class="end" aria-hidden="true">🎁</span></div>
-    <p>${done ? tx('goalDone') : tx('goalText', fmtN(goal))}</p></div>`;
+  // one slim row (owner, 19 Dec 2026: "The weekdoel is taking too much space"): the word, the bar with the family on it,
+  // the sum; what it gives is said when it is tapped (famGoalTell), not in a line of its own
+  const of = tx('goalOf', fmtN(Math.min(sum, goal * 9)), fmtN(goal));
+  return `<button class="fam-goal${done ? ' done' : ''}" id="rkGoal" data-goal="${goal}" aria-label="${tx('goalTitle')} · ${of}"><span class="fg-h">${tx('goalShort')}</span>
+    <span class="fg-bar"><i style="width:${Math.min(100, sum / goal * 100).toFixed(1)}%"></i>${marks}<span class="end" aria-hidden="true">🎁</span></span><small>${of}</small></button>`;
+}
+// a tap on the goal says what it is for (the line that used to sit under the bar)
+function famGoalTell(b) {
+  if (!b) return;
+  b.onclick = () => toast(b.classList.contains('done') ? tx('goalDone') : tx('goalText', fmtN(Number(b.dataset.goal) || 0)), 3200);
 }
 // last week's goal of each of my families, from the cards: a card not played this week still holds last week (wk),
 // one that was holds it in prevWk

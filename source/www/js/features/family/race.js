@@ -22,8 +22,9 @@ const RACE_RULES = Object.freeze({
   newsKeep: 10,        // news items kept for today
   newsSheet: 5,        // items in the "meer" sheet
   histWeeks: 3,        // weeks of points kept per family member
-  introMs: 4500,       // the opening moves of a visit (the run along the track, the list gliding to my row) last this long
-  spotMs: 650,         // ... and the list glides to my own row this long after the screen opened
+  introMs: 5500,       // the opening moves of a visit (the run along the track, the list gliding to my row) last this long
+  spotMs: 2000,        // ... the list glides to my own row this long after the screen opened (after the run on the track)
+  glideMs: 900,        // ... and takes this long (a phone's own smooth scroll is a jump)
 });
 
 const RaceCalc = (() => {
@@ -298,13 +299,22 @@ function raceTileHTML(list) {
    both pages), my row pulses and the row of the one I chase nods (no words: the owner took the "🎯 nog 40 pt" chip
    and the "tap someone" line out on 2026-12-18, "This doesnt need explaining"). It is all CSS on the classes set here; --el is how far the visit already is, so a redraw during the moves
    (fresh scores come in) goes on where they were instead of starting over. Nothing moves with reduced motion. */
-function raceIntro(root, newVisit = false) {
+/* prev: how far the moves on screen were before this redraw (raceAt), so the new ones go on exactly there. Counting from
+   the moment of the first draw ran them ahead by the time a phone needs to show that first frame (owner, 19 Dec 2026:
+   "the animation is faster now": every redraw when fresh scores came in made them jump on). */
+function raceAt(root) {
+  const a = root && root.querySelector('.race-tile.intro .track > i');
+  const an = a && a.getAnimations ? a.getAnimations().find(x => x.animationName === 'raceFill') : null;
+  return an && an.currentTime != null ? Number(an.currentTime) : null;
+}
+function raceIntro(root, newVisit = false, prev = null) {
   if (newVisit) {
     raceVisit.t0 = performance.now(); raceVisit.spot = {}; raceVisit.touched = false;
     clearTimeout(raceVisit.timer);
     raceVisit.timer = setTimeout(() => { if (curScreen === 'ranking') rankSpotMe($('#rankList'), rankMode); }, RACE_RULES.spotMs);
   }
-  const el = performance.now() - (raceVisit.t0 || -1e9);
+  if (!newVisit && prev != null) raceVisit.t0 = performance.now() - prev;   // the clock of the moves is what the screen showed
+  const el = newVisit ? 0 : performance.now() - (raceVisit.t0 || -1e9);
   if (el > RACE_RULES.introMs) return;
   const tile = root.querySelector('.race-tile'), rows = root.querySelector('.rl-scroll'), mine = rows && rows.querySelector('.rrow.me');
   for (const x of [tile, rows]) if (x) { x.style.setProperty('--el', -Math.round(el) + 'ms'); x.classList.add('intro'); }
@@ -327,7 +337,21 @@ function rankSpotMe(root, mode) {
   let first = mine.previousElementSibling;
   while (first && !first.matches('.rrow')) first = first.previousElementSibling;
   const top = (first || mine).getBoundingClientRect().top - box.top;
-  rows.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { rows.scrollTop = top; return; }
+  // a calm glide of its own; her finger on the list stops it. The rows snap: off while it glides, or every step would
+  // snap back to a row. A redraw (fresh scores) puts a new list in its place: the glide goes on with that one.
+  const from = rows.scrollTop, t0 = performance.now(), ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
+  let r = rows;
+  const step = now => {
+    if (!r.isConnected) r = root.querySelector('.rl-scroll');
+    if (!r) return;
+    const x = Math.min(1, (now - t0) / RACE_RULES.glideMs), end = x >= 1 || raceVisit.touched || rankMode !== mode;
+    r.style.scrollSnapType = end ? '' : 'none';
+    if (raceVisit.touched || rankMode !== mode) return;
+    r.scrollTop = from + (top - from) * ease(x);
+    if (!end) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // the one line under a name on the week page (2.02 H), the first that applies: "📈 Stijger · +55 vandaag",
