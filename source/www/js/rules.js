@@ -16,7 +16,7 @@ const RULES = {
     earn: { every: 5, stars: 3 } },            // from HELP.toolsGoneFrom on they have to be earned, per block of 5 levels (see board.js)
   // from this level: when no order of the remaining taps can fill the tray any more, the rest plays itself
   // (checked exactly, for at most maxTiles tiles left and within a search budget)
-  autoFinish: { fromLevel: 50, maxTiles: 24, budget: 200000, stepMs: 260 },
+  autoFinish: { fromLevel: 50, sunFrom: 6, maxTiles: 24, budget: 200000, stepMs: 260 },   // sunFrom: the sunny route too, from its level 6, once the steep route is at fromLevel (owner 19 Dec)
   // the harder levels (www/hard.js): from measureFrom the test player designs each level so a
   // sensible player wins about `sense` of first tries; from `from` the levels get harder (a tile on
   // its own twin, face-down tiles where they hurt, deals tuned against the test player), the
