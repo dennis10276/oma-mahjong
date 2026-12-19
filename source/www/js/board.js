@@ -321,8 +321,12 @@ function clockBadge() {
   ck.style.fontSize = (G.tw * 0.24).toFixed(1) + 'px';
   // the timer stays whole: a clock in the top row or at the right edge used to push it out of the board, where it was cut off
   const bd = $('#board'), bw = bd.clientWidth, bh = bd.clientHeight, cw = ck.offsetWidth, ch = ck.offsetHeight;
-  // (a covered clock: the number sits on the clock tile's lower edge, so it does not hide the tile lying on it)
-  let x = over.size ? r.l + r.w / 2 - cw / 2 : r.l + r.w * 0.55, y = over.size ? r.t + r.h - ch * 0.5 : r.t - r.h * 0.16;
+  // One spot for the whole level (Layouts.clockSpot): above the top corner that shows from the start, or, when no top
+  // quarter shows, inside the tile's lower part. It never moves when the tiles on it go (owner, 2026-12-19, level 220).
+  if (!G.ckSpot || G.ckSpot.i !== G.clock.i) G.ckSpot = { i: G.clock.i, s: Layouts.clockSpot(G.tiles, G.clock.i) };
+  const s = G.ckSpot.s;
+  let x = s === 'tr' ? r.l + r.w * 0.55 : s === 'tl' ? r.l + r.w * 0.42 - cw : r.l + r.w / 2 - cw / 2,
+    y = s === 'b' ? r.t + r.h - ch - r.h * 0.04 : r.t - r.h * 0.16;
   if (bw && cw) x = Math.max(2, Math.min(x, bw - cw - 2));
   if (bh && ch) y = Math.max(2, Math.min(y, bh - ch - 2));
   ck.style.left = x.toFixed(1) + 'px'; ck.style.top = y.toFixed(1) + 'px';

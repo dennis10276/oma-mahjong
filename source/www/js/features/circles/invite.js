@@ -47,7 +47,9 @@ Object.assign(TEXT, {
   figWhyInvite: ['Iemand deed mee via jouw uitnodiging', 'Someone joined through your invite'],
   // Samen een weekdoel
   goalTitle: ['👪 Samen deze week', '👪 Together this week'],
-  goalOf: [(a, b) => `${a} / ${b} pt`, (a, b) => `${a} / ${b} pt`],
+  goalShort: ['👪 Samen', '👪 Together'],
+  goalMade: ['✔ Gehaald', '✔ Done'],
+  goalOf: [(a, b) => `${a}/${b}`, (a, b) => `${a}/${b}`],
   goalText: [n => `Halen jullie samen ${n} punten, dan krijgt iedereen maandag een kist.`, n => `Reach ${n} points together and everyone gets a chest on Monday.`],
   goalDone: ['Gehaald! Maandag krijgt iedereen een kist.', 'Done! Everyone gets a chest on Monday.'],
   goalChestTitle: ['Samen gehaald!', 'Done together!'],
@@ -190,9 +192,11 @@ function famGoalHTML() {
     run += e.points;
     return `<span class="pp" style="left:${Math.min(100, run / goal * 100).toFixed(1)}%">${esc(e.avatar || '🙂')}</span>`;
   }).join('');
-  return `<div class="fam-goal${done ? ' done' : ''}"><div class="fg-h"><span>${tx('goalTitle')}</span><small>${tx('goalOf', fmtN(Math.min(sum, goal * 9)), fmtN(goal))}</small></div>
-    <div class="fg-bar"><i style="width:${Math.min(100, sum / goal * 100).toFixed(1)}%"></i>${marks}<span class="end" aria-hidden="true">🎁</span></div>
-    <p>${done ? tx('goalDone') : tx('goalText', fmtN(goal))}</p></div>`;
+  // one slim row (the owner on 1.0.6: smaller, not touching the tile above or the list below): what it is, the bar with
+  // a marker per player and the chest at its end, and the count; the explanation on a tap
+  return `<button class="fam-goal${done ? ' done' : ''}" id="famGoal" data-say="${esc(done ? tx('goalDone') : tx('goalText', fmtN(goal)))}" aria-label="${esc(tx('goalTitle') + ': ' + (done ? tx('goalDone') : tx('goalText', fmtN(goal))))}"><span class="fg-t">${tx('goalShort')}</span>
+    <span class="fg-bar"><i style="width:${Math.min(100, sum / goal * 100).toFixed(1)}%"></i>${marks}<span class="end" aria-hidden="true">🎁</span></span>
+    <small class="fg-n">${done ? tx('goalMade') : tx('goalOf', fmtN(Math.min(sum, goal * 9)), fmtN(goal))}</small></button>`;
 }
 // last week's goal of each of my families, from the cards: a card not played this week still holds last week (wk),
 // one that was holds it in prevWk
