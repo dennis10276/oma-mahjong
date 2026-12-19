@@ -92,6 +92,25 @@ module.exports = [
     },
   },
   {
+    name: 'push: the race picture shows who is right behind me (the one most likely to pass me), else a runner',
+    async run(t, { sleep, FakeDB }) {
+      // (owner on the phone still: "If this is the live ranking and shows the icon of the player that passed you its OK")
+      const mama = { id: 'pfammama01', name: 'Mama', avatar: '🐱', points: 300, level: 20, wk: '2026-10-05', wkV: 2, wkPts: 0 };
+      const at = { t: Date.parse('2026-10-07T10:00:00') };
+      let p = await t.phone({ state: st(), db: new FakeDB({ scores: { pfamhenk01: { ...LB[0], ...at } } }) });
+      await sleep(400);
+      t.eq(await p.evaluate(() => remindChaser()), null, 'only Henk, ahead of me: nobody behind me (the runner)');
+      await p.ctx.close();
+      p = await t.phone({ state: st(), db: new FakeDB({ scores: { pfamhenk01: { ...LB[0], ...at }, pfammama01: { ...mama, ...at } } }) });
+      await sleep(400);
+      t.eq(await p.evaluate(() => { const c = remindChaser(); return c && c.name; }), 'Mama', 'no week points behind me: the one right behind me in all-time');
+      const sig = await p.evaluate(() => remindChaserSig(remindChaser()));
+      t.ok(sig.startsWith('pfammama01:'), 'her mark is part of the look\'s mark, so the picture is redrawn when she changes', sig);
+      t.eq(p.errors, [], 'no errors');
+      await p.ctx.close();
+    },
+  },
+  {
     name: 'push: "X ging je voorbij" and the ranking turn seintjes on in one tap when they cannot come yet',
     async run(t, { sleep, FakeDB }) {
       const db = () => new FakeDB({ scores: { pfamhenk01: { ...LB[0], t: Date.parse('2026-10-07T10:00:00') } } });

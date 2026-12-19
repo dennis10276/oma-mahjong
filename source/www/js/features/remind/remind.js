@@ -313,7 +313,10 @@ function remindTestGo(look) {
 }
 // my avatar as a square PNG (base64, no prefix) for the reminders: the head of my figure when that is my picture,
 // else my emoji, on the cream of the avatar ring. Android cuts it round.
-function remindAvatarPng() {
+// someone's picture as a round-ready square PNG (base64, no prefix): mine, or who = a score line (the chaser below)
+function remindAvatarPng(who) {
+  const f = who ? (typeof figOf === 'function' ? figOf(who) : null) : S.figOn && typeof Figure !== 'undefined' && typeof myFig === 'function' ? myFig() : null;
+  const emoji = who ? who.avatar || '🙂' : S.avatar || '👵';
   return new Promise(done => {
     try {
       const N = 192, c = document.createElement('canvas'); c.width = c.height = N;
@@ -321,18 +324,18 @@ function remindAvatarPng() {
       g.addColorStop(0, '#fffbee'); g.addColorStop(1, '#ffe2a0');
       x.fillStyle = g; x.fillRect(0, 0, N, N);
       const out = () => { try { done(c.toDataURL('image/png').split(',')[1] || ''); } catch (e) { done(''); } };
-      if (S.figOn && typeof Figure !== 'undefined' && typeof myFig === 'function') {
+      if (f && typeof Figure !== 'undefined') {
         const img = new Image();
         img.onload = () => { try { x.drawImage(img, -N * 0.1, -N * 0.29, N * 1.2, N * 1.2); } catch (e) { } out(); };
         img.onerror = () => done('');
-        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Figure.headSVG(myFig()).replace('<svg ', `<svg width="${N}" height="${N}" `));
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Figure.headSVG(f).replace('<svg ', `<svg width="${N}" height="${N}" `));
         return;
       }
       // (my emoji in the emoji style of Settings, once its font is in: looks/looks.js)
       (typeof emoReady !== 'undefined' ? emoReady : Promise.resolve()).then(() => {
         x.font = `${Math.round(N * 0.6)}px ${typeof emoFont === 'function' ? emoFont() : "'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif"}`;
         x.textAlign = 'center'; x.textBaseline = 'middle';
-        x.fillText(S.avatar || '👵', N / 2, N * 0.54);
+        x.fillText(emoji, N / 2, N * 0.54);
         out();
       });
     } catch (e) { done(''); }
@@ -436,13 +439,27 @@ async function remindChatPic() {
 // week's Sunday one. The owner on the stills (2026-12-19): the tiles were "not in theme for whats meant", then "Go back to
 // the same golden screen as the live weekranking". The look's `chatWeek` is drawn like the ranking's golden race tile
 // (style.css .week-tile.race-tile): the gold card, the track white up to me, the medal marks, me with the pink rim and
-// the "jij" tag under the track, and the one who just passed me raised on a long stalk with the orange rim (a runner: it
-// is drawn ahead and fits any pass, so no names and no points). Folded, the phone shows its middle square: me and the
-// runner. PNG, no prefix; '' when it cannot be drawn.
+// the "jij" tag under the track, and the one who passes me raised on a long stalk with the orange rim: the picture of the
+// one right behind me (remindChaser; drawn ahead, so no names and no points), with a small runner; nobody behind me: a
+// runner. Folded, the phone shows its middle square: me and them. PNG, no prefix; '' when it cannot be drawn.
 const REMIND_WEEK = { w: 300, h: 104, scale: 3 };
+// who will most likely pass me next (owner: "If this is the live ranking and shows the icon of the player that passed
+// you its OK"): the 1.0 app shows one picture drawn ahead for every passed seintje (Reminders.java chatWeek, push
+// messages bring none), so it shows the one right behind me in the family week race, else in all-time; redrawn when
+// that changes (remindLookSync). null: no one behind me (the runner then).
+function remindChaser() {
+  try {
+    for (const mode of ['week', 'all']) {
+      const l = ranking(undefined, mode).filter(e => !e.bot), i = l.findIndex(e => e.me);
+      if (i >= 0 && l[i + 1] && (mode === 'all' || l[i + 1].points > 0)) return l[i + 1];
+    }
+  } catch (e) { }
+  return null;
+}
+const remindChaserSig = c => c ? [c.id, c.fig || '', c.avatar || ''].join(':') : '';
 async function remindWeekPic() {
   try {
-    const W = REMIND_WEEK.w, H = REMIND_WEEK.h, me = await remindAvatarPng();
+    const W = REMIND_WEEK.w, H = REMIND_WEEK.h, me = await remindAvatarPng(), chaser = remindChaser(), them = chaser ? await remindAvatarPng(chaser) : '';
     // both inside the middle square (H wide) the phone shows folded
     const mx = W / 2 - 24, rx = W / 2 + 26, ty = 60, x0 = 22, x1 = W - 22;
     const emo = `font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif`;
@@ -457,9 +474,10 @@ async function remindWeekPic() {
       at(x0, ty, x1 - x0, 12, 'border-radius:9px;background:rgba(90,58,0,.18)') +
       at(x0, ty, mx - x0, 12, 'border-radius:9px;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.4)') +
       mark(x0 + (x1 - x0) * 0.72, '🥉') + mark(x0 + (x1 - x0) * 0.86, '🥈') + mark(x1 - 4, '🥇') +
-      // the one who passed me: raised on a long stalk, the orange rim (the race tile's rival)
-      at(rx - 1, 34, 2, ty - 34 + 2, 'background:rgba(90,58,0,.45)') +
-      ring(rx, 38, 32, '0 0 0 2px #fff,0 0 0 4px #ff8a1f,0 4px 0 3px rgba(90,58,0,.42)', `<span style="font-size:21px;line-height:1;${emo}">🏃</span>`) +
+      // the one who passes me: raised on a long stalk, the orange rim (the race tile's rival)
+      at(rx - 1, 38, 2, ty - 38 + 2, 'background:rgba(90,58,0,.45)') +
+      ring(rx, 41, 34, '0 0 0 2px #fff,0 0 0 4px #ff8a1f,0 4px 0 3px rgba(90,58,0,.42)', them ? `<img src="data:image/png;base64,${them}" style="width:100%;height:100%"/>` : `<span style="font-size:21px;line-height:1;${emo}">🏃</span>`) +
+      (them ? at(rx + 10, 25, 20, 20, `font-size:17px;line-height:1;${emo};filter:drop-shadow(0 1px 0 #fff)`, '🏃') : '') +
       // me: the pink rim, the "jij" tag under the track (the race tile's .ryou)
       at(mx - 1.5, ty - 12, 3, 14, 'background:#e85d9a') +
       ring(mx, ty - 10, 40, '0 0 0 2px #fff,0 0 0 5px #e85d9a,0 5px 0 4px rgba(120,30,70,.45)', me ? `<img src="data:image/png;base64,${me}" style="width:100%;height:100%"/>` : `<span style="font-size:26px;${emo}">${S.avatar || '🙂'}</span>`) +
@@ -544,7 +562,7 @@ async function remindLookSync() {
     const A = window.Android;
     if (!A || typeof A.remindLook !== 'function' || remindLookBusy) return;
     const { me, tiles, ...look } = remindTestLook || remindLookRule();
-    const mark = JSON.stringify(look) + (me ? '|' + (S.figOn && typeof figCode === 'function' ? figCode() : S.avatar || '') : '') + (tiles ? '|t:' + remindPicSig() : '');
+    const mark = JSON.stringify(look) + (me ? '|' + (S.figOn && typeof figCode === 'function' ? figCode() : S.avatar || '') : '') + (tiles ? '|t:' + remindPicSig() + '|c:' + remindChaserSig(remindChaser()) : '');
     if (localStorage.getItem('omamj.rlook') === mark) return;
     remindLookBusy = true;
     let drawn = true;
