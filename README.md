@@ -1,9 +1,8 @@
 # Oma's Mahjong
 
-Rustig Mahjong puzzelen zonder reclame — een Android-app in het Nederlands.
+Rustig Mahjong puzzelen met je familie: een Android-app en webspel, in het Nederlands en Engels.
 
-**Download:** https://dennis10276.github.io/oma-mahjong/
+**Spelen en downloaden:** https://omajong.nl/
 
-- `index.html` + `OmasMahjong.apk`: de downloadpagina
-- `play/`: het spel zelf (ook speelbaar in de browser)
-- `source/android/`: de Android-wrapper en het bouwscript
+- `source/`: de volledige broncode (spel, website, dashboard, tests). Lees eerst `AGENTS.md`.
+- `play/`, `dash/`, `index.html`, `OmasMahjong.apk`: de gepubliceerde bestanden, geschreven door `source/release.py`. Niet met de hand wijzigen.
