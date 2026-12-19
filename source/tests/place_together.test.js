@@ -113,3 +113,14 @@ test('a measured part does not look at rows', () => {
   const loose = part({ side: [[0, 1]], choice: [0], labels: [0, 1, 2] });
   assert.ok(places(twoRows, loose).map(m => m.join(',')).includes('0,1,3'));
 });
+
+test("a part's clock is only placed where the clock shows a corner", () => {
+  // 0 lies wholly under 1; 2 lies under 3, which covers one quarter of it; 4 lies alone
+  const stacks = [[0, 0, 0], [0, 0, 1], [6, 0, 0], [7, 1, 1], [12, 0, 0]];
+  const board = { tiles: stacks, clock: { i: -1 }, obst: { keys: [], locks: [], ice: {} } };
+  const roofed = part({ on: [[0, 1]], choice: [0], labels: [0, 1], clock: [false, true] });
+  assert.deepEqual(placeTogether(board, [roofed], { limit: 20 }).map(j => j.slots[0].join('>')), ['3>2']);
+  // a part without a clock takes both stacks
+  const plain = part({ on: [[0, 1]], choice: [0], labels: [0, 1] });
+  assert.deepEqual(placeTogether(board, [plain], { limit: 20 }).map(j => j.slots[0].join('>')).sort(), ['1>0', '3>2']);
+});

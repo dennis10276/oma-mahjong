@@ -1,0 +1,16 @@
+{ "name": "keys-then-far-side", "title": "Keys, then the far side",
+  "from": "lab board Keys, then the far side (hub rounds/original-five-minutes-3.md); Dennis 2026-12-19: \"This trap is good enough and fits the 5 minutes\"",
+  "looksRight": "Two roof tiles lie on the clock and the left one is free: lift it, before the keys or right after them",
+  "fails": "Its twin is buried, so it holds a tray slot through the whole dig, and the roof tile beside it carries the lock. Dig out both keys (the builder buries two for the lock), open the roof from the far side and lift the free roof tile last",
+  "tiles": {
+    "K": { "picture": "k", "clock": true },
+    "R": { "picture": "r" },
+    "L": { "picture": "l", "lock": true },
+    "F": { "picture": "f" },
+    "R2": { "picture": "r" },
+    "Q": { "picture": "q" }
+  },
+  "on": [["R", "K"], ["L", "K"], ["Q", "R2"]],
+  "side": [["R", "L"], ["L", "F"]],
+  "first": ["L"],
+  "wrong": ["R"] }
