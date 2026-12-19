@@ -7,18 +7,15 @@
 // the board while the filler pictures are still open, going for the clock first; then give each two filler tiles
 // that leave together the same picture.
 //
-//   routeDeal(deal, fixed, { target, hold, nodes, r }) -> { deal, clockAt } | { why: 'never' | 'budget' }
+//   routeDeal(deal, fixed, { target, nodes, r }) -> { deal, clockAt } | { why: 'never' | 'budget' }
 //     deal    a board from parts_build.js dress(): its filler pictures are dealt again, everything else stays
 //     fixed   Set of the part tiles; they keep their pictures
 //     target  the move the clock should be taken at: a pile that needs fewer tiles before the clock gets that many
 //             needed tiles paired with tiles it does not need, which makes the shortest way longer
-//     hold    how many filler tiles may wait in the tray for a twin that comes free later (0: twins leave together)
 //     deal.solution is the order found; clockAt is the move that takes the clock on it (the shortest way is never longer)
 const E = require('../engine.js');
 
-const PATIENCE = 4;
-
-function routeDeal(deal, fixed, { target = 22, hold = 2, nodes = 20000, r = Math.random } = {}) {
+function routeDeal(deal, fixed, { target = 22, nodes = 20000, r = Math.random } = {}) {
   const game = E.game(JSON.parse(JSON.stringify(deal))), count = deal.tiles.length, clock = deal.clock.i;
   const ice = deal.obst.ice || {}, locks = new Set(deal.obst.locks || []), keys = deal.obst.keys || [];
   const { above, left, right } = game.nb;
@@ -62,65 +59,38 @@ function routeDeal(deal, fixed, { target = 22, hold = 2, nodes = 20000, r = Math
   wanted.delete(clock);
 
   const gone = new Uint8Array(count), tray = [], order = [], pairs = [], tried = new Set();
-  const heldAt = new Map(), freeSince = new Array(count);   // when a waiting tile was taken; when a tile was first seen free
   let left_ = count, visited = 0, loose = Math.max(0, target - (wanted.size + 1));
   const free = () => {
     const out = [];
     for (let t = 0; t < count; t++) {
       if (!gone[t] && above[t].every(x => gone[x]) && ((left[t] || []).every(x => gone[x]) || (right[t] || []).every(x => gone[x])) &&
-          (!ice[t] || game.iceNb[t].filter(x => gone[x]).length >= ice[t]) && (!locks.has(t) || keys.every(key => gone[key]))) {
-        out.push(t);
-        if (freeSince[t] === undefined) freeSince[t] = order.length;
-      }
+          (!ice[t] || game.iceNb[t].filter(x => gone[x]).length >= ice[t]) && (!locks.has(t) || keys.every(key => gone[key]))) out.push(t);
     }
     return out;
   };
-  // A waiting filler tile is matched with a tile that came free after it was taken (or after PATIENCE moves, or when
-  // nothing else can go): two twins that lie free together are the easy pairs a hard level has few of.
-  const later = (waiting, tile, forced) => !hold || forced || kind[waiting] === 'X' || freeSince[tile] >= heldAt.get(waiting) || order.length - heldAt.get(waiting) >= PATIENCE;
-  const take = (tile, forced = false) => {
+  const take = tile => {
     gone[tile] = 1; left_--; order.push(tile);
-    const at = tray.findIndex(waiting => fits(waiting, tile) && later(waiting, tile, forced));
-    if (at < 0) { tray.push(tile); heldAt.set(tile, order.length); return { tile }; }
-    const [matched] = tray.splice(at, 1), since = heldAt.get(matched);
-    heldAt.delete(matched);
+    const at = tray.findIndex(waiting => fits(waiting, tile));
+    if (at < 0) { tray.push(tile); return { tile }; }
+    const [matched] = tray.splice(at, 1);
     if (kind[tile] !== 'X') pairs.push([matched, tile]);
-    return { tile, matched, at, since };
+    return { tile, matched, at };
   };
   const undo = step => {
     gone[step.tile] = 0; left_++; order.pop();
-    for (let t = 0; t < count; t++) if (freeSince[t] > order.length) freeSince[t] = undefined;
-    if (step.matched === undefined) { tray.pop(); heldAt.delete(step.tile); return; }
-    tray.splice(step.at, 0, step.matched); heldAt.set(step.matched, step.since);
+    if (step.matched === undefined) { tray.pop(); return; }
+    tray.splice(step.at, 0, step.matched);
     if (kind[step.tile] !== 'X') pairs.pop();
   };
-  // Everything that costs no choice: a twin for a waiting tile, the clock, part twins that are both free, then one
-  // tile to wait in the tray (up to `hold`), and only when nothing else goes two free tiles that fit.
+  // Everything that costs no choice: a twin for a waiting tile, the clock, two free tiles that fit.
   // Before the clock only tiles on the way to it are taken, unless `any` says the way is blocked without others.
   function sweep(steps, any) {
     for (;;) {
       const now = free(), before = !gone[clock], onWay = t => !before || any || wanted.has(t);
-      const twinFor = forced => {
-        let best = null;
-        for (const t of now) for (const waiting of tray) {
-          if (!fits(waiting, t) || !later(waiting, t, forced) || !(onWay(t) || wanted.has(waiting))) continue;
-          const score = (before && kind[t] !== 'X' && (loose > 0) === (wanted.has(t) !== wanted.has(waiting)) ? 2 : 0) + r();
-          if (!best || score > best.score) best = { t, score, mixed: wanted.has(t) !== wanted.has(waiting) };
-        }
-        return best;
-      };
-      const twin = twinFor(false);
-      if (twin) { if (before && twin.mixed && kind[twin.t] !== 'X') loose--; steps.push(take(twin.t)); continue; }
+      const twin = now.find(t => tray.some(waiting => fits(waiting, t) && (onWay(t) || wanted.has(waiting))));
+      if (twin !== undefined) { steps.push(take(twin)); continue; }
       if (tray.length > 2) return;
       if (before && now.includes(clock)) { steps.push(take(clock)); continue; }
-      const partTwin = now.find(t => kind[t] === 'X' && now.some(u => u !== t && fits(t, u)));
-      if (partTwin !== undefined) { steps.push(take(partTwin)); continue; }
-      if (hold && tray.length < hold) {
-        const waiters = now.filter(t => kind[t] !== 'X' && onWay(t));
-        if (waiters.length) { steps.push(take(waiters[Math.floor(r() * waiters.length)])); continue; }
-      }
-      const forced = twinFor(true);
-      if (forced) { if (before && forced.mixed && kind[forced.t] !== 'X') loose--; steps.push(take(forced.t, true)); continue; }
       let best = null;
       for (const a of now) for (const b of now) {
         if (a >= b || !fits(a, b) || !(onWay(a) || onWay(b))) continue;
@@ -130,7 +100,7 @@ function routeDeal(deal, fixed, { target = 22, hold = 2, nodes = 20000, r = Math
       }
       if (!best) return;
       if (before && best.mixed && kind[best.a] !== 'X') loose--;
-      steps.push(take(best.a)); steps.push(take(best.b, true));
+      steps.push(take(best.a)); steps.push(take(best.b));
     }
   }
   // Then the choices: a tile that waits in the tray for its twin.
@@ -153,9 +123,7 @@ function routeDeal(deal, fixed, { target = 22, hold = 2, nodes = 20000, r = Math
     loose = looseBefore;
     return false;
   }
-  if (!solve(false)) {   // holding tiles back can block the way: try again holding one fewer
-    return hold ? routeDeal(deal, fixed, { target, hold: hold - 1, nodes, r }) : { why: visited > nodes ? 'budget' : 'never' };
-  }
+  if (!solve(false)) return { why: visited > nodes ? 'budget' : 'never' };
 
   // Pictures: a part tile gives its picture to the filler tile it left with; two filler tiles share one of the
   // pictures the deal had outside the parts.

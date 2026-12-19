@@ -164,9 +164,9 @@ function dress(tiles, placed, r, fillerDown = 0, hostFaces = null, host = null) 
 
 const calm = d => { const pr = P.pairs(d, d.solution); return !!pr && pr.open <= MAX_OPEN && pr.easyPicks <= pr.picks * MAX_EASY; };
 
-function judge(d, placed, minClock, maxClock, spare, multipleDecisions, keepGuide = false, scoreEvidence = null) {
+function judge(d, placed, minClock, maxClock, spare, multipleDecisions, keepGuide = false, scoreEvidence = null, ms = 5000) {
   if (!d || P.seen(d.tiles, d.clock.i) < 1) return null;   // the clock shows a corner
-  const c = E.clockShortest(E.game(clone(d)), { nodes: 200000, ms: 5000 });
+  const c = E.clockShortest(E.game(clone(d)), { nodes: 200000, ms });
   if (!c || c.unsure) return null;
   const board = { ...clone(d), clock: { ...d.clock, n: Math.min(Math.max(c.k + spare, minClock), CAP) } };
   const g = E.game(clone(board));
@@ -260,7 +260,8 @@ function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown
         !parts.every((part,i)=>part.level===initial.parts[i].level && part.source.length===initial.parts[i].slots?.length &&
           P.fits(layout.tiles,part,initial.parts[i].slots))) return {fail:'initialPartsMismatch'};
     placed = parts.map((part,i)=>({part,slots:initial.parts[i].slots}));
-    best = judge(initial.design,placed,minClock,maxClock,spare,multipleDecisions,false,scoreEvidence);
+    // A board from an earlier round passed this before: on a busy machine the 5 s of a new deal can run out on it.
+    best = judge(initial.design,placed,minClock,maxClock,spare,multipleDecisions,true,scoreEvidence,30000);
     if (!best) return {fail:'initialRoute'};
   }
   // Parts with given places on a bare layout (the night run): the filler pictures are dealt along a winning order
