@@ -94,7 +94,7 @@ included).
 Proposed ladder (replaces point 4 above): level 80 no clock; 81-83 clock free and fully in view; 84-89 one tile
 on it; 90-109 one or two; 110 and up at most 3 on it and at least a corner in view. A tile on the clock is never
 locked or frozen. Only the clock moves, to another tile on the same board, with its countdown set as today
-(moves on a proven route plus `clockSpare`). Checked with `tools/sim/clock_routes.js` (`clockRoute` +
+(moves on a proven route plus `clockSpare`). Checked with `tools/sim/clock_routes.js` (since removed; in git history) (`clockRoute` +
 `validSolution`): each of the 74 levels has a tile that fits with a proven solution; on 46 the search also found
 one with one or two tiles on it, on 28 only a free tile so far (among them 86, 95, 99, 105, 106, 108). A test on
 the level table should then fail for a clock that is hidden, has more than 3 tiles on it, or lies under a locked

@@ -60,7 +60,7 @@ kill can lose the most recent unsaved tail, just as it can lose an unsaved move.
 
 ## Storage measurements
 
-`tools/measure_replays.js` uses a fake database and archived live 1.49 boards (SHA-256
+`tools/measure_replays.js` (since removed; in git history) used a fake database and archived live 1.49 boards (SHA-256
 `79db375bc2ece069a0bc1224ebc4d9fd7722e4c979ddf6ce4e31ebdde579d305`). It replays stored winning
 routes on levels 80, 84, 88, 90 and 150, with and without 100 additional legal free peeks.
 These are scripted examples, not a measured population average.
@@ -172,4 +172,4 @@ Release verification: 103/103 offline tests passed on the preserved live 1.49 bo
 The published 1.50 app uploaded a complete winning replay to real Firebase; its temporary
 test profile, summaries and replay were deleted afterward. The daily GitHub cleanup job
 succeeded. Seven approved anonymous test histories (22 events) were removed; OmajongTEST
-and all seven named profiles were kept. See `release-1.50.json`.
+and all seven named profiles were kept. (The record `release-1.50.json` is in git history.)
