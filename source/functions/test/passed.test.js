@@ -28,6 +28,7 @@ test('the all-time ranking: level first, then stars', () => {
   const others = { riet: card(40, 100, 0), kees: card(41, 0, 0), wim: card(40, 120, 0) };
   assert.deepStrictEqual(P.passedBy(card(40, 99, 0), card(40, 101, 0), others, WK), [{ pid: 'riet', mode: 'all' }]);
   assert.deepStrictEqual(P.passedBy(card(40, 100, 0), card(41, 103, 0), others, WK).map(x => x.pid).sort(), ['kees', 'riet', 'wim'], 'a new level passes everyone on the levels below and level');
+  assert.ok(!/📅/.test(P.message('nl', [{ n: 'A', m: 'week', f: 'F' }, { n: 'B', m: 'both', f: 'G' }]).omaText + P.message('en', [{ n: 'A', m: 'week', f: 'F' }]).omaText), 'no calendar for the week: that is the daily puzzle\'s (owner)');
   assert.deepStrictEqual(P.passedBy(card(40, 99, 10), card(41, 0, 30), { riet: card(40, 100, 20) }, WK), [{ pid: 'riet', mode: 'both' }], 'week and all-time in one win: both');
   assert.deepStrictEqual(P.passedBy(null, card(99, 0, 0), others, WK), [], 'joining a family passes nobody');
 });
@@ -36,13 +37,13 @@ test('one pass in the day: sent right away, counted', () => {
   const rec = { tok: 'T', lang: 'nl', min: 19 * 60, tz: AMS };
   const r = P.onPassed(rec, 'Henk', at(14), { m: 'week', f: 'De Jansens' });
   // (owner, 2026-12-19: "Passed you in weekly ranking or all time ranking for family x. You can have more familys")
-  assert.deepStrictEqual(r.send, { omaTitle: 'Ingehaald! 🏃 · De Jansens', omaText: 'Henk ging je voorbij in 📅 Deze week.', omaGo: 'Pak je plek terug', omaKind: 'week', omaOpen: 'ranking', omaId: '6' });
+  assert.deepStrictEqual(r.send, { omaTitle: 'Ingehaald! 🏃 · De Jansens', omaText: 'Henk ging je voorbij deze week.', omaGo: 'Pak je plek terug', omaKind: 'week', omaOpen: 'ranking', omaId: '6' });
   assert.deepStrictEqual(r.write, { day: '2026-12-19', n: 1, later: null, lastBy: 'Henk', lastAt: at(14) });
   assert.deepStrictEqual(P.onPassed({ ...rec, ...r.write }, 'Henk', at(14, 1)), { send: null, write: null }, 'the same pass seen in a second list a moment later: once');
   assert.ok(P.onPassed({ ...rec, ...r.write }, 'Riet', at(14, 1)).send, 'someone else: yes');
   assert.ok(P.onPassed({ ...rec, ...r.write }, 'Henk', at(14, 20)).send, 'Henk again later: yes');
   assert.strictEqual(P.onPassed({ ...rec, lang: 'en' }, 'Henk', at(14), { m: 'all', f: 'The Smiths' }).send.omaText, 'Henk passed you in 🏆 All-time.');
-  assert.strictEqual(P.onPassed(rec, 'Henk', at(14), { m: 'both', f: 'De Jansens' }).send.omaText, 'Henk ging je voorbij in 📅 Deze week en 🏆 All-time.', 'both rankings at once');
+  assert.strictEqual(P.onPassed(rec, 'Henk', at(14), { m: 'both', f: 'De Jansens' }).send.omaText, 'Henk ging je voorbij deze week en in 🏆 All-time.', 'both rankings at once');
   assert.deepStrictEqual(['omaTitle', 'omaText'].map(k => P.onPassed(rec, 'Henk', at(14), { m: 'all', f: '' }).send[k]), ['Ingehaald! 🏃 · 🌐 Iedereen', 'Henk ging je voorbij in 🏆 All-time.'], 'the family (or 🌐 Iedereen) in the title: a folded seintje still shows it');
   assert.strictEqual(P.onPassed({ ...rec, lang: 'en' }, 'Henk', at(14), { m: 'all', f: 'The Smiths' }).send.omaTitle, 'Passed! 🏃 · The Smiths');
 });
@@ -65,16 +66,16 @@ test('quiet between 21:00 and 9:00 (hours she does not play): a night pass waits
   const night = { ...rec, ...r.write };
   assert.strictEqual(P.laterDue(night, at(9, 15, 20)).send, null, '9:15: not yet her time (10:30)');
   const due = P.laterDue(night, at(10, 30, 20));
-  assert.strictEqual(due.send.omaText, 'Henk en Riet gingen je voorbij in 📅 Deze week.', 'at 10:30 the next morning, the ranking once');
+  assert.strictEqual(due.send.omaText, 'Henk en Riet gingen je voorbij deze week.', 'at 10:30 the next morning, the ranking once');
   assert.deepStrictEqual(due.write, { day: '2026-12-20', n: 1, later: null });
   assert.ok(P.laterDue({ ...night, min: 7 * 60 }, at(9, 0, 20)).send, 'an early player: at 9:00, never earlier');
   assert.strictEqual(P.laterDue({ ...night, min: 7 * 60 }, at(8, 45, 20)).send, null);
   assert.strictEqual(P.laterDue({ ...rec, later: ['A', 'B', 'C'], lang: 'en' }, at(11, 0, 20)).send.omaText, 'A, B and C passed you.', 'a list from before (bare names): still readable');
   const mixed = { ...rec, later: [{ n: 'Mama', m: 'week', f: 'De Jansens' }, { n: 'Ans', m: 'all', f: '' }] };
-  assert.strictEqual(P.laterDue(mixed, at(11, 0, 20)).send.omaText, 'Mama (📅 Deze week van De Jansens) en Ans (🏆 All-time van 🌐 Iedereen) gingen je voorbij.', 'different rankings: each after the name');
+  assert.strictEqual(P.laterDue(mixed, at(11, 0, 20)).send.omaText, 'Mama (deze week, De Jansens) en Ans (🏆 All-time, 🌐 Iedereen) gingen je voorbij.', 'different rankings: each after the name');
   assert.strictEqual(P.laterDue(mixed, at(11, 0, 20)).send.omaTitle, 'Ingehaald! 🏃', 'two families: none in the title');
   const fam2 = { ...rec, later: [{ n: 'Mama', m: 'week', f: 'De Jansens' }, { n: 'Gerda', m: 'all', f: 'De Jansens' }] };
-  assert.deepStrictEqual(['omaTitle', 'omaText'].map(k => P.laterDue(fam2, at(11, 0, 20)).send[k]), ['Ingehaald! 🏃 · De Jansens', 'Mama (📅 Deze week) en Gerda (🏆 All-time) gingen je voorbij.']);
+  assert.deepStrictEqual(['omaTitle', 'omaText'].map(k => P.laterDue(fam2, at(11, 0, 20)).send[k]), ['Ingehaald! 🏃 · De Jansens', 'Mama (deze week) en Gerda (🏆 All-time) gingen je voorbij.']);
   assert.deepStrictEqual(P.laterDue({ ...rec, tok: 'T' }, at(11)), { send: null, write: null }, 'nothing waiting');
 });
 
@@ -104,7 +105,7 @@ test('tell: a win in a family sends to the passed players with a phone, once; a 
   const henk = { ...card(30, 10, 45), name: 'Henk' };
   const n = await P.tell(db, send, { pid: 'henk', before: henk, after: { ...henk, wkPts: 60 }, others, now: at(14), fam: 'De Jansens' });
   assert.strictEqual(n, 2);
-  assert.deepStrictEqual(sent.sort(), [['K', 'Henk passed you in 📅 This week.'], ['R', 'Henk ging je voorbij in 📅 Deze week.'], ['W', 'Henk ging je voorbij in 📅 Deze week.']], 'the ranking named');
+  assert.deepStrictEqual(sent.sort(), [['K', 'Henk passed you this week.'], ['R', 'Henk ging je voorbij deze week.'], ['W', 'Henk ging je voorbij deze week.']], 'the ranking named');
   assert.deepStrictEqual([...new Set(titles)].sort(), ['Ingehaald! 🏃 · De Jansens', 'Passed! 🏃 · De Jansens'], 'and the family');
   assert.strictEqual(db.root.push.riet.n, 1, 'counted');
   assert.ok(!db.root.push.wim, 'a phone whose address is gone is forgotten');
@@ -131,7 +132,7 @@ test('🌐 Iedereen: someone in my family is judged on the family cards only (bu
   const skip = await P.familyOf(db, 'blind');
   assert.deepStrictEqual([...skip], ['dennis'], 'his family, without himself');
   await P.tell(db, send, { pid: 'blind', before: blind, after: { ...blind, wkPts: 130 }, others: world, now: at(14), skip });
-  assert.deepStrictEqual(sent, [['S', 'Blind ging je voorbij in 📅 Deze week.']], 'a stranger he really passed hears it; Dennis, already behind him in the family, does not');
+  assert.deepStrictEqual(sent, [['S', 'Blind ging je voorbij deze week.']], 'a stranger he really passed hears it; Dennis, already behind him in the family, does not');
   assert.deepStrictEqual([...(await P.familyOf(db, 'nobody'))], [], 'no family: nobody to skip');
 });
 

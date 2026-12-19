@@ -27,19 +27,23 @@ const RULES = Object.freeze({
 
 /* Which ranking (owner, 2026-12-19: "Passed you in weekly ranking or all time ranking for family x. You can have more
    familys"): the family in the title, so a folded seintje (one line of text) still shows it; the ranking in the text.
-   The game's own chip names (www lang.js thisWeek, allTime, worldChip). */
+   🏆 All-time as the game's chip; the week without the 📅 (owner: "No calendar logo ... for weekly ranking only for
+   daypuzzle"). */
 const T = {
   title: ['Ingehaald! 🏃', 'Passed! 🏃'],
   one: [(n, w) => `${n} ging je voorbij${w ? ' ' + w : ''}.`, (n, w) => `${n} passed you${w ? ' ' + w : ''}.`],
   many: [(a, b, w) => `${a} en ${b} gingen je voorbij${w ? ' ' + w : ''}.`, (a, b, w) => `${a} and ${b} passed you${w ? ' ' + w : ''}.`],
-  mode: { week: ['📅 Deze week', '📅 This week'], all: ['🏆 All-time', '🏆 All-time'], both: ['📅 Deze week en 🏆 All-time', '📅 This week and 🏆 All-time'] },
+  // in the sentence ("Mama ging je voorbij deze week.") and in brackets after a name ("Mama (deze week)")
+  mode: { week: ['deze week', 'this week'], all: ['in 🏆 All-time', 'in 🏆 All-time'], both: ['deze week en in 🏆 All-time', 'this week and in 🏆 All-time'] },
+  short: { week: ['deze week', 'this week'], all: ['🏆 All-time', '🏆 All-time'], both: ['deze week en 🏆 All-time', 'this week and 🏆 All-time'] },
   world: ['🌐 Iedereen', '🌐 Everyone'],
-  of: [(m, f) => `${m} van ${f}`, (m, f) => `${m} of ${f}`],
+  of: [(m, f) => `${m}, ${f}`, (m, f) => `${m}, ${f}`],
   go: ['Pak je plek terug', 'Take your place back'],
 };
 // where = { m: 'week' | 'all' | 'both', f: the family's name, or '' for 🌐 Iedereen }
 const famText = (L, w) => w.f ? String(w.f).slice(0, 24) : T.world[L];
 const modeText = (L, w) => (T.mode[w.m] || T.mode.all)[L];
+const modeShort = (L, w) => (T.short[w.m] || T.short.all)[L];
 
 // the week as the game counts it (www family/week.js weekInfo): Monday's day key, on the player's clock
 const pad2 = n => String(n).padStart(2, '0');
@@ -113,8 +117,8 @@ function message(lang, who) {
   const known = list.every(x => x.w), fams = new Set(list.map(x => x.w ? famText(L, x.w) : '')), modes = new Set(list.map(x => x.w ? x.w.m : ''));
   const oneFam = known && fams.size === 1, oneMode = known && modes.size === 1;
   const title = oneFam ? `${T.title[L]} · ${[...fams][0]}` : T.title[L];
-  const names = list.map(x => !x.w || oneMode ? x.n : `${x.n} (${oneFam ? modeText(L, x.w) : T.of[L](modeText(L, x.w), famText(L, x.w))})`);
-  const w = oneMode ? `in ${modeText(L, list[0].w)}` : '';
+  const names = list.map(x => !x.w || oneMode ? x.n : `${x.n} (${oneFam ? modeShort(L, x.w) : T.of[L](modeShort(L, x.w), famText(L, x.w))})`);
+  const w = oneMode ? modeText(L, list[0].w) : '';
   const text = names.length === 1 ? T.one[L](names[0], w) : T.many[L](names.slice(0, -1).join(', '), names[names.length - 1], w);
   return { omaTitle: title, omaText: text, omaGo: T.go[L], omaKind: 'week', omaOpen: 'ranking', omaId: String(RULES.slot) };
 }
