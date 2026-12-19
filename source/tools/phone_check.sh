@@ -258,5 +258,26 @@ else
 fi
 ok "reminder: no crash" "! adb logcat -d | grep -qE 'FATAL EXCEPTION'"
 echo "REMIND LOG api$API:"; rlog | tail -25
+
+# ---- other screen sizes and big text (19 Dec 2026), on one emulator only (keeps the runner PC light) ----
+# Many older players set "display size: large" or big text. The layout itself is checked size by size in the test
+# suite (tests/t_phone_sizes.js); here the real app on the real Android: it starts, stays in front, does not crash,
+# with a screenshot per size for a look. The phone is put back to normal afterwards.
+if [ "$API" = 35 ]; then
+  size_shot() {   # size_shot <name>: restart the game and wait until it is in front, then a screenshot
+    adb shell am force-stop $PKG; sleep 1
+    timeout 60 adb shell am start -W -n $PKG/nl.oma.mahjong.MainActivity >/dev/null
+    wait_ok "sizes: the game is in front ($1)" "adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -q $PKG/nl.oma.mahjong.MainActivity" 30
+    sleep 15; shot "12-size-$1"
+  }
+  adb logcat -c
+  adb shell wm density 560; size_shot display-large            # Pixel 6 with the largest display size: about 308 px wide
+  adb shell wm density reset
+  adb shell wm size 720x1280; adb shell wm density 320; size_shot small-phone   # a small phone: 360 x 640
+  adb shell wm size reset; adb shell wm density reset
+  adb shell settings put system font_scale 1.3; size_shot big-text            # the game keeps its own text size (setTextZoom)
+  adb shell settings put system font_scale 1.0
+  ok "sizes: no crash on other sizes or with big text" "! adb logcat -d | grep -qE 'FATAL EXCEPTION'"
+fi
 echo "REMIND api$API: $FAILS failed (invites and reminders together)"
 [ "$FAILS" = 0 ]

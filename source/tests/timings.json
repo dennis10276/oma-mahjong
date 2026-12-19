@@ -1,4 +1,7 @@
 {
+"phone sizes: the menus fit the width on every phone size, Dutch and English": 45,
+"phone sizes: the board fits, tiles are big enough to tap, helpers reachable": 18,
+"phone sizes: the loss pop-up fits and its buttons are reachable": 34,
 "Auto-finish saves two board coins once and banks them only on the fresh win": 8,
 "Bijna-bloem counts a manual restart and a same-day loss only once": 2,
 "Chapter 2 trophy migration preserves earned dates in legacy and migrated saves": 3,
