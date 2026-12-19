@@ -84,9 +84,10 @@ const RULES = {
      signpost). (window.__move: tests only, e.g. { on: true, home: <the test server> })
      prev (owner, 19 Dec 2026: "Can we make omasmahjong.nl the public facing site?"): the second move, from omajong.nl
      to omasmahjong.nl. omajong.nl keeps serving the same game at /play/ for good (old Android apps update from it, the
-     old pages forward to omasmahjong.nl). A browser there gets the same one-tap move as above; a home-screen app there
-     (iPhone or Android) simply plays on, without the moving screen: its storage cannot come along without the
-     re-install steps, and both addresses run the same game. */
+     old pages forward to omasmahjong.nl). A browser there hops over without a word (owner, same day: "I want this move to
+     happen without players noticing and informing"): the whole save goes along, no moving screen, no welcome; a
+     home-screen app there (iPhone or Android) simply plays on: its storage cannot come along without the re-install
+     steps, and both addresses run the same game. */
   move: Object.assign({ on: true, home: 'https://omasmahjong.nl/play/', site: 'https://omasmahjong.nl/',
     prev: 'https://omajong.nl/play/', old: 'https://dennis10276.github.io/oma-mahjong/play/', codeLen: 8, codeMin: 50 },
     typeof window !== 'undefined' && window.__move || {}),

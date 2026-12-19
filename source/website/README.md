@@ -72,8 +72,10 @@ omasmahjong.nl is the public address of the site and the web game; omajong.nl ke
 - The Website workflow creates the `omasmahjong` site when it is missing, deploys it first, and lets omajong.nl forward
   only once `https://omasmahjong.nl/` answers (until then omajong.nl gets the whole site as before). After every
   deploy `tools/check_old_site.js` checks the old address (previews: fails the run; live: a warning).
-- The game: `RULES.move.home` = omasmahjong.nl/play/, `RULES.move.prev` = omajong.nl/play/. A browser at omajong.nl/play
-  gets the one-tap move with the whole save; a home-screen app there (iPhone or Android) plays on quietly. Android apps
+- The game: `RULES.move.home` = omasmahjong.nl/play/, `RULES.move.prev` = omajong.nl/play/. Players are not told
+  (owner: "I want this move to happen without players noticing and informing"): a browser at omajong.nl/play hops over
+  by itself with the whole save (`silentMove`, `?overzetten=CODE&stil=1`, no screen, no welcome; an invite travels in
+  the save or as `?kring=`); a home-screen app there (iPhone or Android) plays on quietly. Android apps
   update from omasmahjong.nl/play/ (older bundles keep finding omajong.nl/play/). `release.py` refuses a release while
   `omasmahjong.nl/play/version.json` does not answer.
 - The invite page puts the invite on the clipboard in the omajong.nl form: apps up to APK code 129 only read that one.

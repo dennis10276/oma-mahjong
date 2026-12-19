@@ -98,6 +98,26 @@ const Move = (() => {
     if ($('#mvAgain')) $('#mvAgain').onclick = showOld;
     if ($('#mvGo')) $('#mvGo').onclick = () => go(fresh ? target('') : code ? target(code) : hashTarget());
   }
+  /* omajong.nl in a browser (RULES.move.prev; owner, 19 Dec 2026: "I want this move to happen without players noticing
+     and informing"): no screen. The game hops to omasmahjong.nl with the whole save (a handover code, or the save in the
+     address), and an invite she came with travels along: inside the save (S.inviteCode, main.js keeps it there), or for a
+     new player as ?kring= / ?familie= (main.js has already taken the link out of this address). The new address takes it
+     in without a word. */
+  async function silentMove() {
+    window.__mjMoving = true;
+    const had = played(S);
+    const code = had ? await makeCode().catch(() => '') : '';
+    const u = new URL(M.home);
+    const door = typeof famDoor === 'string' ? famDoor : '';   // (main.js: the family door of this start)
+    if (!had && S.inviteCode) u.searchParams.set('kring', S.inviteCode);
+    else if (!had && door) u.searchParams.set('familie', door);
+    if (code) u.searchParams.set('overzetten', code);
+    if (had) u.searchParams.set('stil', '1');
+    let url = u.href;
+    if (had && !code) { const h = hashTarget(); url += h.slice(h.indexOf('#')); }
+    try { logEvt('move', { lv: S.level, how: code ? 'code' : had ? 'hash' : 'new', quiet: 1 }); flushLog(); } catch (e) { }
+    setTimeout(() => location.replace(url), 150);
+  }
   function showOld() {
     oldScreen(played(S) ? undefined : '');
     if (!played(S)) return;
@@ -132,9 +152,9 @@ const Move = (() => {
     const cfgEv = Object.values(await dbGet(`plays/${cfgKey(h.pid)}`).catch(() => null) || {});
     return { next: buildRestoredSave(h.pid, score, events, playerCfg(cfgEv), {}) };
   }
-  function adopt(next, code, how) {
+  function adopt(next, code, how, quiet = false) {
     Object.keys(S).forEach(k => delete S[k]);
-    Object.assign(S, next, { movedIn: { code: code || '', t: Date.now(), how } });
+    Object.assign(S, next, { movedIn: { code: code || '', t: Date.now(), how, ...(quiet ? { shown: true, quiet: true } : {}) } });   // (quiet: no welcome)
     clearCur(); G = null;
     if (!save()) { toast(tx('rcFail')); return false; }
     // the code is used up, except in Safari on an iPhone: the home-screen app still needs it (its own storage)
@@ -144,9 +164,10 @@ const Move = (() => {
     return true;
   }
   // "do you want to replace what you played here?" only when this browser already has its own progress
-  function confirmMove(next, code, how, back = null) {
+  function confirmMove(next, code, how, back = null, quiet = false) {
     const mine = played(S) && S.pid !== next.pid;
-    const doIt = () => { if (adopt(next, code, how)) { window.__mjMoving = true; location.replace(location.pathname); } };   // (__mjMoving: tests wait for the page after it)
+    // (the address keeps a family link that came along, e.g. ?kring=; __mjMoving: tests wait for the page after it)
+    const doIt = () => { if (adopt(next, code, how, quiet)) { window.__mjMoving = true; location.replace(location.pathname + location.search); } };
     if (!mine) return doIt();
     openModal(`<h2>${tx('rcFound', esc(next.name || ''))}</h2>
       <p style="font-size:40px;margin:6px 0">${esc(next.avatar || '😊')}</p>
@@ -198,18 +219,22 @@ const Move = (() => {
 
   async function boot() {
     if (!web()) return;                                   // the Android app: nothing moves
+    if (isOld() && atPrev()) return silentMove();
     if (isOld()) {   // as soon as the home screen is free (another pop-up may come first)
       const tryShow = () => { if (curScreen === 'home' && modalFree()) showOld(); else setTimeout(tryShow, 700); };
       setTimeout(tryShow, 600);
       return;
     }
     if (!atHome()) return;
-    const q = new URLSearchParams(location.search), code = restoreClean(q.get('overzetten'));
+    const q = new URLSearchParams(location.search), code = restoreClean(q.get('overzetten')), quiet = q.get('stil') === '1';
     const hash = /^#verhuis=([\w-]+)$/.exec(location.hash);
-    if (code || hash) try { history.replaceState(null, '', location.pathname); } catch (e) { }
+    if (code || hash || quiet) {
+      q.delete('overzetten'); q.delete('stil');
+      try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } catch (e) { }
+    }
     if (code.length === M.codeLen) {
       const r = await claim(code).catch(() => ({ err: 'fail' }));
-      if (r.next) return confirmMove(r.next, code, 'link');
+      if (r.next) return confirmMove(r.next, code, 'link', null, quiet);
       openModal(`<h2>${tx('mvTitleHere')}</h2><p style="color:#a33">${tx(r.err === 'none' ? 'mvCodeNone' : 'rcFail')}</p>
         <button class="big-btn play" id="mvTry"><span class="bb-text"><b>${tx('mvHave')}</b></span></button>
         <button class="link-btn" id="mvNo">${tx('close')}</button>`, true);
@@ -220,7 +245,7 @@ const Move = (() => {
       let json = '';
       try { json = decodeURIComponent(escape(atob(hash[1].replace(/-/g, '+').replace(/_/g, '/')))); } catch (e) { }
       const next = movedSave('', json);
-      if (next) return confirmMove(next, '', 'hash');
+      if (next) return confirmMove(next, '', 'hash', null, quiet);
     }
     if (S.movedIn && !S.movedIn.shown) return setTimeout(welcome, 400);
     setTimeout(() => { if (curScreen === 'home' && modalFree()) askFresh(); }, 900);

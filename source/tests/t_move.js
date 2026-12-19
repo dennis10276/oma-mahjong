@@ -170,19 +170,32 @@ module.exports = [
     },
   },
   {
-    name: 'move: a browser at omajong.nl/play moves on to omasmahjong.nl with one tap and the whole save',
+    name: 'move: a browser at omajong.nl/play hops to omasmahjong.nl without a word, with the whole save and its link',
     async run(t, lib) {
-      const { FakeDB, modal, click } = lib;
+      // owner, 19 Dec 2026: "I want this move to happen without players noticing and informing"
+      const { FakeDB, modal, sleep } = lib;
       const db = new FakeDB({ scores: {} });
       // only the test server stands in for both addresses
-      const p = await t.phone({ state: OLD_SAVE, db, init, initArg: { key: 'test-key', home: HOME }, routes: routes(lib), url: PREV });
-      await p.waitForSelector('#mvGo', { timeout: 6000 });
-      const m = await modal(p);
-      t.ok(m && /verhuist naar omasmahjong\.nl/.test(m.title), 'omajong.nl in a browser: "verhuist naar omasmahjong.nl"', m && m.title);
-      t.eq(await p.evaluate(() => [Move.atPrev(), Move.isOld(), Move.atHome()]), [true, true, false], 'it is the old address there');
-      await click(p, '#mvGo');
-      await atNewHome(p, PID);
-      t.eq(await p.evaluate(() => [location.origin, __mj.S.level, __mj.S.stars[39], __mj.S.name]), ['https://omasmahjong.nl', 40, 3, 'Riet'], 'plays on at omasmahjong.nl, exactly where she was');
+      const at = await t.phone({ state: OLD_SAVE, db, init, initArg: { key: 'test-key', home: HOME }, routes: routes(lib), url: PREV + '?kring=ABCD2345' });
+      await at.waitForFunction(([home, pid]) => location.href.startsWith(home) && window.__mjReady === true && !window.__mjMoving && window.__mj && __mj.S.pid === pid, [HOME, PID], { timeout: 10000 });
+      t.eq(await at.evaluate(() => [location.origin, __mj.S.level, __mj.S.stars[39], __mj.S.name]), ['https://omasmahjong.nl', 40, 3, 'Riet'], 'plays on at omasmahjong.nl, exactly where she was');
+      t.eq(await at.evaluate(() => [location.search, location.hash, __mj.S.inviteCode]), ['', '', 'ABCD2345'], 'the invite she came with comes along in her save; the code leaves the address');
+      await sleep(1500);
+      const m = await modal(at);
+      t.ok(!m || !/verhuis|Welkom op/i.test((m.title || '') + (m.text || '')), 'no moving screen and no welcome', m && m.title);
+      t.eq(await at.evaluate(() => __mj.S.movedIn && [__mj.S.movedIn.how, __mj.S.movedIn.quiet, __mj.S.movedIn.shown]), ['link', true, true], 'moved by the code, quietly');
+      t.eq(Object.keys(db.get('handover') || {}).length, 0, 'the code is used up');
+      // a new player at the old address simply lands at the new one
+      const nn = await t.phone({ state: null, db: new FakeDB({ scores: {} }), init, initArg: { key: 'test-key', home: HOME }, routes: routes(lib), url: PREV + '?kring=WXYZ2345' });
+      await nn.waitForFunction(home => location.href.startsWith(home) && window.__mjReady === true && window.__mj && __mj.S.inviteCode === 'WXYZ2345', HOME, { timeout: 10000 }).catch(() => {});
+      t.eq(await nn.evaluate(() => [location.origin, __mj.S.inviteCode]), ['https://omasmahjong.nl', 'WXYZ2345'], 'a new player with an invite lands at omasmahjong.nl with that invite');
+      // not signed in (no code can be made): the save travels in the address, just as quietly
+      const h = await t.phone({ state: OLD_SAVE, db: new FakeDB({ scores: {} }), init, initArg: { key: '', home: HOME }, routes: routes(lib), url: PREV });
+      await h.waitForFunction(home => location.href.startsWith(home) && window.__mjReady === true && !window.__mjMoving && window.__mj && __mj.S.level === 40, HOME, { timeout: 10000 });
+      await sleep(1200);
+      const hm = await modal(h);
+      t.ok(!hm || !/verhuis|Welkom op/i.test((hm.title || '') + (hm.text || '')), 'without a code: no screen either', hm && hm.title);
+      t.eq(await h.evaluate(() => [__mj.S.stars[39], location.hash, __mj.S.movedIn && __mj.S.movedIn.how]), [3, '', 'hash'], 'the save arrived and left the address');
     },
   },
   {
