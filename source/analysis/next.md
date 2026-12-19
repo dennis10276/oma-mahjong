@@ -414,3 +414,6 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   (owner: "Show me the test app in my theme I use on the normal app and with 1000 coins"; main.js TEST_SEED, raise v to
   give it again). Never in the real app. Test in t_test_app.js | claude/project-thread-kk4hti | nothing new to see in
   the real game | no rules, no functions, no new APK
+- 2026-12-19 | Test app only: TEST_SEED v2 puts on the owner's real background Sterrennacht ('night', seen in his phone
+  screenshot) instead of Zonnebloemveld, coins back to 1000 once (owner: "I don't have the same background then my normal
+  account") | claude/project-thread-kk4hti | nothing new to see in the real game | no rules, no functions, no new APK
