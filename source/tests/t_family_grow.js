@@ -183,8 +183,21 @@ module.exports = [
       await ready(p); await quiet(p);
       await p.evaluate(() => show('ranking')); await sleep(900);
       const goal = await p.evaluate(() => { const g = document.querySelector('#rankList .fam-goal'); return g && { txt: g.innerText.replace(/\s+/g, ' '), marks: g.querySelectorAll('.pp').length }; });
-      t.ok(goal && goal.txt.includes('Samen deze week') && goal.txt.includes('1.010 / 1.200 pt'), '5 players: 1200 to reach, 1010 so far', goal);
+      t.ok(goal && goal.txt.includes('Samen') && goal.txt.includes('1.010/1.200'), '5 players: 1200 to reach, 1010 so far', goal);
+      await p.click('#rankList .fam-goal'); await sleep(300);
+      t.ok(/Halen jullie samen 1\.200 punten/.test(await p.evaluate(() => document.querySelector('#toast')?.innerText || document.body.innerText)), 'a tap explains it');
       t.ok(goal && !/Henk|Tim|Lisa|Oma/.test(goal.txt), 'no names on it', goal);
+      // small, and never touching the week tile above or the list below (the owner on 1.0.6, 19 Dec: "Didnt we fix samen
+      // deze week being smaller and not touching other stuff")
+      const box = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), g = r('#rankList .fam-goal');
+        return { h: Math.round(g.height), above: Math.round(g.top - r('#rankList .week-tile').bottom), below: Math.round(r('#rankList .rank-block').top - g.bottom) }; });
+      t.ok(box.h <= 46, 'one slim row', box);
+      t.ok(box.above >= 10 && box.below >= 12, 'room above and below (also past its shadow)', box);
+      // the same room on the All-time page, where the tile sits right on the list
+      await p.click('#rkAll'); await sleep(1200);
+      const all = await p.evaluate(() => { const l = document.querySelector('#rankList'); return Math.round(l.querySelector('.rank-block').getBoundingClientRect().top - l.querySelector('.week-tile').getBoundingClientRect().bottom); });
+      t.ok(all >= 12, 'All-time: room between the tile and the list', all);
+      await p.click('#rkWeek'); await sleep(1200);
       t.eq(await p.evaluate(() => famGoalOf(2)), 600, 'a family of 2 aims for 600');
       t.eq(await p.evaluate(() => famGoalOf(7)), 1200, 'more than 4 counts as 4');
 
