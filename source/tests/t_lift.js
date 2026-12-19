@@ -22,15 +22,15 @@ module.exports = [
       t.eq(L.extra({ real: 270, have: 0, step: 25, others: [255] }), 0, 'already on top (255 + 6 = 261): nothing');
       t.eq(L.extra({ real: 400, have: 0, step: 25, others: [395] }), 1, 'margin stops at 6 (395 + 6 = 401)');
       t.eq(L.extra({ real: 400, have: 0, step: 25, others: [410] }), 10, 'gap 16: close, so 40%');
-      t.eq(L.extra({ real: 100, have: 45, step: 25, others: [400] }), 5, 'the week cap: 50% of 100 = 50, 45 already given');
-      t.eq(L.extra({ real: 100, have: 50, step: 25, others: [400] }), 0, 'cap reached: nothing more this week');
+      t.eq(L.extra({ real: 100, have: 95, step: 25, others: [400] }), 5, 'the week cap: 100% of 100, 95 already given');
+      t.eq(L.extra({ real: 100, have: 100, step: 25, others: [400] }), 0, 'cap reached: nothing more this week');
       t.eq(L.extra({ real: 25, have: 0, step: 25, others: [] }), 0, 'alone in the family: nothing');
       t.eq(L.extra({ real: 25, have: 0, step: 0, others: [100] }), 0, 'no week points from this win: nothing');
       t.eq(L.extra({ real: 140, have: 0, step: 25, others: [255] }, { ...R, on: false }), 0, 'switched off: nothing');
       // never more than the cap over a whole week of wins, however far behind
       let have = 0, real = 0;
       for (const step of [25, 15, 15, 5, 5, 5, 20, 25, 15, 15, 5, 2, 2, 2]) { real += step; have += L.extra({ real, have, step, others: [2000] }); }
-      t.ok(have <= Math.floor(real * R.cap) && have > 0, `a week far behind: ${have} on top of ${real}, within 50%`);
+      t.ok(have <= Math.floor(real * R.cap) && have > 0, `a week far behind: ${have} on top of ${real}, at most double`);
       // two grandmas behind Henk: the one with more real points ends higher
       const oma = 300 + L.extra({ real: 300, have: 0, step: 25, others: [295] }), opa = 290 + L.extra({ real: 290, have: 0, step: 25, others: [295] });
       t.ok(oma > opa && opa > 295, `both above Henk (295), the one who played more on top: ${oma} / ${opa}`);
