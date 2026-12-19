@@ -328,6 +328,7 @@ def main():
         shutil.copy(os.path.join(ROOT, 'tools', 'phone-check.yml'), os.path.join(REPO, '.github', 'workflows', 'phone-check.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'website.yml'), os.path.join(REPO, '.github', 'workflows', 'website.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'functions.yml'), os.path.join(REPO, '.github', 'workflows', 'functions.yml'))
+        shutil.copy(os.path.join(ROOT, 'tools', 'deploy.yml'), os.path.join(REPO, '.github', 'workflows', 'deploy.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'test-app.yml'), os.path.join(REPO, '.github', 'workflows', 'test-app.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'tests.yml'), os.path.join(REPO, '.github', 'workflows', 'tests.yml'))
         if not IN_REPO:
