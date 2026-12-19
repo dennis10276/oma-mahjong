@@ -33,18 +33,19 @@ function showPassed() {
   const single = n.by.length === 1;
   const sub = player => { const presence = presenceOf(player), title = titleOf(player); return `${esc(title)}${presenceSubHTML(presence, !!title)}`; };
   // one passer (owner, 2026-12-19, on the stills: "this should be the avatar!", "Show me what cool stuff Henk has and how
-  // he got it", "Use the screen when you open an avatar from the ranking and make it from those"): their ranking card
-  // (family/card.js: whole figure, what they wear and how, the gap and Speel, their week), the news on top
-  const easy = typeof remindEasyDue === 'function' && remindEasyDue();
-  if (single && typeof openRankCard === 'function' && openRankCard(n.by[0].id, {
-    w: 'passed',
-    top: `<div class="rc-passed"><span class="ps-run">🏃</span><span><b>${tx('passedByOne', esc(n.by[0].name))}</b><small>${tx('passedPlace', n.rank)}</small></span></div>`,
-    foot: easy ? `<button class="btn2" id="psRemind">${tx('remEasy')}</button>` : '',
-    bind: () => { if ($('#psRemind')) $('#psRemind').onclick = ev => { ev.currentTarget.remove(); remindEasyOn(); }; },
-  })) return;
-  // several (or no card for them): their pictures side by side, each with name and heart; a picture opens their card
+  // he got it", "Use the screen when you open an avatar from the ranking", then "this is way too tall. use it as
+  // inspiration"): the top of their ranking card (family/card.js cardHeadHTML: whole figure, name, pills, what they wear
+  // with a tap for how), smaller, with the news above it and one line about the week under it
+  const person = single && typeof cardPerson === 'function' ? cardPerson(n.by[0].id) : null;
   let top;
-  if (single) {
+  if (person) {
+    const { e, all, week, rank } = person, mine = week.find(x => x.me);
+    // where they are now (both routes once both are played, as the card has it)
+    const lv = all.stLv && all.zLv ? `⛰️ ${tx('levelWord', all.stLv)} · 🌻 ${tx('levelWord', all.zLv)}` : `${e.sun ? '🌻' : '⛰️'} ${tx('levelWord', all.level || e.level)}`;
+    const ahead = mine && e.points > mine.points ? tx('cardAhead', esc(e.name), fmtN(e.points - mine.points)) : '';
+    top = `<div class="rank-card ps-card"><div class="rc-passed"><span class="ps-run">🏃</span><span><b>${tx('passedByOne', esc(e.name))}</b><small>${tx('passedPlace', n.rank)}</small></span></div>
+      ${cardHeadHTML(e, rank, week)}<p class="ps-lv">${lv}</p>${ahead ? `<p class="ps-ahead">${ahead}</p>` : ''}</div>`;
+  } else if (single) {
     const e = n.by[0], player = { ...e, ...(latest.get(e.id) || {}) }, f = typeof figOf === 'function' && figOf(player);
     const pic = f ? `<span class="ps-fig">${Figure.figureSVG({ ...f, face: 'smile' })}</span>` : avatarHTML(player, 'ra ps-av', presenceOf(player)?.online);
     top = `<div class="ps-hero${f ? '' : ' none'}">${pic}<span class="ps-run">🏃</span></div>
@@ -58,7 +59,7 @@ function showPassed() {
     }).join('')}</div>`;
   }
   openModal(`${top}
-    <p class="note">${tx('passedPlace', n.rank)}</p>
+    ${person ? '' : `<p class="note">${tx('passedPlace', n.rank)}</p>`}
     <div class="btn-row"><button class="big-btn play" id="psOk"><span class="bb-text"><b>${fx('passedPlay', S.level)}</b></span></button>
     ${single ? `<button class="big-btn gold" id="psCheer"><span class="bb-text"><b>${fx('passedCheer')}</b></span></button>` : ''}</div>
     ${typeof remindEasyDue === 'function' && remindEasyDue() ? `<button class="btn2" id="psRemind">${tx('remEasy')}</button>` : ''}
@@ -74,6 +75,7 @@ function showPassed() {
     }
   };
   if (single) $('#psCheer').onclick = ev => cheer(n.by[0], ev.currentTarget);
+  if ($('#rcPerfect')) $('#rcPerfect').onclick = () => showPerfectPlaque(person.e);   // (the card's PERFECT sticker: the plaque says why)
   $('#modalBox').querySelectorAll('.heart-btn').forEach(btn => btn.onclick = () => cheer(n.by.find(e => e.id === btn.dataset.pid), btn));
   $('#modalBox').querySelectorAll('[data-pscard]').forEach(b => b.onclick = () => { closeModal(); openRankCard(b.dataset.pscard); });
   $('#psOk').onclick = () => { closeModal(); startLevel(S.level); };

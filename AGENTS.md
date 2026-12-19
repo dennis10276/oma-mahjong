@@ -695,8 +695,8 @@ The owner uses more than one AI agent on this project. Read this before changing
   (button "Pak je plek terug", opens the ranking). Quiet 21:00-9:00 on the phone's clock except her own hours (`push/<pid>/up`;
   a quiet-hour pass waits and comes at her usual play time, `passedLater` every 15 min), at most 3 a day, the same passer once in 15 minutes. Whoever does not
   get them yet has one tap to turn everything on: "🔔 Zeg het me meteen" in the passed pop-up and one small grey line under the
-  ranking (`remindEasyOn`; the owner vetoed a full row). One passer: the news sits on top of their own ranking card
-  (`openRankCard(pid, extra)`: figure, what they wear and how, the gap and Speel); several: pictures that open their cards. "Mijn gegevens wissen" removes `push/<pid>`. Tests: `functions/test/passed.test.js`,
+  ranking (`remindEasyOn`; the owner vetoed a full row). One passer: a compact pop-up made from the top of their ranking
+  card (`cardHeadHTML`: figure, what they wear with a tap for how, their levels, the gap); several: pictures that open their cards. "Mijn gegevens wissen" removes `push/<pid>`. Tests: `functions/test/passed.test.js`,
   `t_remind_push.js`, `circles_rules_emulator.js`. The privacy page (website/pages/*/privacy.html) lists it.
 
 ## Firebase

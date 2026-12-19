@@ -91,13 +91,11 @@ function cardAllHTML(e, all) {
   return `<div class="rc-facts">${facts.join(' · ')}</div>${more.length ? `<div class="rc-more">${more.join(' · ')}</div>` : ''}`;
 }
 
-// extra (the "Ingehaald" news, family/passed.js; owner 2026-12-19: "Use the screen when you open an avatar from the
-// ranking and make it from those"): { top: above the card, foot: under the heart, w: the event's word, bind() }
-function openRankCard(pid, extra = {}) {
+function openRankCard(pid) {
   const p = cardPerson(pid);
-  if (!p) return false;
+  if (!p) return;
   const { e, all, week, rank } = p, me = !!e.me;
-  if (!me && typeof isBlocked === 'function' && isBlocked(pid)) { if (circlesOn()) openPlayer(pid); return true; }
+  if (!me && typeof isBlocked === 'function' && isBlocked(pid)) { if (circlesOn()) openPlayer(pid); return; }
   const mine = week.find(x => x.me);
   let gap = '', w = 'me';
   if (me) {
@@ -118,12 +116,12 @@ function openRankCard(pid, extra = {}) {
   const links = [`<button class="link-btn" id="rcClose">${tx('close')}</button>`,
     ...(!me && circlesOn() ? [`<button class="link-btn" id="rcBlock">${tx('block')}</button>`, `<button class="link-btn" id="rcReport">${tx('report')}</button>`] : []),
     ...(owner ? [`<button class="link-btn" id="rcRemove">${tx('circleRemove')}</button>`] : [])].join('');
-  openModal(`<div class="rank-card">${extra.top || ''}${cardHeadHTML(e, rank, week)}${gap}${cardGridHTML(e)}
+  openModal(`<div class="rank-card">${cardHeadHTML(e, rank, week)}${gap}${cardGridHTML(e)}
     ${streak > 0 ? `<div class="rc-streak">${tx('wbStreak', streak)}</div>` : ''}${cardAllHTML(e, all)}
     <div class="rc-foot">${me ? `<button class="big-btn play" id="rcDress"><span class="bb-text"><b>${tx('cardDress')}</b></span></button>`
-      : `<button class="big-btn play" id="rcHeart"><span class="bb-text"><b>${tx('sendHeartLbl')} 💛</b></span></button>`}${extra.foot || ''}
+      : `<button class="big-btn play" id="rcHeart"><span class="bb-text"><b>${tx('sendHeartLbl')} 💛</b></span></button>`}
     <div class="rc-links">${links}</div></div></div>`, true, null, 'rank-card-box');
-  logEvt('card', { w: extra.w || w });
+  logEvt('card', { w });
   $('#rcClose').onclick = closeModal;
   if ($('#rcGo')) $('#rcGo').onclick = () => { logEvt('race_go', { g: 'card' }); closeModal(); startRoute(playSun()); };
   if ($('#rcPerfect')) $('#rcPerfect').onclick = () => showPerfectPlaque(e);   // the plaque says why (closing it ends there)
@@ -135,6 +133,4 @@ function openRankCard(pid, extra = {}) {
     if (await patchRoot(Circles.leaveWrite({ cid: curCircleId(), c, pid, by: S.pid }))) { await fetchCircleRanking(); closeModal(); renderRanking(); }
     else toast(tx('circleFail'));
   };
-  if (extra.bind) extra.bind(e);
-  return true;
 }

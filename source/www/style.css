@@ -1679,7 +1679,12 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rank-card .rc-passed .ps-run { font-size: 34px; line-height: 1; flex: none; }
 .rank-card .rc-passed b { display: block; font-size: 22px; font-weight: 900; line-height: 1.15; }
 .rank-card .rc-passed small { display: block; font-size: 15px; font-weight: 800; opacity: .85; }
-.rank-card #psRemind { width: 100%; margin-top: 10px; }
+.passed-dialog .ps-card { flex: none; }
+.passed-dialog .rc-passed .ps-run { position: static; font-size: 34px; }   /* the top of the card, smaller (owner: "way too tall") */
+.passed-dialog .ps-card .rc-hero, .passed-dialog .ps-card .rc-hero.with-worn { height: clamp(110px, 18vh, 150px); }
+.passed-dialog .ps-card .rc-who h2 { font-size: 24px; margin: 2px 0; }
+.passed-dialog .ps-lv { margin: 6px 0 0; font-size: 16px; font-weight: 800; color: var(--muted); }
+.passed-dialog .ps-ahead { margin: 6px 0 2px; font-size: 18px; font-weight: 900; color: #5a3a00; }
 /* 2b: a tall sheet, nearly the whole screen; the heart and the links sit at the bottom (fitBox makes it smaller, it does not scroll) */
 .modal-box.rank-card-box { min-height: min(calc(100vh - 48px), 820px); display: flex; flex-direction: column; }
 .rank-card { flex: 1; display: flex; flex-direction: column; }
