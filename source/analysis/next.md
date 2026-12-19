@@ -334,3 +334,16 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   t_challenge.js, popups, site, emulator lines | claude/project-thread-cpb71b | stills OK'd by the owner on 2026-12-19
   ("update privacy page and ok", sunny challenge stills "ok"; project files family-invites/built/) | rules change
   (challenges/) goes out with the release's automatic rules publish; no functions; no new APK
+- 2026-12-19 | Seintjes at the player's usual play time + "someone passed you" seintjes (the owner: "The seintjes should
+  be pushed more on their normal play time not when they decide", "we want them to be send when someone passes them in
+  any way", "Push to have seintjes on in a easy way"): the daily seintje comes at the first game of the day (last 14
+  play days, to the quarter; Eerder/Later gone); a push seintje when someone passes you in the family week, family
+  all-time or 🌐 Iedereen, to everyone whose phone allows notifications; max 3 a day, quiet at night except in hours the
+  player often plays (night passes wait to the play time); own switch "🏃 Iemand haalt je in"; "🔔 Zeg het me meteen"
+  in the passed pop-up and a small line on the ranking while seintjes can't come; passed pop-up = compact ranking card
+  head of the passer with a gold "X haalde je in" banner; the seintje picture = the golden week race with the player
+  right behind you (exact passer: next APK). Tests t_remind_plan, t_remind_game, t_remind_push, functions
+  passed.test.js, emulator lines | claude/project-thread-1fw7tt | stills OK'd by the owner on 2026-12-19 ("OK";
+  project files seintjes-play-time/) | rules (push/, scores .indexOn world) and functions passedFamily, passedWorld,
+  passedTest, passedLater go out with the release's automatic deploy; one-time IAM role "Firebase Cloud Messaging API
+  Admin" for the functions' service account; no new APK
