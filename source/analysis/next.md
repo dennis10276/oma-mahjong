@@ -430,3 +430,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   sunny route. If a player already gets auto finish from steel route it should also do the auto finish on sunny route").
   RULES.autoFinish.sunFrom. Test in t_finish.js | claude/project-thread-e527xv | stills OK 19 Dec 19:51 CET (project
   files sunny-auto-finish/) | no rules, no functions, no new APK
+- 2026-12-19 | Cleanup, nothing changes for players: 56 obsolete notes, throwaway tools and old test logs removed from
+  source/analysis and source/tools; dead game code removed (10 unused functions, 35 unused texts, 21 unused style
+  rules); AGENTS.md and READMEs without history-only sections and with today's rules (first 250, Familie, automatic
+  deploy) (owner: "go through all docs and code and delete what is obselete") | claude/project-thread-1b15rb | nothing
+  to see, no stills | no rules, no functions, no new APK
