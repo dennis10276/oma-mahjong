@@ -434,6 +434,42 @@ module.exports = [
     },
   },
   {
+    // bug 19 Dec 2026 (owner: "a lot of players in the ranking last online yesterday but I know it's been longer"):
+    // a family card's t is when the player JOINED (the rules keep it fixed), and the ranking read it as last seen
+    name: 'family ranking: in a family, last seen is the last visit (scores/<pid>/t), never the day someone joined',
+    async run(t, { FakeDB, sleep }) {
+      const now = NOW;   // (the phone's clock in these tests)
+      const joined = now - 26 * HOUR;   // the family was made yesterday, with every player in it
+      const scores = {
+        pOma: score('Oma', 12, 100, now),
+        pAnke: score('Anke', 40, 900, now - 10 * DAY),    // gone for ten days
+        pBert: score('Bert', 30, 800, now - 2 * HOUR),    // here two hours ago
+        pCor: score('Cor', 20, 700, now - 4 * DAY),       // four days
+      };
+      const members = Object.fromEntries(Object.entries(scores).map(([id, s]) => [id, { ...s, t: joined, online: 0, j: 1 }]));
+      delete scores.pCor.t;   // (an odd record without a time: no last seen, not the join time)
+      const db = new FakeDB({ scores, circles: { cfamily: { name: 'Familie', owner: 'pOma', kind: 'legacy', n: 4, t: joined, members } }, myCircles: { pOma: { cfamily: joined } } });
+      const routes = [[/\/js\/rules\.js/, async route => { const res = await route.fetch(); route.fulfill({ response: res, body: (await res.text()) + '\nRULES.circles.on = true;\n' }); }]];
+      const p = await t.phone({ db, routes, size: [392, 785], state: me });
+      await p.evaluate(() => { try { closeModal(); } catch (e) { } show('ranking'); }); await sleep(1200);
+      await p.evaluate(() => document.querySelector('#rkAll').click());
+      await settled(p);
+      const row = name => person(p, '#rankList .rrow', name);
+      t.eq(await statuses(row('Anke')), [], 'ten days away: no "gisteren" from the day the family was made');
+      t.eq(await statuses(row('Bert')), ['2u geleden'], 'two hours ago: the real last visit');
+      t.eq(await statuses(row('Cor')), [], 'no visit time known: nothing rather than the join day');
+      // the same people elsewhere: the card behind a tap, and the family rows on the win screen
+      await p.evaluate(() => openRankCard('pAnke')); await sleep(300);
+      t.ok(!/gisteren|Laatst gezien/.test(await p.locator('.rc-more').allTextContents().then(a => a.join(' '))), 'the card does not say "gisteren" either');
+      await p.evaluate(() => { closeModal(); openRankCard('pBert'); }); await sleep(300);
+      t.ok(/Laatst gezien: 2u geleden/.test(await p.locator('.rc-more').innerText()), 'the card tells the real last visit');
+      await p.evaluate(() => closeModal());
+      const fam = await p.evaluate(() => famHTML('week', undefined, undefined, true, false));
+      t.ok(!fam.includes('gisteren') && fam.includes('2u geleden'), 'win-screen family rows tell the same');
+      t.eq(p.errors, [], 'no page errors');
+    },
+  },
+  {
     name: 'family ranking: on a short screen with the family buttons the pink block ends above the bottom edge, its rows scroll inside',
     async run(t, { FakeDB, sleep }) {
       const now = Date.now(), scores = {}, members = {};
