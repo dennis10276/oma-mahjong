@@ -297,3 +297,11 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   because its service account had never been created; the owner made both with tools/setup_deploy_accounts.sh. Test
   t_rules_publish.js | claude/project-thread-wd4f7v | nothing to see | put on main at once with the owner's yes
   (19 Dec 03:46 CET) to publish the 1.0.4 rules (stLv, zLv, world); no game change, no new APK
+- 2026-12-19 | How to play: Settings > Hoe speel je? (and a level 1 for a player who has not seen it, not a new player:
+  she still plays the first lesson) opens a small film pop-up like Bevroren stenen: one pile that plays itself (covered
+  tile stuck, free tile to a slot, pair gone, free = nothing on top + one side open), one short line, Begrepen, then
+  "Uitleg over stenen" and the language on one row; the old long text with the tray picture is gone (the owner: "way
+  to big and unclear in the picture"). In Uitleg over stenen, Zo speel je and De wekker open that same pop-up (a clock
+  film: 5 → 5 covered, 5 → 4, 3 → 2 "Op tijd!") instead of the full-screen lessons; first meetings keep the played
+  lessons. Test t_how_to_play.js | claude/project-thread-hoy8fo | stills OK'd by the owner on 2026-12-19 ("ok";
+  project files how-to-play-19dec/) | no rules, no functions, no new APK
