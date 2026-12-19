@@ -143,12 +143,14 @@ async function snapElement(el, { top, bottom, scale = 2, under = null }) {
 }
 const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-/* The family ranking as the sender sees it: the family chips, the week tile and the list, framed by a header (the
-   official logo, the family name, "Daan nodigt je uit · 5 spelers") and a footer with the code. A PNG data URL or ''. */
+/* The family ranking screen exactly as the sender sees it on their phone: the whole screen (title, family chips, week tile,
+   list) with their own theme and background, framed by a header (the official logo, the family name, "Daan nodigt je
+   uit · 5 spelers") and a footer with the code. The owner, 19 Dec 2026: "Show the real ranking fitting for that screen
+   and use the theme and background of the player making the invite". A PNG data URL or ''. */
 async function snapRanking({ fam, sub, q, foot }) {
-  const scr = $('#ranking'), bar = $('#circleBar'), block = scr && scr.querySelector('#rankList .rank-block');
+  const scr = $('#ranking'), block = scr && scr.querySelector('#rankList .rank-block');
   if (!scr || !block || curScreen !== 'ranking') return '';
-  const top = (bar || block).getBoundingClientRect().top - 4, bottom = Math.min(block.getBoundingClientRect().bottom + 10, innerHeight);
+  const top = Math.max(0, scr.getBoundingClientRect().top), bottom = Math.min(scr.getBoundingClientRect().bottom, innerHeight);
   const shot = await snapElement(scr, { top, bottom, under: $('#bg') });   // (with the player's own background, as on screen)
   if (!shot) return '';
   const S2 = 2, W = shot.width, head = 64 * S2, footH = 52 * S2;
@@ -178,6 +180,8 @@ function inviteMessage(who, c) {
 /* The box until the picture is there (and for good on a phone that cannot draw it): the top of the picture itself, the
    header with the logo and the family and its first players, so the picture fills in over the same thing. The owner
    19 Dec 2026 on the box with only the logo and the name: "the picture doesn't look nice". */
+// the picture beside the message, small and whole: as tall as the screen picture is at the box's width (a phone shape)
+const INV_PIC_W = 104, invPicH = () => Math.round(Math.min(260, Math.max(170, INV_PIC_W * (innerHeight + 116) / Math.max(1, innerWidth))));
 function invitePreview(c, n) {
   const top = ranking(undefined, 'week').filter(e => !e.bot).slice(0, 4);
   return `<div class="inv-ph"><div class="inv-ph-head"><img alt="" src="icons/icon192.png"><span><b>${esc(c?.name || 'Omajong')}</b><small>${esc(tx('invHead', S.name || '', n))}</small></span></div>`
@@ -206,8 +210,8 @@ async function shareInvite(cid, c) {
   };
   openModal(`<h2>${tx('circleInvite')}</h2><p class="note inv-who">${tx('invWho')}</p>
     <div class="pick-row">${INV_FOR.map(k => `<button data-who="${k}">${tx('invFor_' + k)}</button>`).join('')}</div>
-    <div class="inv-real" id="ivPic">${invitePreview(c, n)}<img alt="" class="inv-shot"></div>
-    <div class="bubble"><span id="ivText"></span><u id="ivLink"></u></div>
+    <div class="inv-two"><div class="inv-real" id="ivPic" style="height:${invPicH()}px">${invitePreview(c, n)}<img alt="" class="inv-shot"></div>
+    <div class="bubble"><span id="ivText"></span><u id="ivLink"></u></div></div>
     <p class="inv-code">${tx('invCodeIs')} <b>${esc(code)}</b></p>
     <button class="big-btn play" id="ivSend"><span class="bb-text"><b>${tx('invSend')}</b></span></button>
     <div class="win-links"><button class="link-btn" id="ivCopy">${tx('invCopy')}</button><button class="link-btn" id="ivClose">${tx('close')}</button></div>`, true, null, 'circles-panel invite-sheet');

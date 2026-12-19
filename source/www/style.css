@@ -1918,27 +1918,33 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .pick-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0 10px; }
 .pick-row button { background: #fff6dc; border: 2px solid #f0d48a; border-radius: 14px; padding: 5px 8px; font: 800 13.5px Nunito, sans-serif; color: #5a4214; min-height: 38px; }
 .pick-row button.on { background: #ffd75e; border-color: #e0a91f; }
-/* until the picture is drawn (a second or more on a slow phone) the box shows the logo and the family name in the sheet's own
-   cream, never a dark block; it keeps its size with or without the picture (owner 19 Dec 2026: the yellow-green flash) */
+.inv-two { display: flex; gap: 10px; align-items: flex-start; margin: 4px 4px 10px; }
+.inv-two .bubble { flex: 1; min-width: 0; margin: 0 !important; }
+/* until the picture is drawn (a second or more on a slow phone) the box shows the top of the picture in the sheet's own
+   cream, never a dark block; it keeps its size with or without the picture (owner 19 Dec 2026: the yellow-green flash).
+   The picture is the whole screen, shown small and whole beside the message (owner 19 Dec: "fitting for that screen"). */
 .inv-real { position: relative; margin: 4px auto 10px; width: min(236px, 62vw); height: 168px; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 14px rgba(80,50,0,.28); background: linear-gradient(#ffeaa6, #fff6dc); }
+.inv-two .inv-real { flex: none; width: 104px; margin: 0; border-radius: 12px; }
 .inv-real img { display: block; width: 100%; opacity: 0; transition: opacity .3s; }
+.inv-two .inv-real .inv-shot { height: 100%; object-fit: cover; object-position: top; }
 .inv-real.on img { opacity: 1; }
 .inv-ph { position: absolute; inset: 0; transition: opacity .3s; color: #3b2a10; text-align: left; }
-.inv-ph-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: linear-gradient(#ffd75e, #f3b62b); }
-.inv-ph-head img { width: 30px; height: 30px; border-radius: 8px; opacity: 1; flex: none; }
+.inv-ph-head { display: flex; align-items: center; gap: 5px; padding: 6px; background: linear-gradient(#ffd75e, #f3b62b); }
+.inv-ph-head img { width: 20px; height: 20px; border-radius: 5px; opacity: 1; flex: none; }
 .inv-ph-head span { min-width: 0; }
 .inv-ph-head b, .inv-ph-head small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.inv-ph-head b { font-size: 14px; font-weight: 900; }
-.inv-ph-head small { font-size: 10.5px; font-weight: 800; color: #5a4214; }
-.inv-ph-row { display: flex; align-items: center; gap: 6px; margin: 5px 8px 0; padding: 4px 8px; border-radius: 10px; background: rgba(255,255,255,.8); font-size: 12.5px; }
+.inv-ph-head b { font-size: 11px; font-weight: 900; }
+.inv-ph-head small { font-size: 8px; font-weight: 800; color: #5a4214; }
+.inv-ph-row { display: flex; align-items: center; gap: 3px; margin: 4px 4px 0; padding: 3px 4px; border-radius: 7px; background: rgba(255,255,255,.8); font-size: 10px; }
 .inv-ph-row.me { background: #fff0b8; box-shadow: inset 0 0 0 1.5px #f3b62b; }
-.inv-ph-row i { font-style: normal; width: 20px; text-align: center; font-weight: 900; font-size: 12px; }
+.inv-ph-row i { font-style: normal; width: 14px; text-align: center; font-weight: 900; font-size: 9px; }
+.inv-ph-row span { font-size: 11px; }
 .inv-ph-row b { flex: 1; min-width: 0; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inv-ph-row em { font-style: normal; font-weight: 900; }
 .inv-real.on .inv-ph { opacity: 0; }
 /* a tall sheet opens without the bounce: growing past its size and back read as a big screen turning small */
 .modal-box.invite-sheet { animation: fadeIn .2s ease-out; }
-.inv-real::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: linear-gradient(rgba(255,246,220,0), #fff6dc); }
+.inv-real:not(#ivPic)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: linear-gradient(rgba(255,246,220,0), #fff6dc); }
 .invite-sheet .bubble { margin: 0 4px 8px; background: #fff; border-radius: 14px 14px 14px 4px; padding: 8px 11px; font-size: 14px; line-height: 1.3; font-weight: 700; color: #2a2a2a; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.15); overflow-wrap: anywhere; }
 .invite-sheet .bubble u { color: #1a6fb5; text-decoration: none; font-size: 12.5px; }
 .inv-code { margin: 2px 0 10px; font-weight: 800; color: #6a4c12; }
