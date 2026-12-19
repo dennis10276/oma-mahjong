@@ -20,9 +20,10 @@ const LIFT_RULES = Object.freeze({
   on: true,
   share: 0.4,      // close behind: at most this part of one win's week points comes on top (25 -> 10, 15 -> 6, 5 -> 2, Daily 20 -> 8)
   bigGap: 40,      // more than this many points behind ...
-  shareBig: 1,     // ... at most this part of the win (25 -> 25: the win counts double)
-  cap: 1,          // never more than this part of her real week points in the whole week (the owner: extras of 50 to 100%,
-                   // "we want these when needed"; close behind she never gets near it: the extra stops just above the best other)
+  shareBig: 3,     // ... at most this part of the win on top (25 -> 75: the win counts four times; the owner: "Make it even higher
+                   // so that she would be close to blind")
+  cap: 2,          // never more than this part of her real week points in the whole week (the owner: extras "when needed";
+                   // close behind she never gets near it: the extra stops just above the best other)
   perPts: 40,      // the margin above the best other grows 1 point per this many of her real week points ...
   marginMax: 6,    // ... up to this
 });
