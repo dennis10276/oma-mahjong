@@ -97,6 +97,10 @@ module.exports = [
       t.ok(/"\/play\/fonts\/nunito-\*\.woff2",\s*"headers": \[\s*\{\s*"key": "Access-Control-Allow-Origin"/.test(fb)
         && /"\/play\/icons\/icon192\.png",\s*"headers": \[\s*\{\s*"key": "Access-Control-Allow-Origin"/.test(fb)
         && /"\/play\/style\.css",\s*"headers": \[\s*\{\s*"key": "Access-Control-Allow-Origin"/.test(fb), 'the website lets the app read the logo, the fonts and the styles');
+      // offline (the website out of reach): no picture rather than one without styles; the box stays
+      await p.evaluate(() => closeModal());
+      await p.route(/^https:\/\/omajong\.nl\/play\/style\.css/, r => r.abort());
+      t.eq(await p.evaluate(async () => [await pageCSS(), await snapRanking({ fam: 'x', sub: 'y', q: 'z', foot: 'w' })]), [null, ''], 'without the styles there is no picture');
       t.eq(p.errors, [], 'no errors');
     },
   },

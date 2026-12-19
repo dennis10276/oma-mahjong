@@ -89,7 +89,11 @@ async function pageCSS() {
     let rules = null;
     try { rules = sh.cssRules; } catch (e) { }   // (closed in the Android app: then the file itself, see gameFile)
     if (rules) { for (const r of rules) if (!(r instanceof CSSFontFaceRule)) css += r.cssText + '\n'; }
-    else if (sh.href) css += String(await gameFile(sh.href, 'text') || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\s*\{[^}]*\}/g, '') + '\n';
+    else if (sh.href) {
+      const text = await gameFile(sh.href, 'text');
+      if (!text) return null;   // no styles: no picture (a page of bare text is worse than the box)
+      css += text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\s*\{[^}]*\}/g, '') + '\n';
+    }
   }
   // the picture has no <html> or <body>: their rules go to the two boxes that stand in for them
   return css.replace(/(^|[\s,>+~(])(html|:root)(?=[\s.#:[,>+~{)]|$)/gm, '$1.snap-html').replace(/(^|[\s,>+~(])body(?=[\s.#:[,>+~{)]|$)/gm, '$1.snap-body');
@@ -118,7 +122,9 @@ async function snapElement(el, { top, bottom, scale = 2, under = null }) {
     const rootBg = getComputedStyle(document.body);
     let bodyBg = rootBg.backgroundImage;
     for (const m of (bodyBg || '').matchAll(/url\("?([^")]+)"?\)/g)) if (!m[1].startsWith('data:')) bodyBg = bodyBg.replace(m[1], await toDataUrl(m[1]));
-    const css = (await snapFontCSS()) + (await pageCSS()) + '*{animation:none!important;transition:none!important}';
+    const page = await pageCSS();
+    if (page === null) return null;
+    const css = (await snapFontCSS()) + page + '*{animation:none!important;transition:none!important}';
     const html = `<div xmlns="http://www.w3.org/1999/xhtml" class="snap-html ${esc(document.documentElement.className)}" style="width:${W}px;height:${H}px;overflow:hidden">
       <style>${css.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</style>
       <div class="snap-body ${esc(document.body.className)}" style="position:relative;width:${W}px;height:${H}px;overflow:hidden;margin:0;background-color:${rootBg.backgroundColor};background-image:${bodyBg.replace(/"/g, "'")};background-size:${rootBg.backgroundSize};background-position:center ${-(top)}px">
