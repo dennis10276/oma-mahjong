@@ -266,10 +266,6 @@ const TEXT = {
   mvNew: ['Nee, ik begin nieuw', 'No, I am new'],
 
   // ---------- how to play (checked against the rules in board.js) ----------
-  introTitle: ['Zo speel je 🀄', 'How to play 🀄'],
-  intro1: ['Tik op een <b>vrije steen</b>: hij schuift naar een van de <b>4 vakjes bovenaan</b>.', 'Tap a <b>free tile</b>: it moves into one of the <b>4 slots at the top</b>.'],
-  intro2: ['Komen er <b>twee dezelfde</b> in de vakjes, dan verdwijnen ze! Er zijn maar <b>4 vakjes</b>: komt er een 4e steen zonder paar bij, dan is het level voorbij.', 'When <b>two of the same</b> tiles meet in the slots, they disappear! There are only <b>4 slots</b>: if a 4th tile without a partner is added, the level is over.'],
-  intro3: [n => `Vrij = niets erbovenop, en links óf rechts open. Vanaf level ${n} kun je in elke poging één keer <b>👁️ Spieken</b> en één keer <b>↩️ Steen terugleggen</b> gebruiken, gratis of gekocht in de Winkel.`, n => `Free = nothing on top of it, and its left <i>or</i> right side open. From level ${n} you can use <b>👁️ Peek</b> once and <b>↩️ Put a tile back</b> once in every try, free or bought in the Shop.`],
   introLang: ['🇬🇧 English?', '🇳🇱 Nederlands?'],
   downTitle: ['Omgedraaide stenen', 'Face-down tiles'],
   down1: ['Sommige stenen liggen <b>omgedraaid</b>. Tik er één keer op om te kijken wat het is, en nog een keer om hem te pakken.', 'Some tiles lie <b>face down</b>. Tap one once to see what it is, and once more to take it.'],
@@ -330,6 +326,8 @@ const TEXT = {
   intro_ice: ['Elke steen die het ijs raakt, ook erboven of eronder, smelt een laagje&nbsp;❄️', 'Every tile touching the ice, also above or below, melts a layer&nbsp;❄️'],
   intro_lock: ['Speel beide 🔑 weg: dan gaan alle&nbsp;🔒&nbsp;open', 'Clear both 🔑: then every&nbsp;🔒&nbsp;opens'],
   intro_trayPair: ['3 vakjes vol? Bekijk een dichte steen en tik dan zijn&nbsp;tweeling.', '3 slots full? Peek at a face-down tile, then tap its&nbsp;twin.'],
+  intro_start: ['Maak paren. <b>4 vakjes</b> vol zonder paar? Dan begin je&nbsp;opnieuw.', 'Make pairs. <b>4 slots</b> full without a pair? Then start&nbsp;again.'],
+  intro_clock: ['Pak de <b>wekkersteen</b> voor de teller op 0 staat. Hij telt <b>zetten</b>, geen&nbsp;seconden.', 'Take the <b>clock tile</b> before the counter reaches 0. It counts <b>moves</b>, not&nbsp;seconds.'],
   // the captions of the steps of the intro film (INTRO_FILMS taps): only what a skilled player would not guess
   ic_tap: ['Tik erop: zie wat hem ontdooit', 'Tap it to see what thaws it'],
   ic_diagonal: ['Schuin telt niet', "Diagonal doesn't count"],
@@ -341,11 +339,13 @@ const TEXT = {
   tp_one: ['Maar één tegelijk open', 'Only one open at a time'],
   tp_twin: ['Tweeling erbij: geen vakje nodig', 'Its twin: no slot needed'],
   tp_down: ['Dichte tweeling mag ook', 'A face-down twin works too'],
-  ck_blocked: ['Vast tikken kost geen zet', 'A blocked tap costs no move'],
-  ck_peek: ['Omdraaien kost geen zet', 'Peeking costs no move'],
-  ck_take: ['Een steen pakken kost een zet', 'Taking a tile costs a move'],
-  ck_out: ['0 zetten: de wekker gaat af', '0 moves: the alarm goes off'],
-  ck_last: ['Laatste zet, geen paar: op tijd', 'Last move, no pair: in time'],
+  st_stuck: ['Iets erop? Dan zit hij vast', 'Covered? Then it is stuck'],
+  st_slot: ['Vrije steen: naar een vakje', 'A free tile goes into a slot'],
+  st_pair: ['Twee dezelfde: weg!', 'Two the same: gone!'],
+  st_free: ['Vrij: niets erop, kant open', 'Free: uncovered, a side open'],
+  ck_onIt: ['Wekker bedekt? Begin daar', 'Clock covered? Start there'],
+  ck_take: ['Elke steen kost 1 zet', 'Each tile costs 1 move'],
+  ck_stop: ['Wekker gepakt: hij stopt', 'Clock taken: it stops'],
   nt_clock: ['De wekker', 'The alarm clock'],
   // the played lessons (features/lessons.js): one short sentence at a time, the small line says what to do
   lessonNext: ['Volgende les ▶', 'Next lesson ▶'], lessonAgain: ['↻ Nog een keer', '↻ Once more'], lessonSkip: ['Les overslaan', 'Skip the lesson'],

@@ -142,7 +142,13 @@
   // ---------- the writes (each one a multi-path PATCH at the root) ----------
   const card = (score, extra = {}) => ({ ...score, ...extra });
 
-  function createWrite({ cid, name, pid, score, kind, from, code, now = Date.now() }) {   // (the invite carries my name: bn)
+  /* Every time a write stores is the database's own clock ({'.sv': 'timestamp'}), never the phone's: the rules take a
+     family's t and an invite's t only when it is not in the future (t <= now), so a phone whose clock ran a few
+     seconds ahead could not start a family at all ("Dat lukte niet. Heb je internet?", the owner's phone, 19 Dec 2026;
+     test t_server_time.js). */
+  const SERVER_NOW = { '.sv': 'timestamp' };
+  function createWrite({ cid, name, pid, score, kind, from, code }) {   // (the invite carries my name: bn)
+    const now = SERVER_NOW;
     const w = {
       [`circles/${cid}/name`]: cleanName(name), [`circles/${cid}/owner`]: pid, [`circles/${cid}/kind`]: kind,
       [`circles/${cid}/cap`]: CIRCLES.cap, [`circles/${cid}/n`]: 1, [`circles/${cid}/t`]: now,
@@ -164,7 +170,8 @@
     if (cap + CIRCLES.bonus <= CIRCLES.maxCap) w[`circles/${fromCid}/cap`] = cap + CIRCLES.bonus;   // a full-grown circle still records the bonus
     return w;
   }
-  function joinWrite({ cid, c, pid, score, code, now = Date.now() }) {
+  function joinWrite({ cid, c, pid, score, code }) {
+    const now = SERVER_NOW;
     return {
       [`circles/${cid}/members/${pid}`]: card(score, { j: score.level, t: now, via: code }),
       [`circles/${cid}/n`]: count(c) + 1,
@@ -216,7 +223,7 @@
     }));
   }
 
-  const api = { CIRCLES, newCode, newCid, cleanCode, cleanName, codeFromUrl, doorFromUrl, DOORS, inviteLink, members, count, passRuns, isLife, freeEnd, passUntil, capOf, isFull, isMember,
+  const api = { CIRCLES, SERVER_NOW, newCode, newCid, cleanCode, cleanName, codeFromUrl, doorFromUrl, DOORS, inviteLink, members, count, passRuns, isLife, freeEnd, passUntil, capOf, isFull, isMember,
     state, trialDue, startOption, freeOnSeat, freeWrite, placesLeft, canTakeSeat, giftSeat, createWrite, bonusWrite, joinWrite, leaveWrite, cardWrite, seatWrite, entries };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalScope.Circles = api;

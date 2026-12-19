@@ -450,7 +450,7 @@ module.exports = [
       t.eq(await q.evaluate(() => [modalFree(), !!$('#introPanel'), !!document.querySelector('.lesson-demo')]), [true, false, false], kind + ': the old lesson counts as seen');
     }
   }},
-  { name: 'intro: How to play lists the met mechanics only, opens each closable at once and comes back to the list; the clock opens its played lessons', async run(t, { click }) {
+  { name: 'intro: How to play lists the met mechanics only, opens each closable at once and comes back to the list; the clock opens a film too', async run(t, { click }) {
     const p = await t.phone({ size: [360, 640], state: { name: 'Daan', level: 80, sunSeen: true, seenSp: { ice: 1, clock: 1, gold: 1, joker2: 1 } } });
     await p.evaluate(() => startLevel(80));
     await p.evaluate(() => showLessonMenu());
@@ -460,8 +460,8 @@ module.exports = [
     await click(p, '#ntGo');
     await p.waitForFunction(() => !G.film && document.querySelectorAll('.lesson-pick').length === 3);
     await click(p, '.lesson-pick[data-kind="clock"]');
-    t.eq(await p.evaluate(() => [$('#introPanel').dataset.kind, $('#introPanel').classList.contains('lesson'), !!G.film.lesson]), ['clock', true, true], 'the clock opens its played lessons');
-    await click(p, '#lessonClose');
+    t.eq(await p.evaluate(() => [$('#introPanel').dataset.kind, $('#introPanel').classList.contains('lesson'), !!G.film.lesson, $('#ntGo').disabled]), ['clock', false, false, false], 'the clock opens its film, like the other tiles (the owner 19 Dec 2026)');
+    await click(p, '#ntGo');
     await p.waitForFunction(() => !G.film && document.querySelectorAll('.lesson-pick').length === 3);
     t.eq(p.errors, [], 'no browser errors');
   }},
