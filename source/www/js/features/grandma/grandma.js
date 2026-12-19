@@ -24,7 +24,6 @@ function setGp(gp) {
   save();
   if (typeof pushScore === 'function') pushScore();     // (the ranking of the others follows)
 }
-const setOma70 = yes => setGp(yes ? (GP[S.gp] ? S.gp : 'oma') : '');
 function askOma() {
   if (!omaAskDue() || curScreen !== 'home' || !modalFree()) return;
   const again = S.oma70 === true;   // a yes from before the mark: which one, or not after all

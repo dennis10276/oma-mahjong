@@ -17,7 +17,6 @@ const BGS = [
   { id: 'sunfield', sun: true, css: 'radial-gradient(circle at 84% 9%, #fffbe0 0 5%, #ffe979 6% 9%, rgba(255,233,121,.35) 10% 16%, transparent 17%), linear-gradient(180deg, #74c3f2 0%, #b9e3fb 36%, #fff3b8 60%, #f7cd4f 78%, #d99320 100%)' },
 ];
 BGS.forEach(b => Object.defineProperty(b, 'name', { get: () => tx('bg_' + b.id) }));
-const numBgs = BGS.filter(b => typeof b.need === 'number');
 
 // ---------- effects per tile theme (2.02; owner, 17 Dec: "if you use other tile theme than sunflower you have no animations anymore?") ----------
 // pair: the shower on every pair (board.js onMatch) · big: added on a big combo · fly: flies across the screen (flyBy) ·

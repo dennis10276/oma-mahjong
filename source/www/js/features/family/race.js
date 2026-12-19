@@ -373,8 +373,6 @@ function raceRowLine(e, rank, risers = []) {
   }
   return out.join(' · ');
 }
-// the Stijger pill on someone's card (family/card.js)
-const riserBadge = () => `<span class="riser" title="${tx('raceRiserHow')}">${tx('raceRiser')}</span>`;
 
 // the news line: the newest thing of today in the family, with a heart; "meer ›" opens the rest
 const newsText = i => tx('news_' + i.k, esc(i.n), i.k === 'level' ? i.lv : i.k === 'cup' ? cupLabel(i.c) : i.k === 'pass' ? esc(i.m) : undefined);
