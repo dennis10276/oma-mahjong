@@ -1625,7 +1625,7 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .race-tile .track .cupmark.aim { filter: none; opacity: 1; }
 .race-tile .track .prmark { bottom: auto; top: -3px; font-size: 14px; z-index: 2; }
 /* the finger that taps a picture (until one was tapped) */
-.race-tile .rtap { position: absolute; left: 50%; top: 14px; z-index: 3; font-size: 20px; line-height: 1; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); transform-origin: 30% 0; animation: raceTap 2.6s ease-in-out calc(1500ms + var(--el, 0ms)) infinite backwards; }
+.race-tile .rtap { position: absolute; left: 50%; top: 14px; z-index: 3; font-size: 20px; line-height: 1; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); transform-origin: 30% 0; animation: raceTap 2.6s ease-in-out calc(2600ms + var(--el, 0ms)) infinite backwards; }
 .race-tile .rfig.me .rtap { top: 20px; }
 @keyframes raceTap { 0%, 55%, 100% { opacity: 0; transform: translate(8px, 14px) scale(1); } 65% { opacity: 1; transform: translate(8px, 14px) scale(1); } 74% { opacity: 1; transform: translate(2px, 4px) scale(.86); } 82% { opacity: 1; transform: translate(6px, 10px) scale(1); } 90% { opacity: 1; transform: translate(2px, 4px) scale(.86); } }
 /* always: my picture bobs a little, the rim of the one I chase beats */
@@ -1635,18 +1635,19 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 @keyframes raceBob { 50% { transform: translateY(-3px); } }
 @keyframes raceRival { 50% { box-shadow: 0 0 0 2px #fff, 0 0 0 6px #ff8a1f, 0 4px 0 3px rgba(90,58,0,.42); } }
 @keyframes raceAim { 50% { transform: translateX(-50%) scale(1.3); } }
-/* the moves of a visit (race.js raceIntro): the bar fills, I run to my place, the others pop up */
-.race-tile.intro .track > i { animation: raceFill .8s cubic-bezier(.2,.8,.3,1) calc(150ms + var(--el, 0ms)) backwards; }
-.race-tile.intro .rfig.me { animation: raceRun .8s cubic-bezier(.2,.8,.3,1) calc(150ms + var(--el, 0ms)) backwards; }
-.race-tile.intro .rfig:not(.me) { animation: racePop .45s cubic-bezier(.3,1.5,.5,1) calc(700ms + var(--k, 0) * 110ms + var(--el, 0ms)) backwards; }
-.race-tile.intro .ryou { animation: raceYou .5s cubic-bezier(.3,1.6,.5,1) calc(950ms + var(--el, 0ms)) backwards; }
+/* the moves of a visit (race.js raceIntro): the bar fills, I run to my place, the others pop up. Calm and after the
+   screen's own fade-in (owner, 19 Dec 2026: the moves were "Too fast"): the run takes 1.4 s, the others come one by one */
+.race-tile.intro .track > i { animation: raceFill 1.4s cubic-bezier(.25,.6,.3,1) calc(400ms + var(--el, 0ms)) backwards; }
+.race-tile.intro .rfig.me { animation: raceRun 1.4s cubic-bezier(.25,.6,.3,1) calc(400ms + var(--el, 0ms)) backwards; }
+.race-tile.intro .rfig:not(.me) { animation: racePop .55s cubic-bezier(.3,1.5,.5,1) calc(1300ms + var(--k, 0) * 200ms + var(--el, 0ms)) backwards; }
+.race-tile.intro .ryou { animation: raceYou .6s cubic-bezier(.3,1.6,.5,1) calc(1700ms + var(--el, 0ms)) backwards; }
 @keyframes raceFill { from { transform: scaleX(0); } }
 @keyframes raceRun { from { left: 0; } }
 @keyframes racePop { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(.3); } }
 @keyframes raceYou { from { opacity: 0; transform: translateX(-50%) scale(.2); } }
 /* ... and in the list: my own row pulses once the list has glided to it, the row of the one I chase nods */
-.rl-scroll.intro .rrow.me { animation: rowSpot 1.5s ease-in-out calc(1300ms + var(--el, 0ms)) backwards; position: relative; z-index: 1; }
-.rl-scroll.intro .rrow.rival-row { animation: rowNod .6s ease-in-out calc(1900ms + var(--el, 0ms)) 2 backwards; position: relative; z-index: 2; }
+.rl-scroll.intro .rrow.me { animation: rowSpot 1.6s ease-in-out calc(2900ms + var(--el, 0ms)) backwards; position: relative; z-index: 1; }
+.rl-scroll.intro .rrow.rival-row { animation: rowNod .6s ease-in-out calc(3500ms + var(--el, 0ms)) 2 backwards; position: relative; z-index: 2; }
 @keyframes rowSpot { 0%, 100% { transform: scale(1); } 20%, 60% { transform: scale(1.035); box-shadow: 0 3px 0 #d99a00, 0 0 0 3px #ffb300, 0 0 16px 6px rgba(255,190,40,.9); } 40%, 80% { transform: scale(1); } }
 @keyframes rowNod { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-4px); } 70% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) {

@@ -398,3 +398,10 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   NEW APK for the name under the Android icon, normal update, no forced install (owner: "Leave it to normal update");
   functions (mail/Mollie texts, SMTP_FROM) redeploy by themselves with the release; no rules. The owner changes the
   Play Console app name and uploads the new feature graphics + screenshot 1 (project files play-store/graphics-1.0/)
+- 2026-12-19 | Ranglijst: the moves on opening are calmer and no longer jump ahead (the owner on 1.0.5, 06:43: "it looks
+  like the animation is faster now if you go to the screen. Too fast"). A redraw when fresh scores came in counted from
+  the first draw instead of what the screen showed, so the run jumped ahead; now it reads the running animation
+  (`raceAt`). The run takes 1.4 s after the screen's fade, the others come one by one, the list glides to my row after
+  the run. Write-up and how to check: `analysis/rank-anim-2026-12-19.md`. Test in t_f_ranking.js | claude/rank-anim-calm
+  | the owner, 19 Dec 15:14 CET: "The animation but write it up and let me check it if its still there in another
+  session" (no new screens: same screens, slower; recording Ranglijst binnenkomen.mp4) | no rules, no functions, no new APK
