@@ -157,7 +157,7 @@ function worldCut(list) {
   return all.filter(x => x.r <= 50 || Math.abs(x.r - 1 - mine) <= 3);
 }
 // 🌐 Iedereen shows nobody who did not say yes (the privacy page: name, level and points are for the family): one
-// question on top until she answers, and a quiet way in at the bottom after a no (Settings has the switch both ways)
+// question until she answers, and a quiet way in at the bottom after a no (Settings has the switch both ways)
 const worldAskHTML = () => S.world === undefined
   ? `<div class="world-ask"><b>${tx('worldAsk')}</b><small>${tx('worldAskWhat')}</small><div class="wa-btns"><button class="go" data-world="1">${tx('worldYes')}</button><button class="btn2" data-world="0">${tx('worldNo')}</button></div></div>` : '';
 const worldOffHTML = () => S.world === false ? `<p class="world-off">${tx('worldOff')} <button class="link-btn" data-world="1">${tx('worldJoin')}</button></p>` : '';
@@ -167,10 +167,12 @@ const rankPageHTML = mode => {
   const salt = !week && !world && list.some(e => e.sun && !e.bot) ? `<p class="rk-salt">${tx('sunSalt')}</p>` : '';
   const risers = week && !world ? raceRisers(list) : [];
   const shown = world ? worldCut(list) : list.map((e, i) => ({ e, r: i + 1 }));
-  const rows = shown.map(({ e, r }, i) => ({ pts: e.points, html: (i && r - shown[i - 1].r > 1 ? '<div class="rrow gap" aria-hidden="true">···</div>' : '') + rankRowHTML(e, r, mode, risers) }));
+  const rows = shown.map(({ e, r }, i) => ({ pts: e.points, me: !!e.me, html: (i && r - shown[i - 1].r > 1 ? '<div class="rrow gap" aria-hidden="true">···</div>' : '') + rankRowHTML(e, r, mode, risers) }));
   const ghost = week && !world && ghostEntry(list);   // the shadow of my own last week: only in my own list
   if (ghost) { const at = rows.findIndex(r => r.pts < ghost.points); rows.splice(at < 0 ? rows.length : at, 0, { html: ghostRowHTML(ghost) }); }
-  const top = world ? worldAskHTML() : week ? raceNewsHTML() : '';
+  // the question sits right above my own row: the list glides to me on a visit, so she sees it where she would stand
+  if (world) { const at = rows.findIndex(r => r.me); rows.splice(at < 0 ? 0 : at, 0, { html: worldAskHTML() }); }
+  const top = !world && week ? raceNewsHTML() : '';
   return `${week ? raceTileHTML(list) : allTileHTML(list)}<div class="rank-block${world ? ' world' : ''}"><div class="rl-scroll">${top}${rows.map(r => r.html).join('')}${salt}${world ? worldOffHTML() : ''}</div></div>`;
 };
 // her answer to 🌐 Iedereen: saved, sent with her score, and the list read again with her in it (or not)

@@ -668,7 +668,7 @@ const TEXT = {
   worldAskWhat: ['Alle spelers zien dan je naam, plaatje en level.', 'All players will see your name, picture and level.'],
   worldYes: ['Ja, doe mee', 'Yes, join'], worldNo: ['Nee', 'No'],
   worldOff: ['Anderen zien jou hier niet.', 'Others do not see you here.'], worldJoin: ['Toch meedoen', 'Join after all'],
-  set_world: ['🌐 In de lijst van iedereen', '🌐 In the list of everyone'],
+  set_world: ['🌐 Lijst van iedereen', '🌐 List of everyone'],
   circlePlaces: [(n, cap) => `${n} van ${cap} plekken`, (n, cap) => `${n} of ${cap} places`],
   circleMembers: [n => `${n} ${pl(n, 'speler', 'spelers')}`, n => `${n} ${pl(n, 'player', 'players')}`],
   circleFree: ['gratis', 'free'],

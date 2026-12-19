@@ -1837,7 +1837,7 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rank-block .world-ask b { font-size: 17px; font-weight: 900; line-height: 1.25; }
 .rank-block .world-ask small { font-size: 15px; font-weight: 700; color: var(--muted); line-height: 1.3; }
 .rank-block .world-ask .wa-btns { display: flex; gap: 8px; justify-content: center; margin-top: 4px; }
-.rank-block .world-ask .wa-btns button { min-height: 44px; min-width: 96px; border-radius: 14px; font: inherit; font-size: 17px; font-weight: 900; }
+.rank-block .world-ask .wa-btns button { flex: 1 1 0; width: auto; margin: 0; white-space: nowrap; min-height: 44px; min-width: 96px; border-radius: 14px; font: inherit; font-size: 17px; font-weight: 900; }
 .rank-block .world-ask .go { border: 0; padding: 6px 16px; background: linear-gradient(#45d28a, var(--green)); color: #fff; box-shadow: 0 4px 0 var(--green-d); text-shadow: 0 1px 0 rgba(0,0,0,.18); }
 .rank-block .world-off { margin: 8px 6px 4px; color: var(--muted); font-size: 15px; font-weight: 800; text-align: center; }
 .rank-block .world-off .link-btn { display: inline; padding: 6px 4px; font-size: 15px; }
