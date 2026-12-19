@@ -305,3 +305,9 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   film: 5 → 5 covered, 5 → 4, 3 → 2 "Op tijd!") instead of the full-screen lessons; first meetings keep the played
   lessons. Test t_how_to_play.js | claude/project-thread-hoy8fo | stills OK'd by the owner on 2026-12-19 ("ok";
   project files how-to-play-19dec/) | no rules, no functions, no new APK
+- Hotfix "Nieuwe familie" refused (the owner's phone, 19 Dec 04:14 CET, "Dat lukte niet. Heb je internet?"): a new family
+  and its invite were stamped with the phone's clock, and the rules take those only when not in the future (t <= now), so
+  a phone clock a few seconds ahead could never make a family. createWrite/joinWrite now send the database clock
+  ({'.sv': 'timestamp'}); a refused family or join logs circle_fail with the HTTP status. Test t_server_time.js (every
+  rule with a strict "<= now" against the game's writes) + emulator line | claude/project-thread-ish1s8 | no stills
+  (nothing to see) | no rules, no functions, no new APK
