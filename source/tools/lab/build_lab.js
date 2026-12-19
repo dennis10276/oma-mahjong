@@ -55,6 +55,8 @@ html = html.replace(/<link rel="manifest"[^>]*>\n?/, '');
 if (!html.includes("'js/main.js']")) throw Error('boot file list not found');
 html = html.replace("'js/main.js']", "'js/main.js', 'lab-ideas.js', 'lab.js']");
 html = html.replace("if (location.protocol === 'file:') c = JSON.parse(localStorage.getItem(KEY) || 'null');", 'c = null;');
+// a timed lab (lab file with "help":false) shows no hint, solve or clock-route buttons
+if (/"help":\s*false/.test(fs.readFileSync(path.join(out, 'lab-ideas.js'), 'utf8'))) html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<style>#labHintControls,#labHintStatus,#labWay{display:none!important}</style>');
 fs.writeFileSync(path.join(out, 'index.html'), html);
 // the same page for a claude.ai artifact (the publisher wraps it in its own document): only the inside
 // of <head> and <body>, in order

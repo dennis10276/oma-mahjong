@@ -73,3 +73,25 @@ test('the lab boots a split save build and restores the default theme once',t=>{
   assert.equal(JSON.parse(existing.get(saveKey)).theme,'classic');
   assert.equal(JSON.parse(existing.get(saveKey)).bg,'jade');
 });
+
+test('a lab file with help off gets pages without the hint, solve and clock-route buttons',t=>{
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'oma-lab-help-'));
+  t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));
+  const tools=path.join(tmp,'tools','lab'),www=path.join(tmp,'www');
+  fs.mkdirSync(tools,{recursive:true});
+  fs.mkdirSync(path.join(www,'js','core'),{recursive:true});
+  fs.copyFileSync(path.resolve(__dirname,'../tools/lab/build_lab.js'),path.join(tools,'build_lab.js'));
+  for(const name of ['lab.js','lab-ideas.js']) fs.writeFileSync(path.join(tools,name),'');
+  fs.writeFileSync(path.join(www,'js','core','save.js'),"const RESET_ID = 'lab-test-marker';");
+  fs.writeFileSync(path.join(www,'index.html'),"<!doctype html><html><head><meta charset=\"utf-8\"></head><body><script>var FILES=['js/main.js'];</script></body></html>");
+  const pages=(name,ideas)=>{
+    const file=path.join(tmp,name+'.js'),out=path.join(tmp,name);
+    fs.writeFileSync(file,'const LAB_IDEAS = '+JSON.stringify(ideas)+';');
+    const result=spawnSync(process.execPath,[path.join(tools,'build_lab.js'),out,file],{encoding:'utf8'});
+    assert.equal(result.status,0,result.stderr);
+    return ['index.html','lab.html'].map(page=>fs.readFileSync(path.join(out,page),'utf8'));
+  };
+  const hides=/#labHintControls,#labHintStatus,#labWay\{display:none!important\}/;
+  for(const page of pages('timed',{help:false,ideas:[]})) assert.match(page,hides);
+  for(const page of pages('helped',{ideas:[]})) assert.doesNotMatch(page,hides);
+});
