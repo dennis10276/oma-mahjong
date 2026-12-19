@@ -991,7 +991,6 @@ const Sound = (() => {
       return { len, notes };
     });
   }
-  const seqLength = seq => parseSeq(seq).reduce((a, e) => a + e.len, 0);
 
   // one synthesized note: oscillators (optionally detuned, bent, with vibrato) -> optional lowpass -> envelope
   function synthNote(f, t, d, vol, o, session) {

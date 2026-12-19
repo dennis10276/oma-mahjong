@@ -102,14 +102,6 @@ function gameMsg(text, ms = 2400, big = false) {
 }
 function clearGameMsg() { clearTimeout(msgT); clearTimeout(msgPend); msgShown = 0; const m = $('#gameMsg'); if (m) { m.replaceChildren(); m.parentNode.classList.remove('msg-on'); } }
 function praise(text) { gameMsg(text, 1500, true); }
-// points float out of the score counter (top right), not over the pile
-function floatScore(text) {
-  const sc = $('#score'); if (!sc) return;
-  const r = sc.getBoundingClientRect();
-  const f = document.createElement('div'); f.className = 'float sc'; f.textContent = text;
-  f.style.left = (r.left + r.width / 2) + 'px'; f.style.top = (r.bottom + 4) + 'px';
-  document.body.appendChild(f); setTimeout(() => f.remove(), 950);
-}
 const flash = () => replay($('#flash'), 'on');
 // something flies across the screen after a big combo: the bee for sunflower tiles, each tile theme its own (THEME_FX, looks/looks.js)
 function flyBy(emoji = '🐝') {

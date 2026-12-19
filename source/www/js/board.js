@@ -332,7 +332,6 @@ function clockBadge() {
   ck.style.left = x.toFixed(1) + 'px'; ck.style.top = y.toFixed(1) + 'px';
   ck.classList.toggle('urgent', left <= 5);
 }
-const setFace = i => { G.tiles[i].el.querySelector('.face').innerHTML = Tiles.boardFace(S.theme, faceOf(i)); decorate(i); };
 /* Drawing the pile (1.58): positions are worked out before anything is put on the screen and the
    whole pile goes in at once, each tile already in its place with its overlays, so the phone styles
    and lays it out a single time. Before, every tile was added, then measured, then moved, then
@@ -444,8 +443,7 @@ function updatePurse(bump = false, incoming = 0) {
   el.textContent = '🪙 ' + coins;
   if (bump && coins) replay(el, 'bump');
 }
-// Older specials still call these for their legacy score records.
-function updateScore() { if (!G.film) updatePurse(); }
+// Older specials still call this for their legacy score records.
 function addScore(pts) { G.score += pts; }
 function clearedGoldPairs() {
   const cleared = [...G.gold].filter(i => !G.alive[i] && !G.tray.includes(i)).length;
