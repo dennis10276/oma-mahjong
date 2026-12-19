@@ -37,9 +37,15 @@ The owner uses more than one AI agent on this project. Read this before changing
   owner (what is in it, rules or APK needed) and asks "release?". Only on the owner's yes: `main` takes `next`
   (`git checkout main && git merge --ff-only origin/next`, or `--no-ff` if `main` moved), then `release.py` as below;
   `next.md` starts a new empty list under the new version. Never merge into `main` or release without that yes.
-- `wip/honest-observer`: the honest test player (no peeking at pictures a move would uncover, smart
-  guessing, clock planning), re-fitted to real players on 2026-10-15, and the tools that remade
-  levels 106-269 for 1.53. Its code is not in the game; only the level table it made is.
+- Thread branches clean themselves up (owner, 2026-12-19: 36 branches "seems like a lot"): the workflow "Branches"
+  (`source/tools/branches.yml`, script `tools/branch_cleanup.sh`, test `t_branch_cleanup.js`) runs on every push to
+  `next` or `main`. A `claude/...` branch whose work is all in `next` or `main` and whose last commit is a day old is
+  deleted; a thread that works on just pushes its branch again. A `claude/...` branch with its own work that sat
+  untouched for 7 days is first put away on the branch `archive/threads`, then deleted: find it with
+  `git log origin/archive/threads --format=%s --grep <name>` and bring it back with
+  `git push origin <commit>:refs/heads/<name>`. Other branches (`wip/...`) are never touched. Branches deleted by hand
+  on 2026-12-19 live on as tags `archive/<branch name>` (for example `archive/wip/honest-observer`, the honest test
+  player whose level table for 106-269 is in the game).
 
 ## Working together
 
