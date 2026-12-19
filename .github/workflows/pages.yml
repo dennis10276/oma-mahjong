@@ -1,0 +1,33 @@
+# Pages: keeps the old web address serving once this repo is private (the owner, 2026-12-19: private, at no cost).
+# Copied to .github/workflows/ by release.py. After every push to main that changes a published file it runs
+# tools/pages_mirror.sh: the published files (never source/) go to the owner's public pages repo
+# <owner>.github.io, folder <this repo's name>, as one commit that is replaced each time.
+# Needs the secret PAGES_DEPLOY_KEY (the private half of a deploy key with write access on the pages repo).
+# Without it the job says so and does nothing, which is right while this repo is still public.
+name: Pages
+on:
+  push:
+    branches: [main]
+    paths: ['play/**', 'dash/**', 'img/**', 'index.html', 'apk.json', '*.apk', 'privacy.html', 'terms.html', 'favicon.png', 'sw-home.js', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  mirror:
+    name: Mirror the published files
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-24.04"') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Put the published files on the public pages repo
+        env:
+          PAGES_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
+          PAGES_URL: git@github.com:${{ github.repository_owner }}/${{ github.repository_owner }}.github.io.git
+          FOLDER: ${{ github.event.repository.name }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: bash source/tools/pages_mirror.sh
