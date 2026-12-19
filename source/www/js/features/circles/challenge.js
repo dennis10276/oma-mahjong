@@ -44,6 +44,7 @@ Object.assign(TEXT, {
   chalOwnVs: [(a, b) => `Nu ${a} · eerst ${b}`, (a, b) => `Now ${a} · before ${b}`],
   chalLostTitle: ['Net niet!', 'Not quite!'],
   chalLostTray: ['Het bakje liep vol. Nog een keer? Niemand ziet dit.', 'The tray filled up. Another go? Nobody sees this.'],
+  chalLostBlocked: ['Er was geen steen meer te pakken. Nog een keer? Niemand ziet dit.', 'No tile was left to take. Another go? Nobody sees this.'],
   chalLostClock: ['De wekker ging af. Nog een keer? Niemand ziet dit.', 'The alarm went off. Another go? Nobody sees this.'],
   chalAgain: ['↻ Nog een keer', '↻ Again'],
   chalStop: ['Stoppen', 'Stop'],
@@ -191,7 +192,7 @@ function chalLost(why) {
   G.logged = true;
   logEvt('chal_end', { r: why, lv: G.level });
   Sound.stuck(); buzz([40, 80, 40]);
-  openModal(`<div class="nt-ico">${why === 'clock' ? '⏰' : '🧺'}</div><h2>${tx('chalLostTitle')}</h2><p>${tx(why === 'clock' ? 'chalLostClock' : 'chalLostTray')}</p>
+  openModal(`<div class="nt-ico">${why === 'clock' ? '⏰' : why === 'blocked' ? '🧊' : '🧺'}</div><h2>${tx('chalLostTitle')}</h2><p>${tx(why === 'clock' ? 'chalLostClock' : why === 'blocked' ? 'chalLostBlocked' : 'chalLostTray')}</p>
     <button class="big-btn play" id="clAgain"><span class="bb-text"><b>${tx('chalAgain')}</b></span></button>
     <button class="link-btn" id="clStop">${tx('chalStop')}</button>`, false);
   $('#clAgain').onclick = () => { closeModal(); begin(G.o, true); };

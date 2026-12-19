@@ -144,20 +144,32 @@ module.exports = [
     },
   },
   {
-    name: 'mechanics: never stuck because of ice or locks alone',
-    async run(t, { startLevel, sleep }) {
+    // (the owner, 2026-12-19: "the sun", all ice melting by itself when nothing can be taken, goes out of the game)
+    name: 'mechanics: only frozen tiles free: the try ends and says why, the ice does not melt by itself',
+    async run(t, { startLevel, sleep, modal }) {
+      const freeze = keep => {
+        const G = __mj.G;
+        G.ob = G.ob || { need: {}, left: {}, locks: new Set(), keys: [], unlocked: true }; G.inb = G.inb || __mj.Layouts.iceNeighbors(G.tiles);
+        let kept = 0;   // freeze every tile that is free right now, but for the first `keep`
+        G.tiles.forEach((x, i) => { if (__mj.Layouts.isFree(i, G.alive, G.nb) && kept++ >= keep) { G.ob.need[i] = 9; G.ob.left[i] = 9; } });
+        obStuck();
+        return { take: G.tiles.some((x, i) => __mj.canTake(i)), ice: Object.values(G.ob.left).filter(n => n > 0).length > 0, over: !!G.overShown, tray: G.tray.length };
+      };
       const p = await t.phone({ state: { ...DAAN, level: 40 } });
       await startLevel(p, 36);
-      const r = await p.evaluate(() => {
-        const G = __mj.G;
-        // freeze every tile that is free right now
-        G.ob = G.ob || { need: {}, left: {}, locks: new Set(), keys: [], unlocked: true }; G.inb = G.inb || __mj.Layouts.iceNeighbors(G.tiles);
-        G.tiles.forEach((t, i) => { if (__mj.Layouts.isFree(i, G.alive, G.nb)) { G.ob.need[i] = 9; G.ob.left[i] = 9; } });
-        const before = G.tiles.some((t, i) => __mj.canTake(i));
-        obRelief();
-        return { before, after: G.tiles.some((t, i) => __mj.canTake(i)) };
-      });
-      t.eq(r, { before: false, after: true }, 'the ice gives way');
+      t.eq(await p.evaluate(freeze, 1), { take: true, ice: true, over: false, tray: 0 }, 'one tile can still be taken: the try goes on');
+      t.eq(await p.evaluate(freeze, 0), { take: false, ice: true, over: true, tray: 0 }, 'nothing can be taken: the ice stays and the try is over');
+      await sleep(900);
+      const why = await p.evaluate(() => $('.loss-pop .loss-why') && $('.loss-pop .loss-why').textContent);
+      t.ok(/ijs/.test(why || '') && !/vakjes/.test(why || ''), 'the loss pop-up says it was the ice, not a full tray', why);
+      t.ok((await modal(p)).buttons.includes('sRetry'), 'with Nog een keer');
+      // a family challenge ends the same way, with its own words
+      const q = await t.phone({ state: { ...DAAN, level: 40 } });
+      await startLevel(q, 36);
+      await q.evaluate(() => { __mj.G.mode = 'chal'; });
+      await q.evaluate(freeze, 0); await sleep(300);
+      const m = await modal(q);
+      t.ok(/geen steen meer te pakken/i.test(m.text || '') && m.buttons.includes('clAgain'), 'challenge: its own pop-up', m.text);
     },
   },
   {

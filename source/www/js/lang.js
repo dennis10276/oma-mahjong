@@ -314,7 +314,6 @@ const TEXT = {
   iceThick: ['🧊 Dik ijs: haal 2 aangrenzende stenen weg', '🧊 Thick ice: remove 2 touching tiles'],
   iceThin: ['🧊 Bevroren: haal eerst een aangrenzende steen weg', '🧊 Frozen: first remove a touching tile'],
   lockedTap: ['🔒 Op slot: speel eerst het 🔑-paar weg', '🔒 Locked: first clear the 🔑 pair'],
-  iceSun: ['☀️ Het ijs smelt vanzelf', '☀️ The ice melts by itself'],
   newTile: [t => `Nieuw: ${t}`, t => `New: ${t}`],
   nt_ice: ['Bevroren stenen', 'Frozen tiles'],
   nt_ice_text: ['Een bevroren steen kun je nog niet pakken. Haal <b>een aangrenzende steen van het bord</b>: <b>ernaast, erboven, erop én eronder</b> tellen mee. ❄️ heeft 1 steen nodig, ❄️❄️ heeft 2 nodig. Alleen omdraaien helpt niet. Na het smelten moet de steen ook <b>vrij</b> liggen.',

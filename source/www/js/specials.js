@@ -194,18 +194,18 @@ function showKeys() {
   over.forEach(j => replay(G.tiles[j].el, 'xray', 1500));
   keys.forEach(j => replay(G.tiles[j].el, 'obhint', 1500));
 }
-// never stuck because of ice or locks alone: if nothing at all can be taken, they give way
-function obRelief() {
+// Only frozen or locked tiles lie free and none of them can be taken: the try is over, like a full tray. Ice and locks
+// never give way by themselves (the owner, 2026-12-19: "the sun", all ice melting at this point, goes out of the game).
+// The loss pop-up says why (features/loss/loss.js lossBlocked), because the tray still has room.
+function obStuck() {
   if (!G || !G.ob || G.done || G.overShown || G.flights || G.tray.length >= SLOTS) return;
   let anyFree = false;
   for (let i = 0; i < G.tiles.length; i++) if (free(i)) { anyFree = true; if (canTake(i)) return; }
   if (!anyFree) return;
-  replayMark('relief');
-  if (Object.keys(G.ob.left).some(k => G.ob.left[k] > 0)) {
-    Object.keys(G.ob.left).forEach(k => { if (G.ob.left[k] > 0) { G.ob.left[k] = 0; decorate(+k); crackFx(+k); } });
-    praise(tx('iceSun')); Sound.unlock();
-  } else if (!G.ob.unlocked) unlockAll();
-  saveCur();
+  replayMark('blocked');
+  G.busy = true; G.overShown = true; G.blocked = true;
+  syncClock();
+  gameOver();
 }
 
 // the first time a new kind of tile shows up: a short explanation before playing

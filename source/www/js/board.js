@@ -289,7 +289,7 @@ function afterLand() {
     }
     return;
   }
-  if (G.flights === 0) { checkStuck(); obRelief(); jokerLeftover(); maybeAutoFinish(); maybeLucky(); }
+  if (G.flights === 0) { checkStuck(); obStuck(); jokerLeftover(); maybeAutoFinish(); maybeLucky(); }
 }
 
 // ---------- drawing ----------
@@ -899,7 +899,7 @@ function retryFlower(grit) {
 }
 // the pop-up: how far she came, her best, a petal, and from the 3rd / 5th loss a way out or a helper (features/loss/loss.js)
 function gameOver() {
-  if (G.mode === 'chal') return chalLost('tray');   // (circles/challenge.js: a lost challenge is never counted or reported)
+  if (G.mode === 'chal') return chalLost(G.blocked ? 'blocked' : 'tray');   // (circles/challenge.js: a lost challenge is never counted or reported)
   const g = G;
   const grit = failTry();
   clockStuck();   // (a full tray breaks a row of rings: features/clock/clock.js)

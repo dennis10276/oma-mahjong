@@ -140,8 +140,8 @@ A level saved from the other set of levels is not resumed (it starts fresh). The
   twin (with an empty tray it waits and takes the next tile); as the very last tile it gives a bonus
 - level 35+: ice 🧊: a frozen tile can only be taken after a tile next to / on / under it is gone
   (thick ice ❄️❄️: two). Level 45+: lock 🔒 and key 🔑: locked tiles open once the key pair is played.
-  Placed from a known solution (`Layouts.obstacles`), so every level stays solvable; if nothing at all
-  can be taken the ice melts / the locks open by themselves.
+  Placed from a known solution (`Layouts.obstacles`), so every level stays solvable. If only frozen
+  or locked tiles are free and none can be taken, the try is over (the ice no longer melts by itself, 2026-12-19).
 - a face-down tile whose twin waits in the tray matches as soon as it is tapped
 
 Piles (1.26): many different shapes, roughly the screen's shape (a random pick among the good fits, so
