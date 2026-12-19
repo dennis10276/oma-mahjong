@@ -245,7 +245,7 @@ module.exports = [
       // the solo pass from Settings: the website with this player, then the pass from the database
       await p.evaluate(() => adChoice(() => { }, 'settings')); await sleep(200);
       await p.evaluate(() => document.querySelector('#adSolo').click()); await sleep(200);
-      t.eq(await p.evaluate(() => window.__opened), ['https://omajong.nl/reclamevrij/?p=test-ann'], 'the website opens for this player');
+      t.eq(await p.evaluate(() => window.__opened), ['https://omasmahjong.nl/reclamevrij/?p=test-ann'], 'the website opens for this player');
       db.set('adFree/test-ann', { until: NOW + 365 * DAY });
       await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await sleep(400);
       t.eq(await p.evaluate(() => adWhy()), 'solo', 'back in the game: no ads');

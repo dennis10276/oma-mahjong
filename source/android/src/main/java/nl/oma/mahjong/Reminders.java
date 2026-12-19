@@ -47,7 +47,7 @@ import java.util.concurrent.TimeUnit;
    colour, whatever the app gives it), the accent is the colour of the button the tap leads to in the game (the daily
    puzzle's orange, the green of the family week; both dark enough that Android does not shift them: the first gold
    turned brown on a white card).
-   From Android 12 the reminder is an Omajong card (layout/remind_card.xml, closed: remind_row.xml): the picture of
+   From Android 12 the reminder is an Oma's Mahjong card (layout/remind_card.xml, closed: remind_row.xml): the picture of
    sunflower tiles on the sunflower field (remind_pic, drawn from the real game), the app logo in colour beside the
    title, the game's font (Nunito, drawn as pictures: Android cannot use an app's font there) and the game's own button with the game's own word ("Nu spelen"), on the cream of
    the game's pop-ups. A tap anywhere opens the game. It is a reminder from the app and looks like one: never dress it
@@ -389,7 +389,7 @@ final class Reminders {
     }
 
     // the reminder as a chat line from the game (style "chat", see the top of this file); 0 = not on this phone, 1 = shown,
-    // 2 = shown with the Omajong picture in the message, 3 = and with the reminder's own small picture after it (fold,
+    // 2 = shown with the Oma's Mahjong picture in the message, 3 = and with the reminder's own small picture after it (fold,
     // see "Art"). pic = the tiles picture for it (null = none, style "chat-text")
     private static int chat(Context ctx, Notification.Builder b, boolean week, String title, String text, String go, Bitmap logo, Bitmap pic, boolean bare, Bitmap whole, boolean sender, Bitmap fold) {
         if (Build.VERSION.SDK_INT < 30 || logo == null) return 0;
@@ -414,7 +414,7 @@ final class Reminders {
                 .setShortLabel(title).setLongLived(true).setIcon(icon).setIntent(open).setPerson(game).build());
         }
         long now = System.currentTimeMillis();
-        Notification.MessagingStyle st = new Notification.MessagingStyle(new android.app.Person.Builder().setName("Omajong").build())
+        Notification.MessagingStyle st = new Notification.MessagingStyle(new android.app.Person.Builder().setName("Oma's Mahjong").build())
             .addMessage(new Notification.MessagingStyle.Message(text, now - 1000, game));
         // Android paints a chat line in its own colours (owner, 2026-12-17, on the card's colours: "cant we use these
         // colors ... In this message"): the one thing of ours it shows inside a message is a picture, like a photo
@@ -508,7 +508,7 @@ final class Reminders {
         return u;
     }
 
-    // the reminder as an Omajong card (Android 12 and up; the layouts say what is where). The title and text set on
+    // the reminder as an Oma's Mahjong card (Android 12 and up; the layouts say what is where). The title and text set on
     // the builder stay: the lock screen, a watch and a screen reader use those.
     // me = a picture of the player from the game (the look's "large"), app = the app logo: with me the round picture is
     // the player and the logo a small badge on its corner (owner, 2026-12-17: "The small icon should show the apps

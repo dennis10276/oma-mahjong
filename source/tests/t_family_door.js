@@ -5,9 +5,9 @@
    - On an iPhone the link stays in the address so the home-screen icon carries it, and is acted on once there.
    - The family button sits at the top of the home screen and follows where the player is. */
 'use strict';
-const HOME = 'https://omajong.nl/play/';
+const HOME = 'https://omasmahjong.nl/play/';
 const launch = () => { window.__familyLaunch = true; };
-// omajong.nl/play/ played by the test server (as in t_move.js), for what only happens on the real address or on https
+// omasmahjong.nl/play/ played by the test server (as in t_move.js), for what only happens on the real address or on https
 const routes = lib => [[HOME + '**', async route => {
   const u = new URL(route.request().url());
   return route.fulfill({ response: await route.fetch({ url: lib.server.url + u.pathname.replace(/^\/play\//, '') }) });
@@ -15,7 +15,7 @@ const routes = lib => [[HOME + '**', async route => {
 function atHome(arg) {
   window.__familyLaunch = true;
   window.__move = { on: true, home: arg.home };
-  if (location.hostname === 'omajong.nl') try { delete Navigator.prototype.serviceWorker; } catch (e) { }
+  if (location.hostname === 'omasmahjong.nl') try { delete Navigator.prototype.serviceWorker; } catch (e) { }
   if (arg.standalone) Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true });
 }
 const fam = (FakeDB, extra = {}) => new FakeDB({ founders: { count: 120 }, ...extra });
@@ -35,7 +35,7 @@ module.exports = [
       t.eq(await a.evaluate(() => location.search), '', 'the link is gone from the address (a reload does not ask again)');
       await a.fill('#ciName', 'De Zonnebloemen'); await click(a, '#ciMake');
       await a.waitForSelector('#ivClose');
-      t.ok((await modal(a)).text.includes('omajong.nl/uitnodiging/?c='), 'and making it goes on to the invite');
+      t.ok((await modal(a)).text.includes('omasmahjong.nl/uitnodiging/?c='), 'and making it goes on to the invite');
       // the same link for someone who already has a family of their own: that family with its invite, not a second one
       await withLink(a, '?familie=nieuw');
       await a.waitForSelector('#ciInvite', { timeout: 6000 });
@@ -79,7 +79,7 @@ module.exports = [
     name: 'family door: it waits for a pop-up that is in the way, and the Android app passes it on',
     async run(t, lib) {
       const { FakeDB, modal, click, sleep } = lib;
-      // a new player on omajong.nl is first asked "did you already play?"; the family link comes after that, not instead of it
+      // a new player on omasmahjong.nl is first asked "did you already play?"; the family link comes after that, not instead of it
       const p = await t.phone({ db: fam(FakeDB), init: atHome, initArg: { home: HOME }, routes: routes(lib), url: HOME + '?familie=nieuw', state: null });
       await p.waitForSelector('#mvNew', { timeout: 8000 });
       await sleep(1600);
@@ -174,7 +174,7 @@ module.exports = [
       t.eq(await read(), ['alone', 'Nodig je familie uit', 'De Zonnebloemen', false], 'my family with nobody in it yet: invite');
       await click(p, '#btnHomeFamily');
       await p.waitForSelector('#ivCopy');
-      t.ok((await modal(p)).text.includes('omajong.nl/uitnodiging/?c='), 'one tap shares the invite');
+      t.ok((await modal(p)).text.includes('omasmahjong.nl/uitnodiging/?c='), 'one tap shares the invite');
       await click(p, '#ivClose');
       // someone joins
       const cid = await p.evaluate(() => S.circleCur), c = db.get('circles/' + cid);

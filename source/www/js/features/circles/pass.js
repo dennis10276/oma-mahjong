@@ -1,13 +1,13 @@
 // uses: core/* (S, save, toast, esc, openModal, closeModal, $, logEvt, DB_AUTH), core/auth, rules, lang,
 //       grandma (careMode), circles/circles, circles/screen (circleData, syncCircles, fetchCircleRanking, inviteCode, dateText)
-/* Omajong — the Familiepas: one year of ranking for a circle that needs it (an 'extra' circle after its
+/* Oma's Mahjong — the Familiepas: one year of ranking for a circle that needs it (an 'extra' circle after its
    free week). EUR 19.99, paid once, stops by itself. It belongs to the circle, not to the buyer's phone, so
    everyone in the circle has it on Android, iPhone and the computer.
 
    Two ways to pay, never both on one device:
    - In the Android app: Google Play Billing (the app's PassBilling.java through window.Android). Play's rules
      forbid pointing to any other way to pay from the app, so the app never mentions the website.
-   - In a browser (iPhone, iPad, computer): the Omajong website with Mollie (RULES.circles.passUrl ?c=<invite code>).
+   - In a browser (iPhone, iPad, computer): the Oma's Mahjong website with Mollie (RULES.circles.passUrl ?c=<invite code>).
    The phone never writes the pass itself: the server checks every payment (source/functions) and writes
    circles/<cid>/pass. The game only reads it back (Circles.state).
    Off until RULES.circles.pass; never shown in grandma mode. */

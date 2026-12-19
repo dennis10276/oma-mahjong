@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, shop/catalog, shop/shop
-/* Omajong — family/week: the week (Monday to Sunday), my points and the result of last week. */
+/* Oma's Mahjong — family/week: the week (Monday to Sunday), my points and the result of last week. */
 'use strict';
 
 // ---- the week (Monday 00:00 to Sunday 23:59) ----

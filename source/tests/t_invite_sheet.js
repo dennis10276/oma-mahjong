@@ -77,8 +77,8 @@ module.exports = [
     async run(t, { FakeDB, sleep }) {
       const site = [];
       const routes = [
-        [/omajong\.nl\/play\/(version|bundle)\.json/, r => r.fulfill({ status: 404, body: '' })],
-        [/^https:\/\/omajong\.nl\/play\/(fonts\/nunito-[\w-]+\.woff2|icons\/icon192\.png|style\.css)/, r => {
+        [/omasmahjong\.nl\/play\/(version|bundle)\.json/, r => r.fulfill({ status: 404, body: '' })],
+        [/^https:\/\/omasmahjong\.nl\/play\/(fonts\/nunito-[\w-]+\.woff2|icons\/icon192\.png|style\.css)/, r => {
           const rel = new URL(r.request().url()).pathname.replace('/play/', ''); site.push(rel);
           r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(path.join(WWW, rel)) });
         }],
@@ -99,7 +99,7 @@ module.exports = [
         && /"\/play\/style\.css",\s*"headers": \[\s*\{\s*"key": "Access-Control-Allow-Origin"/.test(fb), 'the website lets the app read the logo, the fonts and the styles');
       // offline (the website out of reach): no picture rather than one without styles; the box stays
       await p.evaluate(() => closeModal());
-      await p.route(/^https:\/\/omajong\.nl\/play\/style\.css/, r => r.abort());
+      await p.route(/^https:\/\/omasmahjong\.nl\/play\/style\.css/, r => r.abort());
       t.eq(await p.evaluate(async () => [await pageCSS(), await snapRanking({ fam: 'x', sub: 'y', q: 'z', foot: 'w' })]), [null, ''], 'without the styles there is no picture');
       t.eq(p.errors, [], 'no errors');
     },

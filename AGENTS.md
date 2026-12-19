@@ -37,9 +37,15 @@ The owner uses more than one AI agent on this project. Read this before changing
   owner (what is in it, rules or APK needed) and asks "release?". Only on the owner's yes: `main` takes `next`
   (`git checkout main && git merge --ff-only origin/next`, or `--no-ff` if `main` moved), then `release.py` as below;
   `next.md` starts a new empty list under the new version. Never merge into `main` or release without that yes.
-- `wip/honest-observer`: the honest test player (no peeking at pictures a move would uncover, smart
-  guessing, clock planning), re-fitted to real players on 2026-10-15, and the tools that remade
-  levels 106-269 for 1.53. Its code is not in the game; only the level table it made is.
+- Thread branches clean themselves up (owner, 2026-12-19: 36 branches "seems like a lot"): the workflow "Branches"
+  (`source/tools/branches.yml`, script `tools/branch_cleanup.sh`, test `t_branch_cleanup.js`) runs on every push to
+  `next` or `main`. A `claude/...` branch whose work is all in `next` or `main` and whose last commit is a day old is
+  deleted; a thread that works on just pushes its branch again. A `claude/...` branch with its own work that sat
+  untouched for 7 days is first put away on the branch `archive/threads`, then deleted: find it with
+  `git log origin/archive/threads --format=%s --grep <name>` and bring it back with
+  `git push origin <commit>:refs/heads/<name>`. Other branches (`wip/...`) are never touched. Branches deleted by hand
+  on 2026-12-19 live on as tags `archive/<branch name>` (for example `archive/wip/honest-observer`, the honest test
+  player whose level table for 106-269 is in the game).
 
 ## Working together
 
@@ -123,7 +129,7 @@ The owner uses more than one AI agent on this project. Read this before changing
 - Release 1.70 (owner, 2026-11-16: "is codex done with 251-299? if so, release 1.70 for the new levels 251-299 with wip/top-tools"):
   levels 251-299 brought to about 60 px like 100-249 (every ordinary level at least 58 px on the 392 x 730 reference, at most
   6.5 wide and 8 rows, no tile straight on one tile), each with the same trap (exact clock route and spare, special effects and
-  prerequisites, wrong moves, own proof; Codex Tasks 20-24, `source/analysis/refit-251-299.json`, `refit-release.md`); approved
+  prerequisites, wrong moves, own proof; Codex Tasks 20-24, `source/analysis/refit-251-299.json`); approved
   swaps 262<->260 and 277<->280. Saved games on a changed board restart (per-board save revision, `boardVersions`); progress
   and stars stay. Display: 12 px between the tray and the pile (1.69 left 2 px; Gerda, level 219), hint and shuffle as coins
   beside the tray instead of a row under the pile (screen-made levels keep their shape: measured as if the old 48 px row were
@@ -183,7 +189,7 @@ The owner uses more than one AI agent on this project. Read this before changing
   levels people are playing.
 - The sunny route's climb (owner, 2026-12-18: "We want to fix 1-100 and then let the climb adapt like it does now. If the
   player has a higher level on steep route then current sunny then I want it to be made harder and harder without limit if
-  they keep winning"; design and plan `source/analysis/sun-climb-2026-12-18*.md`). Sunny levels 1-100 are fixed (the old
+  they keep winning"; design `source/analysis/sun-climb-2026-12-18.md`). Sunny levels 1-100 are fixed (the old
   care rule: a few face-down tiles on top, high first-try target). From 101 every level has a place on a climb
   (`CARE_CLIMB`, `Layouts.careFit` from the sunny tries `S.att.Z<n>`): 0 = 8% face-down (family rule) / 75% target,
   100 = the family's 40% / 42%; one place per level, 10 back after a level of 4+ tries, 3 up after 3 first-try wins in a
@@ -216,8 +222,7 @@ The owner uses more than one AI agent on this project. Read this before changing
   slicker"). Spelen plays the sunny route in grandma mode (part `levels`) and for anyone whose sunny level is higher than
   their steep one (`playSun()`, owner 15 Dec); the tile then shows ⛰️ Steep. PERFECT and the
   3-star filter count the steep route only; points of both count; the ranking shows `topLevel()` with `sun: true` (🌻) in
-  `scores/` and circle cards (rule field added: the owner must publish the new rules.json, until then the phone sends without
-  `sun`). Grandma-mode players' existing levels moved once to their sunny route (`moveCareToSun`, `S.sunV`); their steep route
+  `scores/` and circle cards (rule field `sun`). Grandma-mode players' existing levels moved once to their sunny route (`moveCareToSun`, `S.sunV`); their steep route
   starts at 1. The daily puzzle is one for everyone. Ads, the founders seat, the sunflower frame and level trophies use the
   higher route. Design: project files `grandma-mode/design.md`. Tests: `t_routes.js`, `t_grandma.js`.
 
@@ -237,8 +242,7 @@ The owner uses more than one AI agent on this project. Read this before changing
   shows beside the name on rows, the climb, the family box, the card (pill) and the plaque. No mark, no gift: the always-PERFECT
   counts only with `S.gp`; a yes from before 2.02 is asked once "Oma of opa?" / "Toch niet". The mark is no longer
   phone-only: whether you are an oma or opa (only when you say so yourself) is visible to your family, through the field
-  `gp` in `scores/` and circle cards (rules: 'oma' or 'opa'; sent with the `dPts` fall-back, so ONE publish of rules.json
-  covers both; until then the mark shows only on her own phone). The privacy page lists it. Never logged in events; the
+  `gp` in `scores/` and circle cards (rules: 'oma' or 'opa'). The privacy page lists it. Never logged in events; the
   "70" answer itself is never uploaded. Settings: "Ik ben 70 of ouder" 👵 Oma / 👴 Opa / uit. A restored or new phone asks
   again. The dashboard does not know the answer: its "Altijd PERFECT" switch shows Uit for such a player until switched by
   hand. Other phones show what is in `scores/<pid>/perfect`: a phone on an older version keeps its old sign until it
@@ -276,7 +280,10 @@ The owner uses more than one AI agent on this project. Read this before changing
   an orange rim. Every picture is a button with a button's edge, mine too (my own card); a finger taps one until a picture was
   tapped once (`S.rkTap`). Each visit (`raceIntro`): I run along the track to my place, the others pop up, and on both pages the
   list glides to my own row when it is below the fold (`rankSpotMe`, once per page per visit, not after she moved the list); my
-  row pulses, the row above nods. A redraw during the moves goes on where they were (`--el`).
+  row pulses, the row above nods. A redraw during the moves goes on where they were (`--el`), read from the running
+  bar animation itself (`raceAt`), never from the time of the first draw (that ran them ahead: owner, 2026-12-19, "Too fast").
+  Calm timing: the run 1.4 s after the screen's fade, the others one by one, the list's own 0.9 s glide after the run
+  (`analysis/rank-anim-2026-12-19.md`).
   Nothing moves with reduced motion.
 - Rows (one sub-line, ellipsis): "+20 vandaag" / "vandaag nog niet gespeeld" from the score line's `dPts` ("YYYY-MM-DD:n", the day
   inside because a circle card's `t` is its join time; a line without it shows nothing), "▲ 1 plek" since my last look
@@ -301,8 +308,7 @@ The owner uses more than one AI agent on this project. Read this before changing
   `race_go {g: 'card'}`. A blocked player gets only the old small card (`openPlayer`) to unblock or report.
 - One line of family news on top of the list (replaces the sunny wink there), worked out on the phone from `S.rkSnap`: daily puzzle
   won, new level, cup, passing someone, Stijger. Never about the player, never bad news. "meer ›" opens a sheet of 5 with one-tap hearts.
-- `dPts` (and since 2.02 H `gp`, the oma/opa mark) are new fields in `scores/` and circle cards: rules.json carries them; until the
-  owner publishes the new rules the phone sends without them (one extra request) and nobody shows the day line or the mark. Tests: `t_f_race.js` (Node), `t_f_ranking.js`.
+- `dPts` (and since 2.02 H `gp`, the oma/opa mark) are new fields in `scores/` and circle cards: rules.json carries them (a phone whose write is refused sends once more without them). Tests: `t_f_race.js` (Node), `t_f_ranking.js`.
 
 ## The alarm clock, taught in the game (owner, 2026-12-16; from 2.01)
 
@@ -386,57 +392,10 @@ The owner uses more than one AI agent on this project. Read this before changing
 
 ## Predictions on the dashboard
 
-- Off since 2026-10-22 (owner: not good enough). The Voorspelling card is gone and predict*.json is not
-  downloaded; `dash/?pred=1` still shows the old card. Codex and Gemini are making better predictions,
-  to show in the live game and the level cards: switch them on there when the owner approves. The files and
-  notes below stay as they are.
-
-- Release 1.56 only improves tutorials; all boards are identical to 1.55. Current
-  predictions carry the same numbers under version 1.56, with 1.55 registered as
-  comparable on all levels and its original file preserved in `predict-1.55.json`.
-- Release 1.57 adds actual help-message events to Live verloop; boards and
-  prediction numbers are unchanged. The 1.56 file is archived as
-  `predict-1.56.json`, and both 1.55 and 1.56 remain comparable on all levels.
-- Release 1.58 only makes starting, matching and the lessons smoother; boards and prediction
-  numbers are unchanged. The 1.57 file is archived as `predict-1.57.json`; 1.55-1.57 stay
-  comparable on all levels.
-- Release 1.59 adds the game tips (js/coach.js); boards and prediction numbers are unchanged. The
-  1.58 file is archived as `predict-1.58.json`; 1.55-1.58 stay comparable on all levels.
-- Release 1.60 fixes the game tips (a better route never takes the clock after its last move) and makes
-  the ice, lock and pair explanations real-game films in the player's theme; boards are unchanged
-  (predictions are off on the dashboard, predict.json stays at 1.59).
-- Release 1.62: on a level with game tips the plain "the alarm went
-  off" window (no own film) is no longer logged as help. In 1.59-1.61 it was, so the dashboard showed
-  "Uitleg getoond: Wekker" after every lost try (Mrs. Doubtfire, level 132) although the player only saw
-  one line. The dashboard also leaves those old one-line messages out.
-- Release 1.63: finished attempts cannot be saved/resumed as partial duplicate replays;
-  replay uploads time out after 15 seconds and retry on return to the foreground. In Alle levels,
-  replay buttons use active duration: under 60 seconds muted red, 60-119 seconds green,
-  120+ seconds stronger green, unknown duration neutral. Boards and predictions are unchanged.
-- Release 1.64 (owner, 2026-11-06): the peek pair (a turned-over face-down tile and its free twin go together
-  without a tray slot, even with 3 waiting) is known to the hint and to `Hard.validSolution` (with `g.down`).
-  The hint prefers a way without such a pair; when the pair is the only way out it shows only the face-down
-  tile. A tap on a locked tile, free or still covered, wiggles the keys, and tiles lying on a buried key turn
-  see-through for a moment (from the on-hold `wip/release-1.63`; its levels 175-200 are NOT in this release:
-  players are past them and 175-199 stay as they are). Boards and predictions are unchanged.
-
-- `dash/predict.json` (source: `source/site/dash/predict.json`) holds, per player, the prediction for
-  their next 60 levels: first try, within 2 and within 4 tries. The dashboard shows it in the card
-  "Voorspelling", with the real results next to it once played. It picks the file of the player's app
-  version: older versions keep their own file (`previousVersions`, e.g. `predict-1.54.json`), and
-  `comparable` lists older versions whose results still count for some levels (same boards).
-- From 1.55 (2026-10-16): the move-based test player per person (`fit.model: 'move'`), made on
-  `wip/honest-observer` (`source/tools/sim/refit`, notes in `source/analysis/honest-refit.md` there):
-  their own habits from their recorded games (what kind of move per situation: turn a tile over, pair,
-  single, fatal 4th tile; `kinds.js`), the engine's choice within that kind (care level 2), memory of a
-  lost try 75/50/75%; then corrected for how it has gone lately (per person) with a slope shared by the
-  family, plus how the family did on that exact board before (boards are the same for everyone).
-  Steps: `dataset.js` (fresh data), `mimic_data.js`, `mbot_chains.js` + `dash_chains.js` per person,
-  `mbot_recal2.js` (rolling test, `BOARD=1 SAVE=1`), `predict_mbot.js <name> <from>`,
-  `finalize_predict.js`, `publish_mbot.js <version> <file> '<comparable>' '<previous versions>'`.
-  Publishing it changes no game version: copy it to both places (`source/site/dash/` and `dash/`).
-- A single first try stays close to a coin flip for this family (rolling test: first tries tell won
-  from lost with AUC ~0.65); the chances are honest on average, not a promise per level.
+- Off since 2026-10-22 (owner: not good enough). The Voorspelling card and its files (`source/site/dash/predict*.json`,
+  made for the boards of 1.53-1.59 on `wip/honest-observer`) are only reachable with `dash/?pred=1`, and for a player on
+  today's version the card says there is no matching prediction. Nothing downloads them otherwise
+  (`t_dash_prediction_versions.js`). Do not build on them; removing the card, its files and its tests is an open cleanup.
 
 ## Drawing the board and the lessons (from 1.58)
 
@@ -460,101 +419,36 @@ The owner uses more than one AI agent on this project. Read this before changing
   in the game: run `python3 source/tools/emoji_fonts.py` (it scans www/), else `t_emoji_style.js` fails. Recorded as `em`
   in `lookInfo()`.
 
-- Release 1.67 (2026-11-09): direct taps keep the tile under the finger even when blocked; only empty-space taps snap to the nearest free tile within 6–10 CSS pixels. Android portrait opt-outs are application-level manifest properties and require the 1.67 APK (code 83). The selected pink family leaderboard ships too. Physical iPad/Android-tablet testing remains outstanding. Verification: `source/analysis/tablet-tapping-2026-11-09.md`.
+- Taps (1.67): a direct tap keeps the tile under the finger even when it is blocked; only a tap on empty space snaps to the nearest free tile within 6-10 CSS pixels. Portrait opt-outs for tablets are application-level manifest properties.
 
 - Board tiles live in one group per layer (`#board > .lyr > .tile`); `G.tiles[i].el` is the tile. A
   tile only rises above tiles of its own group: use `glow(i, 'lucky'|'nudge', on)` to show one above
   the pile. Classic faces on the board are shared pictures (`Tiles.boardFace`), not live SVG.
 - Build the pile with `renderBoard` (positions first, one insertion); do not measure the page in
   code that runs on every tap. Sparkles are `FX.burst`/`FX.emoji` (graphics chip, `js/core/fx.js`).
-- Lessons: `LESSON_SCENES` / `LESSON_STEPS` in `specials.js`. Findings and numbers:
-  `source/analysis/smooth-1.58.md`; `tests/perf_probe.js` and `tests/perf_trace.js` measure.
+- Speed findings and numbers: `source/analysis/smooth-1.58.md`; `tests/perf_probe.js` and `tests/perf_trace.js` measure.
 
-## Game tips (from 1.59, js/coach.js; decisions by the owner, 2026-10-22)
+## Families (circles) and safety tools (owner, 2026-12-14; live since 2.01)
 
-> Removed in the refactor (see source/README.md "Removed features"): the game tips and animated lessons are gone; the intro films (js/features/intro.js) explain a mechanic now. Kept as history only.
-
-- Release 1.68 (owner, 2026-11-12): automatic tips between attempts
-  are removed, including retry reminders, restart reviews and clock/tray loss films. Tips remain
-  available manually. First appearances of new tiles require instructions before play; animated
-  examples must finish once before confirmation. Existing completed introductions remain completed.
-  This supersedes the automatic-tip schedule below. The owner approved release on 2026-11-12.
-
-- From level 60 (`RULES.coach`) no lesson shows on its own: no retry reminders, no lesson after a
-  clock timeout. First-time introductions of a new tile kind stay (the clock at 80 is a real-game film).
-- After a lost try (a 4th tile, the clock, or starting over: a restart counts) the player sees a film
-  of their own last moves and the better move, tied to its tip: once at the 3rd lost try of a level,
-  then at the 9th, 12th, 15th, 18th and every lost try after the 20th, but from the 9th only when that
-  try was more than 60% done. Counted per level in `S.czLoss`.
-- A film never shows a picture the player has not seen (in this try or an earlier try of the same
-  board this session); unseen tiles show "?". Better moves use only seen tiles.
-- The right way always starts at the same moment as the replay. Films get most of the screen.
-- Every better move is replayed tap by tap with the game's rules (`czLine`): no tap after the clock
-  ran out, never a 4th tile; a film that would break a rule is not shown.
-- The Speltips menu: 8 tips (films of real recorded games, no names, `coach-clips.js`, made with
-  `source/tools/coach/`), the player's own example per tip, and the tile explanations.
-
-## Level replays (from 1.65, js/pro.js; decisions by the owner, 2026-11-06)
-
-> Removed in the refactor (see source/README.md "Removed features"): the win replays (pro.js) are gone. Kept as history only.
-
-- Switched on per player on the dashboard (part `pro`, "Replay na 5 keer mis"; off by default).
-- After the 5th lost try of a level the player has not passed (restarts count, `S.fails`), once per level
-  (`S.proSeen`): a full-screen replay of a win of that exact board at 2x speed (pauses capped at 3 s), in the
-  watching player's own tiles, background and language. Only a small x at the top (after 3 s) closes it.
-- Which win: Topspeler's newest; for a level he has none of on today's board, the win of the player
-  who needed the fewest tries (then the quickest). Never the player's own win, grandma's track or another board
-  (fingerprint `proSig`).
-- Films: `www/pro/L<n>.json`, made by `tools/pro/build_pro.js --fetch`, which `release.py` runs at every
-  release (recordings are deleted after 30 days, so existing films are kept; a film whose level changed is
-  removed). Loaded from the website (`RULES.pro.url`) only when due. Dashboard feed: "Replay van ...".
-
-## Voorspeltest: locked predictions (owner, 2026-10-22)
-
-> Removed in the refactor (see source/README.md "Removed features"): the dashboard card Voorspeltest is gone; the forecasts data stays untouched. Kept as history only.
-
-- Bot predictions of a player's winning try are only judged when they were locked in Firebase
-  BEFORE the player first opened that level: `forecasts/<pid>/<level>` =
-  `{ p: 1-8 (8 = 8 or more), t: {".sv": "timestamp"}, by: "<agent>", model: "<free text>" }`.
-  The rules (`source/firebase/rules.json`) accept only the server's own time, one write per level,
-  and never a change or delete (except `test-` players). A refused write means: already locked.
-- Lock one level: `curl -X PUT -d '{"p":3,"t":{".sv":"timestamp"},"by":"gemini","model":"v9"}'
-  https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app/forecasts/<pid>/<level>.json`
-  (several new levels at once: PATCH `forecasts/<pid>.json` with `{ "<level>": {...}, ... }`).
-- The dashboard card "Voorspeltest" (`source/site/dash/forecast-score.js`) scores them against the
-  real plays and against the plain guess "always 1 try": exact for 1-3 tries, +-1 for 4-5, +-2 for
-  6-7, both 8+. Each `model` version is judged on its own levels: its first 20 opened levels per
-  player, target 16 of 20. Locks go in unbroken runs of levels; gaps show as "overgeslagen".
-  Outcomes come only from `plays/`. Agents never write to `plays/`, `scores/` or `replays/` for
-  real players, and do not edit the scorecard to change a result.
-- Devices: a level only counts when every try record before the win comes from a normal app session
-  (the session's own "open" record: platform + screen width; `ses` is its start time) on a device the
-  player already used before the prediction was locked. A new device, or a record without such a
-  session, shows as "niet geverifieerd" and is left out. Only the owner approves a new device
-  (`APPROVED` in `forecast-score.js`). These fields are public: this stops careless or invented
-  records, not a deliberate copy of a known device.
-- Rules check without production access: `EMULATOR_JAR=... node source/tests/forecast_rules_emulator.js`.
-
-## Circles and safety tools (owner, 2026-12-14; not live yet)
-
-- Plan: https://claude.ai/artifact/8pptWQuPWxFvFSfvgjbtU2 (money model of 2026-12-07). Private rankings of up to 8
-  (`features/circles/`), invite links (`?kring=CODE`, joining always free), the first 500 players who win level 10 get one
-  circle free forever (`founders/`), the inviter's circle +2 places when an invitee starts a circle (at most 20 places),
+- Players see the word "Familie" / "Family" (owner, 2026-12-16); the code, the database and `?kring=` links keep "circle" / "kring".
+  Private rankings of up to 8 (`features/circles/`), invite links (`?kring=CODE`, joining always free), the first 250
+  players (owner, 2026-12-17; it was 500) get one family of their own with a free year of the Familiepas (`founders/`,
+  `CIRCLE_RULES.founders`, `functions/lib/ledger.js`), the inviter's circle +2 places when an invitee starts a circle (at most 20 places),
   an extra circle gets a free week and then needs the Familiepas (`familyPass` in `circles/screen.js` is the hook; only the
   server writes `circles/<cid>/pass`). Block, report (dashboard "Meldingen"), terms before the first typed message, private
   heart messages in `msgs/<pid>` (no longer the public `plays/msg-*`), and Settings -> "Mijn gegevens wissen"
   (`deletions/<pid>`, finished nightly by `tools/process_deletions.js`, which needs the `FIREBASE_DB_SECRET` secret).
 - Today's players stay in one ranking: the legacy circle `cfamily` (no cap). The owner: "This first circle I want to be able to
   put players in and out still" -> only the dashboard (admin) adds or removes its players; it never gets an invite link.
-  New players count toward the 500 and follow the normal rules. The dashboard's "Familiekring maken" makes it once, with
+  New players count toward the 250 and follow the normal rules. The dashboard's "Familiekring maken" makes it once, with
   seats 1..N by first game. Test players get a founder seat (one circle free forever, also below level 10; the owner
   2026-12-15): "Familiekring maken" seats everyone, and a player added to the family circle later gets the next seat.
-- Off until `RULES.circles.on`: it needs the database lock's sign-in (`owners/<pid>/uid`, `pidOf/<uid>`, `admins/<uid>`)
-  and the circle rules published. The rules are generated: edit `firebase/rules_circles.js`, run
+- `RULES.circles.on` (on in the Android app; in a browser only with a family link). It rests on the database lock's sign-in
+  (`owners/<pid>/uid`, `pidOf/<uid>`, `admins/<uid>`). The rules are generated: edit `firebase/rules_circles.js`, run
   `node source/firebase/rules_circles.js`; test on the emulator with
   `EMULATOR_JAR=... node source/tests/circles_rules_emulator.js`. Game tests: `tests/t_circles.js`.
 
-## Live dashboard (`dash/live/`, 2026-12-14; not live yet)
+## Live dashboard (`dash/live/`)
 
 - Admin-only overview of the app, players, circles, Familiepas payments, reports and the replay archive:
   `source/site/dash/live/` (`stats.js` the numbers, `live.js` fetch and draw), notes in `source/analysis/live-dashboard.md`.
@@ -582,15 +476,20 @@ The owner uses more than one AI agent on this project. Read this before changing
   (`off` when music is off, `mx: 1` shuffle), `sx` tile sounds (`off`). Before, only the tile set was recorded (in the
   recording's view, to draw the board). A new look category goes into `lookInfo()` too. Test: `t_log.js`.
 
-## The move to omajong.nl (built 2026-12-14, switched on in January; the owner decides)
+## The move to omajong.nl (switched on with 2.01, 2026-12-17)
 
-- One switch: `RULES.move.on` in `www/js/rules.js` (`features/move/move.js`), together with `"gameOnSite": true` in
-  `source/website/config.json`. Then Android takes its updates from `omajong.nl/play/`, the old web address shows
+- One switch, on now: `RULES.move.on` in `www/js/rules.js` (`features/move/move.js`), together with `"gameOnSite": true` in
+  `source/website/config.json`. Android takes its updates from `omajong.nl/play/`, the old web address shows
   "Omajong verhuist" with a one-time handover code (`handover/<8 chars> = { pid, t, save }`, an hour), invite links go
   to `omajong.nl/uitnodiging/`, and `release.py` publishes `site/moved.html` as the GitHub Pages front page.
   `release.py` refuses to release with the switch on while `omajong.nl/play/version.json` does not answer.
 - The website carries the game at `/play/` (`release.py --web-only`); previews also carry `/play-old/` to try the move.
   Steps and console clicks: `source/website/README.md`, "Moving the game". Tests: `tests/t_move.js`.
+- Second move (owner, 2026-12-19: "Can we make omasmahjong.nl the public facing site?"): the public address is
+  omasmahjong.nl (`RULES.move.home`/`site`); omajong.nl (`RULES.move.prev`) is its own Hosting site that forwards every
+  page there and keeps serving `/play/`, `apk.json` and `Omajong.apk` for good. Players are not told ("without players
+  noticing and informing"): a browser there hops over by itself with its save, a home-screen app there plays on. Mail stays @omajong.nl. Details: `source/website/README.md`, "Second move".
+  Tests: `t_domain_move.js`, `t_move.js`, `t_site_family.js` (clipboard invite in the omajong.nl form for older apps).
 
 ## Reminders (2.02, Android app only; the owner chose the review's "Recommended" package, 2026-12-17)
 
@@ -722,9 +621,8 @@ The owner uses more than one AI agent on this project. Read this before changing
   `plays/`, `replays/`; others may only send hearts, messages and gifts in their own name. The admin is the owner's
   Google account on the dashboard (`site/dash/auth.js`), marked by `admins/<uid> = true` (set by hand in the
   console). Restore codes live in `restoreCodes/<CODE> = { pid, t }` (admin writes, a phone reads one code), never
-  in `plays/cfg-*`. `rules-transition.json` = the old open rules plus these new nodes, published first so phones
-  can claim; `rules.json` (strict) only when the dashboard's "Telefoons aangemeld" line shows every active
-  player. Every database request goes through `dbUrl()` / `dbSend()` / `dbGet()` (they add the token); a new
+  in `plays/cfg-*`. The strict `rules.json` is live (since 1.98); `rules-transition.json` (the old open rules plus these nodes) was only the
+  step before it and is never published again. Every database request goes through `dbUrl()` / `dbSend()` / `dbGet()` (they add the token); a new
   `fetch` or `EventSource` on the database must call `await dbAuthReady()` first and reopen streams on
   `auth_revoked`. Rules check: `EMULATOR_JAR=... node source/tests/lock_rules_emulator.js`. Tools that read
   locked paths (`prune_replays.js`, `replay_store.js`) use `FIREBASE_DB_SECRET` from the environment.
@@ -734,18 +632,14 @@ The owner uses more than one AI agent on this project. Read this before changing
   on screen is streamed; the others are fetched when their `scores/` line changes, after a reconnect and every 10 minutes;
   everything is downloaded again once a week. Never read or stream all of `plays/` from the dashboard again. Numbers:
   `source/analysis/firebase-usage-2026-12-07.md`. Test: `t_dash_cache.js`.
-- The published rules match `source/firebase/rules.json` (checked by Codex 2026-10-15, including the
-  `online` field for the online dots).
 - Replays (recordings of tries): the archive lives in the PRIVATE repository `oma-mahjong-hub`, branch `archive`
   (moved there 2026-12 so strangers cannot read players' recordings once the app is on Play). Read them from there
   first; the full rule (nightly job, `source/tools/replay_store.js sync <hub archive checkout> <pid> --push` for newer
   ones, checkout command) is in the hub's `rules/agents.md`, "Replay archive". The job's Firebase key is the GitHub
   secret `FIREBASE_DB_SECRET` of the hub, not of this repository. Never put recordings in this repository.
-- Recorded tries (`replays/`): readable by anyone until the strict lock rules go live; then only by the admin
-  (dashboard login, option 2 in `source/analysis/replay-access.md`) and the player's own account. The daily cleanup
-  then reads them with a key stored as the GitHub secret `FIREBASE_DB_SECRET` (in the oma-mahjong-hub repository, where
-  the nightly archive job runs). The key never goes
-  into code, the game or the dashboard.
+- Recorded tries (`replays/`) are readable only by the admin (dashboard login) and the player's own account. The nightly
+  cleanup reads them with a key stored as the GitHub secret `FIREBASE_DB_SECRET` of the oma-mahjong-hub repository. The key
+  never goes into code, the game or the dashboard.
 
 ## Players
 
@@ -866,9 +760,7 @@ The owner uses more than one AI agent on this project. Read this before changing
   the 🌻 sunny route (`sun: N`), the trophy at 1 week won and the crown at 3 (owner: the bigger crown comes later), two with
   the Familiepas. Earned and pass pieces are never sold or given. `S.fig` (one choice per slot), `S.figOn` (the figure is my
   picture instead of the emoji). Others see it through `scores/<pid>/fig` and circle cards (`Figure.encodeFig`, 10
-  characters; only ever APPEND to `Figure.FIG_KEYS`, old codes must keep their meaning). Rule field added in `rules.json`,
-  `rules-transition.json` and `rules_circles.js`: the owner must publish the new rules.json; until then the phone sends without
-  `fig`. The head shows in every avatar ring, a tap on a family row opens the figure card (with circles on: the circle player
+  characters; only ever APPEND to `Figure.FIG_KEYS`, old codes must keep their meaning). Rule field in `rules.json` and `rules_circles.js`. The head shows in every avatar ring, a tap on a family row opens the figure card (with circles on: the circle player
   card shows it), the week podium puts the top three on blocks. Telemetry `lookInfo().fg`. Test: `t_figure.js`.
 - The top of the figure's ladder (owner, 2026-12-18: "The golden wings and golden suite should be from the latest current
   level on the steep rout which is 350 now. When new levels come out we need cooler things then that for 500 or so. Make

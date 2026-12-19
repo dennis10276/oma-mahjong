@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, family/*, circles/circles, settings
-/* Omajong — circles on screen: the circle buttons on the ranking, starting and joining a circle, invite links,
+/* Oma's Mahjong — circles on screen: the circle buttons on the ranking, starting and joining a circle, invite links,
    the counter to the first 250, a player's card (heart, block, report, remove) and "delete my data".
    Off until RULES.circles.on (the database rules and the sign-in from the database lock must be live first);
    until then the ranking reads scores/ as before. The logic and every database write are in circles/circles.js. */
@@ -165,9 +165,10 @@ function pushCircleCards(fields = null) {
 function circleBarHTML() {
   if (!circlesOn()) return '';
   const ids = myCircleIds(), cur = curCircleId(), world = rankWorld();
-  // the family chips, then 🌐 Iedereen (family/ranking.js rankWorld), then the family button
-  const chips = ids.map(cid => `<button class="cb-chip${cid === cur && !world ? ' on' : ''}" data-cid="${esc(cid)}">${esc(circleData.list[cid].name || '?')}</button>`).join('')
-    + `<button class="cb-chip cb-world${world ? ' on' : ''}" id="cbWorld">🌐 ${tx('worldChip')}</button>`;
+  // 🌐 first, only the small globe (Iedereen, family/ranking.js rankWorld; the owner 19 Dec 2026: "to the left in the top
+  // and not have text"), then the family chips, then the family button
+  const chips = `<button class="cb-chip cb-world${world ? ' on' : ''}" id="cbWorld" aria-label="${tx('worldChip')}" title="${tx('worldChip')}">🌐</button>`
+    + ids.map(cid => `<button class="cb-chip${cid === cur && !world ? ' on' : ''}" data-cid="${esc(cid)}">${esc(circleData.list[cid].name || '?')}</button>`).join('');
   const c = curCircle(), st = c ? circleState(c) : null;
   const note = world ? '' : !ids.length ? tx('circleNone')
     : st.id === 'sleeping' ? tx('circleSleeping') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends))
@@ -363,7 +364,7 @@ let famWait = 0, famWaitUntil = 0;
 function maybeOfferInvite() {
   clearTimeout(famWait);
   if (!circlesOn() || (!S.inviteCode && !famDoor)) return;
-  if (!modalFree() || Move.freshDue()) {   // (a new player on omajong.nl is first asked whether they played before, move/move.js)
+  if (!modalFree() || Move.freshDue()) {   // (a new player on omasmahjong.nl is first asked whether they played before, move/move.js)
     famWaitUntil ||= Date.now() + 5 * 60000;
     if (Date.now() < famWaitUntil) famWait = setTimeout(maybeOfferInvite, 700);
     return;

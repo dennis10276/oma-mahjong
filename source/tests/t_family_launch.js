@@ -20,7 +20,7 @@ module.exports = {
     t.ok(circle && circle.name === 'De Zonnebloemen' && circle.owner === 'test-host', 'the named circle is persisted');
     t.eq(circle.kind, 'extra', 'no more free-for-good launch families (owner, 17 Dec 2026): it becomes her free one when she takes a seat');
     t.eq(await host.evaluate(c => Circles.state(c).id, { ...circle, kind: 'launch' }), 'free', 'a launch family from 2.01 stays free for good');
-    t.ok((await modal(host) || {}).text.includes('omajong.nl/uitnodiging/?c=' + code), 'the invite points to the website invite page, not the old game');
+    t.ok((await modal(host) || {}).text.includes('omasmahjong.nl/uitnodiging/?c=' + code), 'the invite points to the website invite page, not the old game');
     t.eq(db.get('invites/' + code + '/cid'), cid, 'invite resolves to the correct circle');
     const guest = await t.phone({ db, init, state: { level: 3, pid: 'test-guest', name: 'Sam' } });
     await guest.goto(new URL('?kring=' + code, guest.url()).href);

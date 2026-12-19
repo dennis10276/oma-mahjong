@@ -1,5 +1,5 @@
 // uses: core/*, lang, family/ranking.js, family/race.js, family/presence.js, family/hearts.js, figure/wardrobe.js, circles/screen.js, rewards/streak.js
-/* Omajong — family/card: the card behind a tap on a ranking row or a figure on the track (2.02 H, the owner OK'd it
+/* Oma's Mahjong — family/card: the card behind a tap on a ranking row or a figure on the track (2.02 H, the owner OK'd it
    2026-12-17: "Also clickable cards to see it all"). One card for everyone, top to bottom:
    1. the whole figure large (or the picture large, "Nog geen poppetje"), name, pills (👵 Oma / 👴 Opa, Stijger, #1 this
       week), PERFECT top left on the picture (a tap: the plaque), what the figure wears (figWornHTML, when the avatars work is in); a tall sheet (2b)

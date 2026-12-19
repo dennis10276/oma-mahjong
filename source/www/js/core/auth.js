@@ -17,6 +17,13 @@ const Auth = (() => {
   try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { st = {}; }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } };
   const on = () => !!(FIREBASE_KEY && DB_URL);
+  /* A claim counts in the database area it was made in. The test app plays in test/ (rules.js DB_URL), but its very first
+     builds (15 Dec 2026) played in the live area and claimed the player there; the phone remembered "claimed" and never
+     claimed in test/, so every write that needs the owner (making a family, joining one) was refused there (owner, 19 Dec
+     2026: "Can't make a family in the test app?"; test t_auth.js). Live phones: area '' as always, nothing changes. */
+  const AREA = typeof IS_TEST_APP !== 'undefined' && IS_TEST_APP ? 'test' : '';
+  const claimedPid = () => (st.area || '') === AREA ? st.claimed || '' : '';
+  const setClaimed = pid => { st.claimed = pid; st.area = AREA; };
 
   async function post(url, body, form) {
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
@@ -59,10 +66,10 @@ const Auth = (() => {
   }
   async function claim() {
     const pid = S && S.pid;
-    if (!pid || st.claimed === pid || (st.triedPid === pid && Date.now() - (st.triedAt || 0) < CLAIM_RETRY)) return;
+    if (!pid || claimedPid() === pid || (st.triedPid === pid && Date.now() - (st.triedAt || 0) < CLAIM_RETRY)) return;
     let ok = false;
     try { ok = await put(pid, { uid: st.uid, t: { '.sv': 'timestamp' } }); } catch (e) { }
-    if (ok) { st.claimed = pid; delete st.triedPid; delete st.triedAt; }
+    if (ok) { setClaimed(pid); delete st.triedPid; delete st.triedAt; }
     else { st.triedPid = pid; st.triedAt = Date.now(); }   // the rules may not know owners/ yet: ask again in an hour
     keep();
   }
@@ -72,7 +79,7 @@ const Auth = (() => {
   }
   function ready() {
     if (!on()) return Promise.resolve();
-    if (st.tok && st.exp > Date.now() + EARLY && (!S.pid || st.claimed === S.pid || st.triedPid === S.pid && Date.now() - (st.triedAt || 0) < CLAIM_RETRY)) { DB_AUTH = st.tok; return Promise.resolve(); }
+    if (st.tok && st.exp > Date.now() + EARLY && (!S.pid || claimedPid() === S.pid || st.triedPid === S.pid && Date.now() - (st.triedAt || 0) < CLAIM_RETRY)) { DB_AUTH = st.tok; return Promise.resolve(); }
     if (busy) return busy;
     if (Date.now() - failedAt < RETRY) return Promise.resolve();
     busy = run().catch(() => { failedAt = Date.now(); }).finally(() => { busy = null; });
@@ -86,7 +93,7 @@ const Auth = (() => {
     if (!st.uid) return false;
     try {
       const ok = await put(pid, { uid: st.uid, code, t: { '.sv': 'timestamp' } });
-      if (ok) { st.claimed = pid; keep(); }
+      if (ok) { setClaimed(pid); keep(); }
       return ok;
     } catch (e) { return false; }
   }
@@ -140,7 +147,7 @@ const Auth = (() => {
   // switch this phone to the other account (after the player said yes): from now on its uid signs every request
   function useOther(other) {
     const a = other.acct;
-    st = { tok: a.tok, refresh: a.refresh, uid: a.uid, exp: a.exp, claimed: other.pid || '', google: { email: other.email, sub: 'linked' } };
+    st = { tok: a.tok, refresh: a.refresh, uid: a.uid, exp: a.exp, claimed: other.pid || '', area: AREA, google: { email: other.email, sub: 'linked' } };
     DB_AUTH = a.tok; keep();
   }
   // "delete my data": the Firebase account itself goes too (with it the Google link and the e-mail address Google gave)
@@ -156,7 +163,7 @@ const Auth = (() => {
   }
 
   if (st.tok && st.exp > Date.now() + EARLY) DB_AUTH = st.tok;
-  return { ready, claimWithCode, uid: () => st.uid || '', owns: pid => !!pid && st.claimed === pid, on,
+  return { ready, claimWithCode, uid: () => st.uid || '', owns: pid => !!pid && claimedPid() === pid, on,
     google, useOther, deleteAccount, googleEmail: () => (st.google && st.google.email) || '', linked: () => !!st.google };
 })();
 dbAuthReady = Auth.ready;

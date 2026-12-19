@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Omajong · Volgen</title>
+<title>Oma's Mahjong · Volgen</title>
 <link rel="icon" href="../favicon.png">
 <style>
 :root {
@@ -846,7 +846,7 @@ function renderAlerts() {
   }).join('');
   const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('#alerts');
   if ($('#alerts').dataset.html !== html && !typing) { $('#alerts').innerHTML = html; $('#alerts').dataset.html = html; }
-  document.title = (list.length ? '😟 ' : '') + "Omajong · Volgen";
+  document.title = (list.length ? '😟 ' : '') + "Oma's Mahjong · Volgen";
   // a desktop notification for a new alert (only when allowed, once per alert)
   if (alertsBaseline && 'Notification' in window && Notification.permission === 'granted') {
     const done = new Set(lsGet('dash.notified', []));

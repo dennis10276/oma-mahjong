@@ -47,7 +47,7 @@ shot 5-reopen; top 5-reopen
 echo "CRASHES api$API:"; adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime: |Uncaught" | tail -20
 
 # ---- invites (2.01): an invite survives the install, and a link opens the app with its code ----
-# The website's invite page copies omajong.nl/uitnodiging/?c=CODE in the tap that downloads the APK; the
+# The website's invite page copies omajong.nl/uitnodiging/?c=CODE (also on omasmahjong.nl, for older apps) in the tap that downloads the APK; the
 # app's very first start reads it once (MainActivity.firstLoad). ClipSet (test app only) plays the page.
 FAILS=0
 ok() { if eval "$2"; then echo "INVITE OK   api$API: $1"; else echo "INVITE FAIL api$API: $1"; FAILS=$((FAILS+1)); fi; }
@@ -80,6 +80,11 @@ shot 6-invite-first-start
 wait_ok "checked once (prefs)" "adb exec-out run-as $PKG cat shared_prefs/omajong.xml | grep -q 'clipChecked\" value=\"true'" 20
 timeout 30 adb shell am start -W -n $PKG/nl.oma.mahjong.ClipSet --ez read true >/dev/null
 wait_ok "the clipboard is cleared after use" "log | grep -q 'clip now: \[\]'" 20
+# the same from the new address (omasmahjong.nl since 19 Dec 2026; the site still copies the omajong.nl form for older apps)
+adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb logcat -c
+clip 'Doe mee: https://omasmahjong.nl/uitnodiging/?c=WXYZ2345&van=Ria'
+timeout 60 adb shell am start -W -n $PKG/nl.oma.mahjong.MainActivity >/dev/null
+wait_ok "an omasmahjong.nl invite on the clipboard is read too" "log | grep -q 'clipboard invite: WXYZ2345'" 60
 # a later start never reads the clipboard again
 clip 'https://omajong.nl/en/invite/?c=PQRS2345'
 adb shell am force-stop $PKG; timeout 60 adb shell am start -W -n $PKG/nl.oma.mahjong.MainActivity >/dev/null; sleep 15
@@ -195,7 +200,7 @@ remind_look own
 wait_ok "reminder look: the app took another look (a colour, an icon, a picture)" "rlog | grep -q 'look set: 3'" 20
 remind_in 15 4
 wait_ok "reminder look: the next reminder wears it" "rlog | grep -q 'shown daily 4 (own look)'" 240
-[ "$API" -ge 31 ] && ok "reminder look: it is an Omajong card too (Android 12 and up)" "rlog | grep -q 'shown daily 4 (own look) card'"
+[ "$API" -ge 31 ] && ok "reminder look: it is an Oma's Mahjong card too (Android 12 and up)" "rlog | grep -q 'shown daily 4 (own look) card'"
 ok "reminder look: its colour is on the notification" "adb shell dumpsys notification --noredact | grep -qi 'id=7004 .*color=0xff14804b'"
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
 shot 9b-reminder-own-look

@@ -356,7 +356,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   size, no bounce on opening. Tests t_pass.js "quick", t_invite_sheet.js | claude/project-thread-ish1s8 | stills OK'd
   19 Dec 11:57 CET (family-quick/overzicht.jpg) | no rules, no functions, no new APK
 
-## Since 2.02.6
+## Since 2.02.6 (released as 2.02.7, shown as Versie 1.0.7, on 2026-12-19)
 - Clock number keeps one spot for the whole level (owner, 2026-12-19, level 220: the number sat on a covered clock's lower
   edge, over the tile below, and jumped above the tile once free, so the clock looked a layer lower): `Layouts.clockSpot`,
   top right / top left / inside the lower part (18 levels). Test t_clock_spot.js | claude/project-thread-7b7z1q | stills
@@ -386,3 +386,69 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   t_real_rankings.js (red on the old code) | claude/project-thread-1fw7tt | stills OK'd by the owner on 2026-12-19
   ("Okay fine"; project files seintjes-play-time/5, 6, 7) | functions passedFamily, passedWorld, passedLater redeploy
   by themselves with the release; no rules, no new APK
+
+## Since 2.02.7
+- 2026-12-19 | The name is Oma's Mahjong again (the owner: "We are going for Oma's Mahjong in the app and website. Change
+  everything now"): game texts, home heading, manifest, Android app name and the reminder's sender, the whole website
+  (header fits down to 320 px, home gallery picture), purchase mails, Mollie payment lines, mail sender name, dash
+  titles. Google Play name "Oma's Mahjong Puzzle" (his pick), but no title on the site says Puzzle ("Dont mention Puzzle
+  in titles on the site"). Stays Omajong: omajong.nl, mail addresses, Omajong.apk, log tags, and the KvK business name
+  "Omajong (eenmanszaak)" in privacy/terms/contact. Tests t_brand_name.js (red on the old code), t_site_name.js |
+  claude/project-thread-kk4hti | stills OK'd by the owner on 2026-12-19 13:22 CET (project files rename-omas-mahjong/) |
+  NEW APK for the name under the Android icon, normal update, no forced install (owner: "Leave it to normal update");
+  functions (mail/Mollie texts, SMTP_FROM) redeploy by themselves with the release; no rules. The owner changes the
+  Play Console app name and uploads the new feature graphics + screenshot 1 (project files play-store/graphics-1.0/)
+- 2026-12-19 | Ranglijst: the moves on opening are calmer and no longer jump ahead (the owner on 1.0.5, 06:43: "it looks
+  like the animation is faster now if you go to the screen. Too fast"). A redraw when fresh scores came in counted from
+  the first draw instead of what the screen showed, so the run jumped ahead; now it reads the running animation
+  (`raceAt`). The run takes 1.4 s after the screen's fade, the others come one by one, the list glides to my row after
+  the run. Write-up and how to check: `analysis/rank-anim-2026-12-19.md`. Test in t_f_ranking.js | claude/rank-anim-calm
+  | the owner, 19 Dec 15:14 CET: "The animation but write it up and let me check it if its still there in another
+  session" (no new screens: same screens, slower; recording Ranglijst binnenkomen.mp4) | no rules, no functions, no new APK
+- 2026-12-19 | Test app number: test builds count from the newest released version (the owner's test app showed
+  "5.100192" while 1.0.7 was out, because a release bumps the number on main only and next kept 2.02.5).
+  tools/test_bundle.py takes the highest of save.js and the versions this file names. Regression test in t_test_app.js
+  (red on the old script) | claude/project-thread-kk4hti | nothing to see in the game (tool only) | no rules, no
+  functions, no new APK
+- 2026-12-19 | Test app only: its player gets 1000 coins and the owner's look (Zonnebloem tiles on Zonnebloemveld) once
+  (owner: "Show me the test app in my theme I use on the normal app and with 1000 coins"; main.js TEST_SEED, raise v to
+  give it again). Never in the real app. Test in t_test_app.js | claude/project-thread-kk4hti | nothing new to see in
+  the real game | no rules, no functions, no new APK
+- 2026-12-19 | Test app only: TEST_SEED v2 puts on the owner's real background Sterrennacht ('night', seen in his phone
+  screenshot) instead of Zonnebloemveld, coins back to 1000 once (owner: "I don't have the same background then my normal
+  account") | claude/project-thread-kk4hti | nothing new to see in the real game | no rules, no functions, no new APK
+- 2026-12-19 | Test app hotfix: the player is claimed in the test area too. The first test builds (15 Dec) played in the live
+  area and claimed the player there; the phone never claimed in test/, so making or joining a family was refused in the
+  test app (owner: "Can't make a family in the test app?"). A claim counts only in its own area; live phones unchanged.
+  Test in t_auth.js | claude/project-thread-ish1s8 | nothing to see, no stills | no rules, no functions, no new APK
+- 2026-12-19 | Ranking: the 🌐 Iedereen chip sits top left, before the family chips, as a small round globe without text
+  (owner: "The 🌎 should go to the left in the top and not have text"); aria-label keeps Iedereen/Everyone. Test in
+  t_world.js | claude/project-thread-tarcg2 | stills OK 19 Dec 17:54 CET (project files ranking-globe/) | no rules, no
+  functions, no new APK
+- 2026-12-19 | Auto-finish on the sunny route: from sunny level 6 for a player whose steep route is at 50+ (where the
+  steep auto-finish already starts), same +2 coins on a fresh board; sunny 1-5 never (owner: "After the first 5 levels in
+  sunny route. If a player already gets auto finish from steel route it should also do the auto finish on sunny route").
+  RULES.autoFinish.sunFrom. Test in t_finish.js | claude/project-thread-e527xv | stills OK 19 Dec 19:51 CET (project
+  files sunny-auto-finish/) | no rules, no functions, no new APK
+- 2026-12-19 | Cleanup, nothing changes for players: 56 obsolete notes, throwaway tools and old test logs removed from
+  source/analysis and source/tools; dead game code removed (10 unused functions, 35 unused texts, 21 unused style
+  rules); AGENTS.md and READMEs without history-only sections and with today's rules (first 250, Familie, automatic
+  deploy) (owner: "go through all docs and code and delete what is obselete") | claude/project-thread-1b15rb | nothing
+  to see, no stills | no rules, no functions, no new APK
+- 2026-12-19 | Thread branches clean themselves up, nothing changes for players: the workflow "Branches" deletes a
+  claude/ branch once its work is in next or main (a day after its last commit) and puts one that sat untouched for 7
+  days away on the branch archive/threads before deleting it (owner: 36 branches "Seems like a lot", card "Automatic
+  cleanup"). Test in t_branch_cleanup.js | claude/project-thread-1b15rb | nothing to see, no stills | no rules, no
+  functions, no new APK
+- 2026-12-19 | The website and the web game move to omasmahjong.nl (owner: "Can we make omasmahjong.nl the public facing
+  site? it fits the new name better"; "I want this move to happen without players noticing and informing"). Two Hosting
+  sites from one build: `omasmahjong` serves everything; `omajong` keeps /play/, apk.json, Omajong.apk and /edit/ for
+  good and forwards every website page with a 301 (query kept, so ?c= invites and ?ref= links work). Browsers at
+  omajong.nl/play/ hop over silently with their save (handover code, ?stil=1, no screen, no welcome); home-screen apps
+  at the old address keep playing there quietly. Android apps update from omasmahjong.nl/play/. The site's invite
+  clipboard stays in the omajong.nl form (old APKs read only that); the APK reads both hosts from this release on.
+  Mail stays @omajong.nl; the Mollie return address (functions SITE) stays omajong.nl until Mollie approves the new
+  domain. The Website workflow deploys the new site first and forwards the old one only once https://omasmahjong.nl/
+  answers (tools/check_old_site.js checks it). Tests t_domain_move.js, t_move.js (+2) | claude/project-thread-rzzzh7 |
+  owner tapped "Yes, release when Connected" 19 Dec 22:19 CET (help page still in project files omasmahjong-domain/;
+  no move screen by his wish) | no rules, no functions change, Android part rides along with the normal APK update

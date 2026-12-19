@@ -31,7 +31,7 @@ module.exports = [
       const p = await t.phone({ db: dbFor(FakeDB), routes, init: siteApp, state: ann });
       await p.evaluate(() => window.__mjBoot); await sleep(400);
       const m = await modal(p);
-      t.ok(m && m.title === 'Omajong via Google Play' && /testfamilie/.test(m.text) && /blijven gewoon bewaard/.test(m.text), 'the card', m);
+      t.ok(m && m.title === 'Oma\'s Mahjong via Google Play' && /testfamilie/.test(m.text) && /blijven gewoon bewaard/.test(m.text), 'the card', m);
       t.ok(m && m.buttons.includes('ptGroup') && m.buttons.includes('ptPlay') && m.buttons.includes('ptLater'), 'two steps and not now', m);
       t.ok(await p.evaluate(() => $('#modalBox').classList.contains('play-test')), 'its own look');
       await click(p, '#ptGroup'); await sleep(600);
@@ -56,7 +56,7 @@ module.exports = [
     async run(t, { FakeDB, sleep, modal, click }) {
       const p = await t.phone({ db: dbFor(FakeDB), routes: rulesOn(), init: siteApp, state: ann });
       await p.evaluate(() => window.__mjBoot); await sleep(400);
-      t.ok(((await modal(p)) || {}).title === 'Omajong via Google Play', 'first time', await modal(p));
+      t.ok(((await modal(p)) || {}).title === 'Oma\'s Mahjong via Google Play', 'first time', await modal(p));
       await click(p, '#ptLater'); await sleep(200);
       t.ok(!(await p.evaluate(() => playTestDue())), 'not the same day');
       t.ok(!(await p.evaluate(() => { S.playTest.t = Date.now() - 2 * 864e5; return playTestDue(); })), 'not after two days');

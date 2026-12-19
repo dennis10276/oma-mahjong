@@ -42,7 +42,7 @@ module.exports = [
       const opened = await ann.evaluate(() => window.__opened);
       const code = await ann.evaluate(() => S.circleCodes && S.circleCodes.cbridge);
       t.ok(code && db.get('invites/' + code + '/cid') === 'cbridge', 'an invite code for the circle', code);
-      t.eq(opened[0], `https://omajong.nl/familiepas/?c=${code}`, 'the website opens with that code');
+      t.eq(opened[0], `https://omasmahjong.nl/familiepas/?c=${code}`, 'the website opens with that code');
       t.eq(db.get('circles/cbridge/pass'), null, 'the phone never writes the pass itself');
       t.eq(ann.errors, [], 'no errors');
     },
@@ -148,7 +148,7 @@ module.exports = [
       t.ok(/voor altijd/.test(m.text) && /Familiepas\+/.test(m.text) && /familie van 24/.test(m.text) && /drie families van 8/.test(m.text), 'before player 500: for life, Familiepas+, 24 or 3 of 8 families', m.text);
       t.ok(!/na een jaar stopt/.test(m.text), 'no "stops after a year" before player 500', m.text);
       await click(ann, '#psBuy'); await sleep(500);
-      t.ok(/^https:\/\/omajong\.nl\/familiepas\/\?c=[A-Z0-9]{8}$/.test((await ann.evaluate(() => window.__opened))[0] || ''), 'the website opens', await ann.evaluate(() => window.__opened));
+      t.ok(/^https:\/\/omasmahjong\.nl\/familiepas\/\?c=[A-Z0-9]{8}$/.test((await ann.evaluate(() => window.__opened))[0] || ''), 'the website opens', await ann.evaluate(() => window.__opened));
       // switch off again: not on sale, no button
       db.set('sale/pass', null);
       await ann.evaluate(() => { closeModal(); return fetchCircleRanking(); }); await sleep(200);

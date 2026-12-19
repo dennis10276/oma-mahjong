@@ -15,22 +15,22 @@ module.exports = [
       const p = await t.phone({ url: file, clock: false, init: oldApp, routes: noUpdate, state: { level: 30 } });
       await sleep(3500);
       const m = await modal(p);
-      t.ok(m && /nieuwe Omajong-app/.test(m.title) && /blijven gewoon bewaard/.test(m.text), 'the old app is asked', m);
+      t.ok(m && /nieuwe Oma's Mahjong-app/.test(m.title) && /blijven gewoon bewaard/.test(m.text), 'the old app is asked', m);
       // the icon is inside the code (an old app's own files may not have it) and it shows
       t.ok(await p.evaluate(() => { const i = document.querySelector('#modal img'); return !!i && i.src.startsWith('data:image/') && i.complete && i.naturalWidth > 0; }), 'the icon shows without any file');
       t.ok(!(await p.evaluate(() => !!document.getElementById('loadErr'))), 'no load-error bar');
       t.ok(Number(await p.evaluate(() => S.appNudge)) > 0, 'remembered');
       const opened = [];
-      await p.ctx.route('https://omajong.nl/**', r => { opened.push(r.request().url()); r.fulfill({ status: 200, body: 'apk' }); });
+      await p.ctx.route('https://omasmahjong.nl/**', r => { opened.push(r.request().url()); r.fulfill({ status: 200, body: 'apk' }); });
       await click(p, '#anGo'); await sleep(800);
-      t.ok(opened.some(u => u === 'https://omajong.nl/Omajong.apk'), 'the button opens the APK on omajong.nl', opened);
+      t.ok(opened.some(u => u === 'https://omasmahjong.nl/Omajong.apk'), 'the button opens the APK on omasmahjong.nl', opened);
       await p.goto(file); await p.waitForFunction(() => window.__mjReady === true); await sleep(3500);
-      t.ok(!/nieuwe Omajong-app/.test(((await modal(p)) || {}).title || ''), 'not again the next start');
+      t.ok(!/nieuwe Oma's Mahjong-app/.test(((await modal(p)) || {}).title || ''), 'not again the next start');
       t.ok(await p.evaluate(() => { S.appNudge = Date.now() - 8 * 864e5; return appNudgeDue(); }), 'again after a week while the app stays old');
 
       const q = await t.phone({ url: file, clock: false, init: newApp, routes: noUpdate, state: { level: 30 } });
       await sleep(3500);
-      t.ok(!/nieuwe Omajong-app/.test(((await modal(q)) || {}).title || '') && !(await q.evaluate(() => appNudgeDue())), 'a 2.01+ app is not asked');
+      t.ok(!/nieuwe Oma's Mahjong-app/.test(((await modal(q)) || {}).title || '') && !(await q.evaluate(() => appNudgeDue())), 'a 2.01+ app is not asked');
       const w = await t.phone({ init: oldApp, state: { level: 30 } });
       t.ok(!(await w.evaluate(() => appNudgeDue())), 'a browser is not asked');
       // a picture that fails once the game runs leaves a gap, never the load-error bar (index.html, 2.01.3 hotfix)

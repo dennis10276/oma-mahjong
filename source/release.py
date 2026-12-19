@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release a new version of Omajong.
+"""Release a new version of Oma's Mahjong.
 
   python3 release.py 1.6 --deploy    the usual way: new game files (phones update themselves)
                                      AND a fresh APK on the download page, so new installs
@@ -74,7 +74,7 @@ def sub(path, pattern, repl, count=1):
     open(path, 'w', encoding='utf-8').write(s2)
 
 
-# The certificate every Omajong APK has carried: another key would make updates fail on the phones.
+# The certificate every Oma's Mahjong APK has carried: another key would make updates fail on the phones.
 APK_CERT = '91771ed348fb7795c6a2afa1eb43d8d7bdc3d583e39e85f060519efe58907476'
 
 
@@ -182,16 +182,21 @@ def build_web(v, FILES, play):
     json.dump({'v': v}, open(os.path.join(play, 'version.json'), 'w'))
 
 
-MOVE_HOME = 'https://omajong.nl/play/'
+def move_home():
+    """RULES.move.home in www/js/rules.js: where the game lives (omasmahjong.nl/play/ since 19 Dec 2026)."""
+    return re.search(r"move: Object\.assign\(\{[^}]*?home: '([^']+)'", open(os.path.join(WWW, 'js', 'rules.js'), encoding='utf-8').read()).group(1)
+
+
+MOVE_HOME = move_home()
 
 
 def moved():
-    """True once RULES.move.on is set in www/js/rules.js: the game lives at omajong.nl (features/move/move.js)."""
+    """True once RULES.move.on is set in www/js/rules.js: the game lives at RULES.move.home (features/move/move.js)."""
     return bool(re.search(r"move: Object\.assign\(\{ on: true\b", open(os.path.join(WWW, 'js', 'rules.js'), encoding='utf-8').read()))
 
 
 def check_move_home():
-    """A release that moves the game needs the game live at omajong.nl first: phones follow it right away
+    """A release that moves the game needs the game live at RULES.move.home first: phones follow it right away
     (Android takes its updates there, the old web address sends players there)."""
     import urllib.request
     try:
@@ -301,7 +306,7 @@ def main():
         for f in ['index.html', 'privacy.html', 'terms.html', 'favicon.png', 'sw-home.js'] + (['OmasMahjong.apk'] if built else []):
             shutil.copy(os.path.join(SITE, f), os.path.join(REPO, f))
         # after the move the old download page becomes a signpost to omajong.nl (site/moved.html). play/ stays
-        # published here too: every version shows "Omajong verhuist" at this address, and Android phones that
+        # published here too: every version shows "Oma's Mahjong verhuist" at this address, and Android phones that
         # were offline still find bundle.json here, with the version that sends them on.
         if moved():
             shutil.copy(os.path.join(SITE, 'moved.html'), os.path.join(REPO, 'index.html'))
@@ -331,6 +336,7 @@ def main():
         shutil.copy(os.path.join(ROOT, 'tools', 'deploy.yml'), os.path.join(REPO, '.github', 'workflows', 'deploy.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'test-app.yml'), os.path.join(REPO, '.github', 'workflows', 'test-app.yml'))
         shutil.copy(os.path.join(ROOT, 'tools', 'tests.yml'), os.path.join(REPO, '.github', 'workflows', 'tests.yml'))
+        shutil.copy(os.path.join(ROOT, 'tools', 'branches.yml'), os.path.join(REPO, '.github', 'workflows', 'branches.yml'))
         if not IN_REPO:
             shutil.rmtree(os.path.join(REPO, 'source', 'tests'), ignore_errors=True)
             shutil.copytree(os.path.join(ROOT, 'tests'), os.path.join(REPO, 'source', 'tests'), ignore=shutil.ignore_patterns('node_modules'))

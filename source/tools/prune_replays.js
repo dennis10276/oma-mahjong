@@ -18,7 +18,7 @@ async function pruneReplays({ base = config.databaseURL, now = Date.now(), apply
   async function get(path, params) {
     const url = new URL(path + '.json', base.replace(/\/$/, '') + '/');
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-    if (secret) url.searchParams.set('auth', secret);   // (only when reading is locked: see analysis/replay-access.md)
+    if (secret) url.searchParams.set('auth', secret);   // (reading is locked: AGENTS.md, Firebase)
     const r = await request(url.href, { signal: AbortSignal.timeout(30000) });
     if (!r.ok) throw Error('Cleanup read failed: HTTP ' + r.status);
     const raw = await r.text(); stats.downloadBytes += Buffer.byteLength(raw);

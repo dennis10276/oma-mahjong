@@ -1,5 +1,5 @@
 // uses: features/shop/shop, rules, core/*, board, family/week, family/presence, rewards/*
-/* Omajong — core/save: the saved progress (S) and its counters. */
+/* Oma's Mahjong — core/save: the saved progress (S) and its counters. */
 'use strict';
 
 const STORE = 'omamj.v1', CUR = 'omamj.cur';
@@ -71,5 +71,3 @@ function mainStars() {
 
 function bumpStat(k, n = 1) { if (G && G.film) return;   // (the intro film counts nothing: js/intro.js)
   S.stats[k] = (S.stats[k] || 0) + n; }
-// extra stars and points outside a level (tasks, chest, gift, streak); points also count for the week
-function giveBonus(stars = 0, pts = 0) { S.bonusStars += stars; S.bonusPts += pts; }
