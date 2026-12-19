@@ -1,0 +1,27 @@
+name: Branches probe
+on:
+  push:
+    branches: ['claude/project-thread-1b15rb']
+    paths: ['.github/workflows/branches-probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Dry run of the cleanup
+        env:
+          DRY: '1'
+        run: bash source/tools/branch_cleanup.sh
+      - name: Tag and branch on an old commit, then remove both
+        run: |
+          old=$(git rev-parse 'refs/tags/archive/wf-test^{commit}')
+          git push origin "$old:refs/tags/archive/zz-probe" && echo "tag made"
+          git push origin "$old:refs/heads/claude/zz-probe" && echo "branch made"
+          git push origin --force-with-lease="refs/heads/claude/zz-probe:$old" ":refs/heads/claude/zz-probe" && echo "branch removed"
+          git push origin ":refs/tags/archive/zz-probe" && echo "tag removed"
+          git ls-remote origin 'refs/heads/claude/zz-probe' 'refs/tags/archive/zz-probe' | wc -l
