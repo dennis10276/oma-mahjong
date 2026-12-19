@@ -46,7 +46,7 @@ function attempt(mix, layout, players, { seed, wallMs, iters, twinsMs = 120000, 
   const evidence = P.decisions(design, parts.map((part, i) => part.choice.map(tile => joint.slots[i][tile])));
   const proof = route.ok ? minutesOf(evidence, route.clockStart, 0) : null;
   const pairs = P.pairs(design, design.solution), waits = P.stays(design, design.solution);
-  Object.assign(record, { design, clock: built.clock, clockTakenAt: route.clockStart,
+  Object.assign(record, { design, dealMs: built.dealMs, clock: built.clock, clockTakenAt: route.clockStart,
     bites: parts.map((_, i) => evidence.filter(row => row.part === i && row.runway >= 3 && row.at < route.clockStart).map(row => row.at)),
     provedMinutes: proof?.sourceMinutes ?? null, fiveMinutes: Boolean(proof && Math.min(...Object.values(proof.sourceMinutes)) >= 5),
     easy: pairs?.easy ?? null, open: pairs?.open ?? null, secondWait: waits?.s2 ?? null, sameTwo: waits?.same ?? null, traySwitches: P.traySwitches(waits),

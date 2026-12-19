@@ -270,11 +270,12 @@ function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown
     }
   }
   if (!best) return { fail: placed ? 'noWinnableDeal' : 'noPlace' };
+  const dealMs = Date.now() - start;   // how long the first winnable deal took: to learn when an attempt can be given up
   for (let it = 0; it < iters && Date.now() - start < wallMs; it++) {
     const j = judge(mutate(best.board, placed, r, fillerDown), placed, minClock, maxClock, spare, multipleDecisions, false, scoreEvidence);
     if (j && j.score >= best.score) best = j;
   }
-  const out = () => ({ design: best.board, layout: layout.level, clock: { min: best.k, n: best.board.clock.n },
+  const out = () => ({ design: best.board, layout: layout.level, dealMs, clock: { min: best.k, n: best.board.clock.n },
     parts: placed.map((q, i) => ({ level: q.part.level, minutes: q.part.minutes, slots: q.slots, bites: !!best.res[i].bites, long: !!best.res[i].long })) });
   if (best.pr.open > MAX_OPEN || best.pr.easyPicks > best.pr.picks * MAX_EASY) return { fail: 'easyPairs', pairs: best.pr, ...out() };
   if (!accept) return out();
