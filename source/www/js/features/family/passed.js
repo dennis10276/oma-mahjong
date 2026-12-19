@@ -17,7 +17,8 @@ function checkPassed() {
   const by = l.slice(0, me).filter(e => S.famBelow.includes(e.id));
   notePassedBaseline(true);
   if (!by.length) return;
-  S.passedNews = { t: Date.now(), rank: me + 1, mine: S.level, by: by.map(e => ({ id: e.id, name: e.name, avatar: e.avatar, frame: e.frame, title: e.title, fig: e.fig, level: e.level, online: e.online, t: e.t })) };
+  const fam = typeof curCircle === 'function' && circlesOn() ? String((curCircle() || {}).name || '').slice(0, 24) : '';
+  S.passedNews = { t: Date.now(), rank: me + 1, fam, mine: S.level, by: by.map(e => ({ id: e.id, name: e.name, avatar: e.avatar, frame: e.frame, title: e.title, fig: e.fig, level: e.level, online: e.online, t: e.t })) };
   save();
   logEvt('passed', { by: by.map(e => e.name).join(', ').slice(0, 40), lv: S.level, rk: me + 1 });
   showPassed();
@@ -43,7 +44,7 @@ function showPassed() {
     // where they are now (both routes once both are played, as the card has it)
     const lv = all.stLv && all.zLv ? `⛰️ ${tx('levelWord', all.stLv)} · 🌻 ${tx('levelWord', all.zLv)}` : `${e.sun ? '🌻' : '⛰️'} ${tx('levelWord', all.level || e.level)}`;
     const ahead = mine && e.points > mine.points ? tx('cardAhead', esc(e.name), fmtN(e.points - mine.points)) : '';
-    top = `<div class="rank-card ps-card"><div class="rc-passed"><span class="ps-run">🏃</span><span><b>${tx('passedByOne', esc(e.name))}</b><small>${tx('passedPlace', n.rank)}</small></span></div>
+    top = `<div class="rank-card ps-card"><div class="rc-passed"><span class="ps-run">🏃</span><span><b>${tx('passedByOne', esc(e.name))}</b><small>${tx('passedPlace', n.rank, esc(n.fam || ''))}</small></span></div>
       ${cardHeadHTML(e, rank, week)}<p class="ps-lv">${lv}</p>${ahead ? `<p class="ps-ahead">${ahead}</p>` : ''}</div>`;
   } else if (single) {
     const e = n.by[0], player = { ...e, ...(latest.get(e.id) || {}) }, f = typeof figOf === 'function' && figOf(player);
@@ -59,7 +60,7 @@ function showPassed() {
     }).join('')}</div>`;
   }
   openModal(`${top}
-    ${person ? '' : `<p class="note">${tx('passedPlace', n.rank)}</p>`}
+    ${person ? '' : `<p class="note">${tx('passedPlace', n.rank, esc(n.fam || ''))}</p>`}
     <div class="btn-row"><button class="big-btn play" id="psOk"><span class="bb-text"><b>${fx('passedPlay', S.level)}</b></span></button>
     ${single ? `<button class="big-btn gold" id="psCheer"><span class="bb-text"><b>${fx('passedCheer')}</b></span></button>` : ''}</div>
     ${typeof remindEasyDue === 'function' && remindEasyDue() ? `<button class="btn2" id="psRemind">${tx('remEasy')}</button>` : ''}

@@ -25,4 +25,23 @@ module.exports = [
       t.eq(p.errors, [], 'no errors');
     },
   },
+  {
+    name: 'passed: with families the news names the family and the ranking (a player can be in several)',
+    async run(t, { FakeDB, sleep, modal }) {
+      // (owner, 2026-12-19: "Passed you in weekly ranking or all time ranking for family x. You can have more familys")
+      const card = (name, level) => ({ name, avatar: '🧓', level, points: level * 1000, t: 1, j: 1, online: 0 });
+      const members = { pDaan: card('Daan', 90), pDoubt: card('Mrs. Doubtfire', 85) };
+      const db = new FakeDB({ scores: { pDaan: card('Daan', 90), pDoubt: card('Mrs. Doubtfire', 85) }, circles: { cjans: { name: 'De Jansens', owner: 'pDaan', kind: 'legacy', n: 2, t: 1, members } }, myCircles: { pDaan: { cjans: 1 } } });
+      const routes = [[/\/js\/rules\.js/, async route => { const res = await route.fetch(); route.fulfill({ response: res, body: (await res.text()) + '\nRULES.circles.on = true;\n' }); }]];
+      const p = await t.phone({ db, routes, state: { name: 'Daan', pid: 'pDaan', level: 90, lvlPts: { 1: 80000 } } });
+      await sleep(1500);
+      t.eq(await p.evaluate(() => __mj.S.famBelow), ['pDoubt'], 'remembered who is below');
+      db.set('circles/cjans/members/pDoubt/level', 92);
+      await p.reload(); await p.waitForFunction(() => window.__mjReady); await sleep(2500);
+      const m = await modal(p);
+      t.ok(m && /Mrs\. Doubtfire haalde je in/.test(m.text), 'told who passed', m && m.text);
+      t.ok(m && /2e in 🏆 All-time van De Jansens/.test(m.text), 'and in which ranking of which family', m && m.text);
+      t.eq(p.errors, [], 'no errors');
+    },
+  },
 ];
