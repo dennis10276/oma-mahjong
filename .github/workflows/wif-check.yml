@@ -1,0 +1,38 @@
+# Temporary check (thread "Automate the rules.json publish"): why the keyless sign-in fails for github-functions.
+name: WIF check
+on:
+  push:
+    branches: ['claude/project-thread-wd4f7v']
+    paths: ['.github/workflows/wif-check.yml']
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sa: [github-functions, github-website]
+    steps:
+      - id: auth
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/397009585733/locations/global/workloadIdentityPools/github/providers/oma-mahjong-repo
+          service_account: ${{ matrix.sa }}@oma-mahjong.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/firebase.database
+      - name: What the token may do
+        if: always()
+        env:
+          TOK: ${{ steps.auth.outputs.access_token }}
+        run: |
+          echo "auth outcome: ${{ steps.auth.outcome }}"
+          [ -n "$TOK" ] || { echo "no token"; exit 0; }
+          curl -s "https://oauth2.googleapis.com/tokeninfo?access_token=$TOK" | grep -v access_token || true
+          for u in https://oma-mahjong-default-rtdb.firebaseio.com/.settings/rules.json https://oma-mahjong-default-rtdb.europe-west1.firebasedatabase.app/.settings/rules.json; do
+            code=$(curl -s -o out.txt -w '%{http_code}' -H "Authorization: Bearer $TOK" "$u"); echo "GET rules $u -> $code $(head -c 200 out.txt)"
+          done
+          curl -s -o out.txt -w 'getIamPolicy SA -> %{http_code}\n' -X POST -H "Authorization: Bearer $TOK" "https://iam.googleapis.com/v1/projects/oma-mahjong/serviceAccounts/github-functions@oma-mahjong.iam.gserviceaccount.com:getIamPolicy"; head -c 600 out.txt; echo
+          curl -s -o out.txt -w 'list SAs -> %{http_code}\n' -H "Authorization: Bearer $TOK" "https://iam.googleapis.com/v1/projects/oma-mahjong/serviceAccounts"; grep -o '"email": "[^"]*"' out.txt || head -c 300 out.txt; echo
