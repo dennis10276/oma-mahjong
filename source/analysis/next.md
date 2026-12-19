@@ -282,3 +282,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   seconden", music names wrap; tests t_world.js, t_improve_1219.js | claude/project-thread-ggymtp | stills OK'd by
   the owner on 2026-12-19 ("Ok"; project files improvements-19dec/built/) | RULES: publish rules.json (scores/ stLv,
   zLv, world); no functions, no new APK; the privacy page change goes live with the website
+- 2026-12-19 | Bug fix: in a family the ranking (row, card, win screen, climb, passed pop-up) showed the day someone
+  joined the family as "last online" (a family card's t is the join time), so many players read "gisteren" (the
+  owner: "a lot of players in the ranking last online yesterday but I know it's been longer"); the phone now reads
+  scores/<pid>/t per member; regression test in t_family_ranking.js | claude/project-thread-mwa39q | nothing new to
+  see (a wrong word goes, the real last visit shows) | no rules, no functions, no new APK
