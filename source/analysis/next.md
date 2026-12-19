@@ -288,7 +288,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   scores/<pid>/t per member; regression test in t_family_ranking.js | claude/project-thread-mwa39q | nothing new to
   see (a wrong word goes, the real last visit shows) | no rules, no functions, no new APK
 
-## Since 2.02.4
+## Since 2.02.4 (released as 2.02.5, shown as Versie 1.0.5, on 2026-12-19)
 
 - 2026-12-19 | Tool: database rules and functions go live by themselves (the owner: "Is there a way we can automate
   the rules.json updates?"). Workflow "Deploy" (tools/deploy.yml) after a push to main: compares the live rules with
@@ -347,3 +347,6 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   project files seintjes-play-time/) | rules (push/, scores .indexOn world) and functions passedFamily, passedWorld,
   passedTest, passedLater go out with the release's automatic deploy; one-time IAM role "Firebase Cloud Messaging API
   Admin" for the functions' service account; no new APK
+
+## Since 2.02.5
+
