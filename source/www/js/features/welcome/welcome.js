@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, rewards/*, family/*, circles/screen, account, grandma, tips
-/* Omajong — welcome: ONE card on the first home visit of the day (2.02, part C of "players want to come back").
+/* Oma's Mahjong — welcome: ONE card on the first home visit of the day (2.02, part C of "players want to come back").
    It gathers what used to be separate pop-ups: the daily gift, hearts received, who passed you in the family,
    last week's result (with last week's points as this week's target), the streak and today's daily puzzle.
    Those pop-ups stay away when the card showed them. The other start-up pop-ups (seat number, sunny nudge,

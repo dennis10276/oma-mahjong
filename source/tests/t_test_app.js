@@ -1,4 +1,4 @@
-/* The Android test app ("Omajong test"): plays in its own corner of the database (test/), as a brand-new player with
+/* The Android test app ("Oma's Mahjong test"): plays in its own corner of the database (test/), as a brand-new player with
    circles on, under its own copy of the rules (firebase/rules_test.js). The real game is unchanged. */
 'use strict';
 const fs = require('fs'), path = require('path');

@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, rewards/streak, family/week, family/ranking, telemetry, screens (openModal), Android bridge (MainActivity.java)
-/* Omajong — remind: reminders the player asks for (2.02, Android only, step one).
+/* Oma's Mahjong — remind: reminders the player asks for (2.02, Android only, step one).
 
    No server and no push service: the app plans a few local notifications itself and hands them to Android
    (window.Android.remindSet, MainActivity -> Reminders.java -> WorkManager), which shows them at their time.
@@ -48,7 +48,7 @@ const Remind = (() => {
     weekHour: 18,        // the family week one: Sunday at this hour
     weekGap: 60,         // ... not sent when the player is further behind than this (out of reach only discourages)
     // how a reminder looks on the phone, for apps that can take a look from the game (Android.remindLook, from the
-    // 1.0 app): {} = the app's built-in look (the Omajong card). { style: 'chat' | 'plain', daily: '#RRGGBB',
+    // 1.0 app): {} = the app's built-in look (the Oma's Mahjong card). { style: 'chat' | 'plain', daily: '#RRGGBB',
     // week: '#RRGGBB', small, large, pic, picWeek: base64 pictures }: see Reminders.java. me: true = the player's own
     // avatar (the emoji or the head of the figure) is the large picture. Changing it here changes it on every phone
     // at its next game update, without a new app.

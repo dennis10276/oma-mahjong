@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, board (G, restart, clearedTiles, startSun, startDaily, startLevel, askHelper, updateTools, retryFlower), grandma (sunLevel, careMode, topLevel), shop/catalog (SHOP_RULES)
-/* Omajong — loss/loss: a lost try gives something back (2.02, part B).
+/* Oma's Mahjong — loss/loss: a lost try gives something back (2.02, part B).
 
    In the recordings most tries ended with a full tray and almost half of all visits ended on a loss, while the pop-up
    said the same thing every time. Now:

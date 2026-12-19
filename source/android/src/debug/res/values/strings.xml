@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The test build (./gradlew assembleDebug) installs next to the real app as its own app
      (nl.oma.mahjong.test), so a phone can try a new Android shell without touching the real game. -->
-<resources><string name="app_name">Omajong test</string></resources>
+<resources><string name="app_name">Oma\'s Mahjong test</string></resources>

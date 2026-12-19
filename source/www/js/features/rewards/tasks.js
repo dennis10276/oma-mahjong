@@ -1,5 +1,5 @@
 // uses: core/*, layouts, rules, lang, family/week
-/* Omajong — rewards/tasks: the daily tasks: three a day, each a few coins; all three open the chest. */
+/* Oma's Mahjong — rewards/tasks: the daily tasks: three a day, each a few coins; all three open the chest. */
 'use strict';
 
 // ---------- daily tasks: 3 a day, each +coins (no stars: those come only from levels, owner 2026-11-30); all 3 open the chest ----------

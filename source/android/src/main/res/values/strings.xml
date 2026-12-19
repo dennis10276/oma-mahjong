@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Omajong</string>
+    <string name="app_name">Oma\'s Mahjong</string>
     <!-- the two notification channels of the reminders (Reminders.java); the player can switch each off in Android -->
     <string name="remind_channel_daily">Daily puzzle</string>
     <string name="remind_channel_daily_info">A reminder when the new daily puzzle is ready. At most one a day.</string>

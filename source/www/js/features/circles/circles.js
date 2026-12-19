@@ -1,4 +1,4 @@
-/* Omajong — circles: private rankings of up to 8 players (plan: the money plan of 2026-12-07).
+/* Oma's Mahjong — circles: private rankings of up to 8 players (plan: the money plan of 2026-12-07).
    Plain logic only, no page and no database calls, so Node tests and the dashboard can load it too.
 
    Data (firebase/rules_circles.js checks every write):

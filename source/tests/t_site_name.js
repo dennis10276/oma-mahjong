@@ -1,13 +1,13 @@
-/* The website shows the game by its Google Play name (owner, 18 Dec 2026: "The site should show the game name as in
-   play store"): the app name and short description, word for word as in Play Console, above the home page's headline,
+/* The website shows the game by its name (owner, 18 Dec 2026: "The site should show the game name as in play store";
+   19 Dec: the game is Oma's Mahjong, on Play "Oma's Mahjong Puzzle", but "Dont mention Puzzle in titles on the site"): the app name and short description, word for word as in Play Console, above the home page's headline,
    as the home page's title and share name, and in the schema.org data search engines read. Both languages.
    Other pages keep their own title; the 404 page is not the app's page. */
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 
-// Word for word what Play Console says (listing.md, 18 Dec 2026). A change here is a change in Play Console too.
+// The name (Play's name without Puzzle) and Play Console's short descriptions word for word (listing.md).
 const PLAY = {
-  name: "Omajong: Oma's Mahjong Puzzle",
+  name: "Oma's Mahjong",
   en: 'Cozy & clever mahjong tile puzzles with keys, ice and hidden tiles',
   nl: 'Rustige & slimme Mahjong puzzels met sleutels, ijs en verborgen stenen',
 };
@@ -46,9 +46,14 @@ module.exports = [
             t.eq(seen.ld && [seen.ld.name, seen.ld.description, seen.ld.inLanguage], [PLAY.name, PLAY[lang], lang], `${lang}: search engines read the same name`);
           }
           await p.goto(srv.url + 'en/help/');
-          t.eq(await p.title(), 'Help · Omajong', 'other pages keep their own title');
+          t.eq(await p.title(), 'Help · Oma\'s Mahjong', 'other pages keep their own title');
           t.eq(await p.evaluate(() => document.querySelectorAll('script[type="application/ld+json"]').length), 0, 'and no app data');
           t.ok(!/application\/ld\+json/.test(fs.readFileSync(path.join(dir, '404.html'), 'utf8')), 'the 404 page is not the app\'s page');
+          // no title on the site says Puzzle (owner, 19 Dec 2026: "Dont mention Puzzle in titles on the site"); it is only the Play name
+          const pages = [], walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.html$/.test(e.name) && pages.push(path.join(d, e.name)));
+          walk(dir);
+          const puzzle = pages.filter(f => /<title>[^<]*Puzzle|<h[1-3][^>]*>[^<]*Puzzle|class="x-name"><b>[^<]*Puzzle|site_name" content="[^"]*Puzzle|"name":"[^"]*Puzzle/.test(fs.readFileSync(f, 'utf8')));
+          t.ok(pages.length > 10 && puzzle.length === 0, 'no page title, heading or app name on the site says Puzzle', puzzle.map(f => path.relative(dir, f)));
         } finally { await ctx.close(); srv.close(); }
       } finally { fs.rmSync(dir, { recursive: true, force: true }); }
     },

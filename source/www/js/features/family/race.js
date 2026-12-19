@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, shop/catalog, shop/shop, family/week, family/ranking, family/hearts, family/presence, family/profile
-/* Omajong — family/race: the week ranking as a race you can see (2.02 part F). The tile names the nearest goal
+/* Oma's Mahjong — family/race: the week ranking as a race you can see (2.02 part F). The tile names the nearest goal
    (the person directly above, the next cup, a new record or, alone, your own last week) with a Speel button and
    one honest line ("Eén winst is genoeg"), the family stands on one zoomed track, every row says what that person
    did today, the Stijger, and one line of family news. Real players only: never an invented one.

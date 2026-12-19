@@ -1,4 +1,4 @@
-/* Omajong — the coin shop catalog, economy rules and legacy unlock IDs. */
+/* Oma's Mahjong — the coin shop catalog, economy rules and legacy unlock IDs. */
 'use strict';
 
 const SHOP_RULES = Object.freeze({
@@ -305,7 +305,7 @@ const SHOP_CATALOG = Object.freeze({
      levels are added, keep something cooler above the last open level.
      Above the dragon come three whole sets, each a suit, hat, back, hand, pet and shoes (owner, 2026-12-18, on three drawn
      looks: "Make C more themed in my mahjong game. I like B and A as well for 600-800 range but a but tuned down on the A
-     one", then "swap A and B on when earned"): the night sky 600-700, diamond 720-800, and at level 999 the grandmaster of Omajong, made of the game's own
+     one", then "swap A and B on when earned"): the night sky 600-700, diamond 720-800, and at level 999 the grandmaster of Oma's Mahjong, made of the game's own
      tiles, tray and sunflowers. That last one began as "a developer outfit which can be earned in level 999 for normal
      players": `dev` = also worn by whoever has the dashboard's switch "Ontwikkelaar" (figDev, figure/wardrobe.js).
      Nobody has a steep piece before its level: what 1.0 gave lower (gold at 300, the dragon set at 335-349) went back

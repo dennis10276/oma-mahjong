@@ -1,5 +1,5 @@
 // uses: core/util
-/* Omajong — particles: confetti, sparkles and flying emoji over the game.
+/* Oma's Mahjong — particles: confetti, sparkles and flying emoji over the game.
    Sparkles and emoji (every pair, while playing) are little elements whose whole flight is handed
    to the phone's graphics chip at once (Web Animations): no drawing work per frame for the game.
    Before 1.58 they were drawn on a full-screen canvas 60 times a second, which on its own took

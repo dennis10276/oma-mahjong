@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, family/*
-/* Omajong — family/passed: "someone in the family passed you". */
+/* Oma's Mahjong — family/passed: "someone in the family passed you". */
 'use strict';
 
 /* Passed by family: who was below you in the all-time ranking (highest level, then points) the

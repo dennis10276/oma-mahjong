@@ -1,5 +1,5 @@
 // uses: core/*, lang
-/* Omajong — trophies/trophies: the trophies and when they are earned. */
+/* Oma's Mahjong — trophies/trophies: the trophies and when they are earned. */
 'use strict';
 
 // ---------- trophies ----------

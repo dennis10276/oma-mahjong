@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release a new version of Omajong.
+"""Release a new version of Oma's Mahjong.
 
   python3 release.py 1.6 --deploy    the usual way: new game files (phones update themselves)
                                      AND a fresh APK on the download page, so new installs
@@ -74,7 +74,7 @@ def sub(path, pattern, repl, count=1):
     open(path, 'w', encoding='utf-8').write(s2)
 
 
-# The certificate every Omajong APK has carried: another key would make updates fail on the phones.
+# The certificate every Oma's Mahjong APK has carried: another key would make updates fail on the phones.
 APK_CERT = '91771ed348fb7795c6a2afa1eb43d8d7bdc3d583e39e85f060519efe58907476'
 
 
@@ -301,7 +301,7 @@ def main():
         for f in ['index.html', 'privacy.html', 'terms.html', 'favicon.png', 'sw-home.js'] + (['OmasMahjong.apk'] if built else []):
             shutil.copy(os.path.join(SITE, f), os.path.join(REPO, f))
         # after the move the old download page becomes a signpost to omajong.nl (site/moved.html). play/ stays
-        # published here too: every version shows "Omajong verhuist" at this address, and Android phones that
+        # published here too: every version shows "Oma's Mahjong verhuist" at this address, and Android phones that
         # were offline still find bundle.json here, with the version that sends them on.
         if moved():
             shutil.copy(os.path.join(SITE, 'moved.html'), os.path.join(REPO, 'index.html'))

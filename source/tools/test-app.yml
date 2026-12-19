@@ -1,4 +1,4 @@
-# Test app: the self-updating "Omajong test" (nl.oma.mahjong.test). It follows the branch `next` (AGENTS.md "Branches"):
+# Test app: the self-updating "Oma's Mahjong test" (nl.oma.mahjong.test). It follows the branch `next` (AGENTS.md "Branches"):
 # every push to next that touches the game or the Android shell builds the test app from next, signs it with the app key
 # (repository secrets OMA_KEYSTORE / OMA_KEYSTORE_PASSWORD, the same as the APK workflow; the package differs, so it
 # never touches the real app) and puts it on the GitHub pre-release "test-next" with test.json and the game files

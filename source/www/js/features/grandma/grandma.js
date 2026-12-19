@@ -1,5 +1,5 @@
 // uses: core/*, rules, board, redo
-/* Omajong — grandma/grandma: Super-omamodus (care mode), its parts, and the settings from the dashboard. */
+/* Oma's Mahjong — grandma/grandma: Super-omamodus (care mode), its parts, and the settings from the dashboard. */
 'use strict';
 
 // 👵 Super-omamodus (grandma, or switched on the dashboard); each part of it can also be on by itself

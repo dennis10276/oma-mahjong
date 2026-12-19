@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, tiles, screens (setLang, showIntro)
-/* Omajong — settings/settings: the settings pop-up. Sluiten is the full button right under "Hoe speel je?"; the rarely
+/* Oma's Mahjong — settings/settings: the settings pop-up. Sluiten is the full button right under "Hoe speel je?"; the rarely
    used actions (new phone, Google, ads, delete my data) sit apart in a quiet footer under a line, delete last (the owner
    2026-12-19 on Sluiten between "Nieuwe telefoon" and "Mijn gegevens wissen": "do something"). (No "erase progress" button since 18 Dec 2026, the owner: players
    lost everything with one tap; "delete my data" is a request the owner approves, features/circles/screen.js.) */

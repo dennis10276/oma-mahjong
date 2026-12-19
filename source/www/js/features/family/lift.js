@@ -1,5 +1,5 @@
 // uses: core/*, rules, family/week, family/race, grandma/grandma, circles/circles, circles/screen
-/* Omajong — family/lift: a few extra family week points for a grandma or grandpa (the 👵/👴 mark), so in her family she
+/* Oma's Mahjong — family/lift: a few extra family week points for a grandma or grandpa (the 👵/👴 mark), so in her family she
    often ends just above the best of the others (the owner, 2026-12-19: "I want grandma to make more points but only her",
    then "way more subtle ... make it believable"). Nothing on screen tells about it: her family simply sees her number.
    - Only right after she wins (a level or the Daily that gives week points), never at any other moment.

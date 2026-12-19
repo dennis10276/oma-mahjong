@@ -1,4 +1,4 @@
-/* The move to omajong.nl (js/features/move/move.js, RULES.move): the old web address shows "Omajong verhuist"
+/* The move to omajong.nl (js/features/move/move.js, RULES.move): the old web address shows "Oma's Mahjong verhuist"
    with a one-time handover code, the new address takes the exact save in. The new address is played here by
    routing https://omajong.nl/play/ to the test server, with the same fake database behind both. */
 'use strict';
@@ -31,7 +31,7 @@ module.exports = [
       const p = await t.phone({ state: OLD_SAVE, db, init, initArg: { key: 'test-key', home: HOME }, routes: routes(lib) });
       await p.waitForSelector('#mvGo', { timeout: 6000 });
       const m = await modal(p);
-      t.ok(m && /verhuist/.test(m.title), 'the old address shows "Omajong verhuist"', m);
+      t.ok(m && /verhuist/.test(m.title), 'the old address shows "Oma\'s Mahjong verhuist"', m);
       t.ok(m && m.buttons.includes('mvLater'), 'with a way to play on here for now', m && m.buttons);
       const codes = Object.entries(db.get('handover') || {});
       t.eq(codes.length, 1, 'one handover code');
@@ -52,7 +52,7 @@ module.exports = [
       await sleep(700);
       const w = await modal(p);
       t.ok(w && /Welkom op omajong\.nl, Riet/.test(w.title), 'a welcome on the new address', w && w.title);
-      t.ok(w && /oude Omajong/.test(w.text), 'which says the old icon or bookmark can go', w && w.text);
+      t.ok(w && /oude Oma's Mahjong/.test(w.text), 'which says the old icon or bookmark can go', w && w.text);
       await click(p, '#mvOk'); await sleep(200);
       await p.reload(); await atNewHome(p, PID); await sleep(1200);
       t.eq(await modal(p), null, 'the welcome shows only once');
@@ -75,7 +75,7 @@ module.exports = [
       await p.waitForFunction(() => window.__mjReady === true, null, { timeout: 8000 });
       await p.waitForSelector('#mvHave', { timeout: 4000 });
       const a = await modal(p);
-      t.ok(a && /Speelde je al Omajong/.test(a.title), 'a fresh home-screen app asks whether the player comes from the old one', a && a.title);
+      t.ok(a && /Speelde je al Oma's Mahjong/.test(a.title), 'a fresh home-screen app asks whether the player comes from the old one', a && a.title);
       await click(p, '#mvHave'); await sleep(250);
       t.ok(/verhuiscode/.test((await modal(p)).text), 'the code screen names the moving code');
       await p.fill('#rcIn', code.toLowerCase());
@@ -86,7 +86,7 @@ module.exports = [
     },
   },
   {
-    name: 'move: a fresh player in Safari at omajong.nl is asked once and one tap opens the old Omajong',
+    name: 'move: a fresh player in Safari at omajong.nl is asked once and one tap opens the old Oma\'s Mahjong',
     async run(t, lib) {
       const { FakeDB, modal, click } = lib;
       const OLD = 'https://dennis10276.github.io/oma-mahjong/play/';
@@ -94,8 +94,8 @@ module.exports = [
       const p = await t.phone({ db: new FakeDB({ scores: {} }), ios: true, init, initArg: { key: 'test-key', home: HOME }, routes: r, url: HOME, state: null });
       await p.waitForSelector('#mvOld', { timeout: 6000 });
       const a = await modal(p);
-      t.ok(a && /Speelde je al Omajong/.test(a.title), 'a fresh Safari visit asks whether the player played before', a && a.title);
-      t.ok(a && /oude Omajong-icoon/.test(a.text) && /6 tekens/.test(a.text), 'with the iPhone icon hint and both kinds of code', a && a.text);
+      t.ok(a && /Speelde je al Oma's Mahjong/.test(a.title), 'a fresh Safari visit asks whether the player played before', a && a.title);
+      t.ok(a && /open het oude icoon\./.test(a.text) && /6 tekens/.test(a.text), 'with the iPhone icon hint and both kinds of code', a && a.text);
       t.ok(a && a.buttons.includes('mvHave'), 'and a code can still be typed');
       t.ok(await p.evaluate(() => __mj.S.moveAsked === true), 'asked only once');
       await click(p, '#mvOld');
@@ -103,7 +103,7 @@ module.exports = [
       t.ok(p.url().startsWith(OLD), 'one tap opens the old address, which moves the progress here', p.url());
       const b = await t.phone({ db: new FakeDB({ scores: {} }), init, initArg: { key: 'test-key', home: HOME }, routes: routes(lib), url: HOME, state: null });
       await b.waitForSelector('#mvOld', { timeout: 6000 });
-      t.ok(!/oude Omajong-icoon/.test((await modal(b)).text), 'another browser gets no iPhone hint');
+      t.ok(!/open het oude icoon\./.test((await modal(b)).text), 'another browser gets no iPhone hint');
     },
   },
   {

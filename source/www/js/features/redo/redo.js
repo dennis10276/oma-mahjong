@@ -1,5 +1,5 @@
 // uses: core/*, family/presence
-/* Omajong — redo/redo: "redo from level n", set on the dashboard. */
+/* Oma's Mahjong — redo/redo: "redo from level n", set on the dashboard. */
 'use strict';
 
 /* "Redo from level n" (set on the dashboard or by hand): the player goes back to level n; stars,

@@ -1,5 +1,5 @@
 // uses: layouts, lang, core/*, board, specials, features/intro
-/* Omajong — played lessons (from 2.01): the first time a player meets the alarm clock she plays three tiny levels
+/* Oma's Mahjong — played lessons (from 2.01): the first time a player meets the alarm clock she plays three tiny levels
    herself, on the whole screen, in her own tiles and background. A hand points at the next tile, one short sentence
    shows at a time, and nothing moves until she taps (the owner 2026-12-16: his grandmother stopped at the clock; the
    film before it was watched, not played, and on a toy board).

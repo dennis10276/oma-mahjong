@@ -1,5 +1,5 @@
 // uses: core/*, lang, rules, grandma (topLevel), circles/screen (myCircleIds, famDoor), telemetry
-/* Omajong — a home screen that grows (2.02 part D, owner approved the 2.02 package on 2026-12-17). A new player, often a
+/* Oma's Mahjong — a home screen that grows (2.02 part D, owner approved the 2.02 package on 2026-12-17). A new player, often a
    grandmother handed the phone by a grandchild, sees one thing to do: Spelen. The other buttons come when she reaches
    them (GROW_RULES.from, by the higher of her two routes: grandma/grandma.js topLevel), each with a "Nieuw" badge until
    she taps it once. Nothing is locked: a button that is not reached yet is simply not there. grow.js only hides and
