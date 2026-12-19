@@ -1,9 +1,12 @@
 /* Omajong — the Winkel (shop) screen: header, four tabs that swipe, one page per tab. */
 'use strict';
 
-const SHOP_TABS = ['bord', 'muziek', 'familie', 'avatars', 'hulpen'];
-let shopTab = 'bord', shopPlaying = '', shopBusy = false, shopBound = false, shopTapsBound = false;
+// Avatars first (the owner 2026-12-19: "Put avatars at the start and make the menu smarter and slicker")
+const SHOP_TABS = ['avatars', 'bord', 'muziek', 'familie', 'hulpen'];
+let shopTab = 'avatars', shopPlaying = '', shopBusy = false, shopBound = false, shopTapsBound = false;
 const shopLabel = tab => tx('shop' + tab[0].toUpperCase() + tab.slice(1));
+// each tab: a picture over a short word, so five fit at 360 wide in both languages ("Avatars" and "Helpers" touched the edges)
+const SHOP_ICO = { avatars: '😊', bord: '🀄', muziek: '🎵', familie: '👪', hulpen: '🪄' };
 
 // ---------- cards: the markup of the approved stills (design-set/redo/capture.js) ----------
 const shopName = it => isEn() ? it.en : it.nl, shopSub = it => isEn() ? it.subEn : it.subNl;
@@ -11,7 +14,9 @@ const shopOwns = (cat, id) => ShopEconomy.ownsItem(S, cat, id);
 const shopOn = (cat, it) => ShopEconomy.resolveEquippedItem(S, cat) === it.id ? ' on' : '';
 // the items of a category: the ids in `lead` first (the stills' order), then the rest of the catalogue
 const shopItems = (cat, lead = []) => { const all = SHOP_CATALOG[cat]; return lead.map(id => all.find(x => x.id === id)).concat(all.filter(x => !lead.includes(x.id))).filter(Boolean); };
-const buyBits = (cat, it) => shopOwns(cat, it.id) ? '' : it.pass ? `<span class="buy"><span class="earn-only">${tx('shopAvPass')}</span></span>` : it.earnOnly ? `<span class="buy"><span class="earn-only">🏆 ${tx('shopEarnOnly', tx(it.earnOnly))}</span></span>` : `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span>${ShopEconomy.canGiftShopItem(cat, it.id) ? '<span class="gift">🎁</span>' : ''}</span>`;
+// 🎁 only with someone to give it to: a player without family saw the gift and then only "no family" (the owner 2026-12-19: "fix")
+const shopCanGift = (cat, id) => ShopEconomy.canGiftShopItem(cat, id) && hasFamilyList();
+const buyBits = (cat, it) => shopOwns(cat, it.id) ? '' : it.pass ? `<span class="buy"><span class="earn-only">${tx('shopAvPass')}</span></span>` : it.earnOnly ? `<span class="buy"><span class="earn-only">🏆 ${tx('shopEarnOnly', tx(it.earnOnly))}</span></span>` : `<span class="buy"><span class="price${S.coins < it.price ? ' off' : ''}">${it.price} 🪙</span>${shopCanGift(cat, it.id) ? '<span class="gift">🎁</span>' : ''}</span>`;
 const finStyle = it => `background:${it.tileBg};border:2px solid ${it.tileBorder};--lip:${it.tileLip}`;
 const minis = (theme, ks, style = '') => ks.map(k => `<div class="mini${style ? ' fin' : ''}"${style ? ` style="${style}"` : ''}>${Tiles.faceHTML(theme, k)}</div>`).join('');
 const trayBox = it => `<div class="trayprev" style="background:${it.trayBg}"><i></i><i></i><i></i><i></i></div>`;
@@ -183,7 +188,7 @@ function buyPopup(cat, id) {
   if (!it) return;
   confirmBuy({
     title: tx('shopBuyQ', shopName(it)), previewHTML: buyPreview(cat, it), price: it.price, cat, id,
-    onGift: ShopEconomy.canGiftShopItem(cat, id) ? () => giftPicker(cat, id) : null,
+    onGift: shopCanGift(cat, id) ? () => giftPicker(cat, id) : null,
     onBuy: () => {
       const r = ShopEconomy.buyItem(S, cat, id, lookHooks());
       if (r.ok) { Sound.select(); refreshShop(); } else shopRefused(r);
@@ -265,9 +270,10 @@ function renderShop(tab = shopTab) {
   if (tab !== 'muziek') stopShopPreview();
   $('#shopCoins').textContent = '🪙 ' + S.coins;
   const tabs = $('#shopTabs'), view = $('#shopView');
-  tabs.innerHTML = SHOP_TABS.map(id => `<button data-tab="${id}" class="${id === tab ? 'on' : ''}">${shopLabel(id)}</button>`).join('');
+  tabs.innerHTML = SHOP_TABS.map(id => `<button data-tab="${id}" data-ico="${SHOP_ICO[id]}" class="${id === tab ? 'on' : ''}">${shopLabel(id)}</button>`).join('');
   view.innerHTML = SHOP_TABS.map(id => `<div class="scroll" data-tab="${id}">${shopPage(id)}</div>`).join('');
   paintShop(SHOP_TABS.indexOf(tab));
+  figTabsCenter();   // the wardrobe's row of parts: the one open in the middle (figure/wardrobe.js)
   bindShopSwipe(); bindShopTaps();
   fitTexts($('#shop'));
 }

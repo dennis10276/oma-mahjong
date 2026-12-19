@@ -381,6 +381,8 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'hand_balloon', slot: 'hand', piece: 'balloon', price: 70, nl: 'Ballon', en: 'Balloon' },
     { id: 'hand_tulips', slot: 'hand', piece: 'tulips', price: 80, nl: 'Bosje tulpen', en: 'Tulips' },
     { id: 'hand_cake', slot: 'hand', piece: 'cake', price: 90, nl: 'Taartje', en: 'Cake' },
+    // the microphone was a steep piece (level 250) up to 1.0.2; the owner, 2026-12-18: "make it buyable". Whoever had earned it keeps it (`was`, figKeepOld)
+    { id: 'hand_mic', slot: 'hand', piece: 'mic', price: 120, was: 250, wasV: 5, nl: 'Microfoon', en: 'Microphone' },
     { id: 'hand_can', slot: 'hand', piece: 'can', price: 0, earnOnly: 'how_fig', sun: 40, nl: 'Gieter', en: 'Watering can' },
     { id: 'hand_flower', slot: 'hand', piece: 'flower', price: 0, earnOnly: 'how_fig', sun: 75, nl: 'Zonnebloem', en: 'Sunflower' },
     { id: 'hand_basket', slot: 'hand', piece: 'basket', price: 0, earnOnly: 'how_fig', sun: 115, nl: 'Mandje appels', en: 'Apple basket' },
@@ -388,7 +390,7 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'hand_icecream', slot: 'hand', piece: 'icecream', price: 0, earnOnly: 'how_fig', sun: 200, nl: 'IJsje', en: 'Ice cream' },
     { id: 'hand_lantern', slot: 'hand', piece: 'lantern', price: 0, earnOnly: 'how_fig', sun: 225, nl: 'Lampion', en: 'Lantern' },
     { id: 'hand_flag', slot: 'hand', piece: 'flag', price: 0, earnOnly: 'how_fig', steep: 60, nl: 'Bergtopvlag', en: 'Summit flag' },
-    { id: 'hand_mic', slot: 'hand', piece: 'mic', price: 0, earnOnly: 'how_fig', steep: 140, nl: 'Microfoon', en: 'Microphone' },
+    { id: 'hand_boombox', slot: 'hand', piece: 'boombox', price: 0, earnOnly: 'how_fig', steep: 140, nl: 'Boombox', en: 'Boombox' },
     { id: 'hand_guitar', slot: 'hand', piece: 'guitar', price: 0, earnOnly: 'how_fig', steep: 280, nl: 'Gouden gitaar', en: 'Gold guitar' },
     { id: 'hand_torch', slot: 'hand', piece: 'torch', price: 0, earnOnly: 'how_fig', steep: 330, nl: 'Fakkel', en: 'Torch' },
     { id: 'hand_bigdiamond', slot: 'hand', piece: 'bigdiamond', price: 0, earnOnly: 'how_fig', steep: 759, label: 760, nl: 'Grote diamant', en: 'Big diamond' },
