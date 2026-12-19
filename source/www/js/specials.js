@@ -199,11 +199,11 @@ function showKeys() {
 // The loss pop-up says why (features/loss/loss.js lossBlocked), because the tray still has room.
 function obStuck() {
   if (!G || !G.ob || G.done || G.overShown || G.flights || G.tray.length >= SLOTS) return;
-  let anyFree = false;
-  for (let i = 0; i < G.tiles.length; i++) if (free(i)) { anyFree = true; if (canTake(i)) return; }
-  if (!anyFree) return;
+  let ice = false, lock = false;
+  for (let i = 0; i < G.tiles.length; i++) if (free(i)) { if (canTake(i)) return; if (frozen(i)) ice = true; else lock = true; }
+  if (!ice && !lock) return;
   replayMark('blocked');
-  G.busy = true; G.overShown = true; G.blocked = true;
+  G.busy = true; G.overShown = true; G.blocked = ice && lock ? 'both' : ice ? 'ice' : 'lock';
   syncClock();
   gameOver();
 }

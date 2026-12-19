@@ -33,6 +33,8 @@ Object.assign(TEXT, {
   lossTitlesLo: [['Volgende keer', 'Goed geprobeerd', 'Nog een keer?'], ['Next time', 'Good try', 'One more go?']],
   lossRecord: ['Nieuw record!', 'New record!'],
   lossFull: ['Alle 4 vakjes zaten vol.', 'All 4 slots were full.'],
+  lossBlockedIce: ['Geen steen meer te pakken: alles zat in het ijs 🧊.', 'No tile left to take: all were frozen 🧊.'],
+  lossBlockedLock: ['Geen steen meer te pakken: alles zat op slot 🔒.', 'No tile left to take: all were locked 🔒.'],
   lossBlocked: ['Geen steen meer te pakken: alles zat in het ijs 🧊 of op slot 🔒.', 'No tile left to take: all were frozen 🧊 or locked 🔒.'],
   lossPct: [n => `<b>${n}%</b> weg.`, n => `<b>${n}%</b> cleared.`],
   lossBest: [n => `Je beste poging: ${n}%.`, n => `Your best try: ${n}%.`],
@@ -125,7 +127,7 @@ function lossPopup(grit) {
   const flower = short ? (grit && grit.added ? retryFlower(grit) : '') : retryFlower(grit);
   const help = lossHelp();
   openModal(`<h2>${lossTitle(l)}</h2>
-    ${short && !G.blocked ? '' : `<p class="loss-why">${tx(G.blocked ? 'lossBlocked' : 'lossFull')}</p>`}
+    ${short && !G.blocked ? '' : `<p class="loss-why">${tx(G.blocked ? { both: 'lossBlocked', ice: 'lossBlockedIce', lock: 'lossBlockedLock' }[G.blocked] : 'lossFull')}</p>`}
     ${lossLine(l)}
     ${flower}${help ? help.html : ''}
     <button class="big-btn play" id="sRetry"><span class="bb-text"><b>${tx('tryAgain')}</b></span></button>

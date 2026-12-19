@@ -161,7 +161,7 @@ module.exports = [
       t.eq(await p.evaluate(freeze, 0), { take: false, ice: true, over: true, tray: 0 }, 'nothing can be taken: the ice stays and the try is over');
       await sleep(900);
       const why = await p.evaluate(() => $('.loss-pop .loss-why') && $('.loss-pop .loss-why').textContent);
-      t.ok(/ijs/.test(why || '') && !/vakjes/.test(why || ''), 'the loss pop-up says it was the ice, not a full tray', why);
+      t.ok(/ijs/.test(why || '') && !/vakjes|slot/.test(why || ''), 'the loss pop-up says it was the ice, not a full tray or a lock', why);
       t.ok((await modal(p)).buttons.includes('sRetry'), 'with Nog een keer');
       // a family challenge ends the same way, with its own words
       const q = await t.phone({ state: { ...DAAN, level: 40 } });
