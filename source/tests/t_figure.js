@@ -353,7 +353,8 @@ module.exports = [
         await p.evaluate(tab => document.querySelector(`[data-ftab="${tab}"]`).click(), tab); await sleep(200);
         const r = await p.evaluate(() => {
           const page = document.querySelector('#shop .scroll[data-tab="avatars"]'), w = page.getBoundingClientRect().right;
-          const els = [...page.querySelectorAll('.fig-stage, .fig-pick button, .fig-nx, .fig-tabs button, .fig-cell')];
+          // the parts are one row that swipes sideways (2026-12-19): the row fits, the open part stands whole in it
+          const els = [...page.querySelectorAll('.fig-stage, .fig-pick button, .fig-nx, .fig-tabs, .fig-tabs button.on, .fig-cell')];
           return { out: els.filter(e => e.getBoundingClientRect().right > w + 1).length, clip: [...page.querySelectorAll('.fig-tabs button, .fig-cell .nm, .fig-pic > b, .fig-pick small, .fig-nx-tx b, .fig-nx-tx small')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) };
         });
         t.eq(r, { out: 0, clip: [] }, tab + ': nothing sticks out or is cut off');
