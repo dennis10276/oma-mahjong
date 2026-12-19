@@ -147,8 +147,27 @@ function renderLevels() {
     if (!locked) b.onclick = () => startLevel(i);
     grid.appendChild(b);
   }
-  const cur = grid.querySelector('.current');
-  if (cur) setTimeout(() => { if (cur.isConnected && curScreen === 'levels') cur.scrollIntoView({ block: 'center' }); }, 30);
+  levelsShowCurrent();
+}
+
+/* The levels page opens with the current level about in the middle, and always with WHOLE rows at the top: never a row
+   half under the header (the owner 2026-12-19, "fix level scroll as a whole as well"). Near the end of the list it stops
+   at the last whole-row start that still fits. */
+function levelsShowCurrent() {
+  const area = $('#levels .scroll'), cur = $('#levelGrid .current');
+  if (!cur) return;
+  setTimeout(() => {
+    if (!cur.isConnected || curScreen !== 'levels') return;
+    const top = el => el.getBoundingClientRect().top - area.getBoundingClientRect().top + area.scrollTop;
+    const first = $('#levelGrid').firstElementChild, step = first.nextElementSibling && [...$('#levelGrid').children].find(b => top(b) > top(first) + 1);
+    const rowH = step ? top(step) - top(first) : first.offsetHeight + 14;
+    const pad = parseFloat(getComputedStyle(area).paddingTop) || 0;
+    const shown = Math.max(1, Math.floor((area.clientHeight - pad) / rowH));
+    const curRow = Math.round((top(cur) - top(first)) / rowH), maxScroll = area.scrollHeight - area.clientHeight;
+    let r = curRow - Math.floor((shown - 1) / 2);
+    r = Math.min(r, Math.floor((maxScroll + pad - top(first)) / rowH));
+    area.scrollTop = r <= 0 ? 0 : top(first) + r * rowH - pad;
+  }, 30);
 }
 
 /* 2.02: at the closed levels (RULES.levels.blockedFrom), not only "closed": what is open meanwhile (levels with fewer than
@@ -183,8 +202,7 @@ function renderSunLevels(N) {
     if (!locked) b.onclick = () => startSun(i);
     grid.appendChild(b);
   }
-  const cur = grid.querySelector('.current');
-  if (cur) setTimeout(() => { if (cur.isConnected && curScreen === 'levels') cur.scrollIntoView({ block: 'center' }); }, 30);
+  levelsShowCurrent();
 }
 
 // daily calendar

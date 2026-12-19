@@ -4,7 +4,7 @@
 const oldWeek = '2026-09-28';
 const openAvatars = async (p, click, sleep) => {
   await click(p, '#btnShop'); await sleep(300);
-  await p.evaluate(() => [...document.querySelectorAll('#shop .shop-tabs button')].find(b => b.textContent === 'Avatars').click()); await sleep(500);
+  await p.evaluate(() => document.querySelector('#shopTabs [data-tab="avatars"]').click()); await sleep(500);
 };
 
 module.exports = [
@@ -466,7 +466,7 @@ module.exports = [
       await p.evaluate(() => __mj.renderHome()); await sleep(1100);
       t.ok(await p.evaluate(() => document.querySelector('#modal').classList.contains('hidden')), 'and it does not come back');
       await click(p, '#btnShop'); await sleep(300);
-      await p.evaluate(() => [...document.querySelectorAll('#shop .shop-tabs button')].find(b => b.textContent === 'Avatars').click()); await sleep(500);
+      await p.evaluate(() => document.querySelector('#shopTabs [data-tab="avatars"]').click()); await sleep(500);
       t.eq(await p.evaluate(() => [document.querySelector('.fig-next h4').textContent, [...document.querySelectorAll('.fig-nx')].map(b => [b.dataset.fignext, b.querySelector('b').textContent, b.querySelector('small').textContent])]),
         ['Volgende voor jou', [['hand_flower', 'Zonnebloem', '🌻 nog 15 levels'], ['hand_boombox', 'Boombox', '⛰️ nog 13 levels']]], 'the wardrobe names the next piece of each route and how far it is');
       await p.evaluate(() => document.querySelector('.fig-nx.steep').click()); await sleep(400);

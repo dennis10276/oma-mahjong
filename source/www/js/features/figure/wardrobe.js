@@ -145,6 +145,12 @@ function figWardrobeHTML() {
     <div class="fig-tabs">${FIG_TABS.map(t => `<button class="${t.slot === figSlot ? 'on' : ''}" data-ftab="${t.slot}"><span>${t.ico}</span>${tx('figSlot_' + t.slot)}</button>`).join('')}</div>
     <div class="theme-list av-list fig-list${FIG_TABS.find(t => t.slot === figSlot).free ? '' : ' tall'}">${figOrder(figOptions(figSlot)).map(o => figCellHTML(figSlot, o, cur)).join('')}</div>`;
 }
+// the parts (Wie, Huid, Haar ...) are one row that swipes sideways (was a block of 2 x 5 buttons, "In de hand" on two
+// lines; the owner 2026-12-19: "make the menu smarter and slicker"): the open part stands in the middle of the row
+function figTabsCenter() {
+  const row = document.querySelector('#shop .fig-tabs'), on = row && row.querySelector('.on');
+  if (on) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+}
 // a tap in the wardrobe: put it on (free or mine), buy it (coins), or say how to earn it
 function figTap(el) {
   if (el.dataset.figpic) {

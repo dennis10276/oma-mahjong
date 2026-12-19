@@ -1817,3 +1817,37 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .play-test .big-btn small { font-size: 15px; }
 .play-test .big-btn.done { background: linear-gradient(#d6f3e1, #a9dfbf); box-shadow: 0 4px 0 #6cb98c; color: #1f5e3b; text-shadow: none; }
 .play-test .big-btn.done b::after { content: ' ✓'; }
+
+/* 19 Dec 2026 (the owner on "Maanlicht So..." at 360 wide: "do something"): a name or line in a shop row wraps to a second
+   line instead of being cut off with dots */
+.row-item .tx b, .row-item .tx small { white-space: normal; text-overflow: clip; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+/* the settings pop-up (19 Dec 2026): Sluiten a full button under "Hoe speel je?"; the rare actions in a quiet footer */
+.modal-box .set-close { display: block; width: 100%; margin-top: 8px; }
+.set-foot { margin-top: 10px; padding-top: 2px; border-top: 2px dashed rgba(120,90,40,.25); }
+.set-foot .link-btn { margin-top: 4px; font-size: 17px; }
+.set-foot #mDelete { margin-top: 6px; font-size: 15px; opacity: .8; }
+.set-foot .version { margin-top: 6px; }
+/* the win pop-up's ways out (19 Dec 2026): Ranglijst, Kalender and Menu are real buttons side by side, big enough to tap
+   (the "Hele ranglijst bekijken" link was 26 px high, Menu 31 px) */
+.modal-box .win-links { gap: 10px; margin-top: 10px; }
+.modal-box .win-links .win-link { flex: 1 1 0; min-width: 0; width: auto; min-height: 46px; margin: 0; padding: 8px 6px; font-size: 18px; line-height: 1.15; border-radius: 18px; }
+.modal-box .win-links #wRanking { font-size: 18px; margin: 0; padding: 8px 6px; }
+/* 🌐 Iedereen on the ranking (family/ranking.js, 2026-12-19): the one question, the quiet way in after a no, the "···" gap */
+.rank-block .world-ask { scroll-snap-align: start; display: grid; gap: 4px; padding: 10px 12px; border-radius: 16px; background: rgba(255,255,255,.9); color: #5a2a45; text-align: center; }
+.rank-block .world-ask b { font-size: 17px; font-weight: 900; line-height: 1.25; }
+.rank-block .world-ask small { font-size: 15px; font-weight: 700; color: var(--muted); line-height: 1.3; }
+.rank-block .world-ask .wa-btns { display: flex; gap: 8px; justify-content: center; margin-top: 4px; }
+.rank-block .world-ask .wa-btns button { min-height: 44px; min-width: 96px; border-radius: 14px; font: inherit; font-size: 17px; font-weight: 900; }
+.rank-block .world-ask .go { border: 0; padding: 6px 16px; background: linear-gradient(#45d28a, var(--green)); color: #fff; box-shadow: 0 4px 0 var(--green-d); text-shadow: 0 1px 0 rgba(0,0,0,.18); }
+.rank-block .world-off { margin: 8px 6px 4px; color: var(--muted); font-size: 15px; font-weight: 800; text-align: center; }
+.rank-block .world-off .link-btn { display: inline; padding: 6px 4px; font-size: 15px; }
+#ranking .rank-block .rrow.gap { display: block; height: auto; scroll-snap-align: none; min-height: 0; padding: 0; text-align: center; background: none; box-shadow: none; color: #b5487a; font-size: 18px; font-weight: 900; letter-spacing: 4px; }
+/* Winkel menu (the owner 2026-12-19: "Put avatars at the start and make the menu smarter and slicker"): the five tabs are a
+   picture over a short word; the wardrobe's parts are one row of chips that swipes sideways, the open one in gold */
+#shopTabs button { display: block; padding: 6px 1px 5px; font-size: 13.5px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#shopTabs button::before { content: attr(data-ico); display: block; margin-bottom: 1px; font-size: 22px; line-height: 1.15; transition: transform .2s; }
+#shopTabs button.on::before { transform: scale(1.12); }
+.fig-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 12px; padding: 2px 16px 6px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.fig-tabs::-webkit-scrollbar { display: none; }
+.fig-tabs button { flex: 0 0 auto; flex-direction: row; gap: 5px; scroll-snap-align: center; min-height: 44px; padding: 4px 12px 4px 8px; border-radius: 999px; font-size: 16px; white-space: nowrap; overflow-wrap: normal; }
+.fig-tabs button span { font-size: 21px; }

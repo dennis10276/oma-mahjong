@@ -36,12 +36,13 @@ function circleScore() {
   return {
     name: (S.name || '?').slice(0, 24), avatar: (S.avatar || '😊').slice(0, 8), points: myPoints(), level: topLevel(),
     frame: (S.frame || 'none').slice(0, 16), wk: ensureWeek().id, wkPts: S.wk.pts, wkV: S.wk.v, online: document.hidden ? 0 : Date.now(),
-    title: (S.title || '').slice(0, 16), perfect: isPerfect(), stars: Math.min(100000, mainStars()),
+    title: (S.title || '').slice(0, 16), perfect: isPerfect(), stars: Math.min(100000, totalStars()),
     daily: S.daily[today] ? today : '', prevWk: S.prevWk?.id || '', prevWkPts: Math.min(100000, S.prevWk?.pts || 0),
     sun: sunOnTop() || null,   // 🌻: the level is a sunny-route one (null removes it)
     fig: (typeof figCode === 'function' && figCode()) || null,   // my dressed figure (null removes it)
     dPts: raceDayCode(),   // today and my week points of today (family/race.js, 2.02)
     gp: gpOf(S) || null,   // 👵/👴 when she said so herself (grandma/grandma.js, 2.02 H; null removes it)
+    stLv: myRouteLevels().stLv || null, zLv: myRouteLevels().zLv || null,   // both routes' levels once both are played (2026-12-19)
   };
 }
 
@@ -116,9 +117,14 @@ function pushCircleCards(fields = null) {
   if (!cids.length) return Promise.resolve();
   const score = fields || circleScore();
   // circle rules from before 2.02 refuse the whole write when it has "dPts" or "gp": then again without them
+  // (and from before 2026-12-19 "stLv" and "zLv": first without those, then without all four)
   return patchRoot(Circles.cardWrite(cids, S.pid, score)).then(ok => {
+    if (ok || !('stLv' in score)) return ok;
+    const { stLv, zLv, ...rest } = score;
+    return patchRoot(Circles.cardWrite(cids, S.pid, rest));
+  }).then(ok => {
     if (ok || !('dPts' in score || 'gp' in score)) return ok;
-    const { dPts, gp, ...rest } = score;
+    const { dPts, gp, stLv, zLv, ...rest } = score;
     return patchRoot(Circles.cardWrite(cids, S.pid, rest));
   });
 }
@@ -126,20 +132,28 @@ function pushCircleCards(fields = null) {
 // ---------- the circle buttons above the ranking ----------
 function circleBarHTML() {
   if (!circlesOn()) return '';
-  const ids = myCircleIds(), cur = curCircleId();
-  const chips = ids.map(cid => `<button class="cb-chip${cid === cur ? ' on' : ''}" data-cid="${esc(cid)}">${esc(circleData.list[cid].name || '?')}</button>`).join('');
+  const ids = myCircleIds(), cur = curCircleId(), world = rankWorld();
+  // the family chips, then 🌐 Iedereen (family/ranking.js rankWorld), then the family button
+  const chips = ids.map(cid => `<button class="cb-chip${cid === cur && !world ? ' on' : ''}" data-cid="${esc(cid)}">${esc(circleData.list[cid].name || '?')}</button>`).join('')
+    + `<button class="cb-chip cb-world${world ? ' on' : ''}" id="cbWorld">🌐 ${tx('worldChip')}</button>`;
   const c = curCircle(), st = c ? circleState(c) : null;
-  const note = !ids.length ? tx('circleNone')
+  const note = world ? '' : !ids.length ? tx('circleNone')
     : st.id === 'sleeping' ? tx('circleSleeping') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends))
     : st.pass && !Circles.isLife(c) && st.until - Date.now() < 30 * 864e5 && !careMode() ? tx('passEndsSoon', dateText(st.until)) : '';
   return `<div class="circle-bar">${chips}<button class="cb-chip cb-more" id="cbMore" aria-label="${tx('circlesTitle')}">${ids.length ? '⚙️' : '＋'} ${tx(familyLaunchOn() ? 'familyLaunchTitle' : 'circlesBtn')}</button></div>${note ? `<p class="note small circle-note">${note}</p>` : ''}`;
 }
 function bindCircleBar(root) {
   root.querySelectorAll('.cb-chip[data-cid]').forEach(b => b.onclick = () => {
-    S.circleCur = b.dataset.cid; save();
+    S.circleCur = b.dataset.cid; S.rankScope = 'fam'; save();
     fetchCircleRanking().then(() => { if (curScreen === 'ranking') renderRanking(); });
     renderRanking();
   });
+  const world = root.querySelector('#cbWorld');
+  if (world) world.onclick = () => {
+    S.rankScope = 'world'; save();
+    fetchWorld().then(ok => { if (ok && curScreen === 'ranking') renderRanking(); });
+    renderRanking();
+  };
   const more = root.querySelector('#cbMore');
   if (more) more.onclick = () => openCircles();
 }

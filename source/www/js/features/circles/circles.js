@@ -210,6 +210,7 @@
       ...(typeof m.fig === 'string' && m.fig ? { fig: m.fig.slice(0, 24) } : {}),
       ...(typeof m.dPts === 'string' && m.dPts ? { dPts: m.dPts.slice(0, 16) } : {}),
       ...(m.gp === 'oma' || m.gp === 'opa' ? { gp: m.gp } : {}),
+      ...(Number(m.stLv) >= 1 && Number(m.zLv) >= 1 ? { stLv: Math.floor(Number(m.stLv)), zLv: Math.floor(Number(m.zLv)) } : {}),
     }));
   }
 
