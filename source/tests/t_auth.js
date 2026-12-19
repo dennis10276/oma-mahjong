@@ -92,4 +92,28 @@ module.exports = [
       t.eq(await p.evaluate(() => [Auth.uid(), Auth.owns('test-restore')]), ['u1', true], 'same account after the reload, owning the player');
     },
   },
+  {
+    // The owner, 19 Dec 2026: "Can't make a family in the test app?". The test app's first builds (15 Dec) played in the
+    // live area and claimed the player there; the phone remembered the claim, so it never claimed in test/ and every write
+    // that needs the owner (making a family) was refused. A claim now counts only in the area it was made in.
+    name: 'auth: the test app claims its player in its own area (test/), even when the phone claimed it in the live area before',
+    async run(t, { FakeDB, sleep }) {
+      const old = { tok: 'tok-u1-1', refresh: 'ref-u1', uid: 'u1', exp: NOW + 3600e3, claimed: PID };   // as the live-area builds left it
+      const start = async testApp => {
+        const db = new FakeDB({ scores: {} });
+        const p = await t.phone({ state: { pid: PID }, db, init: ([old, testApp]) => {
+          window.__fbKey = 'test-key'; localStorage.setItem('omamj.auth', JSON.stringify(old));
+          if (testApp) { const ua = navigator.userAgent + ' OmaTestApp'; Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => ua }); }
+        }, initArg: [old, testApp] });
+        await p.evaluate(() => pushScore()); await sleep(400);
+        return { db, p, claims: db.log.filter(e => e.m === 'PATCH' && /^\/(test\/)?$/.test(e.p)).map(e => e.p) };
+      };
+      const a = await start(true);
+      t.eq(a.claims, ['/test/'], 'the test app claims once, in test/');
+      t.eq([a.db.get('test/owners/' + PID)?.uid, a.db.get('test/pidOf/u1')], ['u1', PID], 'test/owners and test/pidOf are written');
+      t.eq(await a.p.evaluate(pid => Auth.owns(pid), PID), true, 'and the account owns the player there');
+      const b = await start(false);
+      t.eq(b.claims, [], 'a live phone with the same claim does not claim again (nothing changes for players)');
+    },
+  },
 ];

@@ -51,6 +51,35 @@ module.exports = [
     },
   },
   {
+    // owner 19 Dec 2026: "After the first 5 levels in sunny route. If a player already gets auto finish from steep
+    // route it should also do the auto finish on sunny route."
+    name: 'auto-finish on the sunny route: from sunny level 6 for a player whose steep route is at 50+; not on sunny 1-5, not for a steep route below 50',
+    async run(t, { startSun, sleep, modal }) {
+      for (const [steep, sun, expect] of [[60, 8, true], [50, 6, true], [60, 5, false], [40, 8, false]]) {
+        const pid = `test-sun${steep}-${sun}`;
+        const p = await t.phone({ state: { name: 'Daan', pid, level: steep, sun: { level: sun } } });
+        await startSun(p, sun);
+        const path = await p.evaluate(() => __mj.solveNow(80000));
+        t.ok(path && path.length, `sunny ${sun}: solvable`);
+        for (const m of path) {
+          if (await p.evaluate(() => __mj.G.alive.reduce((a, b) => a + b, 0)) <= 6) break;
+          await p.evaluate(m => { const G = __mj.G; if (!G.alive[m]) return; __mj.onTap(m); if (G.alive[m]) __mj.onTap(m); }, m);
+          await sleep(60);
+        }
+        if (expect) await p.waitForFunction(() => __mj.G.autoFin, null, { timeout: 5000 }).catch(() => { });
+        await sleep(6000);
+        const st = await p.evaluate(() => ({ done: !!__mj.G.done, auto: !!__mj.G.autoFin }));
+        const tag = `steep ${steep}, sunny ${sun}`;
+        if (expect) {
+          t.eq(st, { done: true, auto: true }, `${tag}: the last tiles went by themselves`);
+          t.ok(p.db.plays(pid).some(e => e.k === 'auto' && e.lv === sun), `${tag}: logged for the dashboard`);
+          t.ok(await p.evaluate(() => __mj.G.autoFinPaid), `${tag}: the same +2 coins as on the steep route (a fresh board)`);
+          t.ok(await modal(p), `${tag}: win screen`);
+        } else t.eq(st, { done: false, auto: false }, `${tag}: nothing happens by itself`);
+      }
+    },
+  },
+  {
     name: 'auto-finish: fast enough on real end positions',
     async run(t, { startLevel }) {
       const p = await t.phone({ state: DAAN });

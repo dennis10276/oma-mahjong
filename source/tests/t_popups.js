@@ -73,7 +73,8 @@ const POPUPS = {
   // route her best and the Terug she has (the helper at the 5th loss is sunny-only)
   'tray full, fifth loss': () => { S.fails[G.key] = 4; S.undoStock = 2; delete S.lossGift; S.best = { [G.key]: 0.5 }; S.daily = {}; gameOver(); },
   // circles (features/circles/screen.js): a full circle on screen, a long circle name
-  'my circles': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie van Elisabeth-Marie', owner: S.pid, kind: 'extra', cap: 10, n: 9, t: 1, trial: { start: Date.now() }, members: { [S.pid]: { name: S.name } } } }, f: { count: 241, of: 0 } }; S.circleCur = 'c1'; openCircles(); },
+  // (the family fixtures below keep the saved ranking list of pfam0.. as the family's own list: omamj.lbc = 'c1', circles/screen.js)
+  'my circles': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie van Elisabeth-Marie', owner: S.pid, kind: 'extra', cap: 10, n: 9, t: 1, trial: { start: Date.now() }, members: { [S.pid]: { name: S.name } } } }, f: { count: 241, of: 0 } }; S.circleCur = 'c1'; localStorage.setItem('omamj.lbc', 'c1'); openCircles(); },
   'new circle': () => { RULES.circles.on = true; RULES.circles.extraBeforePass = true; startCircle(); },
   'family pass soon': () => familyPass.offer(),
   // the pass screen (features/circles/pass.js): a long circle name, a pass that runs out soon, the website note (browser)
@@ -83,9 +84,9 @@ const POPUPS = {
   'a ranking card': () => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.forEach(e => { e.fig = '1491234524'; e.perfect = true; e.title = 'ttl_cookie'; e.avatar = '🦄'; e.daily = todayKey(); e.dPts = todayKey() + ':55'; e.online = Date.now(); }); localStorage.setItem('omamj.lb', JSON.stringify(lb)); S.heartsOut = { pfam1: { t: Date.now(), seen: Date.now() } }; openRankCard('pfam1'); },
   'a ranking card of someone above': () => { S.wk = { ...S.wk, pts: 10 }; openRankCard('pfam0'); },
   'my own card': () => { S.daily = { [todayKey()]: 3 }; S.dailyAt = {}; S.figOn = true; S.fig = { base: 'w30', hat: 'curlers' }; openRankCard(S.pid); },
-  'a ranking card in a circle': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openRankCard('pfam1'); },
-  'a figure in a circle': () => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.forEach(e => { e.fig = '1000000000'; }); localStorage.setItem('omamj.lb', JSON.stringify(lb)); RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openPlayer('pfam1'); },
-  'a player in a circle': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openPlayer('pfam1'); },
+  'a ranking card in a circle': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; localStorage.setItem('omamj.lbc', 'c1'); openRankCard('pfam1'); },
+  'a figure in a circle': () => { const lb = JSON.parse(localStorage.getItem('omamj.lb')); lb.forEach(e => { e.fig = '1000000000'; }); localStorage.setItem('omamj.lb', JSON.stringify(lb)); RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; localStorage.setItem('omamj.lbc', 'c1'); openPlayer('pfam1'); },
+  'a player in a circle': () => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: S.pid, kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; localStorage.setItem('omamj.lbc', 'c1'); openPlayer('pfam1'); },
   'block a player': () => confirmBlock('pfam1', 'Elisabeth-Marie'),
   'report a player': () => openReport('pfam1', 'Elisabeth-Marie', LONG),
   'terms of use': () => { RULES.circles.on = true; S.termsOk = 0; needTerms(() => {}); },

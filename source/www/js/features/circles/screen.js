@@ -116,13 +116,26 @@ async function circleLastSeen(ids) {
   }));
   return pid => seenOf[pid]?.t || 0;
 }
+/* The saved ranking list (LB_CACHE) says which family it is of (LB_CID). When the family on screen is another one (a family
+   chip, the invite sheet for another family, the home button, a join or a leave), the ranking shows that family as the
+   phone has it until the fresh read comes back. Before 19 Dec 2026 it showed the last family's players in the meantime, and
+   the invite sheet never read again (owner: "When I have another family then the invite is for selected it shows that
+   family ranking in the message and when I click sluiten"; test t_family_switch.js). */
+const LB_CID = 'omamj.lbc';
+const circleMembers = c => c && circleState(c).id !== 'sleeping' ? Circles.entries(c).filter(e => !e.id.startsWith('test-') || S.pid.startsWith('test-')) : [];
+function keepCircleList(cid, list) { localStorage.setItem(LB_CACHE, JSON.stringify(list)); localStorage.setItem(LB_CID, cid || ''); }
+function circleListNow() {
+  if (!circlesOn()) return null;
+  const cid = curCircleId();
+  if (!cid || localStorage.getItem(LB_CID) === cid) return null;
+  return circleMembers(circleData.list[cid]).map(e => ({ ...e, t: seenOf[e.id]?.t || 0 }));
+}
 async function fetchCircleRanking() {
   if (!await syncCircles()) return false;
-  const c = curCircle();
-  const members = c && circleState(c).id !== 'sleeping' ? Circles.entries(c).filter(e => !e.id.startsWith('test-') || S.pid.startsWith('test-')) : [];
+  const cid = curCircleId(), members = circleMembers(circleData.list[cid]);
   const seen = await circleLastSeen(members.filter(e => e.id !== S.pid).map(e => e.id));
   const list = members.map(e => ({ ...e, t: seen(e.id) }));
-  localStorage.setItem(LB_CACHE, JSON.stringify(list));
+  keepCircleList(cid, list);
   raceRemember(list);   // the week history for the Stijger (family/race.js)
   S.lbOnlineAt = Date.now(); save();
   return true;
@@ -152,9 +165,10 @@ function pushCircleCards(fields = null) {
 function circleBarHTML() {
   if (!circlesOn()) return '';
   const ids = myCircleIds(), cur = curCircleId(), world = rankWorld();
-  // the family chips, then 🌐 Iedereen (family/ranking.js rankWorld), then the family button
-  const chips = ids.map(cid => `<button class="cb-chip${cid === cur && !world ? ' on' : ''}" data-cid="${esc(cid)}">${esc(circleData.list[cid].name || '?')}</button>`).join('')
-    + `<button class="cb-chip cb-world${world ? ' on' : ''}" id="cbWorld">🌐 ${tx('worldChip')}</button>`;
+  // 🌐 first, only the small globe (Iedereen, family/ranking.js rankWorld; the owner 19 Dec 2026: "to the left in the top
+  // and not have text"), then the family chips, then the family button
+  const chips = `<button class="cb-chip cb-world${world ? ' on' : ''}" id="cbWorld" aria-label="${tx('worldChip')}" title="${tx('worldChip')}">🌐</button>`
+    + ids.map(cid => `<button class="cb-chip${cid === cur && !world ? ' on' : ''}" data-cid="${esc(cid)}">${esc(circleData.list[cid].name || '?')}</button>`).join('');
   const c = curCircle(), st = c ? circleState(c) : null;
   const note = world ? '' : !ids.length ? tx('circleNone')
     : st.id === 'sleeping' ? tx('circleSleeping') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends))
@@ -260,7 +274,7 @@ function startCircle(voucher = '') {   // voucher: a pass code bought on the web
       // call that can take seconds) and the fresh reads follow behind it. Before 19 Dec 2026 the button waited for both
       // (owner: "Making a family felt a bit slow ... before I got to the invite screen"; test t_pass.js "quick").
       circleData.list[cid] = Circles.madeCircle(w, cid, S.pid); saveCircles();
-      localStorage.setItem(LB_CACHE, JSON.stringify(Circles.entries(circleData.list[cid]).map(e => ({ ...e, t: Date.now() }))));
+      keepCircleList(cid, Circles.entries(circleData.list[cid]).map(e => ({ ...e, t: Date.now() })));
       closeModal(); if (curScreen === 'ranking') renderRanking();
       shareInvite(cid, circleData.list[cid]);
       // one of my "2 more families" (lifetime pass), or a tester's lifetime pass; a granted pass reads the families again itself
@@ -579,7 +593,7 @@ function wipeLocal() {
   Object.keys(S).forEach(k => delete S[k]);
   Object.assign(S, defaults(), keep);
   circleData = { list: {}, f: { count: 0, of: 0, free: '' } };
-  try { localStorage.removeItem(CIRCLE_CACHE); localStorage.removeItem(LB_CACHE); } catch (e) { }
+  try { localStorage.removeItem(CIRCLE_CACHE); localStorage.removeItem(LB_CACHE); localStorage.removeItem(LB_CID); } catch (e) { }
   save(); clearCur(); G = null;
   applyTheme(); applyBg();
 }

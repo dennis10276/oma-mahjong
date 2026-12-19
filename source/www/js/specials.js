@@ -207,15 +207,6 @@ function obRelief() {
   } else if (!G.ob.unlocked) unlockAll();
   saveCur();
 }
-// shuffling: the two key tiles must keep the same picture
-function keepKeysPaired(faces) {
-  if (!G.ob || G.ob.unlocked || !G.ob.keys.length) return;
-  const [a, b] = G.ob.keys;
-  if (!G.alive[a] && !G.alive[b]) return;
-  const ref = G.alive[a] && G.alive[b] ? a : (G.alive[a] ? b : a), adj = ref === a ? b : a;
-  const fRef = G.alive[ref] ? faces[ref] : faceOf(ref);
-  if (faces[adj] !== fRef) { const w = G.tiles.findIndex((t, k) => k !== adj && k !== ref && G.alive[k] && faces[k] === fRef); if (w >= 0) { faces[w] = faces[adj]; faces[adj] = fRef; } }
-}
 
 // the first time a new kind of tile shows up: a short explanation before playing
 // (title and text in lang.js: nt_<key>, nt_<key>_text)

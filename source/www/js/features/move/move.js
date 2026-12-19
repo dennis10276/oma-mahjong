@@ -27,7 +27,7 @@ const Move = (() => {
   const web = () => /^https?:$/.test(location.protocol);
   const here = () => location.origin + location.pathname;
   const atHome = () => web() && here().startsWith(M.home);
-  // omajong.nl/play/ (M.prev, the second move, 19 Dec 2026): a browser moves on with one tap, but a home-screen app
+  // omajong.nl/play/ (M.prev, the second move, 19 Dec 2026): a browser hops over by itself (silentMove), a home-screen app
   // there plays on quietly (it would lose its storage without the re-install steps, and the game there is the same)
   const atPrev = () => !!M.prev && web() && here().startsWith(M.prev);
   const isOld = () => !!M.on && web() && !atHome() && !(atPrev() && standalone());

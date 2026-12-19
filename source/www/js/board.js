@@ -332,7 +332,6 @@ function clockBadge() {
   ck.style.left = x.toFixed(1) + 'px'; ck.style.top = y.toFixed(1) + 'px';
   ck.classList.toggle('urgent', left <= 5);
 }
-const setFace = i => { G.tiles[i].el.querySelector('.face').innerHTML = Tiles.boardFace(S.theme, faceOf(i)); decorate(i); };
 /* Drawing the pile (1.58): positions are worked out before anything is put on the screen and the
    whole pile goes in at once, each tile already in its place with its overlays, so the phone styles
    and lays it out a single time. Before, every tile was added, then measured, then moved, then
@@ -444,8 +443,7 @@ function updatePurse(bump = false, incoming = 0) {
   el.textContent = '🪙 ' + coins;
   if (bump && coins) replay(el, 'bump');
 }
-// Older specials still call these for their legacy score records.
-function updateScore() { if (!G.film) updatePurse(); }
+// Older specials still call this for their legacy score records.
 function addScore(pts) { G.score += pts; }
 function clearedGoldPairs() {
   const cleared = [...G.gold].filter(i => !G.alive[i] && !G.tray.includes(i)).length;
@@ -798,9 +796,13 @@ function finishSafe(p, budget = RULES.autoFinish.budget) {
   }
   try { return go(rem.length === 32 ? -1 : (1 << rem.length) - 1, p.tray.slice()); } catch (e) { return null; }
 }
+/* Does a board get the auto-finish? From steep level 50; on the sunny route also after its first 5 levels for a player
+   whose steep route is at 50 already (owner 19 Dec 2026: "If a player already gets auto finish from steep route it
+   should also do the auto finish on sunny route"). */
+const autoFinishOn = o => { const A = RULES.autoFinish; return toolLevel(o) >= A.fromLevel || !!o.sun && o.level >= A.sunFrom && (Number(S.level) || 1) >= A.fromLevel; };
 function autoFinishOK() {
   const A = RULES.autoFinish;
-  if (!A || !G || G.film || curScreen !== 'game' || G.done || G.autoFin || G.busy || G.flights || G.overShown || toolLevel(G) < A.fromLevel) return false;
+  if (!A || !G || G.film || curScreen !== 'game' || G.done || G.autoFin || G.busy || G.flights || G.overShown || !autoFinishOn(G)) return false;
   if (aliveCount() > A.maxTiles || !aliveCount()) return false;
   if (clockOn()) return false;                                   // the alarm clock: she plays it herself
   // ice, locks and jokers have their own rules: only when none of them are left
@@ -847,7 +849,7 @@ function maybeAutoFinish() {
   if (!autoFinishOK()) return;
   const g = G;
   G.autoFin = true; clearHint();
-  let coins = ShopEconomy.applyAutoFinishCoin(G, toolLevel(G), boardCoinEligible());
+  let coins = ShopEconomy.applyAutoFinishCoin(G, Math.max(toolLevel(G), RULES.autoFinish.fromLevel), boardCoinEligible());   // (autoFinishOK said yes: a sunny board pays the same)
   if (coins) {
     G.autoCoinFlights = coins;
     updatePurse(false, coins);

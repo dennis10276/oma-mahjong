@@ -59,8 +59,21 @@ async function shareOut({ png = '', text = '', url = '', name = 'omajong.png' })
 }
 
 // ---------- a picture of what is on screen ----------
+/* Files of the game for the picture (its styles, the logo, the Nunito fonts). The Android app runs from file://, where the
+   page may not read its own files: fetch fails, the style sheet's rules are closed, and a file drawn on a canvas locks it.
+   So the picture never came, or came without any styles (bug 19 Dec 2026, the owner: "the picture doesn't look nice").
+   There the same file comes from the website, which allows that (website/firebase.json). */
+const siteCopy = src => location.protocol === 'file:' && (!/^[a-z]+:/i.test(src) || src.startsWith('file:')) ? new URL(src, location.href).href.replace(/^file:.*?\/www\//, RULES.move.home) : '';
+async function gameFile(src, as) {
+  for (const url of [src, siteCopy(src)]) {
+    if (!url) continue;
+    try { const r = await fetch(url); if (r.ok) return await r[as](); } catch (e) { }
+  }
+  return null;
+}
 const toDataUrl = async src => {
-  try { const b = await (await fetch(src)).blob(); return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(''); f.readAsDataURL(b); }); } catch (e) { return ''; }
+  const b = await gameFile(src, 'blob');
+  return b ? await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(''); f.readAsDataURL(b); }) : '';
 };
 let snapFonts = null;
 async function snapFontCSS() {
@@ -70,9 +83,18 @@ async function snapFontCSS() {
     return out.join('');
   })();
 }
-function pageCSS() {
+async function pageCSS() {
   let css = '';
-  for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) if (!(r instanceof CSSFontFaceRule)) css += r.cssText + '\n'; } catch (e) { } }
+  for (const sh of document.styleSheets) {
+    let rules = null;
+    try { rules = sh.cssRules; } catch (e) { }   // (closed in the Android app: then the file itself, see gameFile)
+    if (rules) { for (const r of rules) if (!(r instanceof CSSFontFaceRule)) css += r.cssText + '\n'; }
+    else if (sh.href) {
+      const text = await gameFile(sh.href, 'text');
+      if (!text) return null;   // no styles: no picture (a page of bare text is worse than the box)
+      css += text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\s*\{[^}]*\}/g, '') + '\n';
+    }
+  }
   // the picture has no <html> or <body>: their rules go to the two boxes that stand in for them
   return css.replace(/(^|[\s,>+~(])(html|:root)(?=[\s.#:[,>+~{)]|$)/gm, '$1.snap-html').replace(/(^|[\s,>+~(])body(?=[\s.#:[,>+~{)]|$)/gm, '$1.snap-body');
 }
@@ -100,9 +122,11 @@ async function snapElement(el, { top, bottom, scale = 2, under = null }) {
     const rootBg = getComputedStyle(document.body);
     let bodyBg = rootBg.backgroundImage;
     for (const m of (bodyBg || '').matchAll(/url\("?([^")]+)"?\)/g)) if (!m[1].startsWith('data:')) bodyBg = bodyBg.replace(m[1], await toDataUrl(m[1]));
-    const css = (await snapFontCSS()) + pageCSS() + '*{animation:none!important;transition:none!important}';
+    const page = await pageCSS();
+    if (page === null) return null;
+    const css = (await snapFontCSS()) + page + '*{animation:none!important;transition:none!important}';
     const html = `<div xmlns="http://www.w3.org/1999/xhtml" class="snap-html ${esc(document.documentElement.className)}" style="width:${W}px;height:${H}px;overflow:hidden">
-      <style>${css.replace(/<\/style/gi, '')}</style>
+      <style>${css.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</style>
       <div class="snap-body ${esc(document.body.className)}" style="position:relative;width:${W}px;height:${H}px;overflow:hidden;margin:0;background-color:${rootBg.backgroundColor};background-image:${bodyBg.replace(/"/g, "'")};background-size:${rootBg.backgroundSize};background-position:center ${-(top)}px">
         ${uClone ? (ub => `<div style="position:absolute;left:${Math.round(ub.left - box.left)}px;top:${Math.round(ub.top - top)}px;width:${Math.round(ub.width)}px;height:${Math.round(ub.height)}px">${new XMLSerializer().serializeToString(uClone)}</div>`)(under.getBoundingClientRect()) : ''}
         <div style="position:absolute;left:0;top:${-(top - box.top)}px;width:${W}px;height:${Math.round(box.height)}px">${new XMLSerializer().serializeToString(clone)}</div>
@@ -119,13 +143,15 @@ async function snapElement(el, { top, bottom, scale = 2, under = null }) {
 }
 const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-/* The family ranking as the sender sees it: the family chips, the week tile and the list, framed by a header (the
-   official logo, the family name, "Daan nodigt je uit · 5 spelers") and a footer with the code. A PNG data URL or ''. */
+/* The family ranking screen exactly as the sender sees it on their phone: the whole screen (title, family chips, week tile,
+   list) with their own theme and background, framed by a header (the official logo, the family name, "Daan nodigt je
+   uit · 5 spelers") and a footer with the code. The owner, 19 Dec 2026: "Show the real ranking fitting for that screen
+   and use the theme and background of the player making the invite". A PNG data URL or ''. */
 async function snapRanking({ fam, sub, q, foot }) {
-  const scr = $('#ranking'), bar = $('#circleBar'), block = scr && scr.querySelector('#rankList .rank-block');
+  const scr = $('#ranking'), block = scr && scr.querySelector('#rankList .rank-block');
   if (!scr || !block || curScreen !== 'ranking') return '';
-  const top = (bar || block).getBoundingClientRect().top - 4, bottom = Math.min(block.getBoundingClientRect().bottom + 10, innerHeight);
-  const shot = await snapElement(scr, { top, bottom });
+  const top = Math.max(0, scr.getBoundingClientRect().top), bottom = Math.min(scr.getBoundingClientRect().bottom, innerHeight);
+  const shot = await snapElement(scr, { top, bottom, under: $('#bg') });   // (with the player's own background, as on screen)
   if (!shot) return '';
   const S2 = 2, W = shot.width, head = 64 * S2, footH = 52 * S2;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = head + shot.height + footH;
@@ -134,7 +160,7 @@ async function snapRanking({ fam, sub, q, foot }) {
   g.fillStyle = grad; g.fillRect(0, 0, W, head);
   g.fillStyle = '#fff6dc'; g.fillRect(0, head + shot.height, W, footH);
   g.drawImage(shot, 0, head);
-  const logo = await loadImg('icons/icon192.png');
+  const logoSrc = await toDataUrl('icons/icon192.png'), logo = logoSrc ? await loadImg(logoSrc) : null;   // (as data: a file drawn here would lock the canvas on Android)
   if (logo) { g.save(); roundRect(g, 12 * S2, 10 * S2, 44 * S2, 44 * S2, 11 * S2); g.clip(); g.drawImage(logo, 12 * S2, 10 * S2, 44 * S2, 44 * S2); g.restore(); }
   g.fillStyle = '#3b2a10'; g.textBaseline = 'alphabetic';
   g.font = `900 ${19 * S2}px Nunito, sans-serif`; g.fillText(fam, 66 * S2, 30 * S2, W - 78 * S2);
@@ -151,6 +177,16 @@ function inviteMessage(who, c) {
   const fam = c?.name || '', rank = ranking(undefined, 'week').findIndex(e => e.me) + 1 || 1;
   return who === 'friends' ? tx('invMsg_friends', fam, rank) : who === 'kids' ? tx('invMsg_kids', fam, gpOf(S) || '') : tx('invMsg_' + who, fam);
 }
+/* The box until the picture is there (and for good on a phone that cannot draw it): the top of the picture itself, the
+   header with the logo and the family and its first players, so the picture fills in over the same thing. The owner
+   19 Dec 2026 on the box with only the logo and the name: "the picture doesn't look nice". */
+// the picture beside the message, small and whole: as tall as the screen picture is at the box's width (a phone shape)
+const INV_PIC_W = 104, invPicH = () => Math.round(Math.min(260, Math.max(170, INV_PIC_W * (innerHeight + 116) / Math.max(1, innerWidth))));
+function invitePreview(c, n) {
+  const top = ranking(undefined, 'week').filter(e => !e.bot).slice(0, 4);
+  return `<div class="inv-ph"><div class="inv-ph-head"><img alt="" src="icons/icon192.png"><span><b>${esc(c?.name || 'Oma\'s Mahjong')}</b><small>${esc(tx('invHead', S.name || '', n))}</small></span></div>`
+    + top.map((e, i) => `<div class="inv-ph-row${e.me ? ' me' : ''}"><i>${medal(i + 1)}</i><span>${esc(e.avatar || '😊')}</span><b>${esc(e.name)}</b><em>${fmtN(e.points)}</em></div>`).join('') + `</div>`;
+}
 async function shareInvite(cid, c) {
   const code = await inviteCode(cid);
   if (!code) { toast(tx('circleFail')); return; }
@@ -164,6 +200,7 @@ async function shareInvite(cid, c) {
     if (curScreen === 'game') saveCur();
     S.circleCur = cid; S.rankScope = 'fam'; save(); rankMode = 'week';
     if (curScreen !== 'ranking') show('ranking'); else renderRanking();
+    fetchCircleRanking().then(ok => { if (ok && curScreen === 'ranking') renderRanking(); });   // (fresh last seen and points)
   }
   let who = invFor(), png = '';
   const draw = () => {
@@ -173,8 +210,8 @@ async function shareInvite(cid, c) {
   };
   openModal(`<h2>${tx('circleInvite')}</h2><p class="note inv-who">${tx('invWho')}</p>
     <div class="pick-row">${INV_FOR.map(k => `<button data-who="${k}">${tx('invFor_' + k)}</button>`).join('')}</div>
-    <div class="inv-real" id="ivPic"><div class="inv-ph"><img alt="" src="icons/icon192.png"><b>${esc(c?.name || 'Oma\'s Mahjong')}</b></div><img alt="" class="inv-shot"></div>
-    <div class="bubble"><span id="ivText"></span><u id="ivLink"></u></div>
+    <div class="inv-two"><div class="inv-real" id="ivPic" style="height:${invPicH()}px">${invitePreview(c, n)}<img alt="" class="inv-shot"></div>
+    <div class="bubble"><span id="ivText"></span><u id="ivLink"></u></div></div>
     <p class="inv-code">${tx('invCodeIs')} <b>${esc(code)}</b></p>
     <button class="big-btn play" id="ivSend"><span class="bb-text"><b>${tx('invSend')}</b></span></button>
     <div class="win-links"><button class="link-btn" id="ivCopy">${tx('invCopy')}</button><button class="link-btn" id="ivClose">${tx('close')}</button></div>`, true, null, 'circles-panel invite-sheet');

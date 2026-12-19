@@ -2,7 +2,8 @@
    the app and website. Change everything now"). Before, players saw "Omajong" (from 14 Dec). What stays Omajong: the
    web address omajong.nl and its e-mail addresses, the app file Omajong.apk, the business at the KvK ("Omajong
    (eenmanszaak)") and names inside the code (log tags, OmajongTEST). Everything a player, a buyer or a search engine
-   reads says Oma's Mahjong. On Google Play the name is "Oma's Mahjong Puzzle" (the owner's pick, same day). */
+   reads says Oma's Mahjong. On Google Play the name is "Oma's Mahjong Puzzle" (the owner's pick, same day), but no title on the site says
+   Puzzle (owner, same day: "Dont mention Puzzle in titles on the site"). */
 'use strict';
 const fs = require('fs'), path = require('path');
 
@@ -50,7 +51,7 @@ module.exports = [
       const man = JSON.parse(fs.readFileSync(path.join(lib.ROOT, 'www', 'manifest.webmanifest'), 'utf8'));
       t.eq([man.name, man.short_name], ["Oma's Mahjong", "Oma's Mahjong"], 'the home-screen name on iPhone and in browsers');
       const cfg = JSON.parse(fs.readFileSync(path.join(lib.ROOT, 'website', 'config.json'), 'utf8'));
-      t.eq(cfg.appName, "Oma's Mahjong Puzzle", 'the Google Play name the site shows');
+      t.eq([cfg.appName, cfg.playName], ["Oma's Mahjong", "Oma's Mahjong Puzzle"], 'the site shows Oma\'s Mahjong; Puzzle is only the Google Play name');
     },
   },
 ];
