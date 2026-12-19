@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, looks
-/* Omajong — looks/screen: the goal on the home screen, the old themes screen. */
+/* Oma's Mahjong — looks/screen: the goal on the home screen, the old themes screen. */
 'use strict';
 // the home goal: the weekly cup (the Zonnebloem look is no longer a prize to work towards, owner 2026-12-15)
 function renderGoal(el) {

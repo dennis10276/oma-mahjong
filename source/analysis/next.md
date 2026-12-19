@@ -356,7 +356,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   size, no bounce on opening. Tests t_pass.js "quick", t_invite_sheet.js | claude/project-thread-ish1s8 | stills OK'd
   19 Dec 11:57 CET (family-quick/overzicht.jpg) | no rules, no functions, no new APK
 
-## Since 2.02.6
+## Since 2.02.6 (released as 2.02.7, shown as Versie 1.0.7, on 2026-12-19)
 - Clock number keeps one spot for the whole level (owner, 2026-12-19, level 220: the number sat on a covered clock's lower
   edge, over the tile below, and jumped above the tile once free, so the clock looked a layer lower): `Layouts.clockSpot`,
   top right / top left / inside the lower part (18 levels). Test t_clock_spot.js | claude/project-thread-7b7z1q | stills
@@ -386,3 +386,34 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   t_real_rankings.js (red on the old code) | claude/project-thread-1fw7tt | stills OK'd by the owner on 2026-12-19
   ("Okay fine"; project files seintjes-play-time/5, 6, 7) | functions passedFamily, passedWorld, passedLater redeploy
   by themselves with the release; no rules, no new APK
+
+## Since 2.02.7
+- 2026-12-19 | The name is Oma's Mahjong again (the owner: "We are going for Oma's Mahjong in the app and website. Change
+  everything now"): game texts, home heading, manifest, Android app name and the reminder's sender, the whole website
+  (header fits down to 320 px, home gallery picture), purchase mails, Mollie payment lines, mail sender name, dash
+  titles. Google Play name "Oma's Mahjong Puzzle" (his pick), but no title on the site says Puzzle ("Dont mention Puzzle
+  in titles on the site"). Stays Omajong: omajong.nl, mail addresses, Omajong.apk, log tags, and the KvK business name
+  "Omajong (eenmanszaak)" in privacy/terms/contact. Tests t_brand_name.js (red on the old code), t_site_name.js |
+  claude/project-thread-kk4hti | stills OK'd by the owner on 2026-12-19 13:22 CET (project files rename-omas-mahjong/) |
+  NEW APK for the name under the Android icon, normal update, no forced install (owner: "Leave it to normal update");
+  functions (mail/Mollie texts, SMTP_FROM) redeploy by themselves with the release; no rules. The owner changes the
+  Play Console app name and uploads the new feature graphics + screenshot 1 (project files play-store/graphics-1.0/)
+- 2026-12-19 | Ranglijst: the moves on opening are calmer and no longer jump ahead (the owner on 1.0.5, 06:43: "it looks
+  like the animation is faster now if you go to the screen. Too fast"). A redraw when fresh scores came in counted from
+  the first draw instead of what the screen showed, so the run jumped ahead; now it reads the running animation
+  (`raceAt`). The run takes 1.4 s after the screen's fade, the others come one by one, the list glides to my row after
+  the run. Write-up and how to check: `analysis/rank-anim-2026-12-19.md`. Test in t_f_ranking.js | claude/rank-anim-calm
+  | the owner, 19 Dec 15:14 CET: "The animation but write it up and let me check it if its still there in another
+  session" (no new screens: same screens, slower; recording Ranglijst binnenkomen.mp4) | no rules, no functions, no new APK
+- 2026-12-19 | Test app number: test builds count from the newest released version (the owner's test app showed
+  "5.100192" while 1.0.7 was out, because a release bumps the number on main only and next kept 2.02.5).
+  tools/test_bundle.py takes the highest of save.js and the versions this file names. Regression test in t_test_app.js
+  (red on the old script) | claude/project-thread-kk4hti | nothing to see in the game (tool only) | no rules, no
+  functions, no new APK
+- 2026-12-19 | Test app only: its player gets 1000 coins and the owner's look (Zonnebloem tiles on Zonnebloemveld) once
+  (owner: "Show me the test app in my theme I use on the normal app and with 1000 coins"; main.js TEST_SEED, raise v to
+  give it again). Never in the real app. Test in t_test_app.js | claude/project-thread-kk4hti | nothing new to see in
+  the real game | no rules, no functions, no new APK
+- 2026-12-19 | Test app only: TEST_SEED v2 puts on the owner's real background Sterrennacht ('night', seen in his phone
+  screenshot) instead of Zonnebloemveld, coins back to 1000 once (owner: "I don't have the same background then my normal
+  account") | claude/project-thread-kk4hti | nothing new to see in the real game | no rules, no functions, no new APK

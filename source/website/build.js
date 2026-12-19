@@ -52,10 +52,10 @@ const PAGES = {
 const UI = {
   nl: { lang: 'English', langCode: 'en', play: 'Speel gratis', pass: 'Familiepas', help: 'Hulp', menu: 'Menu',
     privacy: 'Privacy', terms: 'Voorwaarden', delete: 'Gegevens verwijderen', contact: 'Contact', skip: 'Naar de inhoud',
-    tag: 'Beat grandma at her own game!', home: 'Omajong, naar de beginpagina' },
+    tag: 'Beat grandma at her own game!', home: 'Oma\'s Mahjong, naar de beginpagina' },
   en: { lang: 'Nederlands', langCode: 'nl', play: 'Play free', pass: 'Family Pass', help: 'Help', menu: 'Menu',
     privacy: 'Privacy', terms: 'Terms', delete: 'Delete my data', contact: 'Contact', skip: 'Skip to content',
-    tag: 'Beat grandma at her own game!', home: 'Omajong, to the home page' },
+    tag: 'Beat grandma at her own game!', home: 'Oma\'s Mahjong, to the home page' },
 };
 
 const args = process.argv.slice(2);
@@ -119,7 +119,7 @@ const metaText = (s, file) => String(s).replace(/\{\{cfg:(\w+)\}\}/g, (_, n) => 
 });
 // The home page tells search engines which app this is, by its Play Store name and short description (schema.org).
 const appData = (lang) => `<script type="application/ld+json">${JSON.stringify({
-  '@context': 'https://schema.org', '@type': 'MobileApplication', name: CFG.appName, alternateName: 'Omajong',
+  '@context': 'https://schema.org', '@type': 'MobileApplication', name: CFG.appName,
   description: lang === 'nl' ? CFG.shortDescNl : CFG.shortDescEn, inLanguage: lang, applicationCategory: 'GameApplication',
   operatingSystem: 'Android, iOS, Web', url: CFG.site + '/' + PAGES.home[lang],
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
@@ -131,7 +131,7 @@ function layout(lang, key, addr, meta, body) {
   const L = k => rel(addr, PAGES[k][lang]);
   const canonical = CFG.site + '/' + addr;
   const altUrl = CFG.site + '/' + PAGES[key][other];
-  const title = key === 'home' ? meta.title : `${meta.title} · Omajong`;
+  const title = key === 'home' ? meta.title : `${meta.title} · Oma's Mahjong`;
   return `<!doctype html>
 <html lang="${lang}"${CFG.hitApi ? ` data-hit="${esc(CFG.hitApi)}"` : ''}>
 <head>
@@ -160,7 +160,7 @@ ${meta.app ? appData(lang) : ''}${meta.noindex ? '<meta name="robots" content="n
 <a class="skip" href="#main">${u.skip}</a>
 <header class="top">
   <div class="wrap top-in">
-    <a class="logo" href="${L('home')}" aria-label="${u.home}"><img class="brand-icon" src="${root}img/icon.png" alt="" width="44" height="44"><span>Omajong</span></a>
+    <a class="logo" href="${L('home')}" aria-label="${u.home}"><img class="brand-icon" src="${root}img/icon.png" alt="" width="44" height="44"><span>Oma's Mahjong</span></a>
     <nav class="nav" aria-label="${u.menu}">
 ${CFG.circlesPublic ? `      <a href="${L('pass')}"${key === 'pass' ? ' aria-current="page"' : ''}>${u.pass}</a>` : ''}
       <a href="${L('help')}"${key === 'help' ? ' aria-current="page"' : ''}>${u.help}</a>
@@ -175,7 +175,7 @@ ${body.trim()}
 <footer class="foot">
   <div class="wrap foot-in">
     <div>
-      <a class="logo" href="${L('home')}"><img class="brand-icon" src="${root}img/icon.png" alt="" width="44" height="44"><span>Omajong</span></a>
+      <a class="logo" href="${L('home')}"><img class="brand-icon" src="${root}img/icon.png" alt="" width="44" height="44"><span>Oma's Mahjong</span></a>
       <p class="slogan" lang="en">${u.tag}</p>
     </div>
     <nav class="foot-links" aria-label="${u.menu}">
@@ -187,7 +187,7 @@ ${CFG.circlesPublic ? `      <a href="${L('pass')}">${u.pass}</a>` : ''}
       <a href="${L('contact')}">${u.contact}</a>
       <a href="${rel(addr, PAGES[key][other])}" hreflang="${other}" lang="${other}" data-lang="${other}">${u.lang}</a>
     </nav>
-    <p class="legal">© ${CFG.year} Omajong · ${lang === 'nl' ? 'KvK' : 'Dutch Chamber of Commerce (KvK)'} ${CFG.kvk}${CFG.vatId ? ` · ${lang === 'nl' ? 'btw-id' : 'VAT ID'} ${esc(CFG.vatId)}` : ''}</p>
+    <p class="legal">© ${CFG.year} Oma's Mahjong · ${lang === 'nl' ? 'KvK' : 'Dutch Chamber of Commerce (KvK)'} ${CFG.kvk}${CFG.vatId ? ` · ${lang === 'nl' ? 'btw-id' : 'VAT ID'} ${esc(CFG.vatId)}` : ''}</p>
   </div>
 </footer>
 <script src="${root}assets/site.js?v=${JS_VERSION}" defer></script>

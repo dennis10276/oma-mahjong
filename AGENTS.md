@@ -276,7 +276,10 @@ The owner uses more than one AI agent on this project. Read this before changing
   an orange rim. Every picture is a button with a button's edge, mine too (my own card); a finger taps one until a picture was
   tapped once (`S.rkTap`). Each visit (`raceIntro`): I run along the track to my place, the others pop up, and on both pages the
   list glides to my own row when it is below the fold (`rankSpotMe`, once per page per visit, not after she moved the list); my
-  row pulses, the row above nods. A redraw during the moves goes on where they were (`--el`).
+  row pulses, the row above nods. A redraw during the moves goes on where they were (`--el`), read from the running
+  bar animation itself (`raceAt`), never from the time of the first draw (that ran them ahead: owner, 2026-12-19, "Too fast").
+  Calm timing: the run 1.4 s after the screen's fade, the others one by one, the list's own 0.9 s glide after the run
+  (`analysis/rank-anim-2026-12-19.md`).
   Nothing moves with reduced motion.
 - Rows (one sub-line, ellipsis): "+20 vandaag" / "vandaag nog niet gespeeld" from the score line's `dPts` ("YYYY-MM-DD:n", the day
   inside because a circle card's `t` is its join time; a line without it shows nothing), "▲ 1 plek" since my last look

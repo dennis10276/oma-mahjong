@@ -195,7 +195,7 @@ remind_look own
 wait_ok "reminder look: the app took another look (a colour, an icon, a picture)" "rlog | grep -q 'look set: 3'" 20
 remind_in 15 4
 wait_ok "reminder look: the next reminder wears it" "rlog | grep -q 'shown daily 4 (own look)'" 240
-[ "$API" -ge 31 ] && ok "reminder look: it is an Omajong card too (Android 12 and up)" "rlog | grep -q 'shown daily 4 (own look) card'"
+[ "$API" -ge 31 ] && ok "reminder look: it is an Oma's Mahjong card too (Android 12 and up)" "rlog | grep -q 'shown daily 4 (own look) card'"
 ok "reminder look: its colour is on the notification" "adb shell dumpsys notification --noredact | grep -qi 'id=7004 .*color=0xff14804b'"
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
 shot 9b-reminder-own-look

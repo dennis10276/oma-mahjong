@@ -17,7 +17,7 @@ test('the mail never says the price includes VAT (small business scheme)', () =>
 
 test('a pass mail links to its own thank-you page, which opens the game on it', () => {
   const nl = mail.text({ ...base, lang: 'nl', kind: 'pass', life: 'more', code: 'ABCD2345', ref: 'r 1' });
-  assert.match(nl.body, /Openen in het spel: https:\/\/omajong\.nl\/familiepas\/klaar\/\?ref=r%201\n\nOmajong$/);
+  assert.match(nl.body, /Openen in het spel: https:\/\/omajong\.nl\/familiepas\/klaar\/\?ref=r%201\n\nOma's Mahjong$/);
   assert.match(nl.body, /Je pascode: ABCD2345/);
   const en = mail.html({ ...base, lang: 'en', life: 'big', code: 'ABCD2345', ref: 'r1' });
   assert.match(en, /href="https:\/\/omajong\.nl\/en\/family-pass\/done\/\?ref=r1"/);

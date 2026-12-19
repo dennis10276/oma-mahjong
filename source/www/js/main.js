@@ -1,5 +1,5 @@
 // uses: tiles, core/*, layouts, lang, board, specials, intro, settings, rewards/*, family/*, win
-/* Omajong — wiring: buttons, touch, app lifecycle and start-up. */
+/* Oma's Mahjong — wiring: buttons, touch, app lifecycle and start-up. */
 'use strict';
 
 // ---------- wiring ----------
@@ -75,6 +75,26 @@ window.handleBack = () => {
   return false;
 };
 
+/* The Android test app only (owner, 19 Dec 2026: "Show me the test app in my theme I use on the normal app and with 1000
+   coins"): once per TEST_SEED.v the test player gets at least `coins` coins and the owner's own look (owned and put on).
+   Raise v to give it again. Never in the real app or a browser. Test: t_test_app.js.
+   v2 (owner: "I don't have the same background then my normal account"): his phone's ranking screenshot of 19 Dec 12:15
+   shows the Sterrennacht background ('night'), not the sunflower field. */
+const TEST_SEED = { v: 2, coins: 1000, look: { tiles: 'sunflower', bg: 'night' } };
+function testSeed(st = S) {
+  if (!IS_TEST_APP || (Number(st.testSeed) || 0) >= TEST_SEED.v) return false;
+  st.coins = Math.max(Math.floor(Number(st.coins) || 0), TEST_SEED.coins);
+  for (const [cat, id] of Object.entries(TEST_SEED.look)) {
+    st.owned = st.owned || {};
+    if (!Array.isArray(st.owned[cat])) st.owned[cat] = [];
+    if (!st.owned[cat].includes(id)) st.owned[cat].push(id);
+    if (cat === 'tiles') st.theme = id; else st[cat] = id;
+  }
+  st.testSeed = TEST_SEED.v;
+  save();
+  return true;
+}
+testSeed();
 Sound.setSfx(S.sfx); Sound.setMusic(S.music); Sound.applyAudio({ musicTrack: S.musicTrack });   // the equipped music and tile sounds
 applyLang();
 applyTheme();

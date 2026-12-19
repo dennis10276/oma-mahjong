@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, family/ranking, circles/circles, circles/screen, circles/invite, move/move
-/* Omajong — the invite as a picture, written for the person (owner, 19 Dec 2026: "Vrienden! We also market to gamers
+/* Oma's Mahjong — the invite as a picture, written for the person (owner, 19 Dec 2026: "Vrienden! We also market to gamers
    who want to compete together. Also the ranking should show the real rankning screen."; the privacy page says so).
    📨 Uitnodigen opens one sheet: "Voor wie is het?" (Vrienden first), the message in the sender's own words for that
    person, and a picture of the REAL ranking screen as the sender sees it (week race and family list) between the
@@ -19,10 +19,10 @@ Object.assign(TEXT, {
   invMsg_friends: [(f, r) => r === 1 ? `Ik sta bovenaan in onze ranglijst deze week. Denk je dat je me kunt inhalen? 😏 Doe mee met ${f}:` : `Ik sta ${r}e in onze ranglijst deze week. Denk je dat je me kunt verslaan? 😏 Doe mee met ${f}:`,
     (f, r) => r === 1 ? `I'm top of our ranking this week. Think you can catch me? 😏 Join ${f}:` : `I'm number ${r} in our ranking this week. Think you can beat me? 😏 Join ${f}:`],
   invMsg_family: [f => `Speel je mee in onze familie-ranglijst? Elke puzzel telt mee voor de week. Doe mee met ${f}:`, f => `Will you play in our family ranking? Every puzzle counts for the week. Join ${f}:`],
-  invMsg_kids: [(f, gp) => gp === 'oma' ? `Oma speelt Omajong. Kun jij me bijhouden? 😉 Speel mee in ${f}:` : gp === 'opa' ? `Opa speelt Omajong. Kun jij me bijhouden? 😉 Speel mee in ${f}:` : `Kun jij ons bijhouden? 😉 Speel mee in ${f}:`,
-    (f, gp) => gp === 'oma' ? `Grandma plays Omajong. Can you keep up with me? 😉 Play in ${f}:` : gp === 'opa' ? `Grandpa plays Omajong. Can you keep up with me? 😉 Play in ${f}:` : `Can you keep up with us? 😉 Play in ${f}:`],
-  invMsg_club: [f => `Zin in een potje? Ik speel Omajong, een gratis mahjongspel. Doe mee met ${f}, dan zien we wie de beste is:`, f => `Fancy a game? I play Omajong, a free mahjong game. Join ${f} and we'll see who's best:`],
-  invMsg_buren: [f => `Hoi buur! Ik speel Omajong, een gratis mahjongspel. Speel je mee met ${f}?`, f => `Hi neighbour! I play Omajong, a free mahjong game. Will you play with ${f}?`],
+  invMsg_kids: [(f, gp) => gp === 'oma' ? `Oma speelt Oma's Mahjong. Kun jij me bijhouden? 😉 Speel mee in ${f}:` : gp === 'opa' ? `Opa speelt Oma's Mahjong. Kun jij me bijhouden? 😉 Speel mee in ${f}:` : `Kun jij ons bijhouden? 😉 Speel mee in ${f}:`,
+    (f, gp) => gp === 'oma' ? `Grandma plays Oma's Mahjong. Can you keep up with me? 😉 Play in ${f}:` : gp === 'opa' ? `Grandpa plays Oma's Mahjong. Can you keep up with me? 😉 Play in ${f}:` : `Can you keep up with us? 😉 Play in ${f}:`],
+  invMsg_club: [f => `Zin in een potje? Ik speel Oma's Mahjong, een gratis mahjongspel. Doe mee met ${f}, dan zien we wie de beste is:`, f => `Fancy a game? I play Oma's Mahjong, a free mahjong game. Join ${f} and we'll see who's best:`],
+  invMsg_buren: [f => `Hoi buur! Ik speel Oma's Mahjong, een gratis mahjongspel. Speel je mee met ${f}?`, f => `Hi neighbour! I play Oma's Mahjong, a free mahjong game. Will you play with ${f}?`],
   invHead: [(n, k) => `${n} nodigt je uit · ${k} ${pl(k, 'speler', 'spelers')}`, (n, k) => `${n} invites you · ${k} ${pl(k, 'player', 'players')}`],
   invFootQ: ['Wie is de beste?', 'Who is the best?'],
   invFootQ_kids: ['Kun jij ons bijhouden?', 'Can you keep up?'],
@@ -52,7 +52,7 @@ async function shareOut({ png = '', text = '', url = '', name = 'omajong.png' })
     try {
       const file = png && typeof File === 'function' ? new File([dataUrlBlob(png)], name, { type: 'image/png' }) : null;
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: all }); return 'image'; }
-      await navigator.share({ title: 'Omajong', text, url }); return 'text';
+      await navigator.share({ title: 'Oma\'s Mahjong', text, url }); return 'text';
     } catch (e) { if (e && e.name === 'AbortError') return ''; }
   }
   try { await navigator.clipboard.writeText(all); toast(tx('invCopied')); return 'copy'; } catch (e) { return ''; }
@@ -184,7 +184,7 @@ function inviteMessage(who, c) {
 const INV_PIC_W = 104, invPicH = () => Math.round(Math.min(260, Math.max(170, INV_PIC_W * (innerHeight + 116) / Math.max(1, innerWidth))));
 function invitePreview(c, n) {
   const top = ranking(undefined, 'week').filter(e => !e.bot).slice(0, 4);
-  return `<div class="inv-ph"><div class="inv-ph-head"><img alt="" src="icons/icon192.png"><span><b>${esc(c?.name || 'Omajong')}</b><small>${esc(tx('invHead', S.name || '', n))}</small></span></div>`
+  return `<div class="inv-ph"><div class="inv-ph-head"><img alt="" src="icons/icon192.png"><span><b>${esc(c?.name || 'Oma\'s Mahjong')}</b><small>${esc(tx('invHead', S.name || '', n))}</small></span></div>`
     + top.map((e, i) => `<div class="inv-ph-row${e.me ? ' me' : ''}"><i>${medal(i + 1)}</i><span>${esc(e.avatar || '😊')}</span><b>${esc(e.name)}</b><em>${fmtN(e.points)}</em></div>`).join('') + `</div>`;
 }
 async function shareInvite(cid, c) {
@@ -231,7 +231,7 @@ async function shareInvite(cid, c) {
     const mine = ++drawn;
     await new Promise(r => setTimeout(r, drawn === 1 ? 900 : 0));
     const sub = tx('invHead', S.name || '', n), q = tx(who === 'kids' ? 'invFootQ_kids' : 'invFootQ'), foot = tx('invFoot', code);
-    const pic = await snapRanking({ fam: c?.name || 'Omajong', sub, q, foot });
+    const pic = await snapRanking({ fam: c?.name || 'Oma\'s Mahjong', sub, q, foot });
     if (mine !== drawn || !$('#ivPic')) return;
     png = pic;
     // (the preview keeps its size from the start, so the sheet does not grow when the picture comes; it shows the top)

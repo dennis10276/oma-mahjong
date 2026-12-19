@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, shop/*, family/profile, family/ranking, figure/figure
-/* Omajong — the dressable figure in the game (route B, owner 2026-12-16; design source/analysis/avatars.md):
+/* Oma's Mahjong — the dressable figure in the game (route B, owner 2026-12-16; design source/analysis/avatars.md):
    the wardrobe on the shop's Avatars tab, earning pieces on the routes and with week wins, the figure's head in every
    avatar ring, a player's card with the whole figure and a showcase, and the figures on the week podium.
    S.fig = { base, skin, hair, outfit, hat, glasses, hand, pet, shoes, back }; S.figOn = the figure is my picture (else the emoji).

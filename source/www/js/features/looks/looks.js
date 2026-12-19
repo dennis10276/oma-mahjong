@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, tiles
-/* Omajong — looks/looks: backgrounds, themes unlocked with stars, applying the equipped look. */
+/* Oma's Mahjong — looks/looks: backgrounds, themes unlocked with stars, applying the equipped look. */
 'use strict';
 // ---------- backgrounds (unlocked with stars) ----------
 // (their names are in lang.js: bg_<id>)

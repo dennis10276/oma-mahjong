@@ -46,7 +46,7 @@
     if (door) gameLink(a, 'familie', door); else gameLink(a);
   });
 
-  // Omajong.nl itself put on the home screen (instead of the game): its icon opens the game, not this page
+  // Oma's Mahjong.nl itself put on the home screen (instead of the game): its icon opens the game, not this page
   var standalone = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   var first = document.querySelector('a[data-game]');
   if (standalone && !document.referrer && first && document.body.classList.contains('p-home')) { location.replace(first.getAttribute('data-web')); return; }

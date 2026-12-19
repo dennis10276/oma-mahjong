@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, board, looks, trophies, rewards/*, family/*, circles/screen (familyWinPromo, showSeatNews, openCircles), figure/news
-/* Omajong — finishing a level: the win screen and the rewards that follow it. */
+/* Oma's Mahjong — finishing a level: the win screen and the rewards that follow it. */
 'use strict';
 
 // ---------- winning ----------

@@ -1,4 +1,4 @@
-/* Omajong — save migration, shop actions and coin rewards. */
+/* Oma's Mahjong — save migration, shop actions and coin rewards. */
 'use strict';
 
 (function (globalScope) {

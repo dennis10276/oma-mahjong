@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, board (clockOn, clockLeft, onClock, clockBadge, free, canTake, restart, retryFlower), specials (frozen, lockedT), screens (openModal), loss (lossLine, lossExtras, lossBindExtras)
-/* Omajong — clock/clock: help with the alarm clock on the level itself (from 2.01).
+/* Oma's Mahjong — clock/clock: help with the alarm clock on the level itself (from 2.01).
 
    A player who quit at the clock (the owner's test family, levels 80 and 82) never saw where to begin. So:
    - the start card: on her first clock levels a sheet at the edge of the screen says where the clock lies and what

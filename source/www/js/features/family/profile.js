@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, family/presence, family/hearts, restore/restore
-/* Omajong — family/profile: avatar frames, avatars, asking for the name. */
+/* Oma's Mahjong — family/profile: avatar frames, avatars, asking for the name. */
 'use strict';
 
 // ---- avatar frames, earned through prizes ----

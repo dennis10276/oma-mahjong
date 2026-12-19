@@ -196,7 +196,7 @@ module.exports = [
     // should want it. And a code themed suite isnt cool for everyone", "not just a suite but a full outfit for future 999 as well",
     // and on the three drawn looks: "Make C more themed in my mahjong game. I like B and A as well for 600-800 range"; on the stills:
     // "The tiles of the grootmeester should be the real tiles. swap A and B on when earned."
-    name: 'figure: three whole sets above the dragon (night sky 600-700, diamond 720-800, the grandmaster of Omajong at 999, made of the real tiles of the game); the dashboard switch "Ontwikkelaar" gives the developer the 999 set (marked with a laptop) and every coin item for free; earned stays earned',
+    name: 'figure: three whole sets above the dragon (night sky 600-700, diamond 720-800, the grandmaster of Oma\'s Mahjong at 999, made of the real tiles of the game); the dashboard switch "Ontwikkelaar" gives the developer the 999 set (marked with a laptop) and every coin item for free; earned stays earned',
     async run(t, { click, sleep, FakeDB, cfgEvents, cfgPath }) {
       const SLOTS = ['outfit', 'hat', 'back', 'hand', 'pet', 'shoes'];
       const SETS = { diamond: ['diamond', 'crystalcrown', 'crystalwings', 'bigdiamond', 'icewolf', 'crystal'], sky: ['galaxy', 'starhalo', 'moon', 'starstaff', 'planet', 'star'], master: ['master', 'tilecrown', 'tilefan', 'goldtile', 'turtle', 'goldslip'] };
@@ -237,7 +237,7 @@ module.exports = [
       p = await t.phone({ size: [392, 785], db, state: { name: 'Daan', pid: 'test-dv2', level: 350, econV: 2, figOn: true, figSeen: [], fig: { base: 'boy' } } });
       for (let i = 0; i < 30 && !(await p.evaluate(() => !!(__mj.S.cfg && __mj.S.cfg.dev))); i++) await sleep(100);
       t.eq(await p.evaluate(() => { const it = findCatalogItem('fig', 'outfit_master'); return [SHOP_CATALOG.fig.filter(x => x.dev).every(figOwns), figNewsList().filter(x => x.dev).length, figWhy(it), figHow(it)]; }),
-        [true, 6, '💻 Van de maker van Omajong. Spelers verdienen het op level 999.', '💻 ⛰️ level 999'], 'the developer has the 999 set, it is told as new, and it says whose it is');
+        [true, 6, '💻 Van de maker van Oma\'s Mahjong. Spelers verdienen het op level 999.', '💻 ⛰️ level 999'], 'the developer has the 999 set, it is told as new, and it says whose it is');
       // owner, 2026-12-18: "Me as developer should have everything unlocked for coins so I can test it all", then "only coins items free.
       // Earned still earned": with the switch on, everything that is sold for coins is the developer's without paying, in every part of
       // the shop; nothing of it is stored; what is earned or comes with the pass stays locked (but the level 999 set)
@@ -262,7 +262,7 @@ module.exports = [
       // others see it on the developer's card
       t.eq(await p.evaluate(() => { const it = findCatalogItem('fig', 'pet_turtle'), code = Figure.encodeFig({ ...FIG_DEFAULT, outfit: 'master', pet: 'turtle', hat: 'starhalo' }), e = { id: 'x', name: 'Maker', fig: code, level: 350 };
         return [figOf(e).outfit, figOf(e).pet, figOf(e).hat, figWhy(it, e), figWhy(it, { ...e, level: 1000 }), Figure.FIG_KEYS.outfit.indexOf('flame'), Figure.FIG_KEYS.hat.indexOf('flamecrown')]; }),
-        ['master', 'turtle', 'feathers', '💻 Van de maker van Omajong. Spelers verdienen het op level 999.', '⛰️ Verdiend op de steile route: level 999', 16, 20],
+        ['master', 'turtle', 'feathers', '💻 Van de maker van Oma\'s Mahjong. Spelers verdienen het op level 999.', '⛰️ Verdiend op de steile route: level 999', 16, 20],
         'in the ranking the developer wears the 999 set at any level, with the reason, but a piece of another set above their level is not shown; old codes keep their meaning (the new pieces are appended)');
     },
   },

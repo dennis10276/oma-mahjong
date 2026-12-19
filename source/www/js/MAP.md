@@ -51,7 +51,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `welcome/welcome.js` the welcome card on the first home visit of the day (gift, hearts, passed you, last week, streak), at most one other start-up pop-up per app open (`otherPopup`), the streak on the daily button, the "Morgen" line; holds part C's texts
 - `start/grow.js` the home screen that grows (2.02): which home buttons a new player has reached, the "Nieuw" badge until tapped (`homeGrow`, `GROW_RULES`, `S.seen`)
 - `remind/remind.js` reminders the player asks for (2.02, Android app only): `Remind.plan` (pure, Node tests) plans at most one a day at the time she usually starts playing (`usualMin`), registers the phone for "someone passed you" push seintjes (`pushSync`, `push/<pid>`, server functions/lib/passed.js), 21:00-9:00 only for night owls (`usualUp`), 3 daily + 3 weekly then silence, the family week on Sunday 18:00; the question after a daily win, the Seintjes section in Settings, a tap on a reminder, the Play review box after a PERFECT level. Android side: `MainActivity` bridge `remind*`, `Reminders.java`, `RemindWorker.java`
-- `move/move.js` the move to omajong.nl (`RULES.move`): "Omajong verhuist" with a handover code on the old web address, taking the progress in on the new one, website links after the move
+- `move/move.js` the move to omajong.nl (`RULES.move`): "Oma's Mahjong verhuist" with a handover code on the old web address, taking the progress in on the new one, website links after the move
 
 ## features/family/
 - `week.js` the week, my points, result of last week

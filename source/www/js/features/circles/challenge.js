@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, board, layouts/hard, circles/circles, circles/screen, circles/share (shareOut, snapElement)
-/* Omajong — Daag iemand uit (owner, 19 Dec 2026, idea 1 of "how do we get players to invite people"; then "if i make it in
+/* Oma's Mahjong — Daag iemand uit (owner, 19 Dec 2026, idea 1 of "how do we get players to invite people"; then "if i make it in
    less or more ... or later does Daan know? He should"):
    - After a win with 3 stars or a beaten clock on any level (steep or 🌻 sunny), without helpers, once a day, the win
      screen offers 🎯 Daag iemand uit.
@@ -23,7 +23,7 @@ Object.assign(TEXT, {
   chalCardHead: [n => `${n} daagt je uit!`, n => `${n} challenges you!`],
   chalCardLine: [(lv, t) => `${lv} · gehaald in ${t}`, (lv, t) => `${lv} · done in ${t}`],
   chalCardAsk: ['Lukt het jou sneller? Gratis: omajong.nl', 'Can you be quicker? Free: omajong.nl'],
-  chalMsg: [(lv, t) => `Ik haalde ${lv} van Omajong in ${t}. Lukt het jou sneller? 😏 Speel gratis precies dezelfde puzzel:`, (lv, t) => `I did ${lv} of Omajong in ${t}. Can you be quicker? 😏 Play exactly the same puzzle for free:`],
+  chalMsg: [(lv, t) => `Ik haalde ${lv} van Oma's Mahjong in ${t}. Lukt het jou sneller? 😏 Speel gratis precies dezelfde puzzel:`, (lv, t) => `I did ${lv} of Oma's Mahjong in ${t}. Can you be quicker? 😏 Play exactly the same puzzle for free:`],
   chalMsgBack: [(n, lv, t) => `Jouw uitdaging gehaald in ${t}! Nu jij weer, ${n} 😏 ${lv}:`, (n, lv, t) => `Did your challenge in ${t}! Your turn again, ${n} 😏 ${lv}:`],
   chalFrom: [n => `${n} daagt je uit`, n => `${n} challenges you`],
   chalFromText: [(lv, t) => `${lv}, dezelfde puzzel. ${t} om te verslaan.`, (lv, t) => `${lv}, the same puzzle. ${t} to beat.`],

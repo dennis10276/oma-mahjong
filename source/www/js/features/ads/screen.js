@@ -1,7 +1,7 @@
 // uses: core/* (S, save, toast, openModal, closeModal, $, logEvt, dbGet), rules, lang, grandma (careMode),
 //       circles/circles, circles/screen (circleData, circlesOn, syncCircles, patchRoot, openCircles, dateText),
 //       circles/pass (familyPass, passInfo, passSend, passAccount), ads/ads (AdPlan)
-/* Omajong — ads on the phone: the Android app's ad bridge (AdsBridge.java through window.Android), Google's consent
+/* Oma's Mahjong — ads on the phone: the Android app's ad bridge (AdsBridge.java through window.Android), Google's consent
    question, and the one ad after every third level won. The rules themselves are in ads/ads.js.
 
    Dormant until all of these hold: RULES.ads.on, the Android app has the bridge (a new APK), founders/count >= 500.

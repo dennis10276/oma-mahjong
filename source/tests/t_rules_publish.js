@@ -87,7 +87,7 @@ module.exports = [
       fs.copyFileSync(path.join(__dirname, '../functions/index.js'), path.join(dir, 'index.js'));
       require('child_process').execFileSync(process.execPath, ['-e', line], { cwd: dir });
       const env = fs.readFileSync(path.join(dir, '.env.oma-mahjong'), 'utf8');
-      t.ok(env.includes('SITE="https://omajong.nl"') && env.includes('SMTP_FROM="Omajong <support@omajong.nl>"'), 'the .env file holds the code defaults', env);
+      t.ok(env.includes('SITE="https://omajong.nl"') && env.includes('SMTP_FROM="Oma\'s Mahjong <support@omajong.nl>"'), 'the .env file holds the code defaults', env);
       t.eq(env.trim().split('\n').length, 6, 'all six settings');
       const rel = fs.readFileSync(path.join(__dirname, '../release.py'), 'utf8');
       t.ok(rel.includes("'deploy.yml'"), 'release.py keeps the workflow in .github/workflows');

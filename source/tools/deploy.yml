@@ -122,7 +122,7 @@ jobs:
         # ask for them (19 Dec check: "In non-interactive mode but have no value for ... SITE, API_URL ...").
         run: |
           if [ ! -f .env.oma-mahjong ]; then
-            node -e "const fs=require('fs');const re=/defineString\('(\w+)',\s*\{\s*default:\s*'([^']*)'/g;let m,o='';const s=fs.readFileSync('index.js','utf8');while((m=re.exec(s)))o+=m[1]+'='+JSON.stringify(m[2])+'\n';fs.writeFileSync('.env.oma-mahjong',o);console.log(o)"
+            node -e "const fs=require('fs');const re=/defineString\('(\w+)',\s*\{\s*default:\s*(?:'([^']*)'|\"([^\"]*)\")/g;let m,o='';const s=fs.readFileSync('index.js','utf8');while((m=re.exec(s)))o+=m[1]+'='+JSON.stringify(m[2]??m[3])+'\n';fs.writeFileSync('.env.oma-mahjong',o);console.log(o)"
           fi
           npx --yes firebase-tools@15 deploy --only functions --project "$PROJECT" --non-interactive ${{ env.CHECK == 'yes' && '--dry-run' || '' }}
           echo "### Functions: ${{ env.CHECK == 'yes' && 'dry run passed' || 'deployed' }}" >> "$GITHUB_STEP_SUMMARY"

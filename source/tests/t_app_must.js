@@ -31,7 +31,7 @@ module.exports = [
             fits: r.top >= 0 && r.bottom <= innerHeight && b.scrollHeight <= b.clientHeight + 1 && d.scrollHeight <= d.clientHeight + 1,
             icon: i.src.startsWith('data:image/') && i.complete && i.naturalWidth > 0, close: !!d.querySelector('.link-btn, [id$="Close"], [id$="Later"]') };
         });
-        t.eq([look.title, look.steps, look.covers, look.fits, look.icon, look.close], ['Installeer de nieuwe Omajong-app', 3, true, true, true, false],
+        t.eq([look.title, look.steps, look.covers, look.fits, look.icon, look.close], ['Installeer de nieuwe Oma\'s Mahjong-app', 3, true, true, true, false],
           `${label}: the title, three steps, the whole screen covered, nothing scrolls, the icon shows, no way to close it`, look);
         t.ok(/blijven bewaard/.test(look.safe), `${label}: it says the progress stays`);
         // the back button and a tap on what lies under it change nothing
