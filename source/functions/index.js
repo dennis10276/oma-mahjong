@@ -461,7 +461,9 @@ const onCard = (ref, root) => onValueWritten({ ref, instance: DB_INSTANCE, memor
   const before = event.data.before.val(), after = event.data.after.val();
   if (!before || !after || !passed.tell.moves(before, after)) return;
   const members = (await db.get(`${root}circles/${event.params.cid}/members`)) || {};
-  await passed.tell(pushDb, pushSend, { root, pid: event.params.pid, before, after, others: members, now: Date.now() });
+  // the family's name goes in the text (a player can be in several families)
+  const fam = String((await db.get(`${root}circles/${event.params.cid}/name`)) || '');
+  await passed.tell(pushDb, pushSend, { root, pid: event.params.pid, before, after, others: members, now: Date.now(), fam });
 });
 exports.passedFamily = onCard('circles/{cid}/members/{pid}', '');
 exports.passedTest = onCard('test/circles/{cid}/members/{pid}', 'test/');

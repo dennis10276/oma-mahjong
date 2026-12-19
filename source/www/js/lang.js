@@ -168,7 +168,8 @@ const TEXT = {
   gritBloom: [n => `🌼 Bloem vol! +${n} 🪙`, n => `🌼 Full bloom! +${n} 🪙`],
   passedByOne: [n => `${n} haalde je in`, n => `${n} passed you`],
   passedSee: [n => `👆 Kijk wat ${n} heeft`, n => `👆 See what ${n} has`],
-  passedPlace: [n => `Jij staat nu ${n}e in de familie`, n => `You're now #${n} in the family`],
+  // f: the family's name (a player can be in several, owner 2026-12-19: "for family x. You can have more familys")
+  passedPlace: [(n, f) => f ? `Jij staat nu ${n}e in 🏆 All-time van ${f}` : `Jij staat nu ${n}e in de familie`, (n, f) => f ? `You're now #${n} in 🏆 All-time of ${f}` : `You're now #${n} in the family`],
   passedPlay: [n => `Speel level ${n}`, n => `Play level ${n}`],
   passedCheer: ['💛 Juich toe', '💛 Send a cheer'],
   thisWeek: ['📅 Deze week', '📅 This week'],

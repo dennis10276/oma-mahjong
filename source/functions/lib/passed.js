@@ -25,12 +25,21 @@ const RULES = Object.freeze({
   slot: 6,          // the reminder slot on the phone (Reminders.SLOTS): one passed seintje on screen at a time
 });
 
+/* Which ranking (owner, 2026-12-19: "Passed you in weekly ranking or all time ranking for family x. You can have more
+   familys"): the family in the title, so a folded seintje (one line of text) still shows it; the ranking in the text.
+   The game's own chip names (www lang.js thisWeek, allTime, worldChip). */
 const T = {
   title: ['Ingehaald! 🏃', 'Passed! 🏃'],
-  one: [n => `${n} ging je voorbij.`, n => `${n} passed you.`],
-  many: [(a, b) => `${a} en ${b} gingen je voorbij.`, (a, b) => `${a} and ${b} passed you.`],
+  one: [(n, w) => `${n} ging je voorbij${w ? ' ' + w : ''}.`, (n, w) => `${n} passed you${w ? ' ' + w : ''}.`],
+  many: [(a, b, w) => `${a} en ${b} gingen je voorbij${w ? ' ' + w : ''}.`, (a, b, w) => `${a} and ${b} passed you${w ? ' ' + w : ''}.`],
+  mode: { week: ['📅 Deze week', '📅 This week'], all: ['🏆 All-time', '🏆 All-time'], both: ['📅 Deze week en 🏆 All-time', '📅 This week and 🏆 All-time'] },
+  world: ['🌐 Iedereen', '🌐 Everyone'],
+  of: [(m, f) => `${m} van ${f}`, (m, f) => `${m} of ${f}`],
   go: ['Pak je plek terug', 'Take your place back'],
 };
+// where = { m: 'week' | 'all' | 'both', f: the family's name, or '' for 🌐 Iedereen }
+const famText = (L, w) => w.f ? String(w.f).slice(0, 24) : T.world[L];
+const modeText = (L, w) => (T.mode[w.m] || T.mode.all)[L];
 
 // the week as the game counts it (www family/week.js weekInfo): Monday's day key, on the player's clock
 const pad2 = n => String(n).padStart(2, '0');
@@ -57,14 +66,14 @@ function passedBy(before, after, others, wk) {
     const mw = weekPts(c, wk);
     const week = mw > 0 && weekPts(before, wk) <= mw && weekPts(after, wk) > mw;
     const all = !allAbove(before, c) && allAbove(after, c);
-    if (week || all) out.push({ pid, mode: week ? 'week' : 'all' });
+    if (week || all) out.push({ pid, mode: week && all ? 'both' : week ? 'week' : 'all' });
   }
   return out;
 }
 
 /* What to do for one passed player now. rec = push/<pid> ({ tok, lang, min, tz, day, n, later }), by = the passer's
-   name. Returns { send: message | null, write: fields to set on push/<pid> } */
-function onPassed(rec, by, now) {
+   name, where = which ranking ({ m, f }). Returns { send: message | null, write: fields to set on push/<pid> } */
+function onPassed(rec, by, now, where) {
   if (!rec || typeof rec.tok !== 'string' || !rec.tok) return { send: null, write: null };
   const d = localOf(now, rec.tz), day = dayKeyOf(d), h = d.getUTCHours();
   const n = rec.day === day ? Number(rec.n) || 0 : 0;
@@ -74,10 +83,12 @@ function onPassed(rec, by, now) {
   if (rec.lastBy === name && now - (Number(rec.lastAt) || 0) < RULES.sameMin * 60000) return { send: null, write: null };
   const seen = { lastBy: name, lastAt: now };
   if (quiet(rec, h)) {
-    const names = [...(Array.isArray(rec.later) ? rec.later : []).filter(x => x !== name), name].slice(-RULES.laterNames);
-    return { send: null, write: { later: names, ...seen } };
+    // the night's list: { n: name, m, f } (an older entry is a bare name)
+    const item = { n: name, m: (where && where.m) || 'all', f: (where && where.f) || '' };
+    const list = [...(Array.isArray(rec.later) ? rec.later : []).filter(x => (x && x.n || x) !== name), item].slice(-RULES.laterNames);
+    return { send: null, write: { later: list, ...seen } };
   }
-  return { send: message(rec.lang, [name]), write: { day, n: n + 1, later: null, ...seen } };
+  return { send: message(rec.lang, [{ n: name, ...(where || {}) }]), write: { day, n: n + 1, later: null, ...seen } };
 }
 
 /* The waiting passes, at the player's usual time (the sweep runs every 15 minutes): due once the player's clock is
@@ -93,11 +104,19 @@ function laterDue(rec, now) {
   return { send: message(rec.lang, rec.later), write: { day, n: n + 1, later: null } };
 }
 
-// the push message's data (android PushService: omaText, omaTitle, omaGo, omaKind, omaOpen, omaId)
-function message(lang, names) {
-  const L = lang === 'en' ? 1 : 0, list = names.map(x => String(x).slice(0, 24));
-  const text = list.length === 1 ? T.one[L](list[0]) : T.many[L](list.slice(0, -1).join(', '), list[list.length - 1]);
-  return { omaTitle: T.title[L], omaText: text, omaGo: T.go[L], omaKind: 'week', omaOpen: 'ranking', omaId: String(RULES.slot) };
+/* the push message's data (android PushService: omaText, omaTitle, omaGo, omaKind, omaOpen, omaId). who: [{ n, m, f }]
+   (or bare names, from before 2026-12-19 afternoon). One family for all: in the title; one ranking for all: once at the
+   end; otherwise after each name. */
+function message(lang, who) {
+  const L = lang === 'en' ? 1 : 0;
+  const list = who.map(x => x && typeof x === 'object' ? { n: String(x.n || '?').slice(0, 24), w: x.m ? { m: x.m, f: x.f || '' } : null } : { n: String(x).slice(0, 24), w: null });
+  const known = list.every(x => x.w), fams = new Set(list.map(x => x.w ? famText(L, x.w) : '')), modes = new Set(list.map(x => x.w ? x.w.m : ''));
+  const oneFam = known && fams.size === 1, oneMode = known && modes.size === 1;
+  const title = oneFam ? `${T.title[L]} · ${[...fams][0]}` : T.title[L];
+  const names = list.map(x => !x.w || oneMode ? x.n : `${x.n} (${oneFam ? modeText(L, x.w) : T.of[L](modeText(L, x.w), famText(L, x.w))})`);
+  const w = oneMode ? `in ${modeText(L, list[0].w)}` : '';
+  const text = names.length === 1 ? T.one[L](names[0], w) : T.many[L](names.slice(0, -1).join(', '), names[names.length - 1], w);
+  return { omaTitle: title, omaText: text, omaGo: T.go[L], omaKind: 'week', omaOpen: 'ranking', omaId: String(RULES.slot) };
 }
 
 // only a change in level, stars or week points can pass someone (most writes are the online beat)
@@ -108,15 +127,15 @@ const moved = (b, a) => !!b && !!a && ['level', 'stars', 'wk', 'wkPts', 'wkV'].s
    others: { pid: card } of the same list (a family's members, or everyone on 🌐 Iedereen). A test- player is only ever
    compared with test- players. skip: pids not to judge on this list (familyOf, for 🌐 Iedereen). Returns how many were
    told. */
-async function tell(db, send, { root = '', pid, before, after, others, now, skip }) {
+async function tell(db, send, { root = '', pid, before, after, others, now, skip, fam = '' }) {
   if (!moved(before, after)) return 0;
   const test = String(pid).startsWith('test-'), out = new Set(skip || []);
   const pool = Object.fromEntries(Object.entries(others || {}).filter(([id]) => id !== pid && !out.has(id) && String(id).startsWith('test-') === test));
   let told = 0;
-  for (const { pid: who } of passedBy(before, after, pool, String(after.wk || ''))) {
+  for (const { pid: who, mode } of passedBy(before, after, pool, String(after.wk || ''))) {
     const path = `${root}push/${who}`;
     const rec = await db.get(path);
-    const r = onPassed(rec, after.name, now);
+    const r = onPassed(rec, after.name, now, { m: mode, f: fam });
     if (r.write) for (const [k, v] of Object.entries(r.write)) await db.set(`${path}/${k}`, v);
     if (!r.send) continue;
     const out = await send(rec.tok, r.send);
