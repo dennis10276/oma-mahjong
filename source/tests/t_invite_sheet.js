@@ -71,14 +71,14 @@ module.exports = [
   },
   {
     // The Android app runs the game from file://: there the page may not read its own files, and the logo drawn from a file
-    // locked the canvas, so the picture never came (the owner, 19 Dec 2026: only the box with the logo, "the picture doesn't
-    // look nice"). The logo and fonts now come from the website, which allows that (website/firebase.json).
+    // locked the canvas and the style sheet was closed, so the picture never came or came as bare text (the owner, 19 Dec 2026:
+    // "the picture doesn't look nice"). The logo, fonts and styles now come from the website, which allows that (website/firebase.json).
     name: 'invite sheet: the picture of the ranking also comes in the Android app (game from file://)',
     async run(t, { FakeDB, sleep }) {
       const site = [];
       const routes = [
         [/omajong\.nl\/play\/(version|bundle)\.json/, r => r.fulfill({ status: 404, body: '' })],
-        [/^https:\/\/omajong\.nl\/play\/(fonts\/nunito-[\w-]+\.woff2|icons\/icon192\.png)/, r => {
+        [/^https:\/\/omajong\.nl\/play\/(fonts\/nunito-[\w-]+\.woff2|icons\/icon192\.png|style\.css)/, r => {
           const rel = new URL(r.request().url()).pathname.replace('/play/', ''); site.push(rel);
           r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(path.join(WWW, rel)) });
         }],
@@ -91,10 +91,12 @@ module.exports = [
       const on = await p.waitForFunction(() => $('#ivPic')?.classList.contains('on'), null, { timeout: 8000 }).then(() => true, () => false);
       t.ok(on, 'the picture of the ranking came');
       t.ok(await p.evaluate(() => /^data:image\/png/.test($('#ivPic .inv-shot')?.src || '')), 'and it is a picture that can be sent');
-      t.ok(site.includes('icons/icon192.png') && site.some(f => f.startsWith('fonts/nunito')), 'the logo and the fonts came from the website', site);
+      t.ok(site.includes('icons/icon192.png') && site.includes('style.css') && site.some(f => f.startsWith('fonts/nunito')), 'the logo, the styles and the fonts came from the website', site);
+      t.ok(await p.evaluate(async () => /\.rank-block/.test(await pageCSS())), 'the picture has the styles of the game (not a page of bare text)');
       const fb = fs.readFileSync(path.join(__dirname, '..', 'website', 'firebase.json'), 'utf8');
       t.ok(/"\/play\/fonts\/nunito-\*\.woff2",\s*"headers": \[\s*\{\s*"key": "Access-Control-Allow-Origin"/.test(fb)
-        && /"\/play\/icons\/icon192\.png",\s*"headers": \[\s*\{\s*"key": "Access-Control-Allow-Origin"/.test(fb), 'the website lets the app read the logo and the fonts');
+        && /"\/play\/icons\/icon192\.png",\s*"headers": \[\s*\{\s*"key": "Access-Control-Allow-Origin"/.test(fb)
+        && /"\/play\/style\.css",\s*"headers": \[\s*\{\s*"key": "Access-Control-Allow-Origin"/.test(fb), 'the website lets the app read the logo, the fonts and the styles');
       t.eq(p.errors, [], 'no errors');
     },
   },

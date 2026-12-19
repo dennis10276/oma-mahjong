@@ -59,15 +59,21 @@ async function shareOut({ png = '', text = '', url = '', name = 'omajong.png' })
 }
 
 // ---------- a picture of what is on screen ----------
-/* A file of the game as a data address (a picture or font inside the picture). The Android app runs from file://, where
-   the page may not read its own files (fetch fails, and a file drawn on a canvas locks it: no picture could be made, bug
-   19 Dec 2026, the owner saw only the box with the logo). There the same file comes from the website, which allows it
-   (website/firebase.json: the logo and the Nunito fonts). */
-const blobUrl = async url => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); const b = await r.blob(); return await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(''); f.readAsDataURL(b); }); };
+/* Files of the game for the picture (its styles, the logo, the Nunito fonts). The Android app runs from file://, where the
+   page may not read its own files: fetch fails, the style sheet's rules are closed, and a file drawn on a canvas locks it.
+   So the picture never came, or came without any styles (bug 19 Dec 2026, the owner: "the picture doesn't look nice").
+   There the same file comes from the website, which allows that (website/firebase.json). */
+const siteCopy = src => location.protocol === 'file:' && (!/^[a-z]+:/i.test(src) || src.startsWith('file:')) ? new URL(src, location.href).href.replace(/^file:.*?\/www\//, RULES.move.home) : '';
+async function gameFile(src, as) {
+  for (const url of [src, siteCopy(src)]) {
+    if (!url) continue;
+    try { const r = await fetch(url); if (r.ok) return await r[as](); } catch (e) { }
+  }
+  return null;
+}
 const toDataUrl = async src => {
-  try { return await blobUrl(src); } catch (e) { }
-  if (location.protocol !== 'file:' || /^[a-z]+:/i.test(src) && !src.startsWith('file:')) return '';
-  try { return await blobUrl(new URL(src, location.href).href.replace(/^file:.*?\/www\//, RULES.move.home)); } catch (e) { return ''; }
+  const b = await gameFile(src, 'blob');
+  return b ? await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(''); f.readAsDataURL(b); }) : '';
 };
 let snapFonts = null;
 async function snapFontCSS() {
@@ -77,9 +83,14 @@ async function snapFontCSS() {
     return out.join('');
   })();
 }
-function pageCSS() {
+async function pageCSS() {
   let css = '';
-  for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) if (!(r instanceof CSSFontFaceRule)) css += r.cssText + '\n'; } catch (e) { } }
+  for (const sh of document.styleSheets) {
+    let rules = null;
+    try { rules = sh.cssRules; } catch (e) { }   // (closed in the Android app: then the file itself, see gameFile)
+    if (rules) { for (const r of rules) if (!(r instanceof CSSFontFaceRule)) css += r.cssText + '\n'; }
+    else if (sh.href) css += String(await gameFile(sh.href, 'text') || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\s*\{[^}]*\}/g, '') + '\n';
+  }
   // the picture has no <html> or <body>: their rules go to the two boxes that stand in for them
   return css.replace(/(^|[\s,>+~(])(html|:root)(?=[\s.#:[,>+~{)]|$)/gm, '$1.snap-html').replace(/(^|[\s,>+~(])body(?=[\s.#:[,>+~{)]|$)/gm, '$1.snap-body');
 }
@@ -107,9 +118,9 @@ async function snapElement(el, { top, bottom, scale = 2, under = null }) {
     const rootBg = getComputedStyle(document.body);
     let bodyBg = rootBg.backgroundImage;
     for (const m of (bodyBg || '').matchAll(/url\("?([^")]+)"?\)/g)) if (!m[1].startsWith('data:')) bodyBg = bodyBg.replace(m[1], await toDataUrl(m[1]));
-    const css = (await snapFontCSS()) + pageCSS() + '*{animation:none!important;transition:none!important}';
+    const css = (await snapFontCSS()) + (await pageCSS()) + '*{animation:none!important;transition:none!important}';
     const html = `<div xmlns="http://www.w3.org/1999/xhtml" class="snap-html ${esc(document.documentElement.className)}" style="width:${W}px;height:${H}px;overflow:hidden">
-      <style>${css.replace(/<\/style/gi, '')}</style>
+      <style>${css.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</style>
       <div class="snap-body ${esc(document.body.className)}" style="position:relative;width:${W}px;height:${H}px;overflow:hidden;margin:0;background-color:${rootBg.backgroundColor};background-image:${bodyBg.replace(/"/g, "'")};background-size:${rootBg.backgroundSize};background-position:center ${-(top)}px">
         ${uClone ? (ub => `<div style="position:absolute;left:${Math.round(ub.left - box.left)}px;top:${Math.round(ub.top - top)}px;width:${Math.round(ub.width)}px;height:${Math.round(ub.height)}px">${new XMLSerializer().serializeToString(uClone)}</div>`)(under.getBoundingClientRect()) : ''}
         <div style="position:absolute;left:0;top:${-(top - box.top)}px;width:${W}px;height:${Math.round(box.height)}px">${new XMLSerializer().serializeToString(clone)}</div>

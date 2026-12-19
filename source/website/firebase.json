@@ -119,6 +119,15 @@
         ]
       },
       {
+        "source": "/play/style.css",
+        "headers": [
+          {
+            "key": "Access-Control-Allow-Origin",
+            "value": "*"
+          }
+        ]
+      },
+      {
         "source": "/apk.json",
         "headers": [
           {
