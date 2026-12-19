@@ -461,7 +461,9 @@ const onCard = (ref, root) => onValueWritten({ ref, instance: DB_INSTANCE, memor
   const before = event.data.before.val(), after = event.data.after.val();
   if (!before || !after || !passed.tell.moves(before, after)) return;
   const members = (await db.get(`${root}circles/${event.params.cid}/members`)) || {};
-  await passed.tell(pushDb, pushSend, { root, pid: event.params.pid, before, after, others: members, now: Date.now() });
+  // the family's name goes in the text (a player can be in several families)
+  const fam = String((await db.get(`${root}circles/${event.params.cid}/name`)) || '');
+  await passed.tell(pushDb, pushSend, { root, pid: event.params.pid, before, after, others: members, now: Date.now(), fam });
 });
 exports.passedFamily = onCard('circles/{cid}/members/{pid}', '');
 exports.passedTest = onCard('test/circles/{cid}/members/{pid}', 'test/');
@@ -470,7 +472,9 @@ exports.passedWorld = onValueWritten({ ref: 'scores/{pid}', instance: DB_INSTANC
   const before = event.data.before.val(), after = event.data.after.val();
   if (!before || !after || after.world !== true || !passed.tell.moves(before, after)) return;
   const list = (await rtdb().ref('scores').orderByChild('world').equalTo(true).get()).val() || {};
-  await passed.tell(pushDb, pushSend, { pid: event.params.pid, before, after, others: list, now: Date.now() });
+  // the passer's own family is judged on the family cards (passedFamily), as the game shows them there (lib/passed.js familyOf)
+  const skip = await passed.familyOf(db, event.params.pid);
+  await passed.tell(pushDb, pushSend, { pid: event.params.pid, before, after, others: list, now: Date.now(), skip });
 });
 exports.passedLater = onSchedule({ schedule: 'every 15 minutes', timeZone: 'Europe/Amsterdam', memory: '256MiB' }, async () => {
   const now = Date.now();

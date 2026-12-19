@@ -1,6 +1,18 @@
 /* Real-player ranking regressions. All data uses the local fake database. */
 'use strict';
 module.exports = [{
+  name: 'real rankings: a climb in the week ranking on the win screen has no 📅 (that is the daily puzzle\'s)',
+  async run(t, { FakeDB, startLevel, solve }) {
+    const p = await t.phone({ state: { name: 'Oma', pid: 'oma', level: 12, toolsSeen: true, sunSeen: true }, db: new FakeDB({ scores: {
+      gerda: { name: 'Gerda', points: 90000, level: 40, stars: 99, wk: '2026-10-05', wkV: 2, wkPts: 5 }
+    } }) });
+    await startLevel(p, 12); await solve(p, 3800);
+    const line = await p.evaluate(() => { const l = document.querySelector('.win-rank-up'); return l ? l.textContent : ''; });   // (the line waits for the climb: textContent)
+    t.ok(/Deze week/.test(line) && !/📅/.test(line), 'the week climb line without a calendar', line);
+    const week = await p.evaluate(() => [tx('winWeek'), tx('chase', 2, 10, 'x'), tx('climbWeek')].join(' | '));
+    t.ok(!/📅/.test(week), 'the other week lines of the win screen and the climb pop-up neither', week);
+  }
+}, {
   name: 'real rankings: overtaking stays inside the win screen and next level needs no rank popup',
   async run(t, { FakeDB, startLevel, solve, sleep }) {
     const p = await t.phone({ state: { name: 'Oma', pid: 'oma', level: 12, toolsSeen: true, sunSeen: true }, db: new FakeDB({ scores: {

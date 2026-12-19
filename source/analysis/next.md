@@ -348,10 +348,41 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   passedTest, passedLater go out with the release's automatic deploy; one-time IAM role "Firebase Cloud Messaging API
   Admin" for the functions' service account; no new APK
 
-## Since 2.02.5
+## Since 2.02.5 (released as 2.02.6, shown as Versie 1.0.6, on 2026-12-19)
 
 - Familie maken quick + invite sheet calm (the owner, 19 Dec: "Making a family felt a bit slow", "a big screen quick then
   going to a smaller screen. Looks yellow and green"): busy text at once, the invite sheet right after the save with the
   pass server call and reads behind it; the picture box waits with the logo and family name (no dark block), keeps its
   size, no bounce on opening. Tests t_pass.js "quick", t_invite_sheet.js | claude/project-thread-ish1s8 | stills OK'd
   19 Dec 11:57 CET (family-quick/overzicht.jpg) | no rules, no functions, no new APK
+
+## Since 2.02.6
+- Clock number keeps one spot for the whole level (owner, 2026-12-19, level 220: the number sat on a covered clock's lower
+  edge, over the tile below, and jumped above the tile once free, so the clock looked a layer lower): `Layouts.clockSpot`,
+  top right / top left / inside the lower part (18 levels). Test t_clock_spot.js | claude/project-thread-7b7z1q | stills
+  OK'd 19 Dec 12:14 CET ("Good fix for 220"; project files clock-220/) | no rules, no functions, no new APK
+- 2026-12-19 | Samen deze week (family week goal on the ranking) is one slim row: 👪 Samen, the bar with a marker per
+  player and the chest, the count or ✔ Gehaald; room above and below (it sat right on the ranking list, 102 px tall);
+  a tap explains it (the owner on 1.0.6: "Didnt we fix samen deze week being smaller and not touching other stuff").
+  Regression test in t_family_grow.js (height, room above/below, All-time too) | claude/project-thread-cpb71b | stills
+  OK'd by the owner on 2026-12-19 ("Samen deze week ok"; project files family-invites/built/samen-smal.jpg) | no rules,
+  no functions, no new APK
+- 2026-12-19 | Invite for another family than the one on screen shows THAT family: the message's place, the ranking under
+  the sheet and after Sluiten (the saved list says which family it is of; chips, home button, join/leave too). The invite
+  picture works in the Android app (file:// could not read the logo, styles and fonts: they come from the website) and is
+  the inviter's whole ranking screen with their own theme and background, shown small beside the message (owner 1.0.6:
+  "it shows that family ranking in the message and when I click sluiten", "Show the real ranking fitting for that
+  screen"). Tests t_family_switch.js, t_invite_sheet.js (file://) | claude/project-thread-ish1s8 | stills OK'd 19 Dec
+  12:48 CET (project files family-switch/) | no rules, no functions, no new APK; needs the website publish
+  (firebase.json lets the app read icon192.png, nunito fonts, style.css), which the release does by itself
+- 2026-12-19 | Passed seintjes hotfix + which ranking (the owner: "I got a message that blind passed me but he didn't. He
+  was already ahead of me", "Passed you in weekly ranking or all time ranking for family x. You can have more familys",
+  "No calendar logo in the popup for weekly ranking only for daypuzzle"): 🌐 Iedereen no longer judges the passer's own
+  family (judged on scores/ real points, while the game shows family members with their family card's points, which
+  carry a grandma's lift; passedFamily judges them); the seintje's title names the family (or 🌐 Iedereen), the text
+  the ranking ("deze week" / "in 🏆 All-time"), a night's list per name when they differ; the in-game passed pop-up says
+  "Jij staat nu 3e in 🏆 All-time van <familie>"; the win screen's week lines and the week climb pop-up without 📅 (the
+  ranking page's own "📅 Deze week" tab unchanged). Tests functions/test/passed.test.js, t_passed.js,
+  t_real_rankings.js (red on the old code) | claude/project-thread-1fw7tt | stills OK'd by the owner on 2026-12-19
+  ("Okay fine"; project files seintjes-play-time/5, 6, 7) | functions passedFamily, passedWorld, passedLater redeploy
+  by themselves with the release; no rules, no new APK

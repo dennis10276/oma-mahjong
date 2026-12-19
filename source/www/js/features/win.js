@@ -101,7 +101,7 @@ function win() {
   const rankAfter = myRank(topLevel(), 'all');
   const climbMode = wkRankAfter < wkRankBefore ? 'week' : rankAfter < rankBefore ? 'all' : null;
   const overtaken = climbMode ? ranking(undefined, climbMode).slice(climbMode === 'week' ? wkRankAfter : rankAfter, climbMode === 'week' ? wkRankBefore : rankBefore) : [];
-  const rankChange = climbMode ? `<p class="chase win-rank-up">${tx(climbMode === 'week' ? 'thisWeek' : 'allTime')} · ${tx('winRankUp', climbMode === 'week' ? wkRankBefore : rankBefore, climbMode === 'week' ? wkRankAfter : rankAfter)}${overtaken.length === 1 ? ' · ' + tx('passedOne', esc(overtaken[0].name)) : ''}</p>` : '';
+  const rankChange = climbMode ? `<p class="chase win-rank-up">${tx(climbMode === 'week' ? 'winWeek' : 'allTime')} · ${tx('winRankUp', climbMode === 'week' ? wkRankBefore : rankBefore, climbMode === 'week' ? wkRankAfter : rankAfter)}${overtaken.length === 1 ? ' · ' + tx('passedOne', esc(overtaken[0].name)) : ''}</p>` : '';
   // the family is always on the win screen, so you see where everyone stands
   // the week box starts on the old standings and plays the climb once the stars are in (animateFamClimb)
   const famClimb = { oldRank: wkRankBefore, newRank: wkRankAfter, oldPts: wkBefore, newPts: wkAfter };

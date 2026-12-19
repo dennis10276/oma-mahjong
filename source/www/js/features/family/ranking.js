@@ -12,9 +12,12 @@ function myEntry(v, mode = 'all', src) {
 }
 // src 'world': 🌐 Iedereen (presence.js fetchWorld); people from my own family keep their heart and card there, the rest
 // are marked far (no heart, no card: hearts and gifts stay in the family)
-const readList = key => { try { return (JSON.parse(localStorage.getItem(key) || '[]') || []).filter(e => e && e.id !== S.pid && !hiddenFromRanking(e.id, e.name)); } catch (e) { return []; } };
+const cleanList = a => (a || []).filter(e => e && e.id !== S.pid && !hiddenFromRanking(e.id, e.name));
+const readList = key => { try { return cleanList(JSON.parse(localStorage.getItem(key) || '[]')); } catch (e) { return []; } };
 function onlineEntries(mode = 'all', weekId, src) {
-  let list = readList(LB_CACHE);
+  // the family on screen, also before its fresh read is back (circles/screen.js circleListNow)
+  const own = typeof circleListNow === 'function' ? circleListNow() : null;
+  let list = own ? cleanList(own) : readList(LB_CACHE);
   // my family keeps the week points it sees on the family list (a grandma's lift, family/lift.js), so the two lists agree
   if (src === 'world') { const fam = new Map(list.map(e => [e.id, e])); list = readList(LBW_CACHE).map(e => { const f = fam.get(e.id); return f ? { ...e, wk: f.wk, wkPts: f.wkPts, wkV: f.wkV, ...(f.dPts ? { dPts: f.dPts } : {}) } : { ...e, far: true }; }); }
   if (mode === 'week') { const id = weekId || weekInfo().id; list = list.map(e => ({ ...e, points: e.wk === id && e.wkV === 2 ? (e.wkPts || 0) : 0 })); }
@@ -197,6 +200,7 @@ function bindRankPage(root) {
   root.querySelectorAll('.rrow[data-pid]').forEach(r => r.onclick = ev => { if (!ev.target.closest('button')) openRankCard(r.dataset.pid); });
   const mine = root.querySelector('#rkMyPerfect');
   if (mine) mine.onclick = () => showPerfectPlaque(myEntry(0));
+  root.querySelectorAll('.fam-goal[data-say]').forEach(b => b.onclick = () => toast(b.dataset.say, 3200));   // (the week goal explained: circles/invite.js)
   root.querySelectorAll('[data-world]').forEach(b => b.onclick = () => setWorld(b.dataset.world === '1'));   // (both pages carry them: no ids)
   if (typeof bindSeats === 'function') bindSeats(root);
   // seintjes on in one tap (remind/remind.js remindEasyOn): the line goes once they can come
