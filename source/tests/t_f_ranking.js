@@ -281,7 +281,8 @@ module.exports = [
     name: 'cards H: in a family with circles the card keeps Blokkeren and Melden; a blocked player gets only the small card',
     async run(t, { FakeDB, sleep }) {
       const p = await open(t, FakeDB, sleep);
-      await p.evaluate(() => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: 'pOther', kind: 'founder', n: 2, members: {} } }, f: {} }; S.circleCur = 'c1'; openRankCard('pTom'); }); await sleep(300);
+      // (Tom is in the family: the ranking shows the chosen family's own players until its read is back, t_family_switch.js)
+      await p.evaluate(() => { RULES.circles.on = true; circleData = { list: { c1: { name: 'Familie', owner: 'pOther', kind: 'founder', n: 2, t: Date.now(), members: { pTom: { name: 'Tom', avatar: '🐱', level: 13, points: 1300 } } } }, f: {} }; S.circleCur = 'c1'; openRankCard('pTom'); }); await sleep(300);
       t.ok(await p.locator('#rcBlock').count() === 1 && await p.locator('#rcReport').count() === 1 && await p.locator('#rcRemove').count() === 0, 'block and report, no remove for a member');
       await p.evaluate(() => { closeModal(); S.blocked = { pTom: 1 }; openRankCard('pTom'); }); await sleep(300);
       t.ok(await p.evaluate(() => !document.querySelector('#modalBox .rank-card') && /Deblokkeren/.test(document.querySelector('#modalBox').innerText)), 'blocked: no card, only the way to unblock');

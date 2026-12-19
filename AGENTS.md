@@ -332,6 +332,12 @@ The owner uses more than one AI agent on this project. Read this before changing
   gets all of it back on that level after `clockHelp.backAfter` (3) rings in a row there (`S.ckRing.r`, a full tray sets it
   back to 0, `clockStuck`); the third ring then offers the calm clock. It stays back on that level until she wins it
   (`S.ckRing.h`). `clockAid()` / `clockHelpNow()` in clock.js. Levels 81-85 and the played lessons are unchanged.
+- Where the clock's number sits (owner, 2026-12-19, level 220: the number sat on the covered clock tile's lower edge, over
+  the tile below, and jumped above the tile once it came free, so the clock looked a layer lower: "Wekker logo on tile
+  should be consistent top preferably but if not possible don't switch"): `Layouts.clockSpot` picks ONE spot from the
+  board as dealt and `clockBadge` keeps it for the whole level: above the top right corner, above the top left corner when
+  only that shows, or inside the tile's lower part when no top quarter shows (18 levels on 2026-12-19, may only shrink).
+  Test: `t_clock_spot.js`.
 - The ring message says what still lay on the clock. "Laat zien waar ik begin" starts the level again with the hand on the
   level's own stored solution up to the clock tile and on until the tray is nearly empty (`clockGuide`). Only when she
   asks: the 1.68 rule (no automatic tips between tries) stands. Every clock level needs a stored solution that reaches the
@@ -691,7 +697,8 @@ The owner uses more than one AI agent on this project. Read this before changing
   for everyone whose phone allows notifications, unless "🏃 Iemand haalt je in" is off in the Seintjes pop-up
   (`S.remind.pass === false`, which deletes the record). The server (`functions/lib/passed.js`, triggers in index.js)
   compares a changed circle card / 🌐 Iedereen score line with the others: anyone above or level before and below now
-  (week points of this week, or level then stars) gets "Ingehaald! 🏃 / Henk ging je voorbij." through `PushService`
+  (week points of this week, or level then stars; on 🌐 Iedereen the passer's own family is left out, `familyOf`: the game
+  shows them with their family card's points, which carry a grandma's lift, so only `passedFamily` judges them) gets "Ingehaald! 🏃 / Henk ging je voorbij." through `PushService`
   (button "Pak je plek terug", opens the ranking). Quiet 21:00-9:00 on the phone's clock except her own hours (`push/<pid>/up`;
   a quiet-hour pass waits and comes at her usual play time, `passedLater` every 15 min), at most 3 a day, the same passer once in 15 minutes. Whoever does not
   get them yet has one tap to turn everything on: "🔔 Zeg het me meteen" in the passed pop-up and one small grey line under the
