@@ -39,6 +39,8 @@ jobs:
           cache: npm
           cache-dependency-path: source/tests/package-lock.json
       - name: Browser cache
+        # (only on GitHub's own machines: a machine of our own keeps the browser on its disk)
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
@@ -47,7 +49,11 @@ jobs:
         working-directory: source/tests
         run: |
           for try in 1 2 3; do npm ci && break; [ $try = 3 ] && exit 1; echo "::warning::npm ci failed, again in 20 s"; sleep 20; done
-          for try in 1 2 3; do npx playwright install --with-deps chromium && break; [ $try = 3 ] && exit 1; echo "::warning::browser install failed, again in 20 s"; sleep 20; done
+          # GitHub's own machines also get Chromium's system libraries (apt). A machine of our own has them from its
+          # setup: no apt there, because two jobs at once, or the machine's own nightly update, hold apt's lock and the
+          # install then fails (seen on the first run on the PC, 2026-12-19).
+          deps=--with-deps; [ "$RUNNER_ENVIRONMENT" = github-hosted ] || deps=
+          for try in 1 2 3; do npx playwright install $deps chromium && break; [ $try = 3 ] && exit 1; echo "::warning::browser install failed, again in 20 s"; sleep 20; done
       - name: Keep the test browser off the internet
         run: |
           REAL_CHROME="$(cd source/tests && node -p "require('playwright').chromium.executablePath()")"
