@@ -106,11 +106,12 @@ const moved = (b, a) => !!b && !!a && ['level', 'stars', 'wk', 'wkPts', 'wkV'].s
 /* A card changed: tell everyone it passed. db: { get, set, remove } on paths; send(token, data) -> 'ok' | 'gone' | 'fail'
    ('gone' = the phone's address is no longer valid: its record goes). root: '' or 'test/' (the test app's corner).
    others: { pid: card } of the same list (a family's members, or everyone on 🌐 Iedereen). A test- player is only ever
-   compared with test- players. Returns how many were told. */
-async function tell(db, send, { root = '', pid, before, after, others, now }) {
+   compared with test- players. skip: pids not to judge on this list (familyOf, for 🌐 Iedereen). Returns how many were
+   told. */
+async function tell(db, send, { root = '', pid, before, after, others, now, skip }) {
   if (!moved(before, after)) return 0;
-  const test = String(pid).startsWith('test-');
-  const pool = Object.fromEntries(Object.entries(others || {}).filter(([id]) => id !== pid && String(id).startsWith('test-') === test));
+  const test = String(pid).startsWith('test-'), out = new Set(skip || []);
+  const pool = Object.fromEntries(Object.entries(others || {}).filter(([id]) => id !== pid && !out.has(id) && String(id).startsWith('test-') === test));
   let told = 0;
   for (const { pid: who } of passedBy(before, after, pool, String(after.wk || ''))) {
     const path = `${root}push/${who}`;
@@ -123,6 +124,20 @@ async function tell(db, send, { root = '', pid, before, after, others, now }) {
     else if (out === 'ok') told++;
   }
   return told;
+}
+
+/* Everyone in a family with this player (myCircles/<pid> -> circles/<cid>/members). On 🌐 Iedereen the game shows these
+   people with their FAMILY card's week points (family/ranking.js onlineEntries, src 'world'), and a grandma's family
+   card carries her lift (family/lift.js) while scores/ keeps her real points. So a pass between family members is
+   judged on the family cards only (passedFamily); judged on scores/ it told a pass by someone who stood above already
+   (owner, 2026-12-19: "I got a message that blind passed me but he didn't. He was already ahead of me"). */
+async function familyOf(db, pid, root = '') {
+  const ids = new Set();
+  for (const cid of Object.keys((await db.get(`${root}myCircles/${pid}`)) || {})) {
+    for (const id of Object.keys((await db.get(`${root}circles/${cid}/members`)) || {})) ids.add(id);
+  }
+  ids.delete(pid);
+  return ids;
 }
 
 // every 15 minutes: the night's passes, at each player's usual time
@@ -141,4 +156,4 @@ async function sweep(db, send, { root = '', now }) {
 }
 
 tell.moves = moved;
-module.exports = { RULES, passedBy, onPassed, laterDue, message, weekOf, weekPts, tell, sweep };
+module.exports = { RULES, passedBy, onPassed, laterDue, message, weekOf, weekPts, tell, sweep, familyOf };

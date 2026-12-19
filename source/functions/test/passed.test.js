@@ -101,6 +101,27 @@ test('tell: a win in a family sends to the passed players with a phone, once; a 
   assert.deepStrictEqual(sent, [], 'the same pass seen again in 🌐 Iedereen: not told twice');
 });
 
+test('🌐 Iedereen: someone in my family is judged on the family cards only (bug 19 Dec: "blind passed me but he didn\'t. He was already ahead of me")', async () => {
+  // Opa Blind's family card carries his lift (family/lift.js): 120 there, so in the game he stood above Dennis (115) on
+  // both lists (🌐 Iedereen shows family members with their family card's points). scores/ keeps his real points: 50 -> 130.
+  const fakeDb = require('./fakedb');
+  const fam = { ...card(30, 10, 115), name: 'Dennis' };
+  const db = fakeDb({
+    push: { dennis: { tok: 'D', lang: 'nl', tz: AMS, min: 600 }, stranger: { tok: 'S', lang: 'nl', tz: AMS, min: 600 } },
+    myCircles: { blind: { FAM1: 1 }, dennis: { FAM1: 1 } },
+    circles: { FAM1: { members: { blind: { ...card(30, 10, 120), gp: 'opa' }, dennis: fam } } },
+  });
+  const sent = [];
+  const send = async (tok, data) => { sent.push([tok, data.omaText]); return 'ok'; };
+  const blind = { ...card(30, 10, 50), name: 'Blind', world: true };
+  const world = { dennis: { ...fam, world: true }, stranger: { ...card(30, 10, 100), name: 'Ans', world: true } };
+  const skip = await P.familyOf(db, 'blind');
+  assert.deepStrictEqual([...skip], ['dennis'], 'his family, without himself');
+  await P.tell(db, send, { pid: 'blind', before: blind, after: { ...blind, wkPts: 130 }, others: world, now: at(14), skip });
+  assert.deepStrictEqual(sent, [['S', 'Blind ging je voorbij.']], 'a stranger he really passed hears it; Dennis, already behind him in the family, does not');
+  assert.deepStrictEqual([...(await P.familyOf(db, 'nobody'))], [], 'no family: nobody to skip');
+});
+
 test('sweep: the night\'s passes go out at the usual time', async () => {
   const fakeDb = require('./fakedb');
   const db = fakeDb({ test: { push: { 'test-a': { tok: 'A', lang: 'nl', tz: AMS, min: 600, later: ['Henk'] } } } });
