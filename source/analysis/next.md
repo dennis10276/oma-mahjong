@@ -425,3 +425,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   (owner: "The 🌎 should go to the left in the top and not have text"); aria-label keeps Iedereen/Everyone. Test in
   t_world.js | claude/project-thread-tarcg2 | stills OK 19 Dec 17:54 CET (project files ranking-globe/) | no rules, no
   functions, no new APK
+- 2026-12-19 | Auto-finish on the sunny route: from sunny level 6 for a player whose steep route is at 50+ (where the
+  steep auto-finish already starts), same +2 coins on a fresh board; sunny 1-5 never (owner: "After the first 5 levels in
+  sunny route. If a player already gets auto finish from steel route it should also do the auto finish on sunny route").
+  RULES.autoFinish.sunFrom. Test in t_finish.js | claude/project-thread-e527xv | stills OK 19 Dec 19:51 CET (project
+  files sunny-auto-finish/) | no rules, no functions, no new APK
