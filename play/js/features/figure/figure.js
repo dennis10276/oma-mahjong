@@ -309,6 +309,19 @@
   });
   Object.assign(HANDS, {
     paper: () => `<g transform="translate(93 102) rotate(8)"><rect x="-8" y="-11" width="16" height="21" rx="1.5" fill="#f6f2e6" stroke="#b9b4a6" stroke-width="1.2"/><path d="M-5 -7 h10" stroke="#3b2a14" stroke-width="2.4"/><path d="M-5 -2 h10 M-5 1.5 h10 M-5 5 h6" stroke="#9a9488" stroke-width="1.2"/></g>`,
+    // Welkomstbloemen (19 Dec 2026): earned once, when the first person joins a family through my invite (circles/invite.js)
+    welcome: () => {
+      const daisy = (x, y) => [0, 60, 120, 180, 240, 300].map(a => `<circle cx="${(x + 2.6 * Math.cos(a * Math.PI / 180)).toFixed(1)}" cy="${(y + 2.6 * Math.sin(a * Math.PI / 180)).toFixed(1)}" r="1.9" fill="#fff" stroke="#e6e0d0" stroke-width=".5"/>`).join('') + `<circle cx="${x}" cy="${y}" r="1.7" fill="#ffcf2e"/>`;
+      const ring = (x, y, r, n) => Array.from({ length: n }, (_, k) => k * 360 / n).map(a => [(x + r * Math.cos(a * Math.PI / 180)).toFixed(1), (y + r * Math.sin(a * Math.PI / 180)).toFixed(1), a]);
+      return `<g transform="translate(92 95)"><path d="M0 14 L-8 -6 M0 14 L-2 -11 M0 14 L6 -9 M0 14 L11 -3" stroke="#4f8059" stroke-width="1.8"/>`
+        + `<path d="M-5 4 q-7 -1 -9 -7 q6 1 9 7 Z M5 4 q7 -1 9 -7 q-6 1 -9 7 Z" fill="#6fa77a"/>`
+        + daisy(-8, -7) + `<circle cx="-2" cy="-12" r="4.2" fill="#ff6fa3"/><path d="M-4 -12 q2 -2.4 4 0 q-2 2.4 -3 -.6" stroke="#c4436d" stroke-width="1" fill="none"/>`
+        + ring(6, -9, 3.3, 8).map(([x, y, a]) => `<ellipse cx="${x}" cy="${y}" rx="1.8" ry="1.1" transform="rotate(${a} ${x} ${y})" fill="#ffcf2e"/>`).join('') + `<circle cx="6" cy="-9" r="2" fill="#7a4a2a"/>`
+        + `<circle cx="11" cy="-3" r="3" fill="#7ab8f0"/><circle cx="11" cy="-3" r="1.1" fill="#fff3c4"/>`
+        + `<path d="M-10 2 L10 2 L3 22 L-3 22 Z" fill="#e8c48a" stroke="#c9a061" stroke-width="1"/><path d="M-6 6 L6 6" stroke="#c9a061" stroke-width=".8"/>`
+        + `<path d="M0 12 q-7 -5 -7 0 q0 4 7 0 Z M0 12 q7 -5 7 0 q0 4 -7 0 Z" fill="#e2384f"/><path d="M-1 12 l-3 7 M1 12 l3 7" stroke="#e2384f" stroke-width="1.6" stroke-linecap="round"/>`
+        + `<path d="M0 14.4 c-1.6 -1.6 -3.2 -.2 -1.6 1.3 l1.6 1.4 l1.6 -1.4 c1.6 -1.5 0 -2.9 -1.6 -1.3 Z" fill="#fff"/></g>`;
+    },
     tulips: () => `<g transform="translate(92 96)"><path d="M0 16 L-7 -5 M0 16 L0 -8 M0 16 L7 -5" stroke="#4f8059" stroke-width="2"/>${[[-7, -7, '#e2384f'], [0, -11, '#ffcf2e'], [7, -7, '#ff6fa3']].map(([x, y, c]) => `<path d="M${x - 4} ${y - 4} l2 3 l2 -4 l2 4 l2 -3 v5 q-4 5 -8 0 Z" fill="${c}"/>`).join('')}<path d="M-6 6 L6 6 L3 20 L-3 20 Z" fill="#fff3c4" stroke="#e0c98a" stroke-width="1"/></g>`,
     cake: () => `<g transform="translate(93 104)"><ellipse cy="7" rx="12" ry="3" fill="#fff" stroke="#d9cba6" stroke-width="1.2"/><rect x="-9" y="-6" width="18" height="12" rx="2.5" fill="#fff6f0" stroke="#e7d2c0" stroke-width="1"/><path d="M-9 -4 q0 -3 3 -3 h12 q3 0 3 3 q-1.5 5 -3 0 q-1.5 6 -3 0 q-1.5 5 -3 0 q-1.5 6 -3 0 q-1.5 5 -3 0 Z" fill="#ff8db5"/><circle cy="-9" r="2.8" fill="#e2384f"/></g>`,
     balloon: () => `<path d="M90 104 Q98 86 101 70" stroke="#8a8a96" stroke-width="1.3" fill="none"/><ellipse cx="102" cy="55" rx="12" ry="15" fill="#e2384f"/><path d="M100 69 l2 3 l2 -3 Z" fill="#b8252f"/><path d="M96 48 q3 -6 8 -5" stroke="#fff" stroke-width="2.4" fill="none" opacity=".6" stroke-linecap="round"/>`,
@@ -544,7 +557,7 @@
     outfit: ['tulip', 'sky', 'sun', 'delft', 'sage', 'velvet', 'leather', 'gold', 'pimp', 'stripes', 'dots', 'xmas', 'overall', 'bloem', 'bee', 'disco', 'flame', 'rainbow', 'sunsuit', 'diamond', 'galaxy', 'master'],
     hat: ['none', 'curlers', 'straw', 'crown', 'beanie', 'chef', 'party', 'flowers', 'headphones', 'cap', 'beret', 'cowboy', 'santa', 'bow', 'antennae', 'sunpin', 'alpine', 'viking', 'mohawk', 'feathers', 'flamecrown', 'helmet', 'suncrown', 'crystalcrown', 'starhalo', 'tilecrown'],
     glasses: ['', 'none', 'round', 'square', 'sun', 'star', 'heart', 'cateye', 'monocle', 'daisy', 'ski', 'flame', 'diamond', 'aviator'],   // '' = the base's own (oma round, opa square)
-    hand: ['none', 'coffee', 'trophy', 'knit', 'flower', 'cookie', 'phone', 'mic', 'tea', 'paper', 'tulips', 'cake', 'balloon', 'can', 'icecream', 'basket', 'flag', 'guitar', 'torch', 'lantern', 'bigdiamond', 'starstaff', 'goldtile', 'boombox'],
+    hand: ['none', 'coffee', 'trophy', 'knit', 'flower', 'cookie', 'phone', 'mic', 'tea', 'paper', 'tulips', 'cake', 'balloon', 'can', 'icecream', 'basket', 'flag', 'guitar', 'torch', 'lantern', 'bigdiamond', 'starstaff', 'goldtile', 'boombox', 'welcome'],
     pet: ['none', 'cat', 'dog', 'chick', 'rabbit', 'hedgehog', 'ladybug', 'bee', 'butterfly', 'snail', 'lamb', 'goat', 'eagle', 'leopard', 'dragon', 'lion', 'fox', 'icewolf', 'planet', 'turtle'],
     shoes: ['normal', 'sneakers', 'slippers', 'boots', 'clogs', 'gold', 'pumps', 'hiking', 'sandals', 'flowerboots', 'platform', 'rocket', 'crystal', 'star', 'goldslip'],
     back: ['none', 'backpack', 'flutter', 'angel', 'cape', 'peacock', 'goldwings', 'dragonwings', 'mantle', 'dragonfly', 'crystalwings', 'moon', 'tilefan'],   // added 2026-12-17: an older code has no 11th character

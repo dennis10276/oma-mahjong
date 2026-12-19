@@ -11,10 +11,13 @@
    The rules (hard limits from the review, 2.02 ground rules):
    - opt-in, asked after a daily win from the second day the player plays, at most three times (REMIND_RULES.ask);
      "Niet nu" only waits, her own switch-off in the Seintjes pop-up is final
-   - at most one a day, never between 21:00 and 9:00, at the player's usual hour
+   - at most one a day, at the time the player usually starts playing (REMIND_RULES.play); between 21:00 and 9:00 only
+     for someone who often plays at that hour herself (owner 2026-12-19: "When someone playts a lot in this time it
+     should remind them still")
    - plain texts: no countdowns, no guilt, no loss; the family week one says only what the app knew at the last visit
    Save: S.remind = { asked, asks: <times asked>, askDay: <day of the last ask>, quit: 1 once she switched them off
-   herself, on, daily, week, hour, opens: [hours of the last ten opens], first: <first day seen>, auto: 1 once sent to
+   herself, on, daily, week, opens: [hours of the last ten opens], plays: [[play day, minute of its first game | null,
+   the hours it had games in (bits 0-23)], the last 14 play days; a play day runs from 4:00 to 4:00], first: <first day seen>, auto: 1 once sent to
    the phone's Autostart screen, rev: 1 once the Play review box was asked for }.
    Events: remind { a: ask|yes|no|step|step_ok|home|auto|sched|open|off, rk: daily|week, n }.
 
@@ -26,10 +29,20 @@ const Remind = (() => {
     daily: 3,            // daily reminders, on days the daily puzzle is not done
     weekly: 3,           // then one a week this many times, then nothing
     max: 6,              // never more planned than this
-    hourMin: 9,          // quiet hours: nothing before 9:00 ...
-    hourMax: 20,         // ... and nothing after 20:59 (a reminder is always on the hour)
-    defaultHour: 10,     // before the game knows the player's usual hour
-    ring: 10,            // the usual hour = the most common hour of this many last opens
+    hourMin: 9,          // the night: nothing before 9:00 ...
+    hourMax: 20,         // ... and nothing after 20:59 (the last time is 20:45), unless the player is up then herself:
+    // an hour is hers when she started games in it on at least `upDays` of her last play days (usualUp; the owner,
+    // 2026-12-19: "When someone playts a lot in this time it should remind them still"). The server's passed seintjes
+    // use the same hours (push/<pid>/up).
+    defaultHour: 10,     // before the game knows when the player plays
+    ring: 10,            // (fallback for saves from before play times: the most common hour of this many last opens)
+    // The time of a reminder (owner, 2026-12-19: "The seintjes should be pushed more on their normal play time not when
+    // they decide"): the time the player really starts playing, learned from the first game of each day (days: the last
+    // this many play days). The busiest spot wins (the most first games within `near` minutes of each other, a tie: the
+    // most recent), its middle game sets the time, rounded down to `step` minutes. A first game that starts within
+    // `tapMin` minutes of a tap on a reminder does not count (it would teach the reminder its own time). No hour of her
+    // own to pick any more (the Eerder/Later buttons of 2.02 are gone; a saved `hour` is ignored).
+    play: Object.freeze({ days: 14, near: 60, step: 15, tapMin: 30, dayFrom: 4, upDays: 2 }),
     aheadH: 2,           // today's reminder only when the hour is at least this far away (not right after a visit)
     streakFrom: 2,       // mention the streak from this many days
     weekHour: 18,        // the family week one: Sunday at this hour
@@ -90,14 +103,41 @@ const Remind = (() => {
   };
   const pad2 = n => String(n).padStart(2, '0');
   const dayKey = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-  const atHour = (d, k, h) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + k, h, 0, 0, 0);
+  const atHour = (d, k, h, m = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + k, h, m, 0, 0);
+  const atMin = (d, k, min) => atHour(d, k, Math.floor(min / 60), min % 60);
   const clampH = h => Math.max(R.hourMin, Math.min(R.hourMax, Math.round(h)));
+  const clampM = m => Math.max(R.hourMin * 60, Math.min(R.hourMax * 60 + 60 - R.play.step, m));
+  const night = h => h < R.hourMin || h > R.hourMax;
+  // a play day starts at 4:00 (a night owl's game after midnight still belongs to her evening)
+  const playDay = now => dayKey(new Date(now - R.play.dayFrom * 36e5));
+  const shift = m => (m - R.play.dayFrom * 60 + 1440) % 1440, unshift = m => (m + R.play.dayFrom * 60) % 1440;
   // the week as the game counts it (family/week.js weekInfo): Monday's day key
   const weekId = d => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
 
-  // the hour chosen in Settings, else the most common hour of the last opens (a tie: the most recent), within 9-20
+  // the hours the player is up and playing: bit h set when she started games in hour h on at least upDays play days
+  function usualUp(r) {
+    const count = new Array(24).fill(0);
+    for (const p of (r && Array.isArray(r.plays) ? r.plays : [])) {
+      const mask = Array.isArray(p) && Number.isInteger(p[2]) ? p[2] : Array.isArray(p) && Number.isFinite(p[1]) ? 1 << Math.floor(p[1] / 60) : 0;
+      for (let h = 0; h < 24; h++) if (mask & (1 << h)) count[h]++;
+    }
+    return count.reduce((m, c, h) => c >= R.play.upDays ? m | (1 << h) : m, 0);
+  }
+  // the time the player usually starts playing, in minutes after midnight (REMIND_RULES.play): within 9:00-20:45,
+  // or in the night when that is an hour she is up herself (usualUp)
+  function usualMin(r) {
+    const P = R.play;
+    const ms = (r && Array.isArray(r.plays) ? r.plays : []).map(p => Array.isArray(p) ? p[1] : null).filter(Number.isFinite).map(shift);
+    if (!ms.length) return usualHour(r) * 60;
+    const close = c => ms.filter(x => Math.abs(x - c) <= P.near);
+    let best = ms[ms.length - 1];
+    for (let i = ms.length - 1; i >= 0; i--) if (close(ms[i]).length > close(best).length) best = ms[i];
+    const near = close(best).sort((a, b) => a - b);
+    const m = unshift(Math.floor(near[(near.length - 1) >> 1] / P.step) * P.step);
+    return night(Math.floor(m / 60)) && !(usualUp(r) & (1 << Math.floor(m / 60))) ? clampM(m) : m;
+  }
+  // before any play time is known: the most common hour of the last opens (a tie: the most recent), within 9-20
   function usualHour(r) {
-    if (r && Number.isFinite(r.hour)) return clampH(r.hour);
     const opens = (r && Array.isArray(r.opens) ? r.opens : []).filter(Number.isFinite);
     if (!opens.length) return R.defaultHour;
     const count = {};
@@ -112,6 +152,24 @@ const Remind = (() => {
     const d = new Date(now);
     r.opens = [...(Array.isArray(r.opens) ? r.opens : []), d.getHours()].slice(-R.ring);
     if (!r.first) r.first = dayKey(d);
+    return r;
+  }
+  // a game starts: the first one of the play day gives that day's play time (none when it came right after a tap on a
+  // reminder); every game marks its hour (usualUp). The same object back when nothing new was learned.
+  function notePlay(r, now, tapAt) {
+    r = r || {};
+    const d = new Date(now), day = playDay(now), bit = 1 << d.getHours();
+    const plays = (Array.isArray(r.plays) ? r.plays : []).filter(p => Array.isArray(p) && typeof p[0] === 'string');
+    const i = plays.findIndex(p => p[0] === day);
+    if (i >= 0) {
+      const mask = Number.isInteger(plays[i][2]) ? plays[i][2] : 0;
+      if (mask & bit) return r;
+      const p = [...plays]; p[i] = [plays[i][0], plays[i][1], mask | bit];
+      return { ...r, plays: p };
+    }
+    r = { ...r };
+    const tapped = Number.isFinite(tapAt) && now >= tapAt && now - tapAt < R.play.tapMin * 60000;
+    r.plays = [...plays, [day, tapped ? null : d.getHours() * 60 + d.getMinutes(), bit]].slice(-R.play.days);
     return r;
   }
   // how often the question came already (a save from before 2.02's three asks only knows "asked")
@@ -137,12 +195,12 @@ const Remind = (() => {
     const r = st && st.remind;
     if (!r || !r.on || (!r.daily && !r.week)) return [];
     const L = st.lang === 'en' ? 1 : 0, t = k => T[k][L];
-    const today = new Date(now), h = usualHour(r), done = st.done || {};
+    const today = new Date(now), m = usualMin(r), done = st.done || {};
     const items = [];
     if (r.daily) {
       let last = null;
       for (let k = 0; k < 14 && items.length < R.daily; k++) {
-        const at = atHour(today, k, h);
+        const at = atMin(today, k, m);
         if (at.getTime() < now + R.aheadH * 36e5) continue;
         if (done[dayKey(at)]) continue;
         // the streak is still alive on that day only when nothing was missed in between:
@@ -152,7 +210,7 @@ const Remind = (() => {
         last = { k };
       }
       if (last) for (let w = 1; w <= R.weekly; w++) {
-        const at = atHour(today, last.k + 7 * w, h);
+        const at = atMin(today, last.k + 7 * w, m);
         items.push({ at: at.getTime(), kind: 'weekly', title: t('weeklyTitle'), text: t('weekly'), open: 'daily', go: t('go') });
       }
     }
@@ -171,7 +229,7 @@ const Remind = (() => {
     return items.slice(0, R.max).map((x, i) => ({ id: i + 1, ...x }));
   }
 
-  const api = { REMIND_RULES, plan, usualHour, noteOpen, askDue, askCount, weekId, dayKey };
+  const api = { REMIND_RULES, plan, usualMin, usualUp, usualHour, noteOpen, notePlay, askDue, askCount, weekId, dayKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   return api;
 })();
@@ -196,19 +254,19 @@ if (typeof window !== 'undefined' && typeof TEXT !== 'undefined') {
     remHead: ['🔔 Seintjes', '🔔 Reminders'],
     set_remDaily: ['🧩 Dagpuzzel', '🧩 Daily puzzle'],
     set_remWeek: ['🏆 Familieweek', '🏆 Family week'],
-    remHour: [h => `⏰ Rond ${h} uur`, h => `⏰ Around ${h} o'clock`],
-    remEarlier: ['Eerder', 'Earlier'],
-    remLater: ['Later', 'Later'],
+    set_remPass: ['🏃 Iemand haalt je in', '🏃 Someone passes you'],
+    remEasy: ['🔔 Zeg het me meteen', '🔔 Tell me right away'],
+    remEasyLine: ['🔔 Hoor wie je inhaalt', '🔔 Hear who passes you'],
     remBlocked: ['Seintjes staan uit in de instellingen van je telefoon.', 'Reminders are switched off in your phone\'s settings.'],
     remOpenSettings: ['Aanzetten', 'Switch on'],
     remAuto: ['Is het spel dicht, dan komt het seintje alleen als „Automatisch starten” aan staat.', 'With the game closed, a reminder only comes when "Autostart" is on.'],
     remLink: [on => `🔔 Seintjes: ${on ? 'aan' : 'uit'}`, on => `🔔 Reminders: ${on ? 'on' : 'off'}`],
-    remSetNote: ['Hooguit één seintje per dag, nooit tussen 21 en 9 uur.', 'At most one reminder a day, never between 9 pm and 9 am.'],
     remDone: ['Klaar', 'Done'],
   });
   // MainActivity calls these: a tap on a reminder while the game is open, and the answers of remindAsk / reviewAsk
   window.remindOpen = (kind, open) => { try { remindOpened(String(kind || ''), String(open || '')); } catch (e) { } };
   window.remindEvent = json => onRemindEvent(json);
+  window.pushEvent = json => onPushEvent(json);
 }
 
 // the Android app of 2.02 and later; older apps (or the web game) have no reminders at all
@@ -255,7 +313,10 @@ function remindTestGo(look) {
 }
 // my avatar as a square PNG (base64, no prefix) for the reminders: the head of my figure when that is my picture,
 // else my emoji, on the cream of the avatar ring. Android cuts it round.
-function remindAvatarPng() {
+// someone's picture as a round-ready square PNG (base64, no prefix): mine, or who = a score line (the chaser below)
+function remindAvatarPng(who) {
+  const f = who ? (typeof figOf === 'function' ? figOf(who) : null) : S.figOn && typeof Figure !== 'undefined' && typeof myFig === 'function' ? myFig() : null;
+  const emoji = who ? who.avatar || '🙂' : S.avatar || '👵';
   return new Promise(done => {
     try {
       const N = 192, c = document.createElement('canvas'); c.width = c.height = N;
@@ -263,18 +324,18 @@ function remindAvatarPng() {
       g.addColorStop(0, '#fffbee'); g.addColorStop(1, '#ffe2a0');
       x.fillStyle = g; x.fillRect(0, 0, N, N);
       const out = () => { try { done(c.toDataURL('image/png').split(',')[1] || ''); } catch (e) { done(''); } };
-      if (S.figOn && typeof Figure !== 'undefined' && typeof myFig === 'function') {
+      if (f && typeof Figure !== 'undefined') {
         const img = new Image();
         img.onload = () => { try { x.drawImage(img, -N * 0.1, -N * 0.29, N * 1.2, N * 1.2); } catch (e) { } out(); };
         img.onerror = () => done('');
-        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Figure.headSVG(myFig()).replace('<svg ', `<svg width="${N}" height="${N}" `));
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Figure.headSVG(f).replace('<svg ', `<svg width="${N}" height="${N}" `));
         return;
       }
       // (my emoji in the emoji style of Settings, once its font is in: looks/looks.js)
       (typeof emoReady !== 'undefined' ? emoReady : Promise.resolve()).then(() => {
         x.font = `${Math.round(N * 0.6)}px ${typeof emoFont === 'function' ? emoFont() : "'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif"}`;
         x.textAlign = 'center'; x.textBaseline = 'middle';
-        x.fillText(S.avatar || '👵', N / 2, N * 0.54);
+        x.fillText(emoji, N / 2, N * 0.54);
         out();
       });
     } catch (e) { done(''); }
@@ -351,7 +412,7 @@ async function remindTilesPic() {
 // The look's own `chat` picture (remindChatPic: the plain orange button with its two lines) is what a reminder
 // without a picture of its own shows, such as one sent later by the server.
 // A tap anywhere on a reminder opens the daily puzzle with its calendar.
-const REMIND_BTN = { w: 196, h: 60, scale: 4, bh: 54, r: 18, lip: 5, v: 'b4' };
+const REMIND_BTN = { w: 196, h: 60, scale: 4, bh: 54, r: 18, lip: 5, v: 'b5' };
 const remindPng = c => { try { return c ? c.toDataURL('image/png').split(',')[1] || '' : ''; } catch (e) { return ''; } };
 async function remindChatPic() {
   try {
@@ -371,6 +432,58 @@ async function remindChatPic() {
     const font = (wt, px) => `${wt} ${px}px Nunito, 'Segoe UI', Roboto, Arial, sans-serif`;
     x.font = font(900, 23); x.fillText(tx('daily'), 16, 19.5, W - 30);
     x.font = font(800, 13.5); x.fillText(tx('dailyWaiting'), 16, 39.5, W - 30);
+    return remindPng(c);
+  } catch (e) { return ''; }
+}
+// The picture in a ranking seintje: "someone passed you" (sent by the server, functions/lib/passed.js) and the family
+// week's Sunday one. The owner on the stills (2026-12-19): the tiles were "not in theme for whats meant", then "Go back to
+// the same golden screen as the live weekranking". The look's `chatWeek` is drawn like the ranking's golden race tile
+// (style.css .week-tile.race-tile): the gold card, the track white up to me, the medal marks, me with the pink rim and
+// the "jij" tag under the track, and the one who passes me raised on a long stalk with the orange rim: the picture of the
+// one right behind me (remindChaser; drawn ahead, so no names and no points), with a small runner; nobody behind me: a
+// runner. Folded, the phone shows its middle square: me and them. PNG, no prefix; '' when it cannot be drawn.
+const REMIND_WEEK = { w: 300, h: 104, scale: 3 };
+// who will most likely pass me next (owner: "If this is the live ranking and shows the icon of the player that passed
+// you its OK"): the 1.0 app shows one picture drawn ahead for every passed seintje (Reminders.java chatWeek, push
+// messages bring none), so it shows the one right behind me in the family week race, else in all-time; redrawn when
+// that changes (remindLookSync). null: no one behind me (the runner then).
+function remindChaser() {
+  try {
+    for (const mode of ['week', 'all']) {
+      const l = ranking(undefined, mode).filter(e => !e.bot), i = l.findIndex(e => e.me);
+      if (i >= 0 && l[i + 1] && (mode === 'all' || l[i + 1].points > 0)) return l[i + 1];
+    }
+  } catch (e) { }
+  return null;
+}
+const remindChaserSig = c => c ? [c.id, c.fig || '', c.avatar || ''].join(':') : '';
+async function remindWeekPic() {
+  try {
+    const W = REMIND_WEEK.w, H = REMIND_WEEK.h, me = await remindAvatarPng(), chaser = remindChaser(), them = chaser ? await remindAvatarPng(chaser) : '';
+    // both inside the middle square (H wide) the phone shows folded
+    const mx = W / 2 - 24, rx = W / 2 + 26, ty = 60, x0 = 22, x1 = W - 22;
+    const emo = `font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif`;
+    const at = (x, y, w, h, css, inner = '') => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;${css}">${inner}</div>`;
+    const ring = (x, y, size, rim, inner) => at(x - size / 2, y - size, size, size, `border-radius:50%;background:#fff;box-shadow:${rim};overflow:hidden;display:flex;align-items:center;justify-content:center`, inner);
+    const mark = (x, ico) => at(x - 9, ty - 4, 18, 18, `font-size:16px;line-height:1;text-align:center;${emo};filter:drop-shadow(0 1px 0 rgba(255,255,255,.7))`, ico);
+    const you = isEn() ? 'you' : 'jij';
+    const c = await remindCanvas(W, H, REMIND_WEEK.scale, `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px;font-family:Nunito,Arial,sans-serif;color:#5a3a00">` +
+      // the gold card of the week tile
+      at(0, 0, W, H - 6, 'border-radius:22px;background:linear-gradient(160deg,#fff1a8,#ffd75e 45%,#f6b92b);box-shadow:0 6px 0 #d99a12') +
+      // the track: white up to me, the medals on it
+      at(x0, ty, x1 - x0, 12, 'border-radius:9px;background:rgba(90,58,0,.18)') +
+      at(x0, ty, mx - x0, 12, 'border-radius:9px;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.4)') +
+      mark(x0 + (x1 - x0) * 0.72, '🥉') + mark(x0 + (x1 - x0) * 0.86, '🥈') + mark(x1 - 4, '🥇') +
+      // the one who passes me: raised on a long stalk, the orange rim (the race tile's rival)
+      at(rx - 1, 38, 2, ty - 38 + 2, 'background:rgba(90,58,0,.45)') +
+      ring(rx, 41, 34, '0 0 0 2px #fff,0 0 0 4px #ff8a1f,0 4px 0 3px rgba(90,58,0,.42)', them ? `<img src="data:image/png;base64,${them}" style="width:100%;height:100%"/>` : `<span style="font-size:21px;line-height:1;${emo}">🏃</span>`) +
+      (them ? at(rx + 10, 25, 20, 20, `font-size:17px;line-height:1;${emo};filter:drop-shadow(0 1px 0 #fff)`, '🏃') : '') +
+      // me: the pink rim, the "jij" tag under the track (the race tile's .ryou)
+      at(mx - 1.5, ty - 12, 3, 14, 'background:#e85d9a') +
+      ring(mx, ty - 10, 40, '0 0 0 2px #fff,0 0 0 5px #e85d9a,0 5px 0 4px rgba(120,30,70,.45)', me ? `<img src="data:image/png;base64,${me}" style="width:100%;height:100%"/>` : `<span style="font-size:26px;${emo}">${S.avatar || '🙂'}</span>`) +
+      at(mx - 4, ty + 17, 0, 0, 'border:4px solid transparent;border-top:0;border-bottom-color:#e85d9a') +
+      at(mx - 20, ty + 21, 40, 15, 'text-align:center;border-radius:8px;background:#e85d9a;color:#fff;font-size:11px;font-weight:900;line-height:15px;box-shadow:0 2px 0 #b83a72', you) +
+      `</div>`);
     return remindPng(c);
   } catch (e) { return ''; }
 }
@@ -449,13 +562,14 @@ async function remindLookSync() {
     const A = window.Android;
     if (!A || typeof A.remindLook !== 'function' || remindLookBusy) return;
     const { me, tiles, ...look } = remindTestLook || remindLookRule();
-    const mark = JSON.stringify(look) + (me ? '|' + (S.figOn && typeof figCode === 'function' ? figCode() : S.avatar || '') : '') + (tiles ? '|t:' + remindPicSig() : '');
+    const mark = JSON.stringify(look) + (me ? '|' + (S.figOn && typeof figCode === 'function' ? figCode() : S.avatar || '') : '') + (tiles ? '|t:' + remindPicSig() + '|c:' + remindChaserSig(remindChaser()) : '');
     if (localStorage.getItem('omamj.rlook') === mark) return;
     remindLookBusy = true;
     let drawn = true;
     if (me) { const png = await remindAvatarPng(); if (png) look.large = png; else drawn = false; }
     if (tiles && !look.pic) { const pic = await remindTilesPic(); if (pic) look.pic = pic; else drawn = false; }
     if (tiles && !look.chat) { const pic = await remindChatPic(); if (pic) look.chat = pic; else drawn = false; }
+    if (tiles && !look.chatWeek) { const pic = await remindWeekPic(); if (pic) look.chatWeek = pic; else drawn = false; }
     const want = JSON.stringify(look);
     // (no picture this time: the look goes without it, and is tried again at the next start)
     if (A.remindLook(want === '{}' ? '' : want) !== false && drawn) localStorage.setItem('omamj.rlook', mark);
@@ -476,7 +590,15 @@ function remindSync() {
   }
 }
 // tapped on a reminder: count it, and go where it points (never out of a level being played)
+let remindTapAt = NaN;   // (a game that starts right after a tap on a reminder does not teach the play time)
+// a game starts (board.js begin): the first of the day is that day's play time
+function remindNotePlay() {
+  if (!remindBridge()) return;
+  const r = remState(), next = Remind.notePlay(r, Date.now(), remindTapAt);
+  if (next !== r) { S.remind = next; save(); }   // (the plan follows when the game is put away)
+}
 function remindOpened(kind, open) {
+  remindTapAt = Date.now();
   const rk = kind === 'week' ? 'week' : 'daily';
   logEvt('remind', { a: 'open', rk });
   if (curScreen === 'game' && G && !G.done) return;
@@ -528,6 +650,7 @@ function remindBoot() {
   }
   remindLookSync();
   remindSync();
+  pushSync();   // (someone passed you: the phone's push address, when it may show them)
   let away = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { away = Date.now(); remindLookSync(); remindSync(); return; }   // (a new avatar goes along when the game is put away)
@@ -565,7 +688,7 @@ function askRemind(next) {
     // allowed: on a phone that needs "Autostart" for it, the Seintjes pop-up follows (its line tells and has the
     // button). Not allowed (she refused Android's question, now or earlier): one step to the phone's settings.
     const after = ok => {
-      remindSent = null; remindSync();
+      remindSent = null; remindSync(); pushSync();
       if (!ok) remindStep(next);
       else if (remindAutoNeed()) openRemindSettings(() => { closeModal(); next(); });
       else next();
@@ -582,7 +705,7 @@ function remindStep(next) {
   const done = () => { document.removeEventListener('visibilitychange', back); closeModal(); next(); };
   const back = () => {
     if (document.hidden || !left || !$('#remStepGo')) return;
-    if (remindAllowed()) { logEvt('remind', { a: 'step_ok' }); remindSent = null; remindSync(); toast(tx('remStepOk'), 3000); done(); }
+    if (remindAllowed()) { logEvt('remind', { a: 'step_ok' }); remindSent = null; remindSync(); pushSync(); toast(tx('remStepOk'), 3000); done(); }
   };
   openModal(`<div class="rem-bell">🔔</div><h2>${tx('remStepTitle')}</h2>
     <p class="oma-q">${tx('remStepText')}</p>
@@ -639,16 +762,21 @@ function openRemindSettings(back = closeModal) {
   const row = (k, on) => `<div class="set-row">${fx('set_' + k)}<button class="tog rem-tog ${on ? 'on' : ''}" data-rk="${k}"></button></div>`;
   const any = r.on && (r.daily || r.week);
   openModal(`<h2>${tx('remHead')}</h2>
-    <div class="rem-set">${row('remDaily', r.on && r.daily)}${fam ? row('remWeek', r.on && r.week) : ''}
-    ${any ? `<div class="set-row rem-hour"><span>${tx('remHour', Remind.usualHour(r))}</span><span class="rem-hbtn"><button class="btn2 small" id="remEarly">${tx('remEarlier')}</button><button class="btn2 small" id="remLate">${tx('remLater')}</button></span></div>` : ''}
+    <div class="rem-set">${row('remDaily', r.on && r.daily)}${fam ? row('remWeek', r.on && r.week) : ''}${pushCan() ? row('remPass', passOn()) : ''}
     ${any && !remindAllowed() ? `<div class="rem-blocked"><span>${tx('remBlocked')}</span><button class="btn2 small" id="remSys">${tx('remOpenSettings')}</button></div>` : ''}</div>
     ${any && remindAllowed() && remindAutoNeed() ? `<div class="rem-blocked rem-auto"><span>${tx('remAuto')}</span><button class="btn2 small" id="remAuto">${tx('remOpenSettings')}</button></div>` : ''}
-    <p class="rem-note">${tx('remSetNote')}</p>
     ${remindTestOn() ? `<div class="set-row rem-test"><span>🧪 ${isEn() ? 'Test reminder (10 s)' : 'Proefseintje (10 s)'}</span><span class="rem-hbtn"><button class="btn2 small" id="remTest">${isEn() ? 'A card' : 'A kaart'}</button><button class="btn2 small" id="remTestB">${isEn() ? 'B message' : 'B bericht'}</button><button class="btn2 small" id="remTestC">${isEn() ? 'C plain' : 'C gewoon'}</button><button class="btn2 small" id="remTestD">D</button><button class="btn2 small" id="remTestE">E</button><button class="btn2 small" id="remTestF">F</button></span></div>` : ''}
     <button class="big-btn play" id="remDone"><span class="bb-text"><b>${tx('remDone')}</b></span></button>`);
   const reopen = () => openRemindSettings(back);
   $('#remDone').onclick = () => back();
   $('#modalBox').querySelectorAll('.rem-tog').forEach(b => b.onclick = () => {
+    if (b.dataset.rk === 'remPass') {   // (its own switch: the daily ones stay as they are)
+      const r = remState(), on = !passOn();
+      r.pass = on; save();
+      logEvt('remind', { a: on ? 'yes' : 'off', rk: 'pass' });
+      if (on) remindAskAndroid(() => { pushSync(); reopen(); }); else { pushSync(); reopen(); }
+      return;
+    }
     const r = remState(), key = b.dataset.rk === 'remWeek' ? 'week' : 'daily', rk = key;
     const turnOn = !(r.on && r[key]);
     r.asked = true;
@@ -664,9 +792,6 @@ function openRemindSettings(back = closeModal) {
     save(); logEvt('remind', { a: 'off', rk });
     remindSync(); reopen();
   });
-  const hour = d => () => { const r = remState(); r.hour = Math.max(Remind.REMIND_RULES.hourMin, Math.min(Remind.REMIND_RULES.hourMax, Remind.usualHour(r) + d)); save(); remindSync(); reopen(); };
-  if ($('#remEarly')) $('#remEarly').onclick = hour(-1);
-  if ($('#remLate')) $('#remLate').onclick = hour(1);
   if ($('#remTest')) $('#remTest').onclick = () => remindTestGo({ me: true, tiles: true });
   if ($('#remTestB')) $('#remTestB').onclick = () => remindTestGo({ style: 'chat', me: true, tiles: true });
   if ($('#remTestC')) $('#remTestC').onclick = () => remindTestGo({ style: 'bare', tiles: true });
@@ -684,3 +809,66 @@ function openRemindSettings(back = closeModal) {
   };
   if ($('#remSys')) $('#remSys').onclick = () => { try { window.Android.remindSettings(); } catch (e) { } };
 }
+
+// ---- "someone passed you" seintjes (owner, 2026-12-19: "we want them to be send when someone passes them in any way";
+// server: functions/lib/passed.js, never 21:00-9:00, at most 3 a day). The phone registers its push address
+// (Android.pushOn, the 1.0 app's PushService) once it may show notifications and "🏃 Iemand haalt je in" is not switched
+// off in the Seintjes pop-up (S.remind.pass === false). Everyone whose phone allows notifications gets them, not only
+// who switched the daily ones on; turning them on is one tap ("No. Push to have seintjes on in a easy way."): the
+// "X ging je voorbij" pop-up and the ranking carry a button for whoever does not get them yet (remindEasyOn).
+// push/<pid> = { tok, lang, min: the usual play time, tz: the phone's clock, t } (rules: push in rules_circles.js).
+const pushCan = () => { try { return PUSH.on && remindBridge() && typeof window.Android.pushOn === 'function' && !!S.pid && !!S.name; } catch (e) { return false; } };
+const passOn = () => remState().pass !== false && remindAllowed();
+function pushSync() {
+  if (!pushCan()) return;
+  if (!passOn()) { pushDrop(); return; }
+  try { window.Android.pushOn(PUSH.app, PUSH.key, PUSH.project, PUSH.sender); } catch (e) { }
+}
+function onPushEvent(json) {
+  let m = {};
+  try { m = typeof json === 'string' ? JSON.parse(json) : json || {}; } catch (e) { return; }
+  if (m.type === 'token' && m.ok && typeof m.value === 'string' && m.value) pushSave(m.value);
+}
+// the address and what the server needs, sent when it changed (and once a week, so a lost write comes back)
+async function pushSave(tok) {
+  const r = remState();
+  const rec = { tok: tok.slice(0, 4096), lang: isEn() ? 'en' : 'nl', min: Remind.usualMin(r), up: Remind.usualUp(r), tz: new Date().getTimezoneOffset() };
+  const key = JSON.stringify(rec);
+  if (r.pushSent === key && Date.now() - (r.pushAt || 0) < 7 * 864e5) return;
+  try {
+    const res = await dbSend(`push/${S.pid}`, { ...rec, t: Date.now() }, 'PATCH');
+    if (!res.ok) return;
+    const first = !r.pushSent;
+    Object.assign(remState(), { pushSent: key, pushAt: Date.now() }); save();
+    if (first) logEvt('remind', { a: 'push' });
+  } catch (e) { }
+}
+async function pushDrop() {
+  const r = remState();
+  if (!r.pushSent) return;
+  try {
+    const res = await dbSend(`push/${S.pid}`, null, 'DELETE');
+    if (res.ok) { delete remState().pushSent; save(); }
+  } catch (e) { }
+}
+// does this player hear about it already? (the daily ones on, passes on, and the phone lets them through)
+const remindEasyDue = () => remindBridge() && !(remState().on && remState().daily && passOn());
+// one tap: the daily ones and the passes on, Android's question if it still comes, else the step to the phone's settings
+function remindEasyOn(done = () => { }) {
+  const r = remState();
+  Object.assign(r, { asked: true, on: true, daily: true, pass: true }); delete r.quit; save();
+  logEvt('remind', { a: 'yes', rk: 'easy' });
+  const after = ok => {
+    remindSent = null; remindSync(); pushSync();
+    if (ok) { toast(tx('remStepOk'), 3000); done(); } else remindStep(done);
+  };
+  if (!remindAllowed() && !remindCanAsk()) after(false);
+  else remindAskAndroid(after);
+}
+// the ranking's quiet line (family/ranking.js rankPageHTML)
+// (owner, on the stills: "design better so it fits in": one row like the players' rows, the bell in the picture's place,
+// a small green "Aan" where the points stand; the whole row is the button)
+// (owner, 2026-12-19, on the stills: the row "is too prominent. Im vetoing it here in this big way"): one quiet grey
+// line under the list, like "Iedereen uit"
+const remindEasyLineHTML = () => remindEasyDue() ? `<p class="world-off rem-easy"><button class="link-btn" data-remon="1">${tx('remEasyLine')}</button></p>` : '';
+

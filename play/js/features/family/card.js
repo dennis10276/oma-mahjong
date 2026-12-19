@@ -37,7 +37,7 @@ function cardPerson(pid) {
 }
 // what they scored today: a number, or null when the line does not say (an older app)
 function cardToday(e) {
-  if (e.me) return raceMyDay();
+  if (e.me) return typeof famDayPts === 'function' ? famDayPts() : raceMyDay();
   const d = RaceCalc.dayPts(e.dPts, raceToday());
   return !d ? null : d.today ? d.n : 0;
 }

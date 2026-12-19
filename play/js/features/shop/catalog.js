@@ -396,6 +396,7 @@ const SHOP_CATALOG = Object.freeze({
     { id: 'hand_bigdiamond', slot: 'hand', piece: 'bigdiamond', price: 0, earnOnly: 'how_fig', steep: 759, label: 760, nl: 'Grote diamant', en: 'Big diamond' },
     { id: 'hand_starstaff', slot: 'hand', piece: 'starstaff', price: 0, earnOnly: 'how_fig', steep: 639, label: 640, nl: 'Sterrenstaf', en: 'Star staff' },
     { id: 'hand_goldtile', slot: 'hand', piece: 'goldtile', price: 0, earnOnly: 'how_fig', steep: 999, dev: true, nl: 'Gouden tegel', en: 'Golden tile' },
+    { id: 'hand_welcome', slot: 'hand', piece: 'welcome', price: 0, earnOnly: 'how_invite', invite: 1, nl: 'Welkomstbloemen', en: 'Welcome flowers' },   // the first person who joins through my invite (circles/invite.js)
     { id: 'hand_trophy', slot: 'hand', piece: 'trophy', price: 0, earnOnly: 'how_fig', weeks: 1, nl: 'Beker', en: 'Trophy' },
     { id: 'shoes_normal', slot: 'shoes', piece: 'normal', price: 0, starter: true, nl: 'Gewone schoenen', en: 'Plain shoes' },
     { id: 'shoes_slippers', slot: 'shoes', piece: 'slippers', price: 50, nl: 'Pantoffels', en: 'Slippers' },

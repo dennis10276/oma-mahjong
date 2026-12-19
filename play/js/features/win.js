@@ -33,13 +33,14 @@ function streakMakeGood() {
 function win() {
   if (G.winSettled) return;
   G.winSettled = true;
+  if (G.mode === 'chal') return chalWin();   // (a challenge: its own result card, nothing counted: circles/challenge.js)
   syncClock(); G.tStart = 0;
   if (G.autoFin) autoBanner(false);
   const stars = starsFor(G);
   G.score += stars * RULES.score.perStar;
   endLevel('win', { st: stars });
   const rankBefore = myRank(undefined, 'all');
-  const wkBefore = myWeekPts();
+  const wkBefore = famWeekPts();   // (as my family sees them: family/lift.js)
   const today = todayKey(), daily = G.mode === 'daily', sun = !daily && !!G.o.sun;   // sun: the sunny route (grandma/grandma.js)
   const prevStars = daily ? S.daily[G.date] : sun ? sunStars(G.level) : mainLevelStars(G.level);
   const fresh = !G.film && !prevStars && (daily ? G.date === today : G.level === (sun ? sunLevel() : S.level));
@@ -74,8 +75,9 @@ function win() {
     // a Daily of an earlier day this week still counts for the week once (WeekEconomy.dailyCounts)
     weekReward = WeekEconomy.awardWin(S, { mode: G.mode, fresh: daily ? !prevStars : fresh, date: G.date });
     earnedCoins = receipt.total + weekReward.cupCoins;
+    if (weekReward.ptAdded) weekReward.ptAdded += liftWin(weekReward.ptAdded);   // (family/lift.js)
   }
-  const wkAfter = weekReward.weekPts;
+  const wkAfter = famWeekPts();
   let streakPaid = [];
   if (sun) {
     const z = sunState();
@@ -103,7 +105,7 @@ function win() {
   // the family is always on the win screen, so you see where everyone stands
   // the week box starts on the old standings and plays the climb once the stars are in (animateFamClimb)
   const famClimb = { oldRank: wkRankBefore, newRank: wkRankAfter, oldPts: wkBefore, newPts: wkAfter };
-  const famBox = () => famHTML('week', ranking(wkAfter, 'week'), tx('famWeek'), true, true, wkRankAfter < wkRankBefore ? wkRankBefore : 0);
+  const famBox = () => winSeatsRow(famHTML('week', ranking(wkAfter, 'week'), tx('famWeek'), true, true, wkRankAfter < wkRankBefore ? wkRankBefore : 0));   // (+ the free places: circles/invite.js)
   const famNow = famBox();
   const climbsInBox = famNow && wkAfter !== wkBefore;
   pushScore();
@@ -134,7 +136,11 @@ function win() {
   const cups = weekReward.unlockedCups.map(cup =>
     `<div class="win-cup-reached">${tx('cupReached', cup.ico, cup.id === 'pr' ? tx('weekPersonalBest') : cupName(cup), cup.coins)}</div>`).join('');
   const momentum = streakResult.momentumArmed ? `<div class="win-momentum">${tx('momentumReady', streakResult.winStreak, nextLevel)}</div>` : '';
-  const famPromo = G.film ? '' : familyWinPromo();   // (features/circles) start or fill a family, while that is free
+  // 🎯 Daag iemand uit (circles/challenge.js), at most once a day; on that win screen it takes the family line's place
+  // one button under the win: the family line first (start or fill a family, while that is free; features/circles), else
+  // the challenge (circles/challenge.js). Each comes at most once a day, so the other shows on a later win.
+  const famPromo = G.film ? '' : familyWinPromo();
+  const chalBtn = G.film || famPromo ? '' : chalWinBtn({ stars, sun, daily });
   // this win passed a family member (in the week or the all-time list) who got no heart from me today: one line to send one (at most one per win screen)
   const passedPal = G.film || !climbMode ? null : overtaken.find(e => !e.me && !e.bot && e.id && !sentToday(e.id) && !isBlocked(e.id));
   const heartLine = passedPal ? `<div class="win-heart" id="wHeart"><span>${tx('winHeartQ', esc(passedPal.name))}</span><button class="heart-btn" id="wHeartBtn" data-pid="${esc(passedPal.id)}" data-name="${esc(passedPal.name)}" aria-label="${tx('sendHeartLbl')}">💛</button></div>` : '';
@@ -144,7 +150,7 @@ function win() {
       <div class="win-stats"><div class="win-payout"><b>+${earnedCoins} 🪙 · +${weekReward.ptAdded} pt</b></div>${bestT ? `<div class="win-time">${tx('timeWord')}<b>${mins}:${pad(secs)}</b> · ${tx('winBestTime')}</div>` : ''}</div>
       <div class="perfect" id="wPerfect">${stars === 3 && !sun ? tx('perfect') : ''}</div>
       ${cups}${momentum}${extra}<div id="wStanding"${climbsInBox && climbMode === 'week' ? ' class="wait"' : ''}>${standingsText()}</div>${heartLine}<div id="wFamily">${famNow}</div>
-      ${famPromo}${figNear}
+      ${chalBtn}${famPromo}${figNear}
       <div class="goal" id="wGoal"></div>
       ${backLv ? `<button class="big-btn play pulse" id="wBack"><span class="bb-text"><b>⛰️ ${tx('lossBack', backLv)}</b></span></button>` : ''}
       ${adNoteHTML()}<button class="big-btn play${backLv ? '' : ' pulse'}" id="wNext"><span class="bb-text"><b>${nextLbl}</b></span></button>
@@ -197,13 +203,16 @@ function win() {
       closeModal();
       const finish = () => {
         if (updateReady) {   // a new version is waiting: switch now, then carry on where we were going
-          S.afterUpdate = dest === 'next' ? { level: nextLevel, sun: nextSun || undefined } : dest === 'back' ? { level: backLv } : { show: dest === 'calendar' ? 'daily' : dest === 'ranking' || dest === 'family' || dest === 'plus' ? 'ranking' : 'home' };
+          S.afterUpdate = dest === 'next' ? { level: nextLevel, sun: nextSun || undefined } : dest === 'back' ? { level: backLv } : { show: dest === 'calendar' ? 'daily' : ['ranking', 'family', 'plus', 'invite', 'newfam'].includes(dest) ? 'ranking' : 'home', ...(dest === 'chal' ? { chal: 1 } : {}) };
           save(); updateReady = false; toast(tx('newVersion'), 1500);
           return setTimeout(() => location.reload(), 900);
         }
         if (dest === 'next') startRoute(nextSun, nextLevel);
         else if (dest === 'back') startLevel(backLv);
         else if (dest === 'family') { show('ranking'); openCircles(); }
+        else if (dest === 'invite') { show('ranking'); const cid = curCircleId(); shareInvite(cid, circleData.list[cid]); }   // (the free places in the family box)
+        else if (dest === 'newfam') { show('ranking'); startCircle(); }   // (Maak ook je eigen familie, circles/invite.js)
+        else if (dest === 'chal' && S.chalPend) chalSend(S.chalPend);   // (the challenge sheet, circles/challenge.js)
         else if (dest === 'plus') { show('ranking'); openPlusPromo('win'); }   // (the Familiepas+ screen, circles/screen.js)
         else show(dest === 'calendar' ? 'daily' : dest === 'ranking' ? 'ranking' : 'home');
       };
@@ -220,7 +229,9 @@ function win() {
     if (climbMode && !climbsInBox) familyNode.querySelector('.me')?.classList.add('win-rank-rise');
     if ($('#wRanking')) $('#wRanking').onclick = () => go('ranking');
     if (backLv) $('#wBack').onclick = () => go('back');
-    if ($('#wFamPromo')) $('#wFamPromo').onclick = () => go($('#wFamPromo').dataset.go === 'plus' ? 'plus' : 'family');
+    if ($('#wChal')) $('#wChal').onclick = () => go('chal');
+    if ($('#wFamPromo')) $('#wFamPromo').onclick = () => go({ plus: 'plus', new: 'newfam' }[$('#wFamPromo').dataset.go] || 'family');
+    $('#wFamily').addEventListener('click', ev => { if (ev.target.closest('#wSeatsInvite')) { logEvt('seats_invite', { at: 'win' }); go('invite'); } });   // (the box is drawn again after the climb: one listener on its holder)
     $('#wNext').onclick = () => go('next');
     $('#wMenu').onclick = () => { noteDayDone(); go('menu'); };   // (features/welcome: "Morgen: ..." on home)
     if (daily) $('#wCalendar').onclick = () => go('calendar');

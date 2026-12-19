@@ -37,7 +37,9 @@ const Move = (() => {
   const PAGES = { terms: ['voorwaarden/', 'en/terms/'], privacy: ['privacy/', 'en/privacy/'], invite: ['uitnodiging/', 'en/invite/'], help: ['hulp/', 'en/help/'] };
   const siteUrl = key => M.site + (PAGES[key] ? PAGES[key][isEn() ? 1 : 0] : '');
   // the invite link: the website's landing page (it explains the game and opens it with ?kring=<code>)
-  const inviteLink = (code, name) => siteUrl('invite') + '?c=' + encodeURIComponent(code) + (name ? '&van=' + encodeURIComponent(String(name).slice(0, 24)) : '');
+  // fam (2026-12-19): { name, n, free } of the family, shown on the website's invite page (it cannot read families itself)
+  const inviteLink = (code, name, fam) => siteUrl('invite') + '?c=' + encodeURIComponent(code) + (name ? '&van=' + encodeURIComponent(String(name).slice(0, 24)) : '')
+    + (fam && fam.name ? '&f=' + encodeURIComponent(String(fam.name).slice(0, 24)) + (fam.n > 0 ? '&n=' + Math.floor(fam.n) : '') + (fam.free > 0 ? '&v=' + Math.floor(fam.free) : '') : '');
 
   function newCode() {
     const ch = RESTORE.chars, r = new Uint32Array(M.codeLen);

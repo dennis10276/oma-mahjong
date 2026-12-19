@@ -345,6 +345,23 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 .passed-dialog .passed-row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; }
 .passed-dialog .passed-row .fr-name { font-size: 20px; }
 .passed-dialog .passed-row .fr-sub { font-size: 15px; }
+.passed-dialog .ps-hero { position: relative; display: grid; place-items: center; height: clamp(130px, 25vh, 220px); margin: -6px -4px 6px; border-radius: 50% 50% 22px 22px / 34% 34% 22px 22px;
+  background: radial-gradient(ellipse 70% 30% at 50% 92%, #7cc35a 0 60%, transparent 62%), radial-gradient(circle at 50% 40%, #fff4c4, #ffe7a0 55%, #ffd76a); }
+.passed-dialog .ps-hero.none { height: clamp(110px, 19vh, 170px); }
+.passed-dialog .ps-fig { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; overflow: hidden; }
+.passed-dialog .ps-fig svg { height: 94%; width: auto; max-width: 100%; display: block; }
+.passed-dialog .ps-av { width: 96px; height: 96px; font-size: 66px; margin-bottom: 8px; }
+.passed-dialog .ps-pic { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
+.passed-dialog .ps-run { position: absolute; right: 16%; bottom: 10%; font-size: 36px; line-height: 1; filter: drop-shadow(0 2px 0 rgba(90,58,0,.25)); }
+.passed-dialog h2 { margin-top: 2px; }
+.passed-dialog .ps-sub { margin: -6px 0 6px; text-align: center; }
+.passed-dialog .ps-sub .fr-sub { font-size: 16px; font-weight: 800; color: var(--muted); }
+.passed-dialog .ps-many { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 6px; margin: 8px 0 12px; }
+.passed-dialog .ps-one { width: 31%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2px; }
+.passed-dialog .ps-one .ra { width: 52px; height: 52px; font-size: 34px; }
+.passed-dialog .ps-one .fr-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 900; }
+.passed-dialog .ps-one .fr-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted); }
+.passed-dialog .ps-one .heart-btn { margin-top: 2px; }
 .postcard-section { text-align: left; border-top: 2px solid var(--cream2); margin-top: 6px; padding-top: 7px; }
 .postcard-section h3 { margin: 0 0 8px; font-size: 20px; }
 .postcard-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
@@ -584,7 +601,7 @@ body.nonum .cn { display: none; }
 .tog.on { background: var(--green); }
 .tog.on::after { left: 36px; }
 .version { margin-top: 10px; font-size: 14px; color: #9b8758; }
-/* how to play: a little tray with tiles */
+/* the face-down tip (board.js showDownTip): a little tray with tiles */
 .how-tray { display: grid; grid-template-columns: repeat(4, 52px); gap: 6px; justify-content: center; padding: 8px; margin: 6px auto 10px; width: max-content; border-radius: 16px; background: linear-gradient(#8a5a33, #6b4224); }
 .how-tray .hm { height: 66px; border-radius: 9px; background: linear-gradient(#fffef8, #f1e6cb); padding: 3px; }
 .how-tray .hm svg { width: 100%; height: 100%; }
@@ -1175,6 +1192,8 @@ span.fx { font-size: inherit; }
 #introPanel h2 { text-wrap: balance; }   /* (a long title on two even lines, no word alone) */
 #introPanel .intro-line { font-size: 19px; line-height: 1.3; margin: 10px 0 4px; }
 #introPanel .big-btn:disabled { opacity: .55; cursor: default; }
+#introPanel .intro-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 18px; margin-top: 6px; }   /* How to play: the other explanations and the language, one row under the button */
+#introPanel .intro-links .link-btn { margin: 0; padding: 6px 4px; font-size: 18px; }   /* (both on one row on a 360 px phone, in Dutch too) */
 #introPanel .big-btn:disabled b { font-size: 21px; }
 
 /* tall phones (the owner's app: 392x785): the hero tiles grow first (up to 66 px), the height left after that is split above the
@@ -1480,6 +1499,7 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 #ranking .rrow.tight.ghost { background: #f4eef1; box-shadow: 0 2px 0 #ddd0d6; opacity: .8; }
 #ranking .rrow.tight.ghost .ra { filter: grayscale(1); opacity: .7; }
 #ranking .rrow.tight.ghost .nmt { font-style: italic; color: #8a6d7b; }
+/* the one-tap seintjes row at the bottom of the list (remind/remind.js remindEasyLineHTML): a row like the others */
 .week-tile .track .prmark { position: absolute; bottom: 9px; transform: translateX(-50%); font-size: 17px; line-height: 1; z-index: 1; }
 .week-tile .track .prmark.beaten { opacity: .45; }
 /* the closed levels: what is open meanwhile */
@@ -1550,7 +1570,6 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .modal-box #remNo { margin-top: 10px; font-size: 22px; padding: 12px; }
 .rem-set { margin: 0 0 4px; }
 
-.rem-hour { font-size: 20px; flex-wrap: wrap; row-gap: 8px; }
 .rem-hbtn { display: flex; gap: 6px; flex: none; }
 .rem-test { flex-wrap: wrap; row-gap: 6px; }   /* (test app only: three looks to try) */
 .rem-test .rem-hbtn { flex: 1 0 100%; justify-content: flex-end; flex-wrap: wrap; }
@@ -1559,7 +1578,6 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rem-blocked { display: flex; align-items: center; gap: 10px; padding: 10px 4px; font-size: 18px; color: #a33; text-align: left; }
 .rem-blocked span { flex: 1; }
 .modal-box .link-btn.rem-link { margin-top: 8px; padding: 6px 16px; color: var(--ink); font-weight: 800; }
-.rem-hour > span:first-child { white-space: nowrap; }
 /* ===== 2.02 F ===== */
 /* the week tile as a race (family/race.js): the goal with Speel, one honest line, the track with the family */
 /* Owner, 2026-12-18: as tall as the All-time tile (.week-tile, 184 px), so more rows fit under it and a swipe between
@@ -1658,6 +1676,17 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 #ranking .rrow.tight .rp .rsun { font-size: 13px; margin-right: 2px; vertical-align: 2px; }
 /* 2.02 H: the card behind a tap (family/card.js) */
 .rank-card { text-align: center; }
+/* the "Ingehaald" news on top of the passer's card (family/passed.js) */
+.rank-card .rc-passed { display: flex; align-items: center; justify-content: center; gap: 10px; margin: -4px 0 10px; padding: 8px 14px; border-radius: 18px; background: linear-gradient(160deg, #fff1a8, #ffd75e 45%, var(--gold)); box-shadow: 0 4px 0 var(--gold-d); color: #5a3a00; text-align: left; }
+.rank-card .rc-passed .ps-run { font-size: 34px; line-height: 1; flex: none; }
+.rank-card .rc-passed b { display: block; font-size: 22px; font-weight: 900; line-height: 1.15; }
+.rank-card .rc-passed small { display: block; font-size: 15px; font-weight: 800; opacity: .85; }
+.passed-dialog .ps-card { flex: none; }
+.passed-dialog .rc-passed .ps-run { position: static; font-size: 34px; }   /* the top of the card, smaller (owner: "way too tall") */
+.passed-dialog .ps-card .rc-hero, .passed-dialog .ps-card .rc-hero.with-worn { height: clamp(110px, 18vh, 150px); }
+.passed-dialog .ps-card .rc-who h2 { font-size: 24px; margin: 2px 0; }
+.passed-dialog .ps-lv { margin: 6px 0 0; font-size: 16px; font-weight: 800; color: var(--muted); }
+.passed-dialog .ps-ahead { margin: 6px 0 2px; font-size: 18px; font-weight: 900; color: #5a3a00; }
 /* 2b: a tall sheet, nearly the whole screen; the heart and the links sit at the bottom (fitBox makes it smaller, it does not scroll) */
 .modal-box.rank-card-box { min-height: min(calc(100vh - 48px), 820px); display: flex; flex-direction: column; }
 .rank-card { flex: 1; display: flex; flex-direction: column; }
@@ -1850,3 +1879,58 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .fig-tabs::-webkit-scrollbar { display: none; }
 .fig-tabs button { flex: 0 0 auto; flex-direction: row; gap: 5px; scroll-snap-align: center; min-height: 44px; padding: 4px 12px 4px 8px; border-radius: 999px; font-size: 16px; white-space: nowrap; overflow-wrap: normal; }
 .fig-tabs button span { font-size: 21px; }
+
+/* ---------- families that grow (features/circles/invite.js, 19 Dec 2026) ---------- */
+/* the free places at the end of the family ranking: one quiet dashed row */
+.empty-seats { display: flex; align-items: center; gap: 10px; margin: 8px 2px 2px; padding: 9px 10px 9px 12px; border: 2.5px dashed #e3b84c; border-radius: 16px; background: rgba(255,250,232,.92); }
+.empty-seats .es-ico { font-size: 26px; }
+.empty-seats .es-t { flex: 1; min-width: 0; line-height: 1.15; }
+.empty-seats b { display: block; font-size: 16px; color: #4a3410; }
+.empty-seats small { font-size: 13px; color: #8a6a2a; font-weight: 700; }
+.empty-seats .go, .fam-seat .fs-go { flex: none; background: linear-gradient(#ffd75e, #f3b62b); border: 0; border-radius: 12px; padding: 9px 12px; font: 900 14px Nunito, sans-serif; color: #4a3410; box-shadow: 0 3px 0 #c98f12; white-space: nowrap; }
+/* ... and in the win screen's family box, smaller (not a .fam-row: the climb moves only those) */
+.fam-seat { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 6px; padding: 5px 4px; border-top: 2px dashed rgba(184,51,106,.25); }
+.fam-seat .fr-rank { font-size: 20px; text-align: center; }
+.fam-seat .fr-name { font-weight: 900; color: #6a4c12; }
+.fam-seat .fr-name small { display: block; font-size: 12px; font-weight: 800; line-height: 1.15; opacity: .8; }
+.fam-seat .fr-name { line-height: 1.15; }
+.fam-seat .fs-go { padding: 6px 9px; font-size: 13px; }
+/* Doorgeven: the +2 places, said out loud */
+.bonus-line { background: #fff3cf; border: 2px solid #f0d48a; border-radius: 12px; padding: 7px 10px; font-size: 14px; line-height: 1.3; font-weight: 700; color: #5a4214; margin: 6px 0 10px; text-align: left; }
+/* the family panel's own buttons (owner, 19 Dec 2026: "These buttons and text could use a rework") */
+.fp-row { display: flex; gap: 8px; margin: 12px 0 4px; }
+.fp-row .btn2 { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; height: 48px; padding: 0 8px; white-space: nowrap; font-size: 16px; }
+.fp-quiet { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 10px; border-top: 1.5px dashed #ecd9a8; }
+.fp-quiet .link-btn { margin: 0; padding: 6px 4px; font-size: 14px; color: #a08a5a; font-weight: 800; text-decoration: none; }
+.fp-quiet .link-btn.fp-close { font-size: 17px; color: #6a5426; font-weight: 900; }
+/* Samen een weekdoel, under the week tile */
+.fam-goal { margin: 10px 0 0; padding: 8px 12px 8px; border-radius: 18px; background: linear-gradient(#fff7da, #ffeab0); box-shadow: 0 3px 0 #e1b54a, 0 4px 12px rgba(120,80,0,.15); }
+.fam-goal .fg-h { display: flex; justify-content: space-between; font-weight: 900; font-size: 15px; color: #4a3410; }
+.fam-goal .fg-h small { font-weight: 800; font-size: 13px; color: #8a6a2a; }
+.fam-goal .fg-bar { position: relative; height: 14px; border-radius: 9px; background: #f3dfa6; margin: 15px 14px 6px 0; }
+.fam-goal .fg-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; background: linear-gradient(90deg, #7fd48a, #3fb35a); }
+.fam-goal .fg-bar .pp { position: absolute; top: -15px; font-size: 14px; line-height: 1; transform: translateX(-50%); }
+.fam-goal .fg-bar .end { position: absolute; right: -16px; top: -8px; font-size: 22px; line-height: 1; }
+.fam-goal p { margin: 0; font-size: 12.5px; line-height: 1.25; font-weight: 700; color: #6a4c12; }
+.fam-goal.done .fg-bar i { background: linear-gradient(90deg, #ffd75e, #f3b62b); }
+/* the invite sheet (circles/share.js): who it is for, the real ranking as a picture, the message */
+.invite-sheet .inv-who { margin: 0 0 2px; }
+.pick-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0 10px; }
+.pick-row button { background: #fff6dc; border: 2px solid #f0d48a; border-radius: 14px; padding: 5px 8px; font: 800 13.5px Nunito, sans-serif; color: #5a4214; min-height: 38px; }
+.pick-row button.on { background: #ffd75e; border-color: #e0a91f; }
+.inv-real { position: relative; margin: 4px auto 10px; width: min(236px, 62vw); height: 168px; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 14px rgba(80,50,0,.28); background: linear-gradient(#ffd75e 0 38px, #0f4a3a 38px); }
+.inv-real img { display: block; width: 100%; opacity: 0; transition: opacity .3s; }
+.inv-real.on img { opacity: 1; }
+.inv-real::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: linear-gradient(rgba(255,246,220,0), #fff6dc); }
+.invite-sheet .bubble { margin: 0 4px 8px; background: #fff; border-radius: 14px 14px 14px 4px; padding: 8px 11px; font-size: 14px; line-height: 1.3; font-weight: 700; color: #2a2a2a; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.15); overflow-wrap: anywhere; }
+.invite-sheet .bubble u { color: #1a6fb5; text-decoration: none; font-size: 12.5px; }
+.inv-code { margin: 2px 0 10px; font-weight: 800; color: #6a4c12; }
+.inv-code b { font-size: 20px; letter-spacing: .12em; color: #3b2a10; }
+/* Daag iemand uit (circles/challenge.js): the win-screen button, the puzzle picture, the result rows */
+.fam-promo.chal { background: linear-gradient(#e9f6ff, #cfe8fb); color: #153a5a; box-shadow: 0 4px 0 #8db6d6, 0 6px 12px rgba(0,0,0,.18); }
+.fam-promo.chal:active { box-shadow: 0 1px 0 #8db6d6, 0 3px 6px rgba(0,0,0,.18); }
+.inv-real.chal-pic { height: 196px; background: #fff6dc; }
+.chal-res { margin: 6px 0 8px; padding: 9px 12px; border-radius: 14px; background: #fff3c4; box-shadow: inset 0 0 0 2px rgba(200,140,0,.35); text-align: center; }
+.chal-res b { display: block; font-size: 18px; font-weight: 900; line-height: 1.2; }
+.chal-res small { display: block; margin-top: 2px; font-size: 13.5px; font-weight: 800; opacity: .8; }
+.chal-res.calm { background: #f4efe4; box-shadow: inset 0 0 0 2px rgba(120,90,40,.18); }

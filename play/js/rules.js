@@ -184,7 +184,12 @@ const FIREBASE_KEY = typeof window !== 'undefined' && typeof window.__fbKey === 
    there the player's name and the invisible sign-in are the account (owner, 2026-12-14).
    ACCOUNT.web: Google login also in a browser (a full-page redirect to Google and back, no popup). */
 const GOOGLE_CLIENT_ID = typeof window !== 'undefined' && typeof window.__gClient === 'string' ? window.__gClient : '397009585733-9ocm41lie8rg8cvk1lsun0v9c4mktrsm.apps.googleusercontent.com';   // (__gClient: tests only; '' = off)
-const ACCOUNT = { need: 'optional', web: true, offerFrom: 3 };   // offerFrom: the Android app offers Google once, from this level
+const ACCOUNT = { need: 'optional', web: true, offerFrom: 3 };
+/* "Someone passed you" seintjes (owner, 2026-12-19: "we want them to be send when someone passes them in any way"): the
+   Android app (1.0 and later, PushService) registers for push messages with these public settings of the Firebase project's
+   Android app "Omajong Android" (google-services.json; not secrets) and the game stores the address in push/<pid>; the
+   server (functions/lib/passed.js) sends. on: false = no phone registers (the game as before). remind/remind.js. */
+const PUSH = { on: true, app: '1:397009585733:android:1031e1da13928f2423852c', key: 'AIzaSyDLUySxPAmdO0mFl33PIiDjXTKEYwIaT7k', project: 'oma-mahjong', sender: '397009585733' };   // offerFrom: the Android app offers Google once, from this level
 /* DB_AUTH: the current sign-in token, kept fresh by js/core/auth.js (game) or the dashboard's sign-in.
    dbAuthReady(): resolves once the token is fresh (or sign-in is not possible right now). */
 let DB_AUTH = '';

@@ -188,7 +188,7 @@ const calmOpen = () => !!(S.seenSp && S.seenSp.clock) && S.level >= RULES.hard.c
 // the Settings row: only where it can still do something (from level 86 the calm clock is for grandmas and grandpas, clockAid)
 const calmRowOn = () => !!(S.calm || S.calmSeen) && (S.level <= clockHelpLast() || gpOf(S) !== '' || isGrandma(S.pid, S.name));
 // a new try: the calm clock gives its extra moves (board.js begin; a resumed level keeps what it had)
-function calmApply() { if (G.clock && S.calm && !G.film && !G.clock.calm && clockAid()) { G.clock.n += RULES.clockHelp.calmExtra; G.clock.calm = 1; } }
+function calmApply() { if (G.clock && S.calm && !G.film && G.mode !== 'chal' && !G.clock.calm && clockAid()) { G.clock.n += RULES.clockHelp.calmExtra; G.clock.calm = 1; } }
 function setCalm(on, why) {
   S.calm = !!on; S.calmWins = 0; S.calmSeen = true; save();   // (calmSeen: Settings shows the switch from now on)
   logEvt('calm', { on: S.calm ? 1 : 0, why, lv: G && !G.film && curScreen === 'game' ? G.level : undefined });

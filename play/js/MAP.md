@@ -50,13 +50,14 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `account/account.js` Google login on top of the invisible sign-in (Android: Credential Manager via GoogleLogin.java; browsers: a redirect to Google and back); `ACCOUNT` in rules.js says how much it is needed
 - `welcome/welcome.js` the welcome card on the first home visit of the day (gift, hearts, passed you, last week, streak), at most one other start-up pop-up per app open (`otherPopup`), the streak on the daily button, the "Morgen" line; holds part C's texts
 - `start/grow.js` the home screen that grows (2.02): which home buttons a new player has reached, the "Nieuw" badge until tapped (`homeGrow`, `GROW_RULES`, `S.seen`)
-- `remind/remind.js` reminders the player asks for (2.02, Android app only): `Remind.plan` (pure, Node tests) plans at most one a day at the usual hour, never 21:00-9:00, 3 daily + 3 weekly then silence, the family week on Sunday 18:00; the question after a daily win, the Seintjes section in Settings, a tap on a reminder, the Play review box after a PERFECT level. Android side: `MainActivity` bridge `remind*`, `Reminders.java`, `RemindWorker.java`
+- `remind/remind.js` reminders the player asks for (2.02, Android app only): `Remind.plan` (pure, Node tests) plans at most one a day at the time she usually starts playing (`usualMin`), registers the phone for "someone passed you" push seintjes (`pushSync`, `push/<pid>`, server functions/lib/passed.js), 21:00-9:00 only for night owls (`usualUp`), 3 daily + 3 weekly then silence, the family week on Sunday 18:00; the question after a daily win, the Seintjes section in Settings, a tap on a reminder, the Play review box after a PERFECT level. Android side: `MainActivity` bridge `remind*`, `Reminders.java`, `RemindWorker.java`
 - `move/move.js` the move to omajong.nl (`RULES.move`): "Omajong verhuist" with a handover code on the old web address, taking the progress in on the new one, website links after the move
 
 ## features/family/
 - `week.js` the week, my points, result of last week
 - `ranking.js` ranking list and screen, rows, the family at a glance, the climb animation
 - `race.js` (2.02) the week page as a race: the nearest goal with Speel and "Eén winst is genoeg", the zoomed track with the family, "+20 vandaag" (`dPts`), "▲ 1 plek", the Stijger (and its Monday prize), the family news line; `RaceCalc` is plain logic (also loads in Node)
+- `lift.js` a grandma's (👵/👴) few extra family week points right after her wins, so she often ends just above the others (`GpLift` plain logic, also loads in Node; numbers in `LIFT_RULES`); only her family cards carry it, scores/ keeps her real points
 - `card.js` (2.02 H) the card behind a tap on a ranking row or a track figure: pills, PERFECT with its reason, between you and them (Speel), this week / today / last week, "Alles van", heart, block/report/remove; my own card with goal, streak, dress-up
 - `presence.js` who is online, uploading my score, my id
 - `passed.js` "someone passed you"

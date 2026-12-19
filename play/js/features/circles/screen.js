@@ -28,7 +28,9 @@ const myCircleIds = () => Object.keys(circleData.list).sort((a, b) => {
 const curCircleId = () => circleData.list[S.circleCur] ? S.circleCur : myCircleIds()[0] || '';
 const curCircle = () => circleData.list[curCircleId()] || null;
 const isBlocked = pid => !!(S.blocked && S.blocked[pid]);
-const patchRoot = async w => { try { return (await dbSend('', w, 'PATCH')).ok; } catch (e) { return false; } };
+// patchFail: why the last write failed (the HTTP status, 0 = no answer), for the event when a family cannot be made
+let patchFail = 0;
+const patchRoot = async w => { try { const r = await dbSend('', w, 'PATCH'); patchFail = r.ok ? 0 : r.status; return r.ok; } catch (e) { patchFail = 0; return false; } };
 
 // my line in a circle: the same fields as scores/<pid>, without t (in a circle t is when I joined)
 function circleScore() {
@@ -133,14 +135,16 @@ function pushCircleCards(fields = null) {
   const score = fields || circleScore();
   // circle rules from before 2.02 refuse the whole write when it has "dPts" or "gp": then again without them
   // (and from before 2026-12-19 "stLv" and "zLv": first without those, then without all four)
-  return patchRoot(Circles.cardWrite(cids, S.pid, score)).then(ok => {
+  // each family gets its own week points (a grandma's lift, family/lift.js)
+  const write = sc => Object.assign({}, ...cids.map(cid => Circles.cardWrite([cid], S.pid, typeof liftCard === 'function' ? liftCard(sc, cid) : sc)));
+  return patchRoot(write(score)).then(ok => {
     if (ok || !('stLv' in score)) return ok;
     const { stLv, zLv, ...rest } = score;
-    return patchRoot(Circles.cardWrite(cids, S.pid, rest));
+    return patchRoot(write(rest));
   }).then(ok => {
     if (ok || !('dPts' in score || 'gp' in score)) return ok;
     const { dPts, gp, stLv, zLv, ...rest } = score;
-    return patchRoot(Circles.cardWrite(cids, S.pid, rest));
+    return patchRoot(write(rest));
   });
 }
 
@@ -184,12 +188,14 @@ function founderAvailability() {
 }
 function founderPlaceLine() {
   const place = Circles.giftSeat(circleData.f);
-  const details = place > 0 ? tx('familySeatReserved', place) : circleData.f.of ? '' : tx('familyFounderRule', Circles.CIRCLES.seatLevel);
+  // a player with a seat hears only their own number; the places left are for those without one (owner, 19 Dec 2026)
+  if (place > 0) return tx('seatYou', place);
+  const details = circleData.f.of ? '' : tx('familyFounderRule', Circles.CIRCLES.seatLevel);
   return founderAvailability() + (details ? ' · ' + details : '');
 }
 function foundersLine() {
   const f = circleData.f, left = Circles.placesLeft(f);
-  if (Circles.giftSeat(f)) return tx('foundersYou', f.of);
+  if (Circles.giftSeat(f)) return tx('seatYou', f.of);
   if (!left) return tx('foundersFull');
   return topLevel() > Circles.CIRCLES.seatLevel ? tx('foundersLeft', left) : tx('foundersWin', left, Circles.CIRCLES.seatLevel);
 }
@@ -204,12 +210,12 @@ function openCircles() {
     ${c ? `<p class="note">${places} · ${stateLine}</p>` : `<p>${hasPlus() ? tx('circleNewLife', lifeLeft()) : tx(freeFamilyLaunch() ? 'familyLaunchWhat' : 'circlesWhat')}</p>`}
     <p class="note small founders-line">${familyLaunchOn() ? founderPlaceLine() : foundersLine()}</p>
     ${c && (c.kind === 'legacy' || Circles.isLife(c) && owner) ? testerLine() : ''}
+    ${c && c.kind !== 'legacy' ? bonusLineHTML(c) : ''}
     ${c && c.kind !== 'legacy' ? `<button class="big-btn play" id="ciInvite"><span class="bb-text"><b>${tx('circleInvite')}</b></span></button>` : ''}
     ${c && owner && ['extra', 'launch', 'founder'].includes(c.kind) && !Circles.isLife(c) && lifeLeft() > 0 ? `<button class="big-btn gold" id="ciLife"><span class="bb-text"><b>${tx('passLifeUse')}</b><small>${tx('passLifeLeft', lifeLeft())}</small></span></button>` : ''}
     ${c && familyPass.on() && c.kind !== 'legacy' && !['ahead', 'life'].includes(passOption(c).id) ? `<button class="big-btn gold" id="ciPass"><span class="bb-text"><b>${tx(plusOnSale() ? 'passBuyPlus' : 'passBuy')}</b></span></button>` : ''}
-    <div class="btn-row"><button class="btn2" id="ciNew">${tx('circleNew')}</button><button class="btn2" id="ciCode">${tx('circleCode')}</button></div>
-    ${c ? `<button class="link-btn" id="ciLeave">${tx(owner && Circles.count(c) > 1 ? 'circleLeaveOwner' : 'circleLeave')}</button>` : ''}
-    <button class="link-btn" id="ciClose">${tx('close')}</button>`, true, null, 'circles-panel');
+    <div class="fp-row"><button class="btn2" id="ciNew">${tx('circleNew')}</button><button class="btn2" id="ciCode">${tx('circleCodeShort')}</button></div>
+    <div class="fp-quiet">${c ? `<button class="link-btn" id="ciLeave">${tx('circleLeaveShort')}</button>` : '<span></span>'}<button class="link-btn fp-close" id="ciClose">${tx('close')}</button></div>`, true, null, 'circles-panel');
   $('#ciClose').onclick = closeModal;
   $('#ciNew').onclick = () => startCircle();
   $('#ciCode').onclick = () => askInviteCode();
@@ -254,7 +260,10 @@ function startCircle(voucher = '') {   // voucher: a pass code bought on the web
       await fetchCircleRanking();
       closeModal(); if (curScreen === 'ranking') renderRanking();
       shareInvite(cid, circleData.list[cid]);
-    } else { $('#ciMake').disabled = false; $('#ciErr').textContent = tx('circleFail'); $('#ciErr').hidden = false; }
+    } else {
+      logEvt('circle_fail', { kind, st: patchFail, from: fromCid || undefined, on: navigator.onLine ? 1 : 0 });   // (19 Dec 2026: refused without a trace)
+      $('#ciMake').disabled = false; $('#ciErr').textContent = tx('circleFail'); $('#ciErr').hidden = false;
+    }
   };
 }
 async function inviteCode(cid) {
@@ -266,21 +275,7 @@ async function inviteCode(cid) {
   S.circleCodes = { ...(S.circleCodes || {}), [cid]: code }; save();
   return code;
 }
-async function shareInvite(cid, c) {
-  const code = await inviteCode(cid);
-  if (!code) { toast(tx('circleFail')); return; }
-  // the website's invite page: it sends an Android phone to the app (installing it first) and an iPhone to the home-screen game
-  const link = familyLaunchOn() || RULES.move.on ? Move.inviteLink(code, S.name) : Circles.inviteLink(RULES.circles.inviteBase || location.href, code);
-  const text = tx('inviteText', c?.name || '', S.name || '');
-  logEvt('invite', { cid });
-  if (navigator.share) { try { await navigator.share({ title: 'Omajong', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-  openModal(`<h2>${tx('circleInvite')}</h2><p>${tx('inviteCopy')}</p>
-    <p class="invite-link"><b>${esc(link)}</b></p><p class="note">${tx('inviteCodeIs', code)}</p>
-    <button class="big-btn play" id="ivCopy"><span class="bb-text"><b>${tx('inviteCopyBtn')}</b></span></button>
-    <button class="link-btn" id="ivClose">${tx('close')}</button>`, true, null, 'circles-panel');
-  $('#ivClose').onclick = closeModal;
-  $('#ivCopy').onclick = () => { navigator.clipboard?.writeText(`${text} ${link}`).then(() => toast(tx('inviteCopied'))).catch(() => { }); };
-}
+/* shareInvite(cid, c): the invite sheet, circles/share.js */
 function askInviteCode() {
   openModal(`<h2>${tx('circleCode')}</h2><p class="note">${tx('circleCodeAsk')}</p>
     <input id="ivCode" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="ABCD2345">
@@ -296,7 +291,8 @@ async function offerInvite(code) {
   S.inviteCode = ''; save();
   const inv = await dbGet(`invites/${code}`);
   if (!inv || !inv.cid) {
-    // not an invite: maybe a Familiepas code bought on the website without a family (pass.js)
+    if (await offerChallenge(code)) return;   // not an invite: a challenge link (circles/challenge.js)?
+    // or a Familiepas code bought on the website without a family (pass.js)
     const v = await passCheckCode(code);
     if (v && v.found) { offerPassCode(code, v); return; }
     toast(tx('circleCodeBad')); return;
@@ -305,7 +301,14 @@ async function offerInvite(code) {
   const [name, n, cap, kind, until, life] = await Promise.all(['name', 'n', 'cap', 'kind', 'pass/until', 'pass/life'].map(k => dbGet(`circles/${inv.cid}/${k}`)));
   const c = { name, n, cap, kind, ...(until ? { pass: { until, ...(life ? { life } : {}) } } : {}) };   // (a lifetime pass 'big' gives room for 24)
   if (!name) { toast(tx('circleCodeBad')); return; }
-  if (Circles.isFull(c)) { openModal(`<h2>${esc(name)}</h2><p>${tx('circleFull')}${passSale() && !foundersFull() ? ' ' + tx('circleFullLife') : ''}</p><button class="big-btn play" id="ivOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`); $('#ivOk').onclick = closeModal; return; }
+  if (Circles.isFull(c)) {   // full: a family of one's own instead of a dead end (circles/invite.js fullOwnHTML)
+    const own = fullOwnHTML();
+    openModal(`<h2>${esc(name)}</h2><p>${tx('circleFull')}${passSale() && !foundersFull() ? ' ' + tx('circleFullLife') : ''}</p>${own}
+      ${own ? `<button class="link-btn" id="ivOk">${tx('gotIt')}</button>` : `<button class="big-btn play" id="ivOk"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>`}`);
+    $('#ivOk').onclick = closeModal;
+    if ($('#ivOwn')) $('#ivOwn').onclick = () => { logEvt('full_own', { cid: inv.cid }); closeModal(); show('ranking'); startCircle(); };
+    return;
+  }
   openModal(`<div class="heart-big sm">🀄</div><h2>${tx('inviteFrom', esc(inv.bn || tx('someone')), esc(name))}</h2>
     <p>${tx('inviteJoinText')}</p>
     ${Move.iosSafari() && /^https:$/.test(location.protocol) ? `<p class="note small">${tx('inviteIosNote', esc(code))}</p>` : ''}
@@ -316,9 +319,13 @@ async function offerInvite(code) {
   $('#ivJoin').onclick = async () => {
     $('#ivJoin').disabled = true;
     if (await patchRoot(Circles.joinWrite({ cid: inv.cid, c, pid: S.pid, score: circleScore(), code }))) {
-      S.circleCur = inv.cid; save(); logEvt('circle_join', { cid: inv.cid, by: inv.by });
+      S.circleCur = inv.cid; S.invitedBy = { ...(S.invitedBy || {}), [inv.cid]: String(inv.bn || '').slice(0, 24) }; save();   // (who: for "waar Daan je uitnodigde", circles/invite.js)
+      logEvt('circle_join', { cid: inv.cid, by: inv.by });
       await fetchCircleRanking(); closeModal(); show('ranking');
-    } else { $('#ivJoin').disabled = false; $('#ivErr').textContent = tx('circleFail'); $('#ivErr').hidden = false; }
+    } else {
+      logEvt('circle_fail', { join: 1, st: patchFail, on: navigator.onLine ? 1 : 0 });
+      $('#ivJoin').disabled = false; $('#ivErr').textContent = tx('circleFail'); $('#ivErr').hidden = false;
+    }
   };
 }
 // the Android app opened with omajong://join?kring=CODE (the website's invite page) while the game was already running
@@ -415,7 +422,8 @@ function renderHomeFamily() {
   invite.onclick = () => { logEvt('family_home', { st: 'invite' }); shareInvite(st.cid, st.c); };
 }
 function confirmLeave(cid, c) {
-  openModal(`<h2>${tx('circleLeaveQ', esc(c.name))}</h2><p>${tx('circleLeaveText')}</p>
+  const handOver = c.owner === S.pid && Circles.count(c) > 1;   // (the panel's button no longer says it: the owner's "een ander wordt eigenaar" is here)
+  openModal(`<h2>${tx('circleLeaveQ', esc(c.name))}</h2><p>${tx('circleLeaveText')}</p>${handOver ? `<p class="note">${tx('circleLeaveHand')}</p>` : ''}
     <button class="big-btn play" id="lvNo"><span class="bb-text"><b>${tx('circleStay')}</b></span></button>
     <button class="reset-btn" id="lvYes">${tx('circleLeave')}</button>`);
   $('#lvNo').onclick = closeModal;
@@ -571,7 +579,7 @@ function wipeLocal() {
 function showSeatNews(then) {
   const n = S.seatNews; S.seatNews = 0; save();
   if (hasPlus()) { if (then) then(); return; }   // the Familiepas+ is for life: "a year free" is not news for its holder
-  openModal(`<div class="heart-big sm">🎉</div><h2>${tx('seatTitle', n)}</h2><p>${tx('seatText')}</p>
+  openModal(`<div class="heart-big sm">🎉</div><h2>${tx('seatTitle', n)}</h2><p>${tx('seatText')}</p>${passOnSeatLine()}
     <button class="big-btn play" id="stGo"><span class="bb-text"><b>${tx('circleNew')}</b></span></button>
     <button class="link-btn" id="stLater">${tx('notNow')}</button>`, true, then);
   $('#stLater').onclick = closeModal;
@@ -634,6 +642,8 @@ const hasPlus = () => lifeLeft() > 0 || ownFamilies().some(cid => Circles.isLife
    included (hotfix 18 Dec 2026: the owner, a tester with the Familiepas+, was offered "a year free"). */
 function familyWinPromo() {
   if (!circlesOn() || !freeFamilyLaunch() || careMode() || topLevel() < 3 || hasPlus()) return '';
+  // invited into someone else's family a week ago: once, a family of their own (circles/invite.js passOnPromo)
+  if (S.famPromoDay !== todayKey()) { const passOn = passOnPromo(); if (passOn) { S.famPromoDay = todayKey(); save(); return passOn; } }
   const own = myCircleIds().map(cid => circleData.list[cid]).filter(c => c && c.owner === S.pid && c.kind !== 'legacy');
   const plus = plusPromoFamily(), busy = own.some(c => Circles.count(c) > 1);
   if ((busy || !own.length && myCircleIds().length) && !plus) return '';

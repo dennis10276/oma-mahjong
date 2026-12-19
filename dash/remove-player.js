@@ -11,7 +11,8 @@ const RemovePlayer = (() => {
   // the player's own places (plays/gift-<pid> holds gifts sent to them, plays/cfg- and msg- their settings and old messages)
   const own = pid => [`scores/${pid}`, `hearts/${pid}`, `msgs/${pid}`, `myCircles/${pid}`, `blocks/${pid}`, `plays/${pid}`,
     `plays/cfg-${pid}`, `plays/msg-${pid}`, `plays/gift-${pid}`, `replays/${pid}`, `owners/${pid}`,
-    `ops/site/playerIp/${pid}`];   // their last networks from website visits (functions/lib/site.js)
+    `ops/site/playerIp/${pid}`,   // their last networks from website visits (functions/lib/site.js)
+    `push/${pid}`];   // their phone's address for "someone passed you" seintjes (functions/lib/passed.js)
 
   async function remove(pid, io) {
     const done = [], failed = [];
@@ -36,6 +37,13 @@ const RemovePlayer = (() => {
         await io.put(`circles/${cid}/n`, rest.length);
         if (c.owner === pid) await io.put(`circles/${cid}/owner`, rest[0][0]);
       });
+    }
+    // challenges (circles/challenge.js): the ones they sent go, and their result on anyone else's
+    const chals = await read('challenges');
+    for (const [code, ch] of Object.entries(chals || {})) {
+      if (!ch) continue;
+      if (ch.by === pid) await step(`challenges/${code}`, () => io.del(`challenges/${code}`));
+      else if (ch.r && ch.r[pid]) await step(`challenges/${code}/r/${pid}`, () => io.del(`challenges/${code}/r/${pid}`));
     }
     for (const p of own(pid)) await step(p, () => io.del(p));
     // website visits linked to them (kept 30 days): the visit stays, their id and address go

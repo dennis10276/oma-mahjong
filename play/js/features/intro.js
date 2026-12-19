@@ -105,14 +105,63 @@ const INTRO_FILMS = {
     ms: 7000,
     line: 'intro_trayPair',
   },
-  // (the alarm clock has no film: three lessons the player plays herself, features/lessons.js, from 2.01)
+  /* How to play (19 Dec 2026, the owner: the old text pop-up was "way too big and unclear in the picture"; the help menu
+     should show it like the other tiles). The game itself, in one small pile: a block of six with one tile on top, resting
+     on four (no tower, no floating tile). A tile with something on it shakes; a free one goes to a slot; its twin takes
+     both away; free = nothing on top and one side open. A new player still plays the first lesson herself
+     (features/lessons.js LESSONS.start); this film is what How to play and the help menu show afterwards. */
+  start: {
+    tiles: [
+      ['q', 12, 0, 0, 0],               // left open once t is gone (a pair with u)
+      ['v', 20, 2, 0, 0],               // under t and between two: it shakes
+      ['r', 31, 4, 0, 0],
+      ['u', 12, 0, 2, 0],
+      ['r2', 31, 2, 2, 0],
+      ['w', 8, 4, 2, 0],                // right open (a pair with t)
+      ['t', 8, 1, 1, 1],                // on top, over the corners of q, v, u and r2
+    ],
+    taps: [
+      [1300, 'v', 'st_stuck'],          // something on it: it shakes, nothing moves
+      [2750, 't', 'st_slot'],           // a free tile flies into a slot
+      [4200, 'w', 'st_pair'],           // its twin: both gone
+      [5600, 'q', 'st_free'],           // nothing on top and the left side open: free
+      [6300, 'u', 'st_free'],
+    ],
+    ms: 7000,
+    line: 'intro_start',
+  },
+  /* The alarm clock, for the help menu (19 Dec 2026, the owner: like the other tiles). The first meeting is still the
+     three played lessons (features/lessons.js LESSONS.clock). The clock tile has a tile on its corner; under each step
+     the clock's number before → after: a tap on a covered tile costs nothing, a tile taken costs 1, the clock tile taken
+     stops it. */
+  clock: {
+    tiles: [
+      ['a', 8, 0, 0, 0],                // left open (a pair with t)
+      ['ck', 12, 2, 0, 0],              // the clock tile: its right side open, t on its lower left corner
+      ['c', 27, 0, 2, 0],
+      ['d', 20, 2, 2, 0],
+      ['k2', 12, 4, 2, 0],              // the clock tile's twin: it may wait
+      ['t', 8, 1, 1, 1],                // on the corners of a, ck, c and d
+    ],
+    clock: ['ck', 5],
+    taps: [
+      [1300, 'ck', 'ck_onIt'],          // covered: it shakes, the clock stays at 5
+      [2750, 't', 'ck_take'],           // 5 → 4
+      [4200, 'a'],                      // a pair: 4 → 3
+      [4900, 'ck', 'ck_stop'],          // the clock tile in a slot: 3 → 2, the clock stops (the film ends on it)
+    ],
+    count: true,
+    ms: 7000,
+    line: 'intro_clock',
+  },
 };
 
 let introRun = null;
 const introFailed = new Set();   // kinds whose film failed to start this session: not asked again (not saved as seen)
 
 /* required: the first meeting (the button waits until the film has played once). after: what comes next once the
-   button is pressed. why: for the dashboard (intro, manual). */
+   button is pressed. why: for the dashboard (intro, manual). links: How to play (core/screens.js showIntro): under the
+   button the way to the other explanations and the language switch, as the old text pop-up had them. */
 function playIntroFilm(kind, opts = {}) {
   stopIntroFilm();
   if (G && G.flights) { setTimeout(() => playIntroFilm(kind, opts), 40); return; }   // a tile in the air lands first (board.js afterFlight works on G)
@@ -123,7 +172,8 @@ function playIntroFilm(kind, opts = {}) {
     <div class="intro-stage"><div class="title-wrap intro-bar"><div id="gameMsg"></div></div><div id="tray">${'<div class="slot"></div>'.repeat(SLOTS)}</div><div id="boardWrap"><div id="board"></div></div><div class="intro-cap chip"></div>${parts.some(q => q.count) ? '<div class="intro-count chip"></div>' : ''}
       <div hidden><div id="progressBar"></div><div id="toast"></div></div></div>
     <p class="intro-line">${tx(film.line)}</p>
-    <button class="big-btn play" id="ntGo"${required ? ' disabled' : ''}><span class="bb-text"><b>${tx(required ? 'lessonWatch' : 'gotIt')}</b></span></button></div>`, false, null, 'intro-help');
+    <button class="big-btn play" id="ntGo"${required ? ' disabled' : ''}><span class="bb-text"><b>${tx(required ? 'lessonWatch' : 'gotIt')}</b></span></button>${opts.links ? `
+    <div class="intro-links"><button class="link-btn" id="mTileHelp">${tx('lessonMenu')}</button><button class="link-btn" id="mLang">${tx('introLang')}</button></div>` : ''}</div>`, false, null, 'intro-help');
   const stage = $('#modalBox .intro-stage'), cap = stage.querySelector('.intro-cap'), count = stage.querySelector('.intro-count'), go = $('#ntGo'), message = recordHelpMessage(kind, why);
   stage.style.background = (BGS.find(b => b.id === S.bg && !bgLocked(b)) || BGS[0]).css;
   // the player's own level waits: its clock stops (G.introducing), its board stays as it is behind the pop-up
@@ -158,6 +208,11 @@ function playIntroFilm(kind, opts = {}) {
     });
   };
   stage.onclick = () => { if (introRun === run && stage.classList.contains('intro-end')) play(); };
+  if (opts.links) {
+    $('#mTileHelp').onclick = () => stopIntroFilm(showLessonMenu);
+    // the language switches right here: the film starts again in the other language
+    $('#mLang').onclick = () => stopIntroFilm(() => { setLang(isEn() ? 'nl' : 'en'); showIntro(after); });
+  }
   go.onclick = () => {
     if (go.disabled) return;
     // remembered only once the player has pressed the button
