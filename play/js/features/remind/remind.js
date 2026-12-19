@@ -185,7 +185,7 @@ if (typeof window !== 'undefined' && typeof TEXT !== 'undefined') {
     remAskNote: ['Hooguit één per dag. Uitzetten kan altijd bij Instellingen.', 'At most one a day. You can always switch it off in Settings.'],
     remYes: ['Ja, graag', 'Yes, please'],
     remNo: ['Niet nu', 'Not now'],
-    remAskTitleStreak: [n => `🔥 ${n} dagen op rij!`, n => `🔥 ${n} days in a row!`],
+    remAskTitleStreak: [n => `🔥 ${tx('daysInRow', n)}!`, n => `🔥 ${tx('daysInRow', n)}!`],
     remAskTextStreak: ['Zal ik je een seintje geven, zodat je je reeks niet kwijtraakt?', 'Shall I send you a reminder, so you do not lose your streak?'],
     remAskNoteLast: ['Ik vraag het hierna niet meer. Aanzetten kan altijd bij Instellingen.', 'I will not ask again after this. You can always switch it on in Settings.'],
     remStepTitle: ['Nog één stap', 'One more step'],

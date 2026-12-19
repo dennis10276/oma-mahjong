@@ -112,7 +112,8 @@ function win() {
   const standingsText = () => {
     const list = ranking(wkAfter, 'week'), rank = list.findIndex(e => e.me) + 1;
     const nextUp = list[rank - 2];
-    return rankChange || `<p class="chase">${nextUp ? tx('chase', rank, fmtN(nextUp.points - wkAfter + 1), nextUp.avatar + ' ' + esc(nextUp.name)) : tx(list.length > 1 ? 'winLeading' : 'winSolo')}</p>`;
+    // alone (no family yet) nothing stands here: "Elke puzzel telt mee voor jouw week!" said the same on every win (the owner 2026-12-19)
+    return rankChange || (nextUp || list.length > 1 ? `<p class="chase">${nextUp ? tx('chase', rank, fmtN(nextUp.points - wkAfter + 1), nextUp.avatar + ' ' + esc(nextUp.name)) : tx('winLeading')}</p>` : '');
   };
   if (S.level >= RULES.tools.fromLevel && !S.toolsSeen) rewards.push({ type: 'tools' });
   const tr = newTrophies();
@@ -126,8 +127,7 @@ function win() {
   const bestT = bestTime(!!prevStars);
   const backLv = exitBackLevel();   // she came here from a hard level after 3 losses: "Terug naar level N" first
   Sound.win(winStep(fresh && streakResult.changed)); FX.confetti(); buzz([30, 60, 30, 60, 60]);
-  const titles = tx('winTitles');
-  const title = G.mode === 'daily' ? tx('dailyWon') : titles[Math.floor(Math.random() * titles.length)];
+  const title = G.mode === 'daily' ? tx('dailyWon') : winTitle();
   const extra = G.mode === 'daily' ? streakWinHTML(streakPaid) : stars < 3 ? `<p class="note">${tx(G.clock && G.clock.calm && !G.rescued && !G.usedHint && !G.usedShuffle ? 'calmStars' : G.rescued && !G.usedHint && !G.usedShuffle ? 'noRescueStars' : 'noHelpStars')}</p>` : '';
   const nextLevel = daily ? S.level : G.level + 1, nextSun = sun;
   const nextLbl = tx(nextSun ? 'nextSunLevel' : 'nextLevel', nextLevel);
@@ -144,11 +144,11 @@ function win() {
       <div class="win-stats"><div class="win-payout"><b>+${earnedCoins} 🪙 · +${weekReward.ptAdded} pt</b></div>${bestT ? `<div class="win-time">${tx('timeWord')}<b>${mins}:${pad(secs)}</b> · ${tx('winBestTime')}</div>` : ''}</div>
       <div class="perfect" id="wPerfect">${stars === 3 && !sun ? tx('perfect') : ''}</div>
       ${cups}${momentum}${extra}<div id="wStanding"${climbsInBox && climbMode === 'week' ? ' class="wait"' : ''}>${standingsText()}</div>${heartLine}<div id="wFamily">${famNow}</div>
-      ${famNow ? '' : `<button class="link-btn" id="wRanking">${tx('fullRanking')}</button>`}${famPromo}${figNear}
+      ${famPromo}${figNear}
       <div class="goal" id="wGoal"></div>
       ${backLv ? `<button class="big-btn play pulse" id="wBack"><span class="bb-text"><b>⛰️ ${tx('lossBack', backLv)}</b></span></button>` : ''}
       ${adNoteHTML()}<button class="big-btn play${backLv ? '' : ' pulse'}" id="wNext"><span class="bb-text"><b>${nextLbl}</b></span></button>
-      <div class="win-links">${daily ? `<button class="link-btn" id="wCalendar">📅 ${tx('dailyCalendar')}</button>` : ''}<button class="link-btn" id="wMenu">${tx('menu')}</button></div>`, false, null, 'compact');
+      <div class="win-links">${famNow ? '' : `<button class="btn2 win-link" id="wRanking">${tx('winRankBtn')}</button>`}${daily ? `<button class="btn2 win-link" id="wCalendar">📅 ${tx('dailyCalendar')}</button>` : ''}<button class="btn2 win-link" id="wMenu">${tx('winMenuBtn')}</button></div>`, false, null, 'compact');
     renderGoal($('#wGoal'));
     if (streakPaid.length) setTimeout(streakWinFx, 450 + stars * 420 + 300);
     const familyNode = $('#wFamily');
@@ -259,3 +259,13 @@ function showTrophies(list, then) {
   $('#trSee').onclick = () => { closeModal(); show('trophies'); };
 }
 
+
+/* The win title (the owner 2026-12-19 on "Geweldig, oma!" for every player: "Do something"): a random praise, where the
+   personal one says who won: "Geweldig, oma!" / "Geweldig, opa!" only with the oma/opa mark (grandma/grandma.js gpOf),
+   else the player's name, and without a name just "Geweldig!". */
+function winTitle() {
+  const list = tx('winTitles'), k = Math.floor(Math.random() * (list.length + 1));
+  if (k < list.length) return list[k];
+  const gp = gpOf(S), name = (S.name || '').trim();
+  return gp ? tx('winTitleGp_' + gp) : name ? tx('winTitleName', esc(name)) : tx('winTitlePlain');
+}

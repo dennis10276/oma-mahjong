@@ -111,7 +111,7 @@ const PARTS = [
   { id: 'levels', group: 'easy', label: 'Zonnige route als hoofdknop', note: 'Spelen start de zonnige route (langzamer moeilijker, geen wekker); de steile route staat eronder' },
   { id: 'perfect', group: 'easy', label: 'Altijd PERFECT', note: 'Het PERFECT-teken staat altijd bij de naam, ook zonder de steile route. Zet uit voor een oma die het zelf wil verdienen' },
   // (solo: a switch of its own, never part of Super-omamodus. The developer's set: owner, 2026-12-18, features/figure)
-  { id: 'dev', group: 'special', solo: true, label: 'Ontwikkelaar', note: 'Heeft de Grootmeester-set (pak, kroon, tegelwaaier, gouden tegel, schildpad, muiltjes) voor het poppetje. Spelers verdienen die pas op level 999' },
+  { id: 'dev', group: 'special', solo: true, label: 'Ontwikkelaar', note: 'Alles wat in de winkel voor munten te koop is, is gratis (om te testen). Wat je verdient blijft verdienen. Draagt de Grootmeester-set van level 999 (spelers verdienen die op level 999)' },
 ];
 const PART_GROUPS = { easy: 'Makkelijker spelen', special: 'Bijzonder' };
 
@@ -138,6 +138,16 @@ function playerCfg(list) {
   (list || []).filter(e => e && e.k === 'cfg').sort((a, b) => a.t - b.t).forEach(e => {
     for (const [k, v] of Object.entries(e)) if (k !== 'k' && k !== 't') c[k === 'care' ? 'super' : k] = typeof v === 'number' || typeof v === 'string' ? v : !!v;   // (care: the old name; numbers: e.g. redo)
   });
+  return c;
+}
+/* A solo part (PARTS `solo`: the developer's switch) is always the player's OWN, also for a player who follows grandma's
+   settings (GRANDMA.like, the test account): `cfg` = the settings that player follows, `own` = those of their own record.
+   (owner on 1.0.3, 2026-12-18: "I cannot wear the 999 stuff as developer": for the test account the switch was greyed
+   out on the dashboard and the game read grandma's record only) */
+const SOLO_PARTS = PARTS.filter(p => p.solo).map(p => p.id);
+function withOwnSolo(cfg, own) {
+  const c = { ...cfg };
+  for (const id of SOLO_PARTS) { delete c[id]; if (own && id in own) c[id] = own[id]; }
   return c;
 }
 // 👵 Super-omamodus: all parts at once

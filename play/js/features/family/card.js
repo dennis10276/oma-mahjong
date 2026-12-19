@@ -79,7 +79,9 @@ function cardGridHTML(e) {
 function cardAllHTML(e, all) {
   const me = !!e.me, today = raceToday();
   const daily = me ? !!S.daily?.[today] : e.daily === today;
-  const facts = [`${e.sun ? '🌻' : '⛰️'} ${tx('levelWord', e.level)}`, `⭐ ${fmtN(all.stars || 0)}`, tx('cardDaily', daily)];
+  // both routes once both are played (stLv/zLv, family/presence.js), else the one level as before
+  const lv = all.stLv && all.zLv ? `⛰️ ${tx('levelWord', all.stLv)} · 🌻 ${tx('levelWord', all.zLv)}` : `${e.sun ? '🌻' : '⛰️'} ${tx('levelWord', e.level)}`;
+  const facts = [lv, `⭐ ${fmtN(all.stars || 0)}`, tx('cardDaily', daily)];
   const more = [];
   if (!me) {
     const p = presenceOf(e);
