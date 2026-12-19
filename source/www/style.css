@@ -1904,15 +1904,16 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .fp-quiet .link-btn { margin: 0; padding: 6px 4px; font-size: 14px; color: #a08a5a; font-weight: 800; text-decoration: none; }
 .fp-quiet .link-btn.fp-close { font-size: 17px; color: #6a5426; font-weight: 900; }
 /* Samen een weekdoel, under the week tile */
-.fam-goal { margin: 10px 0 0; padding: 8px 12px 8px; border-radius: 18px; background: linear-gradient(#fff7da, #ffeab0); box-shadow: 0 3px 0 #e1b54a, 0 4px 12px rgba(120,80,0,.15); }
-.fam-goal .fg-h { display: flex; justify-content: space-between; font-weight: 900; font-size: 15px; color: #4a3410; }
-.fam-goal .fg-h small { font-weight: 800; font-size: 13px; color: #8a6a2a; }
-.fam-goal .fg-bar { position: relative; height: 14px; border-radius: 9px; background: #f3dfa6; margin: 15px 14px 6px 0; }
+.fam-goal { display: flex; align-items: center; gap: 9px; width: 100%; box-sizing: border-box; margin: 0 0 16px; padding: 7px 12px; border: 0; border-radius: 16px; font: inherit; color: #4a3410; text-align: left;
+  background: linear-gradient(#fff7da, #ffeab0); box-shadow: 0 3px 0 #e1b54a, 0 4px 10px rgba(120,80,0,.14); }
+.fam-goal .fg-t { flex: none; font-weight: 900; font-size: 15px; white-space: nowrap; }
+.fam-goal .fg-bar { position: relative; flex: 1 1 0; min-width: 60px; height: 18px; margin-right: 12px; border-radius: 9px; background: #f3dfa6; }
 .fam-goal .fg-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; background: linear-gradient(90deg, #7fd48a, #3fb35a); }
-.fam-goal .fg-bar .pp { position: absolute; top: -15px; font-size: 14px; line-height: 1; transform: translateX(-50%); }
-.fam-goal .fg-bar .end { position: absolute; right: -16px; top: -8px; font-size: 22px; line-height: 1; }
-.fam-goal p { margin: 0; font-size: 12.5px; line-height: 1.25; font-weight: 700; color: #6a4c12; }
+.fam-goal .fg-bar .pp { position: absolute; top: 50%; font-size: 13px; line-height: 1; transform: translate(-60%, -50%); }
+.fam-goal .fg-bar .end { position: absolute; right: -13px; top: 50%; font-size: 20px; line-height: 1; transform: translateY(-55%); }
+.fam-goal .fg-n { flex: none; font-weight: 900; font-size: 13px; color: #8a6a2a; white-space: nowrap; }
 .fam-goal.done .fg-bar i { background: linear-gradient(90deg, #ffd75e, #f3b62b); }
+.fam-goal.done .fg-n { color: #2f8a45; }
 /* the invite sheet (circles/share.js): who it is for, the real ranking as a picture, the message */
 .invite-sheet .inv-who { margin: 0 0 2px; }
 .pick-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0 10px; }
