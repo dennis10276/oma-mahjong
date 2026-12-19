@@ -1845,8 +1845,7 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 /* Winkel menu (the owner 2026-12-19: "Put avatars at the start and make the menu smarter and slicker"): the five tabs are a
    picture over a short word; the wardrobe's parts are one row of chips that swipes sideways, the open one in gold */
 #shopTabs button { display: block; padding: 6px 1px 5px; font-size: 13.5px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#shopTabs button::before { content: attr(data-ico); display: block; margin-bottom: 1px; font-size: 22px; line-height: 1.15; transition: transform .2s; }
-#shopTabs button.on::before { transform: scale(1.12); }
+#shopTabs button::before { content: attr(data-ico); display: block; margin-bottom: 1px; font-size: 22px; line-height: 1.15; }
 .fig-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 12px; padding: 2px 16px 6px; scrollbar-width: none; scroll-snap-type: x proximity; }
 .fig-tabs::-webkit-scrollbar { display: none; }
 .fig-tabs button { flex: 0 0 auto; flex-direction: row; gap: 5px; scroll-snap-align: center; min-height: 44px; padding: 4px 12px 4px 8px; border-radius: 999px; font-size: 16px; white-space: nowrap; overflow-wrap: normal; }
