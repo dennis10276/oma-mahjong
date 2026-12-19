@@ -388,6 +388,16 @@ const Layouts = (() => {
     }
     return { above, left, right };
   }
+  /* Where the clock's number sits on clock tile i (owner, 2026-12-19, level 220: "Wekker logo on tile should be consistent
+     top preferably but if not possible don't switch"). Worked out from the board as dealt, so it never moves while the
+     level is played: 'tr' above the top right corner, 'tl' above the top left corner when only that shows, 'b' inside
+     the lower part of the tile when no top quarter shows. Before, a covered clock's number sat on the tile's lower edge
+     and jumped to the top once the last tile on it was taken, so the clock looked like it lay a layer lower. */
+  function clockSpot(tiles, i) {
+    const c = tiles[i];
+    const shows = (qx, qy) => !tiles.some(u => u.z > c.z && qx >= u.x && qx < u.x + 2 && qy >= u.y && qy < u.y + 2);
+    return shows(c.x + 1, c.y) ? 'tr' : shows(c.x, c.y) ? 'tl' : 'b';
+  }
   function isFree(i, alive, nb) {
     if (!alive[i]) return false;
     for (const j of nb.above[i]) if (alive[j]) return false;
@@ -683,6 +693,6 @@ const Layouts = (() => {
     return ok ? path : null;
   }
 
-  return { SLOTS, MECH, CARE_BOARD_V, effLevel, careEff, careDownN, CARE_CLIMB, careFit, careDiff, rng, shuffleArr, targetFor, forLevel, forDate, ease, makeDeal, deal, botWinRate, neighbors, isFree, iceNeighbors, takeable, obstacles, solve, buildPiles, difficultyFor, kindsFor, pairFacesFor, layersFor };
+  return { SLOTS, MECH, CARE_BOARD_V, effLevel, careEff, careDownN, CARE_CLIMB, careFit, careDiff, rng, shuffleArr, targetFor, forLevel, forDate, ease, makeDeal, deal, botWinRate, neighbors, isFree, clockSpot, iceNeighbors, takeable, obstacles, solve, buildPiles, difficultyFor, kindsFor, pairFacesFor, layersFor };
 })();
 if (typeof module !== 'undefined') module.exports = Layouts;
