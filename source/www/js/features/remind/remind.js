@@ -243,7 +243,7 @@ if (typeof window !== 'undefined' && typeof TEXT !== 'undefined') {
     remOpenSettings: ['Aanzetten', 'Switch on'],
     remAuto: ['Is het spel dicht, dan komt het seintje alleen als „Automatisch starten” aan staat.', 'With the game closed, a reminder only comes when "Autostart" is on.'],
     remLink: [on => `🔔 Seintjes: ${on ? 'aan' : 'uit'}`, on => `🔔 Reminders: ${on ? 'on' : 'off'}`],
-    remSetNote: ['Hooguit één seintje per dag, nooit tussen 21 en 9 uur.', 'At most one reminder a day, never between 9 pm and 9 am.'],
+    remSetNote: ['Nooit tussen 21 en 9 uur. Per dag hooguit 1 dagpuzzel en 3 keer ingehaald.', 'Never between 9 pm and 9 am. At most 1 daily puzzle and 3 passes a day.'],
     remDone: ['Klaar', 'Done'],
   });
   // MainActivity calls these: a tap on a reminder while the game is open, and the answers of remindAsk / reviewAsk
@@ -795,5 +795,5 @@ function remindEasyOn(done = () => { }) {
   else remindAskAndroid(after);
 }
 // the ranking's quiet line (family/ranking.js rankPageHTML)
-const remindEasyLineHTML = () => remindEasyDue() ? `<p class="world-off rem-easy">${tx('remEasyLine')} <button class="link-btn" data-remon="1">${tx('remEasyGo')}</button></p>` : '';
+const remindEasyLineHTML = () => remindEasyDue() ? `<div class="world-ask rem-easy"><b>🔔 ${tx('remEasyLine')}</b><div class="wa-btns"><button class="go" data-remon="1">${tx('remEasyGo')}</button></div></div>` : '';
 

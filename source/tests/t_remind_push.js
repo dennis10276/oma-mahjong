@@ -114,7 +114,7 @@ module.exports = [
       // a player who has them off: the ranking's quiet line, one tap
       const q = await t.phone({ state: st(), lb: LB, init: fakeAndroid, initArg: { allowed: false } });
       await q.evaluate(() => show('ranking')); await sleep(600);
-      t.eq(await q.evaluate(() => document.querySelector('.rem-easy') && document.querySelector('.rem-easy').innerText.trim()), 'Hoor het meteen als iemand je inhaalt. Seintjes aan', 'the ranking line');
+      t.eq(await q.evaluate(() => document.querySelector('.rem-easy') && document.querySelector('.rem-easy').innerText.trim()), '🔔 Hoor het meteen als iemand je inhaalt.\nSeintjes aan', 'the ranking line');
       await q.evaluate(() => document.querySelector('[data-remon]').click()); await sleep(800);
       t.ok((await calls(q)).includes('pushOn'), 'one tap: on');
       t.ok(!(await q.evaluate(() => !!document.querySelector('.rem-easy'))), 'the line is gone');
