@@ -94,4 +94,22 @@ module.exports = [
       } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
     },
   },
+  {
+    name: 'test app: the test player gets 1000 coins and the owner\'s look once; the real game never',
+    async run(t) {
+      // owner, 19 Dec 2026: "Show me the test app in my theme I use on the normal app and with 1000 coins" (main.js testSeed)
+      const st = { econV: 2, coins: 40, theme: 'classic', bg: 'bg' };
+      const p = await t.phone({ init: TEST_UA, state: st });
+      const g = () => p.evaluate(() => ({ coins: S.coins, theme: S.theme, bg: S.bg, ownT: S.owned.tiles.includes(TEST_SEED.look.tiles), ownB: S.owned.bg.includes(TEST_SEED.look.bg), sunny: document.body.classList.contains('sunny'), seed: S.testSeed }));
+      const a = await g();
+      t.eq([a.coins, a.theme, a.bg, a.ownT, a.ownB, a.sunny, a.seed], [1000, 'sunflower', 'sunfield', true, true, true, 1], 'test app: 1000 coins, the look owned and on', a);
+      await p.evaluate(() => { S.coins = 250; S.bg = 'bg'; save(); });
+      await p.reload(); await p.waitForFunction(() => window.__mjReady === true, null, { timeout: 8000 });
+      const b = await g();
+      t.eq([b.coins, b.bg], [250, 'bg'], 'once: spent coins and a changed look stay as the player left them', b);
+      const real = await t.phone({ state: st });
+      const r = await real.evaluate(() => ({ coins: S.coins, theme: S.theme, seed: S.testSeed }));
+      t.eq([r.coins, r.theme, r.seed], [40, 'classic', null], 'the real game: nothing given', r);
+    },
+  },
 ];
