@@ -271,4 +271,5 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   description (nl + en) above the headline, and uses them as its title, search text, share name and schema.org app
   data (config.json appName, shortDescEn/Nl; change them together with Play Console); test t_site_name.js |
   claude/project-thread-thymtx | stills OK'd by the owner on 2026-12-18 ("OK"; project files website/play-name/) |
-  no rules, no functions, no new APK; goes live with the next site publish (release or Website run live=yes)
+  no rules, no functions, no new APK; LIVE on omajong.nl since 2026-12-19 (site only: the website files went to main
+  in 57a2cb2 on the owner's "go"; the game stayed 2.02.3)
