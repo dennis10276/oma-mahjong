@@ -142,6 +142,13 @@ const Live = (() => {
     ['streak', 'Reeks-mijlpaal betaald', null, 'dag '], ['welcome', 'Welkomstkaart', { play: 'spelen', daily: 'dagpuzzel', close: 'gesloten' }],
     ['heart_back', 'Hartje terug gestuurd'], ['intro', 'Eerste les', { done: 'af', skip: 'overgeslagen' }], ['home_new', 'Nieuwe knop op home bekeken'],
     ['remind', 'Herinnering', { ask: 'gevraagd', yes: 'ja', no: 'nee', sched: 'gepland', open: 'geopend', off: 'uit' }],
+    // families that grow (19 Dec 2026): invite → join → own family; challenges sent → played → joined
+    ['invite', 'Uitnodigen geopend'], ['invite_send', 'Uitnodiging verstuurd', { friends: 'vrienden', family: 'familie', kids: 'kinderen', club: 'club', buren: 'buren' }],
+    ['seats_invite', 'Tik op lege plekken', { ranking: 'ranglijst', win: 'winscherm' }], ['circle_join', 'Lid geworden van een familie'],
+    ['circle_new', 'Familie gestart', { own: 'zelf', invited: 'na uitnodiging' }], ['passon_ask', 'Gevraagd zelf een familie te starten'],
+    ['full_own', 'Volle familie: eigen familie gekozen'], ['invite_joined_seen', 'Gehoord dat iemand meedoet'], ['famgoal_chest', 'Weekdoel gehaald (kist)'],
+    ['chal_send', 'Uitdaging gemaakt', { new: 'nieuw', back: 'terug' }], ['chal_open', 'Uitdaging geopend', { other: 'ontvanger', own: 'eigen' }],
+    ['chal_end', 'Uitdaging gespeeld', { win: 'gehaald', loss: 'niet gehaald', own: 'eigen' }], ['chal_join', 'Na uitdaging naar de familie'], ['chal_news', 'Uitslag gehoord'],
   ];
   function backHTML(B, now) {
     if (!B.known) return `${B.failed ? `<p class="note bad">De nachtelijke telling is mislukt${B.err ? `: ${esc(B.err)}` : ''}.</p>` : ''}

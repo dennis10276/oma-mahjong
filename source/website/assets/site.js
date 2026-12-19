@@ -65,6 +65,34 @@
       Array.prototype.forEach.call(document.querySelectorAll('[data-if-name]'), function (el) { el.hidden = false; });
       Array.prototype.forEach.call(document.querySelectorAll('[data-if-noname]'), function (el) { el.hidden = true; });
     }
+    // the family itself, carried in the link by the inviter's phone (the site cannot read families): f = name,
+    // n = players, v = free places. Plain text only, cut like the name; numbers only when they make sense.
+    var fam = (q.get('f') || '').replace(/[<>{}\[\]\\\/@:]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    if (/\.\w{2,}/.test(fam)) fam = '';
+    var famBox = document.querySelector('[data-fam]');
+    if (fam && famBox) {
+      var en = document.documentElement.lang === 'en', n = parseInt(q.get('n'), 10), v = parseInt(q.get('v'), 10), bits = [];
+      if (n >= 1 && n <= 24) bits.push(en ? n + (n === 1 ? ' player' : ' players') : n + (n === 1 ? ' speler' : ' spelers'));
+      if (v >= 1 && v <= 23) bits.push(en ? v + (v === 1 ? ' place free' : ' places free') : 'nog ' + v + (v === 1 ? ' plek vrij' : ' plekken vrij'));
+      famBox.querySelector('[data-fam-name]').textContent = fam;
+      famBox.querySelector('[data-fam-size]').textContent = bits.length ? ' · ' + bits.join(' · ') : '';
+      famBox.hidden = false;
+    }
+    // a challenge (u=1, the game's "Daag iemand uit"): level and time to beat; the game opens it from the same code
+    var lv = parseInt(q.get('lv'), 10), secs = parseInt(q.get('s'), 10), chal = q.get('u') === '1' && lv >= 1 && lv <= 9999;
+    if (chal) {
+      var each = function (sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); };
+      each('[data-if-name],[data-if-noname],[data-not-chal],[data-fam]', function (el) { el.hidden = true; });
+      each('[data-if-chal],[data-chal-lead]', function (el) { el.hidden = false; });
+      if (name) each('[data-chal-who]', function (el) { el.textContent = name; });
+      each('[data-chal-btn]', function (el) { el.textContent = el.getAttribute('data-chal-btn'); });
+      var line = document.querySelector('[data-chal]');
+      if (line && secs >= 1 && secs <= 36000) {
+        line.querySelector('[data-chal-lv]').textContent = lv;
+        line.querySelector('[data-chal-s]').textContent = Math.floor(secs / 60) + ':' + ('0' + secs % 60).slice(-2);
+        line.hidden = false;
+      }
+    }
     if (code) {
       Array.prototype.forEach.call(document.querySelectorAll('[data-game]'), function (a) { gameLink(a, 'kring', code); });
       // Android: open the installed app (2.01+) with the code; without it, Android downloads the app instead
@@ -428,6 +456,6 @@
       var text = en
         ? (left === 0 ? 'The 250 places are taken.' : left === 1 ? '1 place left among the first 250.' : left + ' places left among the first 250.')
         : (left === 0 ? 'De 250 plekken zijn vergeven.' : left === 1 ? 'Nog 1 plek bij de eerste 250.' : 'Nog ' + left + ' plekken bij de eerste 250.');
-      labels.forEach(function (label) { label.textContent = text; });
+      labels.forEach(function (label) { label.textContent = text; label.hidden = false; });   // (hidden until the real number is in: a guess would overstate the places left)
     }).catch(function () {});
 }());
