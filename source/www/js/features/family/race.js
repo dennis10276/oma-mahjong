@@ -339,7 +339,7 @@ function raceRowLine(e, rank, risers = []) {
     out.push(`<span class="rris" title="${tx('raceRiserHow')}">${ico}<span class="rw"> ${w.join(' ')}</span></span>`);
   }
   if (e.me) {
-    const n = raceMyDay();
+    const n = rankWorld() || typeof famDayPts !== 'function' ? raceMyDay() : famDayPts();
     if (n > 0) out.push(`<span class="rday">${tx('raceToday', fmtN(n))}</span>`);
     if (raceVisit.from && rank < raceVisit.from) out.push(`<span class="rup">${tx('raceUp', raceVisit.from - rank)}</span>`);
   } else if (isFam(e)) {
@@ -391,7 +391,8 @@ function raceNote(newVisit = false) {
   if (newVisit) raceVisit.from = S.rkSeen && S.rkSeen.wk === week ? Number(S.rkSeen.r) || 0 : 0;
   S.rkSeen = { wk: week, r: rank };
   const ris = raceRisers(wl), now = Date.now();
-  const fresh = RaceCalc.news(S.rkSnap || null, lines, { today, week, me: S.pid, riser: ris, tiers: SHOP_RULES.cups.tiers });
+  const fresh = RaceCalc.news(S.rkSnap || null, lines, { today, week, me: S.pid, riser: ris, tiers: SHOP_RULES.cups.tiers })
+    .concat(typeof circleJoinNews === 'function' ? circleJoinNews(today) : []);   // "Sanne doet mee" (circles/invite.js)
   S.rkNews = RaceCalc.keepNews(S.rkNews, fresh.map((i, k) => ({ ...i, t: now + k })), today);
   S.rkSnap = RaceCalc.snap(lines, week, ris);
   S.rkHist = RaceCalc.remember(S.rkHist, lines);

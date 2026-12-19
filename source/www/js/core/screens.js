@@ -320,20 +320,11 @@ function keepModal() {
 }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && modalClosable) closeModal(); });
 
+/* How to play: the game's own film of one small pile (features/intro.js INTRO_FILMS.start), in the same pop-up as the
+   other explanations (the owner, 19 Dec 2026: the old text with a picture of the tray was "way too big and unclear in
+   the picture"). Under its button: the other explanations and the language switch. */
 function showIntro(after) {
   if (firstLessonDue()) return playLesson('start', { required: true, after });   // a new player plays it instead (features/lessons.js, 2.02)
-  const f = Tiles.faceHTML(S.theme, 31), g = Tiles.faceHTML(S.theme, 4);
-  openModal(`<h2>${fx('introTitle')}</h2>
-    <p>${fx('intro1')}</p>
-    <div class="how-tray"><div class="hm">${g}</div><div class="hm">${f}</div><div class="hm glow">${f}</div><div class="hm empty"></div></div>
-    <p>${fx('intro2')}</p>
-    <p>${fx('intro3', RULES.tools.fromLevel)}</p>
-    <button class="big-btn play" id="mGo"><span class="bb-text"><b>${tx('gotIt')}</b></span></button>
-    <button class="link-btn" id="mTileHelp">${tx('lessonMenu')}</button>
-    <button class="link-btn" id="mLang">${tx('introLang')}</button>`, true, after);
-  $('#mGo').onclick = closeModal;
-  $('#mTileHelp').onclick = showLessonMenu;
-  // switch the language right here (the explanation is shown again in the other language)
-  $('#mLang').onclick = () => { setLang(isEn() ? 'nl' : 'en'); showIntro(after); };
   S.seenTray = true; S.seenIntro = true; save();
+  playIntroFilm('start', { after, links: true });
 }

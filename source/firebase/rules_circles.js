@@ -344,6 +344,44 @@ const NODES = {
       $other: { '.validate': false },
     },
   },
+  // "Daag iemand uit" (www/js/features/circles/challenge.js, owner 19 Dec 2026: the sender must hear every result):
+  // the sender makes it once in their own name and may only lower their own time; anyone signed in reads it and
+  // adds or improves only their own result (a win: name, seconds, the server's time). Nobody else changes anything.
+  challenges: {
+    $code: {
+      // whoever has the link reads the challenge itself; the results only the sender (and each player their own)
+      '.read': ADMIN,
+      '.write': or(ADMIN, and('!data.exists()', SIGNED, `newData.child('by').val() === ${ME}`)),
+      '.validate': "newData.hasChildren(['by', 'lv', 's', 't', 'b']) && $code.matches(/^[A-HJ-NP-Z2-9]{8}$/)",
+      by: { '.read': 'auth != null', '.validate': '!data.exists() || newData.val() === data.val()' },
+      bn: { '.read': 'auth != null', '.validate': str(24) },
+      lv: { '.read': 'auth != null', '.validate': `${num(1, 100000)} && (!data.exists() || newData.val() === data.val())` },
+      // the sender's time; the sender may lower it later (Ik probeer het nog eens)
+      s: {
+        '.read': 'auth != null',
+        '.write': and(SIGNED, `data.parent().child('by').val() === ${ME}`),
+        '.validate': `${num(1, 36000)} && (!data.exists() || newData.val() <= data.val())`,
+      },
+      // the board as dealt (circles/challenge.js chalOpts), and 1 for a sunny level
+      b: { '.read': 'auth != null', '.validate': "newData.isString() && newData.val().length <= 12000 && (!data.exists() || newData.val() === data.val())" },
+      z: { '.read': 'auth != null', '.validate': 'newData.val() === 1 && (!data.exists() || newData.val() === data.val())' },
+      ic: { '.read': 'auth != null', '.validate': "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{8}$/) && (!data.exists() || newData.val() === data.val())" },
+      t: { '.read': 'auth != null', '.validate': 'newData.isNumber() && newData.val() <= now && (!data.exists() || newData.val() === data.val())' },
+      r: {
+        '.read': and(SIGNED, `data.parent().child('by').val() === ${ME}`),
+        $pid: {
+          '.read': and(SIGNED, `$pid === ${ME}`),
+          '.write': and(SIGNED, `$pid === ${ME}`, `data.parent().parent().exists()`),
+          '.validate': "newData.hasChildren(['n', 's', 't'])",
+          n: { '.validate': str(24, 1) },
+          s: { '.validate': num(1, 36000) },
+          t: { '.validate': 'newData.isNumber() && newData.val() <= now' },
+          $other: { '.validate': false },
+        },
+      },
+      $other: { '.validate': false },
+    },
+  },
   // "delete my data": the phone asks (the time, once); the admin approves on the family dashboard ({ t, ok }) or turns
   // it down (removes it). The nightly job finishes approved ones (archived replays) and adds done; the phone reads its
   // own answer. Only the admin can write the approval (the owner, 18 Dec 2026: "would need a click from me").

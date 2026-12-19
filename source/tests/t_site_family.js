@@ -69,6 +69,12 @@ module.exports = [
         t.eq(await an.href('.invite a[data-game]'), intent('join?kring=abcd2345', SITE + 'play/?kring=abcd2345'), 'Android: an invite goes to the app with its code');
         t.ok((await an.href('a[data-android-app]')).startsWith('intent://join?kring=abcd2345#Intent;scheme=omajong;package=nl.oma.mahjong;S.browser_fallback_url=' + encodeURIComponent(SITE + 'Omajong.apk')),
           'the invite page\'s Android button still installs the app when it is missing, from omajong.nl', await an.href('a[data-android-app]'));
+        // a challenge link from a sunny level: the level with its sunflower and the time to beat (circles/challenge.js)
+        await an.goto(SITE + 'uitnodiging/?c=KX7P2QRM&van=Daan&u=1&lv=25&s=161&z=1');
+        t.eq(await an.evaluate(() => [document.querySelector('h1')?.innerText.trim(), document.querySelector('[data-chal]')?.innerText.replace(/\s+/g, ' ').trim()]),
+          ['Daan daagt je uit', '🎯 🌻 Level 25 · tijd om te verslaan: 2:41'], 'the challenge page names the sunny level and the time');
+        await an.goto(SITE + 'uitnodiging/?c=KX7P2QRM&van=Daan&u=1&lv=60&s=161');
+        t.eq(await an.evaluate(() => document.querySelector('[data-chal]')?.innerText.replace(/\s+/g, ' ').trim()), '🎯 Level 60 · tijd om te verslaan: 2:41', 'a steep level without it');
 
         // inside another app's browser (a link opened in Facebook) and on an iPhone: never an app link
         const fb = await visitor(t, lib, s, { ua: IN_APP, size: [412, 915] });

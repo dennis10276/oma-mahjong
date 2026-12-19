@@ -16,7 +16,7 @@ const WELCOME = Object.freeze({
   tomorrowMs: 5 * 60000,   // how long the "Tomorrow: ..." line stays after the day's last thing
 });
 // the other start-up pop-ups, most important first: at most one per app open
-const OTHER_ORDER = ['seat', 'tester', 'playtest', 'fig', 'sun', 'oma', 'google', 'ios'];
+const OTHER_ORDER = ['seat', 'joined', 'chal', 'famgoal', 'tester', 'playtest', 'fig', 'sun', 'oma', 'google', 'ios'];
 
 Object.assign(TEXT, {
   wbHi: [(h, name) => (h < 6 ? 'Goedenacht' : h < 12 ? 'Goedemorgen' : h < 18 ? 'Goedemiddag' : 'Goedenavond') + (name ? ', ' + name : '') + '!',
@@ -83,6 +83,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // ---------- at most one other pop-up per app open ----------
 const OTHER_FNS = {
   seat: () => { if (!S.seatNews || curScreen !== 'home' || !modalFree()) return false; showSeatNews(); return !modalFree(); },
+  joined: () => { if (!joinNewsDue() || curScreen !== 'home' || !modalFree()) return false; return showJoinNews(); },   // (someone came in through my invite, circles/invite.js)
+  chal: () => { if (!chalNewsDue() || curScreen !== 'home' || !modalFree()) return false; return showChalNews(); },   // (my challenge was played: circles/challenge.js)
+  famgoal: () => { if (!famGoalChestDue() || curScreen !== 'home' || !modalFree()) return false; return showFamGoalChest(); },   // (the family week goal was reached last week)
   tester: () => { if (curScreen !== 'home' || !modalFree()) return false; maybeTesterThanks(); return !modalFree(); },   // (the testers' free Familiepas+, circles/screen.js)
   playtest: () => curScreen === 'home' && maybePlayTest(),   // (the test family to Google Play, circles/screen.js)
   fig: () => { if (typeof figNewsDue !== 'function' || !figNewsDue() || curScreen !== 'home' || !modalFree()) return false; showFigNews(figNewsTake(), () => renderHome()); return true; },   // (pieces earned for the figure, figure/news.js)

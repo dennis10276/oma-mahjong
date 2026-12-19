@@ -701,8 +701,14 @@ The owner uses more than one AI agent on this project. Read this before changing
 
 ## Firebase
 
-- The database rules are `source/firebase/rules.json`. The owner publishes them in the Firebase
-  console (Realtime Database, Rules); agents cannot. A release that needs new rules must say so.
+- The database rules are `source/firebase/rules.json`. They go live by themselves (owner, 2026-12-19: "Is there a way we
+  can automate the rules.json updates?"): the workflow "Deploy" (`source/tools/deploy.yml`) runs after a push to `main`
+  that changes them, compares the live rules with the file and publishes them when they differ, then reads them back
+  (`tools/publish_rules.js`, keyless as `github-rules@`; test `t_rules_publish.js`); the functions deploy comes after it in
+  the same run. So a release never needs the console any more: check the run "Deploy" after the release (its summary says
+  "published" or "already match"). A change made only in the console is undone by the next release that touches rules.json.
+  `rules-transition.json` is history and is never published. Setup and fallback: `source/functions/README.md`,
+  "Deploying from GitHub".
 - Database lock (2026-12, `source/analysis/database-lock.md`): every phone signs in invisibly with an anonymous
   Firebase account (`www/js/core/auth.js`, REST, no SDK) and claims its player once: `owners/<pid> = { uid, t }`
   plus `pidOf/<uid> = pid`. In `rules.json` only that account (or the admin) writes the player's `scores/`,

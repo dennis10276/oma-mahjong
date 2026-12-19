@@ -57,6 +57,7 @@ Files in the first group are read by Node tools or the dashboard by path, so the
 - `week.js` the week, my points, result of last week
 - `ranking.js` ranking list and screen, rows, the family at a glance, the climb animation
 - `race.js` (2.02) the week page as a race: the nearest goal with Speel and "Eén winst is genoeg", the zoomed track with the family, "+20 vandaag" (`dPts`), "▲ 1 plek", the Stijger (and its Monday prize), the family news line; `RaceCalc` is plain logic (also loads in Node)
+- `lift.js` a grandma's (👵/👴) few extra family week points right after her wins, so she often ends just above the others (`GpLift` plain logic, also loads in Node; numbers in `LIFT_RULES`); only her family cards carry it, scores/ keeps her real points
 - `card.js` (2.02 H) the card behind a tap on a ranking row or a track figure: pills, PERFECT with its reason, between you and them (Speel), this week / today / last week, "Alles van", heart, block/report/remove; my own card with goal, streak, dress-up
 - `presence.js` who is online, uploading my score, my id
 - `passed.js` "someone passed you"

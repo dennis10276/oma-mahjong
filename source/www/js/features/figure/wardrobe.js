@@ -29,6 +29,7 @@ function figEarned(it) {
   if (it.sun) return (typeof sunLevel === 'function' ? sunLevel() : 1) > it.sun;
   if (it.weeks) return (S.weekWins || 0) >= it.weeks;
   if (it.pass) return hasPass();
+  if (it.invite) return (Number(S.invJoined) || 0) >= it.invite;   // someone joined a family through my invite (circles/invite.js)
   return false;
 }
 // a steep piece of a level that is not open yet (RULES.levels.blockedFrom): it waits for the new levels; the wardrobe
@@ -71,7 +72,7 @@ const figOwns = it => !it || (figKeepOld(), ShopEconomy.ownsItem(S, 'fig', it.id
 // the level a piece shows: `label` when the catalog gives one (the level reached), else the level that must be won
 const figLvl = it => it.label || it.steep || it.sun || 0;
 // (mine only by the developer's switch: 💻 before it, so the developer still sees what a piece takes)
-const figHow = it => (figByDev(it) ? '💻 ' : '') + (it.steep ? tx('figSteep', figLvl(it)) : it.sun ? tx('figSun', it.sun) : it.weeks ? tx('figWeeks', it.weeks) : it.pass ? tx('shopAvPass') : '');
+const figHow = it => (figByDev(it) ? '💻 ' : '') + (it.steep ? tx('figSteep', figLvl(it)) : it.sun ? tx('figSun', it.sun) : it.weeks ? tx('figWeeks', it.weeks) : it.pass ? tx('shopAvPass') : it.invite ? tx('figInvite') : '');
 
 // my figure, with anything I no longer own taken off (a piece is only worn when it is mine)
 function myFig() {
@@ -113,7 +114,7 @@ function figOptions(slot) {
 // the catalog has them, then the earned ones by level, both routes together (the card says which route), then the week
 // wins, then the Familiepas
 function figOrder(opts) {
-  const rank = o => { const it = o.it; return !it ? 0 : it.sun ? 1e3 + it.sun * 2 : it.steep ? 1e3 + it.steep * 2 + 1 : it.weeks ? 1e4 + it.weeks : it.pass ? 2e4 : 0; };
+  const rank = o => { const it = o.it; return !it ? 0 : it.sun ? 1e3 + it.sun * 2 : it.steep ? 1e3 + it.steep * 2 + 1 : it.weeks ? 1e4 + it.weeks : it.pass ? 2e4 : it.invite ? 1.5e4 : 0; };
   return opts.map((o, i) => [rank(o), i, o]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
 }
 function figCellHTML(slot, o, cur) {
@@ -190,7 +191,7 @@ function figPlayerHTML(e) {
 // ---------- what a player wears, piece by piece (owner, 2026-12-17: "all the stuff they have ... and why if you tick on it
 // you see a pop up small"). Only from the fig code in the score line: what is worn now. ----------
 const FIG_CROP = { base: 'head', skin: 'head', hair: 'head', glasses: 'head', hat: 'hat', pet: 'pet', shoes: 'feet' };
-const figPieceRank = it => it.weeks ? 4000 + it.weeks : it.steep ? 3000 + it.steep : it.sun ? 2000 + it.sun : it.pass ? 1500 : it.price ? 1000 + it.price : 0;
+const figPieceRank = it => it.invite ? 3900 : it.weeks ? 4000 + it.weeks : it.steep ? 3000 + it.steep : it.sun ? 2000 + it.sun : it.pass ? 1500 : it.price ? 1000 + it.price : 0;
 // the piece alone and close up, on that player's own figure in their own clothes
 function figPieceSVG(f, it) {
   return Figure.figureSVG({ ...FIG_DEFAULT, base: f.base, skin: f.skin, hair: f.hair, outfit: f.outfit, [it.slot]: it.piece }, FIG_CROP[it.slot] || '');
@@ -212,7 +213,7 @@ function figWornHTML(e, mine) {
 function figWhy(it, e) {
   if (it.dev && !((e ? e.level : S.level) > it.steep)) return tx('figWhyDev', figLvl(it));   // worn below its level: the developer
   if ((!e || e.id === S.pid) && figByDev(it)) return tx('figDevHow');   // my own, by the switch
-  return it.weeks ? tx('figWhyWeeks', it.weeks) : it.steep ? tx('figWhySteep', figLvl(it)) : it.sun ? tx('figWhySun', it.sun) : it.pass ? tx('figWhyPass') : it.price ? tx('figWhyBought') : tx('figWhyFree');
+  return it.weeks ? tx('figWhyWeeks', it.weeks) : it.steep ? tx('figWhySteep', figLvl(it)) : it.sun ? tx('figWhySun', it.sun) : it.pass ? tx('figWhyPass') : it.invite ? tx('figWhyInvite') : it.price ? tx('figWhyBought') : tx('figWhyFree');
 }
 // my own distance to a piece (owner: "let this window show how far away you are"): the big line, a bar, and where I am
 function figGoal(it) {

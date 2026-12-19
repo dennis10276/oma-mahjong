@@ -1,0 +1,128 @@
+# The server side goes live by itself (owner, 2026-12-19: "Is there a way we can automate the rules.json updates?").
+# Copied to .github/workflows/deploy.yml by release.py.
+#  - Every push to main (a release) that changes source/firebase/rules.json or source/functions:
+#      1. rules: compare the live database rules with source/firebase/rules.json and publish them when they differ,
+#         then read them back (tools/publish_rules.js). Same rules = nothing is sent.
+#      2. functions: only when source/functions changed in this push (notes in .md files do not count): tests, then
+#         firebase deploy --only functions.
+#    Always in this order (project rule: one rules publish per release, then the functions redeploy).
+#  - By hand: Actions > Deploy > Run workflow on main, what = rules / functions / both. check = yes changes nothing:
+#    it compares the rules and makes a functions dry run (works on any branch, to test the sign-in).
+#  - No key or secret: the same keyless sign-in as the website (Workload Identity Federation, pool "github",
+#    provider "oma-mahjong-repo", only this repository). Rules sign in as github-rules@ (Firebase Realtime Database
+#    Admin, nothing else); functions as github-functions@. Setting up those accounts once: source/functions/README.md,
+#    "Deploying from GitHub".
+name: Deploy
+on:
+  push:
+    branches: [main]
+    paths: ['source/firebase/rules.json', 'source/functions/**', 'source/tools/deploy.yml', 'source/tools/publish_rules.js']
+  workflow_dispatch:
+    inputs:
+      what:
+        description: 'What: rules, functions or both'
+        default: 'rules'
+      check:
+        description: 'Only check, change nothing (yes/no)?'
+        default: 'no'
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+env:
+  PROJECT: oma-mahjong
+  WIF_PROVIDER: projects/397009585733/locations/global/workloadIdentityPools/github/providers/oma-mahjong-repo
+  RULES_ACCOUNT: github-rules@oma-mahjong.iam.gserviceaccount.com
+  FUNCTIONS_ACCOUNT: github-functions@oma-mahjong.iam.gserviceaccount.com
+  CHECK: ${{ github.event.inputs.check == 'yes' && 'yes' || 'no' }}
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.event.inputs.check == 'yes'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rules wanted?
+        id: want
+        run: |
+          w=yes
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            case "${{ github.event.inputs.what }}" in rules|both) ;; *) w=no;; esac
+          fi
+          echo "rules=$w" >> "$GITHUB_OUTPUT"; echo "rules: $w, check only: $CHECK"
+      - name: rules.json is current (generated parts)
+        if: steps.want.outputs.rules == 'yes'
+        run: node source/firebase/rules_circles.js --check && node source/firebase/rules_test.js --check
+      - name: Sign in to Google (keyless, rules only)
+        if: steps.want.outputs.rules == 'yes'
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.RULES_ACCOUNT }}
+          token_format: access_token
+          create_credentials_file: false
+          access_token_lifetime: 600s
+          access_token_scopes: https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/firebase.database
+      - name: Publish the rules (when they differ from the live ones)
+        if: steps.want.outputs.rules == 'yes'
+        env:
+          GOOGLE_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -o pipefail
+          node source/tools/publish_rules.js ${{ (github.ref == 'refs/heads/main' && github.event.inputs.check != 'yes') && '--apply' || '' }} | tee out.txt
+          { echo "### Database rules"; cat out.txt; } >> "$GITHUB_STEP_SUMMARY"
+
+  functions:
+    runs-on: ubuntu-latest
+    needs: rules
+    if: always() && (needs.rules.result == 'success' || needs.rules.result == 'skipped') && (github.ref == 'refs/heads/main' || github.event.inputs.check == 'yes')
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Functions wanted?
+        id: want
+        run: |
+          w=no
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            case "${{ github.event.inputs.what }}" in functions|both) w=yes;; esac
+          else
+            before="${{ github.event.before }}"
+            if [ -z "$before" ] || ! git cat-file -e "$before^{commit}" 2>/dev/null; then w=yes
+            elif ! git diff --quiet "$before" "${{ github.sha }}" -- source/functions ':!source/functions/**/*.md' ':!source/functions/*.md'; then w=yes; fi
+          fi
+          echo "functions=$w" >> "$GITHUB_OUTPUT"; echo "functions: $w, check only: $CHECK"
+      - uses: actions/setup-node@v4
+        if: steps.want.outputs.functions == 'yes'
+        with:
+          node-version: '22'
+      - name: Install and test
+        if: steps.want.outputs.functions == 'yes'
+        working-directory: source/functions
+        run: npm ci --no-audit --no-fund && npm test
+      - name: Sign in to Google (keyless, functions)
+        if: steps.want.outputs.functions == 'yes'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.FUNCTIONS_ACCOUNT }}
+      - name: Deploy the functions
+        if: steps.want.outputs.functions == 'yes'
+        working-directory: source/functions
+        # no --force: a deploy that would DELETE a live function stops and says so (deleting stays a person's choice).
+        # The settings (defineString in index.js) get their code defaults: without a terminal firebase-tools does not
+        # ask for them (19 Dec check: "In non-interactive mode but have no value for ... SITE, API_URL ...").
+        run: |
+          if [ ! -f .env.oma-mahjong ]; then
+            node -e "const fs=require('fs');const re=/defineString\('(\w+)',\s*\{\s*default:\s*'([^']*)'/g;let m,o='';const s=fs.readFileSync('index.js','utf8');while((m=re.exec(s)))o+=m[1]+'='+JSON.stringify(m[2])+'\n';fs.writeFileSync('.env.oma-mahjong',o);console.log(o)"
+          fi
+          npx --yes firebase-tools@15 deploy --only functions --project "$PROJECT" --non-interactive ${{ env.CHECK == 'yes' && '--dry-run' || '' }}
+          echo "### Functions: ${{ env.CHECK == 'yes' && 'dry run passed' || 'deployed' }}" >> "$GITHUB_STEP_SUMMARY"

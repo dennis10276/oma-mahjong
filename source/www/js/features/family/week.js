@@ -74,11 +74,11 @@ const lastWeekReady = () => !!(S.lastWeek && lastWeekRead && lastWeekRead.ready 
 function takeLastWeek() {
   if (!lastWeekReady()) return null;
   const last = S.lastWeek, rows = navigator.onLine ? lastWeekRead.rows : null;
-  const result = WeekEconomy.evaluateLastWeekPodium(S, rows);
+  const result = WeekEconomy.evaluateLastWeekPodium(S, rows, rows && typeof liftLastWeek === 'function' ? liftLastWeek(last) : 0);
   lastWeekRead = null;
   save();
   if (!result) return null;
-  const tier = [...SHOP_RULES.cups.tiers].reverse().find(c => result.myPts >= c.pt);
+  const tier = [...SHOP_RULES.cups.tiers].reverse().find(c => result.realPts >= c.pt);   // cups: real points
   const family = result.activeCount > 1;
   // 2.02 part F: last week's Stijger beside the top three (the prize is paid here when it is me)
   const riser = family && result.online && typeof raceLastRiser === 'function' ? raceLastRiser(last, rows) : null;
@@ -104,7 +104,7 @@ const WeekEconomy = (() => {
     if (!old || old.id !== weekId || old.v !== weekRules.epoch) {
       const pts = count(old?.pts);
       const completed = old?.id && old.v === weekRules.epoch && pts > 0
-        ? { id: old.id, pts, v: old.v }
+        ? { id: old.id, pts, v: old.v, ...(typeof GpLift === 'object' && GpLift.totals(old) ? { lift: GpLift.totals(old) } : {}) }   // (family/lift.js)
         : null;
       // base: the week before that one (the Stijger on Monday, family/race.js)
       const [y, m, d] = String(old?.id || '').split('-').map(Number), before = old?.id ? ShopEconomy.localDateKey(new Date(y, m - 1, d - 7)) : '';
@@ -202,7 +202,8 @@ const WeekEconomy = (() => {
   }
 
   // Pass null when the Firebase fetch failed. A cached or solo row cannot win a cup.
-  function evaluateLastWeekPodium(state, entries) {
+  // extra: what my family saw on top of my real points (family/lift.js)
+  function evaluateLastWeekPodium(state, entries, extra = 0) {
     const last = state.lastWeek;
     state.lastWeek = null;
     if (!last?.id || last.v !== weekRules.epoch || !count(last.pts)) return null;
@@ -224,7 +225,7 @@ const WeekEconomy = (() => {
       }
     }
 
-    const myPts = count(last.pts);
+    const realPts = count(last.pts), myPts = realPts + count(extra);
     const me = { pid: state.pid || '', name: state.name || 'Jij', avatar: state.avatar || '😊', fig: typeof figCode === 'function' ? figCode() : '', pts: myPts, me: true };
     const ranked = [me, ...byId.values()].sort((a, b) => b.pts - a.pts);
     const myRank = ranked.indexOf(me) + 1;
@@ -234,7 +235,7 @@ const WeekEconomy = (() => {
       state.weekWins = count(state.weekWins) + 1;
     }
 
-    return { weekId: last.id, myPts, online, activeCount: ranked.length, myRank, wonWeek, podium: online ? ranked.slice(0, 3) : [] };
+    return { weekId: last.id, myPts, realPts, online, activeCount: ranked.length, myRank, wonWeek, podium: online ? ranked.slice(0, 3) : [] };
   }
 
   return { ensureWeek, awardWin, dailyCounts, getCupGoalState, evaluateLastWeekPodium };

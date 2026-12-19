@@ -290,3 +290,47 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
 
 ## Since 2.02.4
 
+- 2026-12-19 | Tool: database rules and functions go live by themselves (the owner: "Is there a way we can automate
+  the rules.json updates?"). Workflow "Deploy" (tools/deploy.yml) after a push to main: compares the live rules with
+  rules.json, publishes when they differ and reads them back (tools/publish_rules.js, keyless as github-rules@), then
+  deploys the functions when source/functions changed (github-functions@). The old GitHub functions deploy failed
+  because its service account had never been created; the owner made both with tools/setup_deploy_accounts.sh. Test
+  t_rules_publish.js | claude/project-thread-wd4f7v | nothing to see | put on main at once with the owner's yes
+  (19 Dec 03:46 CET) to publish the 1.0.4 rules (stLv, zLv, world); no game change, no new APK
+- 2026-12-19 | How to play: Settings > Hoe speel je? (and a level 1 for a player who has not seen it, not a new player:
+  she still plays the first lesson) opens a small film pop-up like Bevroren stenen: one pile that plays itself (covered
+  tile stuck, free tile to a slot, pair gone, free = nothing on top + one side open), one short line, Begrepen, then
+  "Uitleg over stenen" and the language on one row; the old long text with the tray picture is gone (the owner: "way
+  to big and unclear in the picture"). In Uitleg over stenen, Zo speel je and De wekker open that same pop-up (a clock
+  film: 5 → 5 covered, 5 → 4, 3 → 2 "Op tijd!") instead of the full-screen lessons; first meetings keep the played
+  lessons. Test t_how_to_play.js | claude/project-thread-hoy8fo | stills OK'd by the owner on 2026-12-19 ("ok";
+  project files how-to-play-19dec/) | no rules, no functions, no new APK
+- Hotfix "Nieuwe familie" refused (the owner's phone, 19 Dec 04:14 CET, "Dat lukte niet. Heb je internet?"): a new family
+  and its invite were stamped with the phone's clock, and the rules take those only when not in the future (t <= now), so
+  a phone clock a few seconds ahead could never make a family. createWrite/joinWrite now send the database clock
+  ({'.sv': 'timestamp'}); a refused family or join logs circle_fail with the HTTP status. Test t_server_time.js (every
+  rule with a strict "<= now" against the game's writes) + emulator line | claude/project-thread-ish1s8 | no stills
+  (nothing to see) | no rules, no functions, no new APK
+- 2026-12-19 | Family week: a grandma (👵/👴 mark, or grandma herself) gets extra family week points right after a win
+  that gives week points, so she often ends just above the best non-grandma (the owner, 19 Dec: option A, nothing on
+  screen tells about it). Close behind (40 pt or less): at most 40% of the win; far behind: up to 3x the win; at most
+  200% of her real week points a week; only up to 1-6 pt above the best other. Only her family cards carry it (wkPts,
+  prevWkPts, dPts); scores/ keeps her real points (🌐 Iedereen for strangers, cups, records); family members see the
+  family number in 🌐 Iedereen. Numbers in LIFT_RULES (family/lift.js). Test t_lift.js | claude/project-thread-np4gf7 |
+  stills OK'd by the owner on 2026-12-19 ("OK"; project files grandma-lift/gebouwd-stills.jpg) | no rules, no
+  functions, no new APK
+- 2026-12-19 | Families and invites (the owner: "We need players to want to create their own families and mostly invite
+  more people"): (1) 🎯 Daag iemand uit on the win screen, once a day, after a win without helpers on any level (steep
+  or 🌻 sunny): the challenge carries the sender's board exactly as dealt (challenges/<code>, b + z), the receiver plays
+  that board free without helpers and without touching their own progress, a win is reported (a loss never), then "Speel
+  mee in <familie>"; the sender hears every result on the next start ("Je uitdaging is gespeeld!", also later and when
+  someone gets faster) and can try again; (2) free places row "Wie mist er nog?" in the family list and on the win
+  screen; (3) the +2 places bonus told (owner panel line, invitees asked after a week to pass it on), full family offers
+  an own family; (4) invite sheet with Vrienden first and a picture of the real ranking screen (names on it, privacy page
+  says so); (5) the inviter hears who joined + earned piece Welkomstbloemen; (6) shared family week goal (Samen
+  weekdoel, chest +15 coins); (7) omajong.nl invite page names the family and the challenge (🌻 Level 25, time to
+  beat); family panel buttons reworked; site counter hidden until it has the real number; privacy page lines; dashboard
+  counters. The win screen shows the family line first, the challenge on a later win that day. Tests t_family_grow.js,
+  t_challenge.js, popups, site, emulator lines | claude/project-thread-cpb71b | stills OK'd by the owner on 2026-12-19
+  ("update privacy page and ok", sunny challenge stills "ok"; project files family-invites/built/) | rules change
+  (challenges/) goes out with the release's automatic rules publish; no functions; no new APK
