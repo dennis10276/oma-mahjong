@@ -29,7 +29,7 @@ const winScreen = async (p, startLevel, sleep, lv) => {
 const rewardsThrough = async (p, done, sleep) => {
   for (let i = 0; i < 20; i++) {
     if (await p.evaluate(done)) return true;
-    const b = await p.evaluate(() => (document.querySelector('#modalBox #trOk, #modalBox #tlOk, #modalBox #fnLater, #modalBox #hrOk') || {}).id || '');
+    const b = await p.evaluate(() => document.querySelector('#modal').classList.contains('hidden') ? '' : (document.querySelector('#modalBox #trOk, #modalBox #tlOk, #modalBox #fnLater, #modalBox #hrOk') || {}).id || '');
     if (b) await p.evaluate(id => document.getElementById(id).click(), b);
     await sleep(400);
   }

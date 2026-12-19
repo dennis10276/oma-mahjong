@@ -24,7 +24,7 @@ Object.assign(TEXT, {
   passOnTitle: ['Maak ook je eigen familie', 'Make your own family too'],
   passOnSub: [f => `Met wie jij wilt · ${f} krijgt er 2 plekken bij`, f => `With whoever you like · ${f} gets 2 extra places`],
   bonusOne: [n => `🎁 ${n} begon een eigen familie: <b>+2 plekken</b>`, n => `🎁 ${n} started a family of their own: <b>+2 places</b>`],
-  bonusMany: [(k, n) => `🎁 ${k} spelers begonnen een eigen familie: <b>+${n} plekken</b>`, (k, n) => `🎁 ${k} players started a family of their own: <b>+${n} places</b>`],
+  bonusMany: [(k, n) => `🎁 ${k} ${pl(k, 'speler begon', 'spelers begonnen')} een eigen familie: <b>+${n} ${pl(n, 'plek', 'plekken')}</b>`, (k, n) => `🎁 ${k} ${pl(k, 'player', 'players')} started a family of their own: <b>+${n} ${pl(n, 'place', 'places')}</b>`],
   fullOwnLater: [n => `Of begin je eigen familie: een jaar gratis zodra je level ${n} haalt.`, n => `Or start your own family: free for a year once you win level ${n}.`],
   fullOwnFree: ['Of begin je eigen familie: een jaar gratis.', 'Or start your own family: free for a year.'],
   fullOwn: ['Of begin je eigen familie.', 'Or start your own family.'],

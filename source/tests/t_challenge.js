@@ -27,7 +27,7 @@ const winScreen = async (p, startLevel, sleep, lv) => {
 const rewardsThrough = async (p, done, sleep) => {
   for (let i = 0; i < 20; i++) {
     if (await p.evaluate(done)) return true;
-    const b = await p.evaluate(() => (document.querySelector('#modalBox #trOk, #modalBox #tlOk, #modalBox #fnLater, #modalBox #hrOk') || {}).id || '');
+    const b = await p.evaluate(() => document.querySelector('#modal').classList.contains('hidden') ? '' : (document.querySelector('#modalBox #trOk, #modalBox #tlOk, #modalBox #fnLater, #modalBox #hrOk') || {}).id || '');
     if (b) await p.evaluate(id => document.getElementById(id).click(), b);
     await sleep(400);
   }
@@ -87,6 +87,7 @@ module.exports = [
       t.ok(/Daan ziet je naam en tijd als je hem haalt/.test(offer), 'told up front what Daan will see', offer);
       await p.click('#chGo');
       await p.waitForFunction(() => __mj.G && __mj.G.mode === 'chal' && __mj.G.level === 60, null, { timeout: 20000 });
+      t.ok(await p.evaluate(() => document.querySelector('.toolbar').classList.contains('gone')), 'no helpers in a challenge (the times compare)');
       // lost: nothing written
       await p.evaluate(() => gameOver()); await sleep(600);
       t.ok(/Net niet|Bijna|niet gelukt/i.test(await modalText(p)) && !!await p.$('#clAgain'), 'a lost try: try again', await modalText(p));
@@ -103,6 +104,13 @@ module.exports = [
       const after = await p.evaluate(() => ({ level: S.level, coins: S.coins, att: JSON.stringify(S.att || {}), stars: JSON.stringify(S.stars || {}) }));
       t.eq(after, before, 'my own level, coins, tries and stars are untouched');
       t.eq(await p.evaluate(() => (JSON.parse(localStorage.getItem('omamj.cur') || 'null') || {}).key), 'L12', 'my own level 12 is still saved');
+      await p.evaluate(() => { closeModal(); __mj.startLevel(12); }); await p.waitForFunction(() => __mj.G && __mj.G.key === 'L12', null, { timeout: 20000 });
+      t.ok(await p.evaluate(() => !document.querySelector('.toolbar').classList.contains('gone') && G.mode === 'level'), 'my own level 12 again, with its helpers');
+      await p.evaluate(c => { G = { ...G, chal: null }; }, 0);
+      await p.evaluate(c => offerInvite(c), CODE); await sleep(800); await p.click('#chGo');
+      await p.waitForFunction(() => __mj.G && __mj.G.mode === 'chal', null, { timeout: 20000 });
+      await p.evaluate(() => { G.elapsed = 99; G.tStart = 0; win(); }); await sleep(1500);
+      t.eq(db.get(`challenges/${CODE}/r/${LISA}/s`), 95, 'a slower second win does not replace my best');
       await p.click('#wFamPromo'); await sleep(1200);
       t.ok(/Familie Jansen/.test(await modalText(p)), 'the family\'s join card', await modalText(p));
       t.eq(p.errors, [], 'no page errors');

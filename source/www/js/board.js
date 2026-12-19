@@ -469,12 +469,12 @@ const toolsOpen = () => !!G && toolLevel(G) >= RULES.tools.fromLevel && !toolsGo
 const HELPER_BTN = { peek: ['#btnPeek', 'peekStock', 'peekUsed'], undo: ['#btnUndo', 'undoStock', 'undoUsed'] };
 function updateTools() {
   for (const [k, [id, stock, used]] of Object.entries(HELPER_BTN)) {
-    const on = SHOP_RULES[k].enabled;
+    const on = SHOP_RULES[k].enabled && !(G && G.mode === 'chal');   // (a challenge is played without helpers: the times compare)
     $(id).classList.toggle('gone', !on);
     $(id).classList.toggle('used', !!(G && G[used]));
     $(id + ' .cnt').textContent = S[stock] | 0;
   }
-  $('.toolbar').classList.toggle('gone', !SHOP_RULES.peek.enabled && !SHOP_RULES.undo.enabled);
+  $('.toolbar').classList.toggle('gone', (!SHOP_RULES.peek.enabled && !SHOP_RULES.undo.enabled) || !!(G && G.mode === 'chal'));
 }
 function renderTray() {
   const slots = $('#tray').children;
@@ -924,7 +924,7 @@ function helperRefused(kind, reason) {
   toast(tx(reason === 'level_limit' ? 'helperUsed_' + kind : reason === 'nothing_hidden' ? 'helperNoHidden' : reason === 'tray_empty' ? 'helperTrayEmpty' : 'helperBusy'));
 }
 function helperTap(kind) {
-  if (!G || G.film) return;
+  if (!G || G.film || G.mode === 'chal') return;
   Sound.init();
   if (kind === 'undo' && undoWait) { disarmTool(); return; }
   disarmTool();

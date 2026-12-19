@@ -78,12 +78,14 @@ function pageCSS() {
 }
 /* The real screen, drawn into a canvas: a copy of the element with the page's own styles in an SVG picture. top/bottom:
    the part of the element to keep (page pixels). Moves are stopped (the picture is one moment). Returns a canvas or null. */
-async function snapElement(el, { top, bottom, scale = 2 }) {
+async function snapElement(el, { top, bottom, scale = 2, under = null }) {
   try {
     const box = el.getBoundingClientRect(), W = Math.round(box.width), H = Math.round(bottom - top);
-    const clone = el.cloneNode(true);
+    const clone = el.cloneNode(true), uClone = under && under.cloneNode(true);
+    if (uClone) { uClone.style.position = 'absolute'; uClone.style.inset = '0'; }   // (a fixed background lies in its own box here)
     // pictures and backgrounds by address cannot load inside the picture: they go in as data
-    const src = [el, ...el.querySelectorAll('*')], dst = [clone, ...clone.querySelectorAll('*')];
+    const src = [el, ...el.querySelectorAll('*'), ...(under ? [under, ...under.querySelectorAll('*')] : [])],
+      dst = [clone, ...clone.querySelectorAll('*'), ...(uClone ? [uClone, ...uClone.querySelectorAll('*')] : [])];
     await Promise.all(src.map(async (s, i) => {
       const d = dst[i];
       if (s.tagName === 'IMG' && s.src && !s.src.startsWith('data:')) d.setAttribute('src', await toDataUrl(s.src));
@@ -102,6 +104,7 @@ async function snapElement(el, { top, bottom, scale = 2 }) {
     const html = `<div xmlns="http://www.w3.org/1999/xhtml" class="snap-html ${esc(document.documentElement.className)}" style="width:${W}px;height:${H}px;overflow:hidden">
       <style>${css.replace(/<\/style/gi, '')}</style>
       <div class="snap-body ${esc(document.body.className)}" style="position:relative;width:${W}px;height:${H}px;overflow:hidden;margin:0;background-color:${rootBg.backgroundColor};background-image:${bodyBg.replace(/"/g, "'")};background-size:${rootBg.backgroundSize};background-position:center ${-(top)}px">
+        ${uClone ? (ub => `<div style="position:absolute;left:${Math.round(ub.left - box.left)}px;top:${Math.round(ub.top - top)}px;width:${Math.round(ub.width)}px;height:${Math.round(ub.height)}px">${new XMLSerializer().serializeToString(uClone)}</div>`)(under.getBoundingClientRect()) : ''}
         <div style="position:absolute;left:0;top:${-(top - box.top)}px;width:${W}px;height:${Math.round(box.height)}px">${new XMLSerializer().serializeToString(clone)}</div>
       </div></div>`;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="100%" height="100%">${html}</foreignObject></svg>`;

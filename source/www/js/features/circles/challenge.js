@@ -27,7 +27,7 @@ Object.assign(TEXT, {
   chalMsgBack: [(n, lv, t) => `Jouw uitdaging gehaald in ${t}! Nu jij weer, ${n} 😏 Level ${lv}:`, (n, lv, t) => `Did your challenge in ${t}! Your turn again, ${n} 😏 Level ${lv}:`],
   chalFrom: [n => `${n} daagt je uit`, n => `${n} challenges you`],
   chalFromText: [(lv, t) => `Level ${lv}, dezelfde puzzel. ${t} om te verslaan.`, (lv, t) => `Level ${lv}, the same puzzle. ${t} to beat.`],
-  chalFromNote: [n => `Gratis, en je eigen levels blijven zoals ze zijn. ${n} ziet je naam en tijd als je hem haalt.`, n => `Free, and your own levels stay as they are. ${n} sees your name and time if you make it.`],
+  chalFromNote: [n => `Gratis en zonder hulpjes; je eigen levels blijven zoals ze zijn. ${n} ziet je naam en tijd als je hem haalt.`, n => `Free and without helpers; your own levels stay as they are. ${n} sees your name and time if you make it.`],
   chalOwn: ['Je eigen uitdaging', 'Your own challenge'],
   chalOwnText: [t => `Je tijd om te verslaan: ${t}.`, t => `Your time to beat: ${t}.`],
   chalPlay: ['▶ Speel de uitdaging', '▶ Play the challenge'],
@@ -59,7 +59,7 @@ Object.assign(TEXT, {
   chalNice: ['Mooi!', 'Lovely!'],
   chalToday: ['vandaag', 'today'],
   chalYesterday: ['gisteren', 'yesterday'],
-  chalDaysAgo: [n => `${n} dagen geleden`, n => `${n} days ago`],
+  chalDaysAgo: [n => `${n} ${pl(n, 'dag', 'dagen')} geleden`, n => `${n} ${pl(n, 'day', 'days')} ago`],
 });
 
 const CHAL = { keepDays: 30, keep: 8, show: 3 };
@@ -78,7 +78,7 @@ const chalOpts = (lv, extra = {}) => {
 // stars and the level just won; '' when there is nothing to offer (once a day at most)
 function chalWinBtn({ stars, sun, daily }) {
   if (!chalOn() || !G || G.film || daily || sun || G.mode !== 'level' || !chalLevelOk(G.level) || !S.name) return '';
-  if (!(stars === 3 || G.clock)) return '';
+  if (!(stars === 3 || G.clock) || G.peekUsed || G.undoUsed || G.rescued) return '';   // (a time without helpers: the receiver plays without them)
   if (careMode() && !myCircleIds().length) return '';   // grandma mode only with a family to send it to
   if (S.chalDay === todayKey()) return '';
   S.chalDay = todayKey(); S.chalPend = { lv: G.level, s: Math.max(1, Math.round(G.elapsed)) }; save();
@@ -98,7 +98,7 @@ async function chalPicture(lv, s, name) {
   const wrap = $('#boardWrap');
   if (!wrap || curScreen !== 'game') return '';
   const b = wrap.getBoundingClientRect();
-  const shot = await snapElement($('#game'), { top: b.top, bottom: b.bottom });
+  const shot = await snapElement($('#game'), { top: b.top, bottom: b.bottom, under: $('#bg') });   // (the player's own background behind the board)
   if (!shot) return '';
   const S2 = 2, W = shot.width, head = 50 * S2, foot = 58 * S2;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = head + shot.height + foot;
