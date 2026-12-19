@@ -367,3 +367,11 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   Regression test in t_family_grow.js (height, room above/below, All-time too) | claude/project-thread-cpb71b | stills
   OK'd by the owner on 2026-12-19 ("Samen deze week ok"; project files family-invites/built/samen-smal.jpg) | no rules,
   no functions, no new APK
+- 2026-12-19 | Invite for another family than the one on screen shows THAT family: the message's place, the ranking under
+  the sheet and after Sluiten (the saved list says which family it is of; chips, home button, join/leave too). The invite
+  picture works in the Android app (file:// could not read the logo, styles and fonts: they come from the website) and is
+  the inviter's whole ranking screen with their own theme and background, shown small beside the message (owner 1.0.6:
+  "it shows that family ranking in the message and when I click sluiten", "Show the real ranking fitting for that
+  screen"). Tests t_family_switch.js, t_invite_sheet.js (file://) | claude/project-thread-ish1s8 | stills OK'd 19 Dec
+  12:48 CET (project files family-switch/) | no rules, no functions, no new APK; needs the website publish
+  (firebase.json lets the app read icon192.png, nunito fonts, style.css), which the release does by itself
