@@ -53,6 +53,21 @@ function changedNodes(live, want) {
     .map(k => (k in l ? '' : '+') + (k in w ? '' : '-') + k);
 }
 
+// the exact places that differ (path: live -> file), for the log; at most \`max\`
+function leafDiff(live, want, max = 40, at = 'rules') {
+  const out = [];
+  const walk = (a, b, p) => {
+    if (out.length >= max) return;
+    const obj = x => x && typeof x === 'object' && !Array.isArray(x);
+    if (obj(a) && obj(b)) { for (const k of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) walk(a[k], b[k], p + '/' + k); return; }
+    if (JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))) return;
+    const show = x => x === undefined ? '(none)' : (s => s.length > 160 ? s.slice(0, 157) + '...' : s)(JSON.stringify(x));
+    out.push(`${p}: live ${show(a)} -> file ${show(b)}`);
+  };
+  walk(live && live.rules, want && want.rules, at);
+  return out;
+}
+
 async function readLive({ token, base, request }) {
   const res = await request(base + '/.settings/rules.json', { headers: { Authorization: 'Bearer ' + token } });
   const body = await res.text();
@@ -74,6 +89,7 @@ async function publishRules({ token, base = DB, file = FILE, text, apply = false
 
   const nodes = live ? changedNodes(live, want) : ['(all)'];
   log('The live rules differ from rules.json in: ' + (nodes.join(', ') || '(layout only)'));
+  if (live) for (const line of leafDiff(live, want)) log('  ' + line);
   if (!apply) { log('Compare only (no --apply): nothing published.'); return { changed: true, applied: false, nodes }; }
 
   const res = await request(base + '/.settings/rules.json', { method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: text });
@@ -85,7 +101,7 @@ async function publishRules({ token, base = DB, file = FILE, text, apply = false
   return { changed: true, applied: true, nodes };
 }
 
-module.exports = { publishRules, stripComments, canonical, same, changedNodes, DB };
+module.exports = { publishRules, stripComments, canonical, same, changedNodes, leafDiff, DB };
 
 if (require.main === module) {
   publishRules({ token: process.env.GOOGLE_TOKEN, apply: process.argv.includes('--apply') })

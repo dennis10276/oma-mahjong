@@ -45,6 +45,8 @@ module.exports = [
       const dry = await P.publishRules({ token: 'tok', text, request: db.request, log: l => lines.push(l) });
       t.eq(dry, { changed: true, applied: false, nodes: ['scores', '-gone'] }, 'compare only names scores (changed) and gone (removed)');
       t.eq(db.calls.filter(c => c.startsWith('PUT')).length, 0, 'compare only sends nothing');
+      t.ok(lines.includes('  rules/scores/.read: live true -> file "auth != null"'), 'the log names the exact place and both values', lines);
+      t.ok(lines.some(l => l.startsWith('  rules/gone: live {')), 'and a node that would go', lines);
       const r = await P.publishRules({ token: 'tok', text, apply: true, request: db.request, log: quiet });
       t.eq(r.applied, true, 'published');
       t.eq(db.text, text, 'the live rules are now exactly rules.json');

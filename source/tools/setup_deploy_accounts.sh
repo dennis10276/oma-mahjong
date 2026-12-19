@@ -37,8 +37,9 @@ for R in cloudfunctions.admin run.admin eventarc.admin cloudscheduler.admin arti
   echo "ok: github-functions -> $R"
 done
 
-# the functions run as omajong-pass@; the build and the triggers use the default compute account
-for RUN in "omajong-pass$SUF" "$N-compute@developer.gserviceaccount.com"; do
+# the functions run as omajong-pass@; the build and the triggers use the default compute account; firebase-tools also
+# insists on the App Engine default account (19 Dec check: "must have iam.serviceAccounts.ActAs on oma-mahjong@appspot")
+for RUN in "omajong-pass$SUF" "$N-compute@developer.gserviceaccount.com" "$P@appspot.gserviceaccount.com"; do
   if gcloud iam service-accounts describe "$RUN" --project "$P" >/dev/null 2>&1; then
     q gcloud iam service-accounts add-iam-policy-binding "$RUN" --project "$P" --role roles/iam.serviceAccountUser --member "serviceAccount:github-functions$SUF" --condition=None
     echo "ok: github-functions may act as $RUN"
