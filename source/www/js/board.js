@@ -11,7 +11,7 @@ const CUR_V = 7;
 const loadCur = () => { try { const c = JSON.parse(localStorage.getItem(CUR) || 'null'); return c && c.v === CUR_V && !c.rp?.closed ? c : null; } catch (e) { return null; } };
 const clearCur = () => { try { localStorage.removeItem(CUR); } catch (e) { } };
 function saveCur() {
-  if (!G || G.done || G.logged || G.film) return;     // (G.film: the intro film's tiny level, js/intro.js)
+  if (!G || G.done || G.logged || G.film || G.mode === 'chal') return;     // (G.film: the intro film's tiny level, js/intro.js; a challenge is played in one go: circles/challenge.js)
   syncClock();
   try {
     replayCapture();
@@ -108,7 +108,7 @@ function begin(o, restart = false) {
   const toolRow = toolsGoneFor(o) ? 0 : OLD_TOOLBAR_H;
   $('#game').classList.add('oldbar'); const wrapH = wrap.clientHeight; $('#game').classList.remove('oldbar');
   const aspect = Math.max(0.4, Math.min(2.4, Math.round((wrapH - toolRow) / Math.max(1, wrap.clientWidth) * 10) / 10)) || 1.5;
-  const cur = restart ? null : loadCur();
+  const cur = restart || o.mode === 'chal' ? null : loadCur();   // (a challenge never resumes, and keeps the player's own saved level)
   // A same-page resume may follow a drained tail. Adopt its cursor only when the saved
   // position matches, without writing over saves replaced by an update/reset.
   if (cur && cur.rp && previousReplay && cur.rp.id === previousReplay.id &&
@@ -168,17 +168,19 @@ function begin(o, restart = false) {
       const pair = PrepBoard.pickMomentumGoldPair({ ...G, alive: open }, rng) || PrepBoard.pickMomentumGoldPair(G, rng);
       if (pair) pair.forEach(i => G.gold.add(i));
     }
-    clearCur();
+    if (o.mode !== 'chal') clearCur();
   }
   // the clock and the play log come first, so they are right even if drawing the board goes wrong
   // (in 1.10 a level could be played without them: logged as won in 0 seconds with 0 taps)
   G.tStart = performance.now();
   G.st = { tp: 0, bt: 0, fl: 0, mc: 0, tm: 0, ...(resumed && cur.st || {}) };    // counters continue across closing/reopening
-  if (!resumed || !S.att[o.key]) { S.att[o.key] = (S.att[o.key] || 0) + 1; save(); }
-  G.attempt = S.att[o.key];
-  replayBegin(cur, resumed);
+  if (o.mode !== 'chal' && (!resumed || !S.att[o.key])) { S.att[o.key] = (S.att[o.key] || 0) + 1; save(); }
+  G.attempt = S.att[o.key] || 1;
+  // a challenge (circles/challenge.js) is not a try of the player's own level: no play log, no recording, its own events
+  if (o.mode !== 'chal') replayBegin(cur, resumed);
   const focused = !!spec.made && o.mode === 'level' && o.level >= RULES.hard.rebuildFrom;
-  logEvt('start', { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, n, res: resumed || undefined, rs: restart || undefined, ez: ez || undefined, tk: o.track || undefined, cp: o.careAt ?? undefined, sa: o.sun && o.careAt != null && (Number(S.level) || 1) > o.level ? 1 : undefined, pr: spec.made && spec.made.info ? (focused ? spec.made.info.strong : spec.made.info.rate) : undefined, pm: focused ? Hard.ratingModel(o.level) : undefined, ck: G.clock ? G.clock.n : undefined, tl: toolsEarnLevel(toolLevel(o)) ? (toolsGoneFor(o) ? 0 : 1) : undefined, ...lookInfo() });
+  if (o.mode === 'chal') { if (!o.preview) logEvt('chal_start', { lv: o.level, own: o.chal && o.chal.by === S.pid ? 1 : undefined }); }
+  else logEvt('start', { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, n, res: resumed || undefined, rs: restart || undefined, ez: ez || undefined, tk: o.track || undefined, cp: o.careAt ?? undefined, sa: o.sun && o.careAt != null && (Number(S.level) || 1) > o.level ? 1 : undefined, pr: spec.made && spec.made.info ? (focused ? spec.made.info.strong : spec.made.info.rate) : undefined, pm: focused ? Hard.ratingModel(o.level) : undefined, ck: G.clock ? G.clock.n : undefined, tl: toolsEarnLevel(toolLevel(o)) ? (toolsGoneFor(o) ? 0 : 1) : undefined, ...lookInfo() });
   $('#gameTitle').textContent = o.title;
   try {
     show('game');
@@ -193,6 +195,7 @@ function begin(o, restart = false) {
     afterLand();
     return;
   }
+  if (o.preview) { G.done = true; return; }   // (only the start board, for the challenge's picture: nothing runs)
   setTimeout(() => praise(restart ? tx('againPraise') : o.mode === 'daily' ? tx('dailyPraise') : o.title), 150);
   const ready = () => {
     if (!S.seenTray) showIntro();
@@ -215,6 +218,7 @@ function begin(o, restart = false) {
 }
 function restart() {
   if (!G) return;
+  if (G.mode === 'chal') { begin(G.o, true); return; }   // (a challenge counts nothing: circles/challenge.js)
   const grit = !G.done && !G.logged && noteFail('restart');
   if (grit) endLevel('restart');
   begin(G.o, true);
@@ -458,7 +462,7 @@ const toolBlock = L => { const g = help().toolsGoneFrom, k = RULES.tools.earn.ev
 function toolsMissing(L, sun = false) { const st = sun ? sunState().stars : S.stars, m = []; for (let l = 1; l < toolBlock(L); l++) if ((st[l] || 0) < RULES.tools.earn.stars) m.push(l); return m; }
 const toolsEarnLevel = L => { const g = help().toolsGoneFrom; return !!g && L >= g; };     // a level where they have to be earned
 const toolsEarned = (L, sun = false) => toolsEarnLevel(L) && !toolsMissing(L, sun).length;
-const toolsGoneFor = o => toolsEarnLevel(toolLevel(o)) && !toolsEarned(toolLevel(o), !!(o && o.sun));   // (the sunny route counts its own stars)
+const toolsGoneFor = o => !!o && o.mode === 'chal' || toolsEarnLevel(toolLevel(o)) && !toolsEarned(toolLevel(o), !!(o && o.sun));   // (the sunny route counts its own stars)
 const toolsGone = () => !!G && toolsGoneFor(G);
 const toolsOpen = () => !!G && toolLevel(G) >= RULES.tools.fromLevel && !toolsGone();
 // the two helper buttons: the count is the stock (S.peekStock / S.undoStock), a try uses each once (G.peekUsed / G.undoUsed)
@@ -883,6 +887,7 @@ function retryFlower(grit) {
 }
 // the pop-up: how far she came, her best, a petal, and from the 3rd / 5th loss a way out or a helper (features/loss/loss.js)
 function gameOver() {
+  if (G.mode === 'chal') return chalLost('tray');   // (circles/challenge.js: a lost challenge is never counted or reported)
   const g = G;
   const grit = failTry();
   clockStuck();   // (a full tray breaks a row of rings: features/clock/clock.js)
@@ -1065,6 +1070,7 @@ function clockMove(i) {
 function checkClock() {
   if (!G || G.done || G.overShown || !clockOn() || clockLeft() > 0) return;
   const g = G; G.busy = true; G.overShown = true;
+  if (G.mode === 'chal') { syncClock(); setTimeout(() => { if (G === g) chalLost('clock'); }, 600); return; }
   let grit;
   if (!G.film) { syncClock(); grit = failTry({ ck: 1, cm: G.clock.calm ? 1 : undefined, on: onClock().length }); clockRang(); }   // (the intro film: nothing is counted, saved or logged)
   setTimeout(() => {

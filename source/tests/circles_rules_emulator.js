@@ -188,7 +188,29 @@ async function main() {
     await no('cas changes the answer', 'deletions/cas/ok', 'PUT', now, 'cas');
     await ok('cas reads her answer', 'deletions/cas', 'GET', undefined, 'cas');
     await ok('the admin turns a request down', 'deletions/cas', 'DELETE', undefined, 'admin');
-    console.log('PASS: circle rules hold on the Firebase emulator (counter, circles, invites, bonus, free week, messages, blocks, reports, legacy circle, ad gifts, deletion queue).');
+
+    // ---- Daag iemand uit (circles/challenge.js): the sender makes it, others add only their own win, the sender reads them ----
+    const CH = 'KX7P2QRM', chal = { by: 'ann', bn: 'Ann', lv: 60, s: 161, t: { '.sv': 'timestamp' }, ic: 'FAM2CDE3' };
+    await no('bob makes a challenge in ann\'s name', 'challenges/' + CH, 'PUT', { ...chal }, 'bob');
+    await no('a challenge with a bad code', 'challenges/abc', 'PUT', { ...chal }, 'ann');
+    await ok('ann makes her challenge', 'challenges/' + CH, 'PUT', { ...chal }, 'ann');
+    await no('ann writes over it', 'challenges/' + CH, 'PUT', { ...chal, lv: 61 }, 'ann');
+    await ok('bob reads who, the level and the time', 'challenges/' + CH + '/lv', 'GET', undefined, 'bob');
+    await ok('bob reads the time to beat', 'challenges/' + CH + '/s', 'GET', undefined, 'bob');
+    await no('bob reads the whole challenge (with the results)', 'challenges/' + CH, 'GET', undefined, 'bob');
+    await ok('bob adds his win', `challenges/${CH}/r/bob`, 'PUT', { n: 'Bob', s: 95, t: { '.sv': 'timestamp' } }, 'bob');
+    await no('bob writes cas\'s result', `challenges/${CH}/r/cas`, 'PUT', { n: 'Cas', s: 300, t: { '.sv': 'timestamp' } }, 'bob');
+    await no('bob adds more than his name and time', `challenges/${CH}/r/bob`, 'PUT', { n: 'Bob', s: 95, t: { '.sv': 'timestamp' }, x: 1 }, 'bob');
+    await no('bob changes ann\'s time', `challenges/${CH}/s`, 'PUT', 1, 'bob');
+    await no('cas reads bob\'s result', `challenges/${CH}/r`, 'GET', undefined, 'cas');
+    await ok('bob reads his own result', `challenges/${CH}/r/bob`, 'GET', undefined, 'bob');
+    assert.equal((await ok('ann reads the results', `challenges/${CH}/r`, 'GET', undefined, 'ann')).bob.s, 95);
+    await ok('ann lowers her own time', `challenges/${CH}/s`, 'PUT', 140, 'ann');
+    await no('ann raises it again', `challenges/${CH}/s`, 'PUT', 150, 'ann');
+    await no('ann changes the level', `challenges/${CH}/lv`, 'PUT', 61, 'ann');
+    await no('a result on a challenge that does not exist', 'challenges/ZZZZZZZZ/r/bob', 'PUT', { n: 'Bob', s: 95, t: { '.sv': 'timestamp' } }, 'bob');
+    await ok('the admin removes it (delete my data)', 'challenges/' + CH, 'DELETE', undefined, 'admin');
+    console.log('PASS: circle rules hold on the Firebase emulator (counter, circles, invites, bonus, free week, messages, blocks, reports, legacy circle, ad gifts, deletion queue, challenges).');
   } finally { proc.kill(); }
 }
 main().catch(e => { console.error('FAIL:', e.message); process.exit(1); });
