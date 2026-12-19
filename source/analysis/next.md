@@ -356,7 +356,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   size, no bounce on opening. Tests t_pass.js "quick", t_invite_sheet.js | claude/project-thread-ish1s8 | stills OK'd
   19 Dec 11:57 CET (family-quick/overzicht.jpg) | no rules, no functions, no new APK
 
-## Since 2.02.6
+## Since 2.02.6 (released as 2.02.7, shown as Versie 1.0.7, on 2026-12-19)
 - Clock number keeps one spot for the whole level (owner, 2026-12-19, level 220: the number sat on a covered clock's lower
   edge, over the tile below, and jumped above the tile once free, so the clock looked a layer lower): `Layouts.clockSpot`,
   top right / top left / inside the lower part (18 levels). Test t_clock_spot.js | claude/project-thread-7b7z1q | stills
@@ -386,3 +386,5 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   t_real_rankings.js (red on the old code) | claude/project-thread-1fw7tt | stills OK'd by the owner on 2026-12-19
   ("Okay fine"; project files seintjes-play-time/5, 6, 7) | functions passedFamily, passedWorld, passedLater redeploy
   by themselves with the release; no rules, no new APK
+
+## Since 2.02.7
