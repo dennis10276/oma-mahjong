@@ -205,4 +205,22 @@ module.exports = [
       t.ok(m.ids.includes('lxSun'), 'the way out at the 3rd loss', m.ids);
     },
   },
+  {
+    name: 'B loss: under 10% cleared the pop-up leaves the number out ("0% weg." read harsh, the owner 2026-12-19)',
+    async run(t, { startLevel, sleep }) {
+      const L = 80;
+      const p = await t.phone({ size: [392, 785], state: { ...BASE, level: L } });
+      await startLevel(p, L);
+      const m1 = await lose(p, 0, sleep);
+      t.ok(!/%/.test(m1.text) && !/weg\./.test(m1.text), 'a loss at the very start: no "0% weg."', m1.text);
+      t.ok(/vakjes/.test(m1.text) && m1.ids.includes('sRetry'), 'the pop-up still says the tray was full and offers a retry', m1.text);
+      await retry(p, sleep);
+      const p50 = await p.evaluate(() => Math.round(Math.round(0.5 * G.tiles.length) / G.tiles.length * 100));
+      await lose(p, 0.5, sleep);
+      await retry(p, sleep);
+      const m3 = await lose(p, 0.03, sleep);
+      t.ok(!/\b[0-9]%\s*weg/.test(m3.text) && new RegExp('beste poging: ' + p50 + '%').test(m3.text), 'a tiny try after a good one: only the best try is named', m3.text);
+      t.eq(p.errors, [], 'no browser errors');
+    },
+  },
 ];

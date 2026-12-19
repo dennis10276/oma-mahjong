@@ -59,6 +59,15 @@
         "gp": {
           ".validate": "newData.isString() && (newData.val() === 'oma' || newData.val() === 'opa')"
         },
+        "stLv": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000"
+        },
+        "zLv": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000"
+        },
+        "world": {
+          ".validate": "newData.isBoolean()"
+        },
         "$other": {
           ".validate": false
         }
@@ -302,6 +311,15 @@
           },
           "gp": {
             ".validate": "newData.isString() && (newData.val() === 'oma' || newData.val() === 'opa')"
+          },
+          "stLv": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000"
+          },
+          "zLv": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000"
+          },
+          "world": {
+            ".validate": "newData.isBoolean()"
           },
           "$other": {
             ".validate": false
@@ -647,6 +665,12 @@
               },
               "gp": {
                 ".validate": "newData.isString() && (newData.val() === 'oma' || newData.val() === 'opa')"
+              },
+              "stLv": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000"
+              },
+              "zLv": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000"
               },
               "$other": {
                 ".validate": false

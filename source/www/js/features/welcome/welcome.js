@@ -35,7 +35,7 @@ Object.assign(TEXT, {
   wbWeekRank: [r => `Vorige week werd je #${r}`, r => `Last week you came #${r}`],
   wbWeekWon: ['👑 Je won vorige week!', '👑 You won last week!'],
   wbTarget: [p => `Jij, vorige week: ${p} punten. Haal je dat weer?`, p => `You, last week: ${p} points. Can you do it again?`],
-  wbStreak: [n => `🔥 ${n} dagen op rij`, n => `🔥 ${n} days in a row`],
+  wbStreak: [n => `🔥 ${tx('daysInRow', n)}`, n => `🔥 ${tx('daysInRow', n)}`],
   wbDailyOpen: ['De dagpuzzel van vandaag wacht', "Today's daily puzzle is waiting"],
   wbDailyOpenShort: ['vandaag nog open', 'today still open'],
   wbDailyDone: ['Dagpuzzel van vandaag gehaald 👑', "Today's daily puzzle done 👑"],
@@ -43,7 +43,7 @@ Object.assign(TEXT, {
   wbTomorrow: ['Morgen: nieuw cadeau, nieuwe taken, nieuwe dagpuzzel.', 'Tomorrow: a new gift, new tasks, a new daily puzzle.'],
   // the streak (rewards/streak.js) and the daily screen
   streakOpen: [n => `🔥 ${n} · vandaag nog open`, n => `🔥 ${n} · today still open`],
-  streakMile: [(n, c) => `${n} dagen op rij! +${c} 🪙`, (n, c) => `${n} days in a row! +${c} 🪙`],
+  streakMile: [(n, c) => `${tx('daysInRow', n)}! +${c} 🪙`, (n, c) => `${tx('daysInRow', n)}! +${c} 🪙`],
   streakTitle: [(ico, name) => `Nieuwe bijnaam: ${ico} ${name}`, (ico, name) => `New nickname: ${ico} ${name}`],
   catchUpDay: ['nog in te halen', 'still to catch up'],
   catchUpYesterday: ['Haal gisteren in', 'Catch up yesterday'],

@@ -7,24 +7,33 @@ const LB_CACHE = 'omamj.lb';
 // v = my weekly points (week) or my level (all-time); undefined = my current value
 function myEntry(v, mode = 'all') {
   const all = mode !== 'week';
-  return { id: S.pid, name: S.name || tx('you'), avatar: S.avatar || '😊', fig: typeof figCode === 'function' ? figCode() : '', frame: S.frame || 'none', points: all ? myPoints() : (v ?? myWeekPts()), level: all ? (v ?? topLevel()) : topLevel(), sun: sunOnTop(), stars: all ? mainStars() : 0, me: true, title: S.title || '', perfect: isPerfect() };
+  return { id: S.pid, name: S.name || tx('you'), avatar: S.avatar || '😊', fig: typeof figCode === 'function' ? figCode() : '', frame: S.frame || 'none', points: all ? myPoints() : (v ?? myWeekPts()), level: all ? (v ?? topLevel()) : topLevel(), sun: sunOnTop(), stars: all ? totalStars() : 0, ...myRouteLevels(), me: true, title: S.title || '', perfect: isPerfect() };
 }
-function onlineEntries(mode = 'all', weekId) {
-  let list = [];
-  try { list = (JSON.parse(localStorage.getItem(LB_CACHE) || '[]') || []).filter(e => e.id !== S.pid && !hiddenFromRanking(e.id, e.name)); } catch (e) { }
+// src 'world': 🌐 Iedereen (presence.js fetchWorld); people from my own family keep their heart and card there, the rest
+// are marked far (no heart, no card: hearts and gifts stay in the family)
+const readList = key => { try { return (JSON.parse(localStorage.getItem(key) || '[]') || []).filter(e => e && e.id !== S.pid && !hiddenFromRanking(e.id, e.name)); } catch (e) { return []; } };
+function onlineEntries(mode = 'all', weekId, src) {
+  let list = readList(LB_CACHE);
+  if (src === 'world') { const fam = new Set(list.map(e => e.id)); list = readList(LBW_CACHE).map(e => fam.has(e.id) ? e : { ...e, far: true }); }
   if (mode === 'week') { const id = weekId || weekInfo().id; list = list.map(e => ({ ...e, points: e.wk === id && e.wkV === 2 ? (e.wkPts || 0) : 0 })); }
   return list;
 }
+/* Which list the ranking screen shows (the owner 2026-12-19: "I think we want a global ranking as well"): with families on,
+   a 🌐 Iedereen chip next to the family chips (S.rankScope). Someone without anyone in a family starts on 🌐 Iedereen,
+   so she is not alone at the top of an empty list. Everywhere else (win screen, hearts, passed, race news) stays the family. */
+const hasFamilyList = () => onlineEntries('all').some(e => !e.bot);
+const rankWorld = () => circlesOn() && (S.rankScope ? S.rankScope === 'world' : !hasFamilyList());
+const rankSrc = () => rankWorld() ? 'world' : undefined;
 /* Week ranks by points. All-time ranks by level, with main-level stars breaking ties. */
-function ranking(v, mode = 'all') {
-  const list = [...onlineEntries(mode), myEntry(v, mode)];
+function ranking(v, mode = 'all', src) {
+  const list = [...onlineEntries(mode, undefined, src), myEntry(v, mode)];
   // on a tie you are placed above the other player
   if (mode === 'week') list.sort((a, b) => b.points - a.points || (b.me ? 1 : 0) - (a.me ? 1 : 0));
   else list.sort((a, b) => b.level - a.level || (b.stars || 0) - (a.stars || 0) || (b.me ? 1 : 0) - (a.me ? 1 : 0));
   return list;
 }
 const myRank = (v, mode = 'all') => ranking(v, mode).findIndex(e => e.me) + 1;
-const isFam = e => !e.bot && !e.me;
+const isFam = e => !e.bot && !e.me && !e.far;
 // value shown on the right of a row
 // a player's level: the higher of their two routes, with a 🌻 when that is the sunny one (grandma/grandma.js)
 const levelText = e => (e.sun ? '🌻 ' : '') + tx('levelWord', e.level);
@@ -140,27 +149,50 @@ function rankRowHTML(e, rank, mode, risers = []) {
   const badge = e.perfect ? `<button class="pf-button pf-av" data-perfect="${esc(e.id)}" aria-label="PERFECT · ${esc(e.name)}">${perfectSticker()}</button>` : '';
   return `<div class="rrow tight${e.me ? ' me' : ''}${isFam(e) ? ' fam' : ''}"${isFam(e) || e.me ? ` data-pid="${esc(e.me ? S.pid : e.id)}"` : ''}><span class="rk">${medal(rank)}</span><span class="rav">${avatarHTML(e, 'ra', presence?.online)}${badge}</span><span class="rn"><span class="nm1"><span class="nmt${[...String(e.name)].length > 8 ? ' lg' : ''}">${esc(e.name)}</span>${gpMark(e)}</span><small>${sub || '&nbsp;'}</small></span>${val}<span class="hb">${isFam(e) ? heartBtn(e) : ''}</span></div>`;
 }
+// 🌐 Iedereen can get long: the top 50, and the few around me when I am further down (a "···" row between)
+function worldCut(list) {
+  const all = list.map((e, i) => ({ e, r: i + 1 }));
+  if (all.length <= 60) return all;
+  const mine = all.findIndex(x => x.e.me);
+  return all.filter(x => x.r <= 50 || Math.abs(x.r - 1 - mine) <= 3);
+}
+// 🌐 Iedereen shows nobody who did not say yes (the privacy page: name, level and points are for the family): one
+// question until she answers, and a quiet way in at the bottom after a no (Settings has the switch both ways)
+const worldAskHTML = () => S.world === undefined
+  ? `<div class="world-ask"><b>${tx('worldAsk')}</b><small>${tx('worldAskWhat')}</small><div class="wa-btns"><button class="go" data-world="1">${tx('worldYes')}</button><button class="btn2" data-world="0">${tx('worldNo')}</button></div></div>` : '';
+const worldOffHTML = () => S.world === false ? `<p class="world-off">${tx('worldOff')} <button class="link-btn" data-world="1">${tx('worldJoin')}</button></p>` : '';
 const rankPageHTML = mode => {
-  const list = ranking(undefined, mode), week = mode === 'week';
+  const world = rankWorld(), list = ranking(undefined, mode, world ? 'world' : undefined), week = mode === 'week';
   // someone on the sunny route: a wink at the rest (owner 2026-12-15); on the week page the family news takes its place
-  const salt = !week && list.some(e => e.sun && !e.bot) ? `<p class="rk-salt">${tx('sunSalt')}</p>` : '';
-  const risers = week ? raceRisers(list) : [];
-  const rows = list.map((e, i) => ({ pts: e.points, html: rankRowHTML(e, i + 1, mode, risers) }));
-  const ghost = week && ghostEntry(list);
+  const salt = !week && !world && list.some(e => e.sun && !e.bot) ? `<p class="rk-salt">${tx('sunSalt')}</p>` : '';
+  const risers = week && !world ? raceRisers(list) : [];
+  const shown = world ? worldCut(list) : list.map((e, i) => ({ e, r: i + 1 }));
+  const rows = shown.map(({ e, r }, i) => ({ pts: e.points, me: !!e.me, html: (i && r - shown[i - 1].r > 1 ? '<div class="rrow gap" aria-hidden="true">···</div>' : '') + rankRowHTML(e, r, mode, risers) }));
+  const ghost = week && !world && ghostEntry(list);   // the shadow of my own last week: only in my own list
   if (ghost) { const at = rows.findIndex(r => r.pts < ghost.points); rows.splice(at < 0 ? rows.length : at, 0, { html: ghostRowHTML(ghost) }); }
-  return `${week ? raceTileHTML(list) : allTileHTML(list)}<div class="rank-block"><div class="rl-scroll">${week ? raceNewsHTML() : ''}${rows.map(r => r.html).join('')}${salt}</div></div>`;
+  // the question sits right above my own row: the list glides to me on a visit, so she sees it where she would stand
+  if (world) { const at = rows.findIndex(r => r.me); rows.splice(at < 0 ? 0 : at, 0, { html: worldAskHTML() }); }
+  const top = !world && week ? raceNewsHTML() : '';
+  return `${week ? raceTileHTML(list) : allTileHTML(list)}<div class="rank-block${world ? ' world' : ''}"><div class="rl-scroll">${top}${rows.map(r => r.html).join('')}${salt}${world ? worldOffHTML() : ''}</div></div>`;
 };
+// her answer to 🌐 Iedereen: saved, sent with her score, and the list read again with her in it (or not)
+function setWorld(on) {
+  S.world = on; save();
+  Promise.resolve(pushScore()).then(() => fetchWorld(true)).then(() => { if (curScreen === 'ranking') renderRanking(); });
+  if (curScreen === 'ranking') renderRanking();
+}
 // the buttons inside a page (hearts, Speel)
 function bindRankPage(root) {
   root.querySelectorAll('.heart-btn').forEach(b => b.onclick = ev => { ev.stopPropagation(); sendHeart(b.dataset.pid, b.dataset.name, b); });
   root.querySelectorAll('[data-perfect]').forEach(b => b.onclick = () => {
-    const player = ranking(undefined, rankMode).find(entry => entry.id === b.dataset.perfect);
+    const player = ranking(undefined, rankMode, rankSrc()).find(entry => entry.id === b.dataset.perfect);
     if (player?.perfect) showPerfectPlaque(player);
   });
   // a tap on someone (or on my own row): the card with everything (family/card.js; heart, block and report on it)
   root.querySelectorAll('.rrow[data-pid]').forEach(r => r.onclick = ev => { if (!ev.target.closest('button')) openRankCard(r.dataset.pid); });
   const mine = root.querySelector('#rkMyPerfect');
   if (mine) mine.onclick = () => showPerfectPlaque(myEntry(0));
+  root.querySelectorAll('[data-world]').forEach(b => b.onclick = () => setWorld(b.dataset.world === '1'));   // (both pages carry them: no ids)
   const play = root.querySelector('#rkPlay');
   if (play) play.onclick = () => show('levels', { missingStars: perfectBlockers().length > 0 });
   bindRace(root);   // the week page: Speel, the figures on the track, the news (family/race.js)
@@ -354,6 +386,7 @@ function renderRanking(newVisit = false) {
   $('#rankName').title = S.name || tx('pickName');
 
   if (online && (!S.lbOnlineAt || Date.now() - S.lbOnlineAt > 20000)) fetchOnline().then(ok => { if (ok && curScreen === 'ranking') renderRanking(); });
+  if (online && rankWorld()) fetchWorld().then(ok => { if (ok && curScreen === 'ranking') renderRanking(); });   // at most every 5 minutes
   if (online && Date.now() - (sentCheckAt || 0) > 8000) { sentCheckAt = Date.now(); checkSentHearts().then(ch => { if (ch && curScreen === 'ranking') renderRanking(); }); }
 }
 

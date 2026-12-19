@@ -150,7 +150,7 @@ module.exports = [
       await p.evaluate(() => renderHome()); await sleep(1000);
       t.eq(await modal(p), null, 'not asked again');
       await p.evaluate(() => openSettings()); await sleep(300);
-      t.eq(await p.evaluate(() => [...document.querySelectorAll('#modalBox [data-gp]')].map(b => b.textContent + (b.classList.contains('on') ? ' *' : ''))), ['👵 Oma *', '👴 Opa', 'uit'], 'Settings: three ways, oma on');
+      t.eq(await p.evaluate(() => [...document.querySelectorAll('#modalBox [data-gp]')].map(b => b.textContent + (b.classList.contains('on') ? ' *' : ''))), ['👵 Oma *', '👴 Opa', 'Nee'], 'Settings: three ways, oma on');
       await p.evaluate(() => $('#modalBox [data-gp="opa"]').click()); await sleep(400);
       t.eq([await p.evaluate(() => [S.oma70, S.gp, isPerfect()]), (db.get('scores/test-oma70') || {}).gp], [[true, 'opa', true], 'opa'], 'opa instead');
       await p.evaluate(() => $('#modalBox [data-gp=""]').click()); await sleep(400);

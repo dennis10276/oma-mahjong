@@ -108,13 +108,16 @@
   <!-- LEVELS -->
   <section id="levels" class="screen">
     <div class="header"><button class="icon-btn back">←</button><h2 data-t="levels">Levels</h2><div class="chip" id="lvStars">⭐ 0</div></div>
-    <div class="lv-route" id="lvRoute" hidden></div>
-    <div class="shop-tabs" id="levelsFilter" role="group">
-      <button id="lvAll" type="button" data-t="levelsAll">Alle</button>
-      <button id="lvMissing" type="button">Geen 3★</button>
+    <!-- the whole page under the header scrolls as one (the owner 2026-12-19): the route switch and the filter move with the levels -->
+    <div class="scroll">
+      <div class="lv-route" id="lvRoute" hidden></div>
+      <div class="shop-tabs" id="levelsFilter" role="group">
+        <button id="lvAll" type="button" data-t="levelsAll">Alle</button>
+        <button id="lvMissing" type="button">Geen 3★</button>
+      </div>
+      <p class="card level-hold" id="levelHold" role="status" hidden></p>
+      <div id="lvReplay"></div><div class="level-grid" id="levelGrid"></div>
     </div>
-    <p class="card level-hold" id="levelHold" role="status" hidden></p>
-    <div class="scroll"><div id="lvReplay"></div><div class="level-grid" id="levelGrid"></div></div>
   </section>
 
   <!-- DAILY -->

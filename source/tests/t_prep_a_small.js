@@ -91,7 +91,7 @@ module.exports = [
       const p = await t.phone({ state: { level: 5 } });
       await p.evaluate(() => { openSettings(); });
       const row = await p.evaluate(() => { const b = document.querySelector('#modalBox .tog[data-k="musicShuffle"]'); return b ? b.parentElement.innerText : null; });
-      t.ok(row && /Muziek door elkaar/.test(row), 'a shuffle row in Settings', row);
+      t.ok(row && /Muziek afwisselen/.test(row), 'a shuffle row in Settings', row);
       await p.click('#modalBox .tog[data-k="musicShuffle"]');
       t.eq(await p.evaluate(() => S.musicShuffle), true, 'saved in S.musicShuffle');
       t.eq(await p.evaluate(() => JSON.parse(localStorage.getItem('omamj.v1')).musicShuffle), true, 'stored');
