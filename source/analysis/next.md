@@ -290,3 +290,10 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
 
 ## Since 2.02.4
 
+- 2026-12-19 | Tool: database rules and functions go live by themselves (the owner: "Is there a way we can automate
+  the rules.json updates?"). Workflow "Deploy" (tools/deploy.yml) after a push to main: compares the live rules with
+  rules.json, publishes when they differ and reads them back (tools/publish_rules.js, keyless as github-rules@), then
+  deploys the functions when source/functions changed (github-functions@). The old GitHub functions deploy failed
+  because its service account had never been created; the owner made both with tools/setup_deploy_accounts.sh. Test
+  t_rules_publish.js | claude/project-thread-wd4f7v | nothing to see | put on main at once with the owner's yes
+  (19 Dec 03:46 CET) to publish the 1.0.4 rules (stLv, zLv, world); no game change, no new APK
