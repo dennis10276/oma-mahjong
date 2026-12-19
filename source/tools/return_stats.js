@@ -49,6 +49,9 @@ const KEEP = {
   peek_use: [], undo_use: [], peek_free: [], undo_free: [], shop_buy: ['id'],
   best: [], loss_exit: ['to'], loss_gift: ['tool', 'own'], petal: [], streak: ['n'], welcome: ['tap'], heart_back: [],
   intro: ['skip'], home_new: [], remind: ['a', 'rk'],
+  // families that grow (19 Dec 2026): inviting, joining, own families after an invite, challenges
+  invite: [], invite_send: ['how', 'w'], seats_invite: ['at'], circle_join: [], circle_new: ['from'], passon_ask: [], full_own: [],
+  invite_joined_seen: [], famgoal_chest: [], chal_send: ['back'], chal_share: ['how'], chal_open: ['own'], chal_end: ['r', 'own'], chal_join: [], chal_news: [],
 };
 function digest(e) {
   if (!e || typeof e !== 'object' || !Number.isFinite(e.t) || !KEEP[e.k]) return null;
@@ -67,6 +70,9 @@ const sortBy = o => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a < 
 const COUNT = {
   best: null, loss_exit: e => e.to, loss_gift: e => e.own ? 'point' : 'gift', petal: null, streak: e => e.n,
   welcome: e => e.tap, heart_back: null, intro: e => e.skip ? 'skip' : 'done', home_new: null, remind: e => e.a,
+  invite: null, invite_send: e => e.w || 'friends', seats_invite: e => e.at, circle_join: null, circle_new: e => e.from ? 'invited' : 'own',
+  passon_ask: null, full_own: null, invite_joined_seen: null, famgoal_chest: null,
+  chal_send: e => e.back ? 'back' : 'new', chal_share: e => e.how, chal_open: e => e.own ? 'own' : 'other', chal_end: e => e.own ? 'own' : e.r === 'win' ? 'win' : 'loss', chal_join: null, chal_news: null,
 };
 
 /* The current daily streak by the 2.02 rule (part C): a day counts when its puzzle was won that day or within the next

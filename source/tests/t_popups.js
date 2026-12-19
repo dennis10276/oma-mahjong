@@ -92,6 +92,10 @@ const POPUPS = {
   'google login': () => askGoogle(null, false),
   'google login needed': () => askGoogle(null, true),
   'player number': () => { S.seatNews = 242; showSeatNews(); },
+  // families that grow (circles/invite.js, circles/challenge.js, 19 Dec 2026)
+  'someone joined with welcome flowers': () => { RULES.circles.on = true; delete S.invJoined; S.joinTold = {}; S.circleCodes = { c1: 'KX7P2QRM' }; circleData = { list: { c1: { name: 'Familie van Elisabeth-Marie', owner: S.pid, kind: 'founder', cap: 8, n: 2, t: 1, members: { [S.pid]: { name: S.name }, pfam1: { name: 'Elisabeth-Marie', t: Date.now(), via: 'KX7P2QRM' } } } }, f: {} }; showJoinNews(); },
+  'challenge results': () => { S.chalSent = { KX7P2QRM: { lv: 160, s: 161, t: Date.now(), seen: {} } }; chalNews = [[1, 95], [2, 200], [3, 140], [4, 300]].map(([i, s]) => ({ code: 'KX7P2QRM', pid: 'pfam' + i, n: NAMES_[i], s, t: Date.now() - i * 864e5, lv: 160, mine: 161 })); showChalNews(); },
+  'challenge lost': () => { const m = G.mode; G.mode = 'chal'; chalLost('clock'); G.mode = m; G.logged = false; },
   // the figure (features/figure/news.js): a piece with the longest name, three at once, and the one catch-up pop-up with everything
   'figure: a new piece': () => showFigNews([findCatalogItem('fig', 'hat_sunpin')], () => {}),
   'figure: four new pieces': () => showFigNews(['hat_flamecrown', 'outfit_flame', 'back_dragonwings', 'pet_dragon'].map(id => findCatalogItem('fig', id)), () => {}),   // (four at once, e.g. after a restore)
@@ -116,7 +120,7 @@ const POPUPS = {
   // (last: it leaves a sunny level on the screen)
   'tray full, fifth loss on the sunny route': () => { __mj.startSun(1); S.fails[G.key] = 4; S.undoStock = 2; delete S.lossGift; S.best = { [G.key]: 0.5 }; gameOver(); },
 };
-const IN_LEVEL = ['helper used up', 'helper question', 'start over', 'tray full', 'tray full, fifth loss', 'clock start card', 'clock rang', 'clock rang, fifth loss', 'calm clock offer', 'calm clock back', 'tray full, fifth loss on the sunny route'];   // these belong to the game screen
+const IN_LEVEL = ['challenge lost', 'helper used up', 'helper question', 'start over', 'tray full', 'tray full, fifth loss', 'clock start card', 'clock rang', 'clock rang, fifth loss', 'calm clock offer', 'calm clock back', 'tray full, fifth loss on the sunny route'];   // these belong to the game screen
 const WAIT = { climb: 4500, 'tray full': 600, 'tray full, fifth loss': 600, 'tray full, fifth loss on the sunny route': 900 };
 
 // what does not fit: everything that scrolls in the pop-up, and what sticks out of the screen

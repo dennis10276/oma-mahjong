@@ -58,7 +58,7 @@ function lookInfo() {
 // Store both route values so restoring a player can distinguish steep play from pre-route play.
 const lvInfo = () => G ? (G.mode === 'level' ? { lv: G.level, z: G.o?.sun ? 1 : 0 } : { m: 'd', d: G.date, lv: S.level }) : { lv: S.level };
 // something happened in the level being played: which level, which try, after how long, tiles left
-function logLvl(k, extra = {}) { if (G.film) return;   // (the intro film logs nothing: js/intro.js)
+function logLvl(k, extra = {}) { if (G.film || G.mode === 'chal') return;   // (a challenge logs its own events: circles/challenge.js)   // (the intro film logs nothing: js/intro.js)
   syncClock(); logEvt(k, { ...lvInfo(), aid: G.rp && G.rp.id, at: G.attempt, s: Math.round(G.elapsed), left: aliveCount(), ...extra }); }
 // Record the actual explanation shown, not a guess from a player's failures.
 // Firebase permits strings of at most 40 characters; preserve the full text in pieces.
@@ -86,7 +86,7 @@ function recordHelpMessage(topic, why) {
   };
 }
 function endLevel(r, extra = {}) {
-  if (!G || G.logged) return;
+  if (!G || G.logged || G.mode === 'chal') return;
   G.logged = true; syncClock();
   stopPeek();
   replayCapture(); replayMark('end', { r, ...extra }); replayDrain(G);

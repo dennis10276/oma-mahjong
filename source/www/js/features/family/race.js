@@ -391,7 +391,8 @@ function raceNote(newVisit = false) {
   if (newVisit) raceVisit.from = S.rkSeen && S.rkSeen.wk === week ? Number(S.rkSeen.r) || 0 : 0;
   S.rkSeen = { wk: week, r: rank };
   const ris = raceRisers(wl), now = Date.now();
-  const fresh = RaceCalc.news(S.rkSnap || null, lines, { today, week, me: S.pid, riser: ris, tiers: SHOP_RULES.cups.tiers });
+  const fresh = RaceCalc.news(S.rkSnap || null, lines, { today, week, me: S.pid, riser: ris, tiers: SHOP_RULES.cups.tiers })
+    .concat(typeof circleJoinNews === 'function' ? circleJoinNews(today) : []);   // "Sanne doet mee" (circles/invite.js)
   S.rkNews = RaceCalc.keepNews(S.rkNews, fresh.map((i, k) => ({ ...i, t: now + k })), today);
   S.rkSnap = RaceCalc.snap(lines, week, ris);
   S.rkHist = RaceCalc.remember(S.rkHist, lines);

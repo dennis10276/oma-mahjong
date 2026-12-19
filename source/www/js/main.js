@@ -130,7 +130,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) appS
   } }
 // (window.__mjBoot: tests wait for it, so a stuck gift is settled before they look at the wallet)
 // (checkDeletion first: once the owner approved "delete my data" this phone starts over, features/circles/screen.js)
-window.__mjBoot = fetchOnline().then(async ok => { if (ok && await checkDeletion() === 'done') return; if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } maybeOfferInvite(); if (!otherPopup('seat') && !otherPopup('tester')) otherPopup('playtest'); setTimeout(() => ACCOUNT.need === 'play' ? maybeOfferGoogle() : otherPopup('google'), 1800); });   // (one "other" pop-up per open: features/welcome)
+window.__mjBoot = fetchOnline().then(async ok => { if (ok && await checkDeletion() === 'done') return; if (ok && curScreen === 'home') renderHome(); checkHearts(); checkSentHearts(); if (ok) { checkPassed(); await resumeShopGift(); } maybeOfferInvite(); if (ok) await chalCheck().catch(() => false); if (!otherPopup('seat') && !otherPopup('joined') && !otherPopup('chal') && !otherPopup('famgoal') && !otherPopup('tester')) otherPopup('playtest'); setTimeout(() => ACCOUNT.need === 'play' ? maybeOfferGoogle() : otherPopup('google'), 1800); });   // (one "other" pop-up per open: features/welcome)
 // back to the app after a while (phones keep it in memory): the same as opening it again
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
@@ -202,6 +202,6 @@ setTimeout(checkUpdate, 2500);
 setTimeout(() => { try { Tiles.warm(S.theme); } catch (e) { } }, 1200);   // the tile pictures, before the first level (tiles.js)
 setInterval(checkUpdate, 60 * 1000);          // every minute while the app is open
 // just updated between two levels: continue with the next level
-if (S.afterUpdate) { const a = S.afterUpdate; S.afterUpdate = null; save(); setTimeout(() => { if (a.level) startRoute(!!a.sun, a.level); else if (a.show && a.show !== 'home') show(a.show); toast(tx('updatedTo', shownVersion(APP_VERSION)), 2200); }, 300); }
+if (S.afterUpdate) { const a = S.afterUpdate; S.afterUpdate = null; save(); setTimeout(() => { if (a.level) startRoute(!!a.sun, a.level); else if (a.chal && S.chalPend) chalSend(S.chalPend); else if (a.show && a.show !== 'home') show(a.show); toast(tx('updatedTo', shownVersion(APP_VERSION)), 2200); }, 300); }
 // for the automated tests
 window.__mj = { get G() { return G; }, S, startLevel, startSun, startDaily, onTap, Layouts, restart, pickTile, show, ranking, myPoints, showClimb, ensureTasks, taskProgress, openChest, openTasks, weekInfo, checkLastWeek, fetchHearts, maybeLucky, renderHome, sendHeart, pushScore, solveNow, canTake };
