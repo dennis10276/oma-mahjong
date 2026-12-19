@@ -21,17 +21,17 @@ Object.assign(TEXT, {
   chalSheet: ['🎯 Daag iemand uit', '🎯 Challenge someone'],
   chalSheetNote: ['Dit plaatje gaat mee, met een link naar precies deze puzzel.', 'This picture goes along, with a link to exactly this puzzle.'],
   chalCardHead: [n => `${n} daagt je uit!`, n => `${n} challenges you!`],
-  chalCardLine: [(lv, t) => `Level ${lv} · gehaald in ${t}`, (lv, t) => `Level ${lv} · done in ${t}`],
+  chalCardLine: [(lv, t) => `${lv} · gehaald in ${t}`, (lv, t) => `${lv} · done in ${t}`],
   chalCardAsk: ['Lukt het jou sneller? Gratis: omajong.nl', 'Can you be quicker? Free: omajong.nl'],
-  chalMsg: [(lv, t) => `Ik haalde level ${lv} van Omajong in ${t}. Lukt het jou sneller? 😏 Speel gratis precies dezelfde puzzel:`, (lv, t) => `I did level ${lv} of Omajong in ${t}. Can you be quicker? 😏 Play exactly the same puzzle for free:`],
-  chalMsgBack: [(n, lv, t) => `Jouw uitdaging gehaald in ${t}! Nu jij weer, ${n} 😏 Level ${lv}:`, (n, lv, t) => `Did your challenge in ${t}! Your turn again, ${n} 😏 Level ${lv}:`],
+  chalMsg: [(lv, t) => `Ik haalde ${lv} van Omajong in ${t}. Lukt het jou sneller? 😏 Speel gratis precies dezelfde puzzel:`, (lv, t) => `I did ${lv} of Omajong in ${t}. Can you be quicker? 😏 Play exactly the same puzzle for free:`],
+  chalMsgBack: [(n, lv, t) => `Jouw uitdaging gehaald in ${t}! Nu jij weer, ${n} 😏 ${lv}:`, (n, lv, t) => `Did your challenge in ${t}! Your turn again, ${n} 😏 ${lv}:`],
   chalFrom: [n => `${n} daagt je uit`, n => `${n} challenges you`],
-  chalFromText: [(lv, t) => `Level ${lv}, dezelfde puzzel. ${t} om te verslaan.`, (lv, t) => `Level ${lv}, the same puzzle. ${t} to beat.`],
+  chalFromText: [(lv, t) => `${lv}, dezelfde puzzel. ${t} om te verslaan.`, (lv, t) => `${lv}, the same puzzle. ${t} to beat.`],
   chalFromNote: [n => `Gratis en zonder hulpjes; je eigen levels blijven zoals ze zijn. ${n} ziet je naam en tijd als je hem haalt.`, n => `Free and without helpers; your own levels stay as they are. ${n} sees your name and time if you make it.`],
   chalOwn: ['Je eigen uitdaging', 'Your own challenge'],
   chalOwnText: [t => `Je tijd om te verslaan: ${t}.`, t => `Your time to beat: ${t}.`],
   chalPlay: ['▶ Speel de uitdaging', '▶ Play the challenge'],
-  chalTitle: [lv => `🎯 Uitdaging · level ${lv}`, lv => `🎯 Challenge · level ${lv}`],
+  chalTitle: [lv => `🎯 ${lv}`, lv => `🎯 ${lv}`],
   chalBeat: [n => `Je hebt ${n} verslagen! 🎉`, n => `You beat ${n}! 🎉`],
   chalMade: ['Gehaald! 🎉', 'Done! 🎉'],
   chalVs: [(a, n, b) => `Jij ${a} · ${n} ${b}`, (a, n, b) => `You ${a} · ${n} ${b}`],
@@ -51,10 +51,10 @@ Object.assign(TEXT, {
   chalNewsFaster: [(n, t, d) => `${n}: ${t}, ${d} sneller dan jij`, (n, t, d) => `${n}: ${t}, ${d} quicker than you`],
   chalNewsSlower: [(n, t) => `${n}: ${t}`, (n, t) => `${n}: ${t}`],
   chalNewsBest: [t => `jij: ${t}`, t => `you: ${t}`],
-  chalNewsLine: [(lv, when) => `Level ${lv} · ${when}`, (lv, when) => `Level ${lv} · ${when}`],
+  chalNewsLine: [(lv, when) => `${lv} · ${when}`, (lv, when) => `${lv} · ${when}`],
   chalNewsMore: [n => `en nog ${n}`, n => `and ${n} more`],
   chalAgainMine: ['▶ Ik probeer het nog eens', '▶ I will try again'],
-  chalAgainSub: [(lv, n) => `Level ${lv} · haal ${n} in`, (lv, n) => `Level ${lv} · catch ${n}`],
+  chalAgainSub: [(lv, n) => `${lv} · haal ${n} in`, (lv, n) => `${lv} · catch ${n}`],
   chalHeart: [n => `💛 Hartje voor ${n}`, n => `💛 Heart for ${n}`],
   chalNice: ['Mooi!', 'Lovely!'],
   chalToday: ['vandaag', 'today'],
@@ -73,7 +73,8 @@ const chalLevelOk = lv => Number.isInteger(lv) && lv > 0 && lv <= 100000;
 const chalBoardOk = b => !!b && Array.isArray(b.t) && b.t.length >= 2 && b.t.length <= 400 && Array.isArray(b.f) && b.f.length === b.t.length
   && b.t.every(t => Array.isArray(t) && t.length === 3 && t.every(Number.isFinite)) && b.f.every(Number.isFinite) && Array.isArray(b.d || []) && Array.isArray(b.g || []);
 const chalOn = () => !!DB_URL && !(RULES.challenge && RULES.challenge.on === false);
-const chalLvName = (lv, z) => z ? `🌻 ${lv}` : String(lv);   // (🌻 marks a sunny level everywhere)
+// "Level 25", or "🌻 Level 25" for a sunny one, as the game names its levels (🌻 marks a sunny level everywhere)
+const chalLvName = (lv, z) => `${z ? '🌻 ' : ''}Level ${lv}`;
 const chalOpts = (ch, extra = {}) => {
   const b = ch.b, spec = { tiles: b.t.map(([x, y, z]) => ({ x, y, z })), seed: Number(b.s) || 1, ptsScale: Number(b.p) || 1, mechLevel: b.ml };
   return { mode: 'chal', level: ch.lv, key: 'C' + ch.lv, track: '', title: tx('chalTitle', chalLvName(ch.lv, ch.z)), aspect: b.a || 1.5, fixedAspect: b.a || null,
@@ -140,7 +141,7 @@ async function chalSend(p, back = null) {
   logEvt('chal_send', { lv, z: z || undefined, back: back ? 1 : undefined });
   const png = await chalPicture({ lv, z, b: p.b, s: rec.s }, S.name);
   const link = Move.inviteLink(code, S.name) + `&u=1&lv=${lv}&s=${rec.s}${z ? '&z=1' : ''}`;
-  const text = back ? tx('chalMsgBack', back.bn, chalLvName(lv, z), chalTime(rec.s)) : tx('chalMsg', chalLvName(lv, z), chalTime(rec.s));
+  const text = back ? tx('chalMsgBack', back.bn, chalLvName(lv, z), chalTime(rec.s)) : tx('chalMsg', chalLvName(lv, z).replace('Level', 'level'), chalTime(rec.s));
   const leave = () => { if (G && G.mode === 'chal' && G.done) { G = null; } show('home'); };
   openModal(`<h2>${tx('chalSheet')}</h2><p class="note">${tx('chalSheetNote')}</p>
     ${png ? `<div class="inv-real chal-pic on"><img alt="" src="${png}"></div>` : ''}

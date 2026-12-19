@@ -78,7 +78,7 @@ module.exports = [
       await p.evaluate(() => document.querySelector('#wChal').click());
       t.ok(await rewardsThrough(p, () => !!document.querySelector('#chSend'), sleep), 'the challenge sheet opens');
       const sheet = await modalText(p);
-      t.ok(new RegExp(`level 🌻 ${SUN}`, 'i').test(sheet) && /2:41/.test(sheet), 'the message names the sunny level and my time', sheet);
+      t.ok(new RegExp(`🌻 level ${SUN}`, "i").test(sheet) && /2:41/.test(sheet), 'the message names the sunny level and my time', sheet);
       const codes = Object.keys(db.get('challenges') || {});
       t.eq(codes.length, 1, 'one challenge in the database');
       const ch = db.get('challenges/' + codes[0]);
@@ -110,14 +110,14 @@ module.exports = [
       const before = await p.evaluate(() => ({ level: S.level, coins: S.coins, att: JSON.stringify(S.att || {}), stars: JSON.stringify(S.stars || {}), sun: JSON.stringify(S.sun || {}) }));
       await p.evaluate(c => offerInvite(c), CODE); await sleep(800);
       const offer = await modalText(p);
-      t.ok(/Daan daagt je uit/.test(offer) && new RegExp(`Level 🌻 ${SUN}`).test(offer) && /2:41/.test(offer), 'who, which level, the time to beat', offer);
+      t.ok(/Daan daagt je uit/.test(offer) && new RegExp(`🌻 Level ${SUN}`).test(offer) && /2:41/.test(offer), 'who, which level, the time to beat', offer);
       t.ok(/Daan ziet je naam en tijd als je hem haalt/.test(offer), 'told up front what Daan will see', offer);
       await p.click('#chGo');
       await p.waitForFunction(lv => __mj.G && __mj.G.mode === 'chal' && __mj.G.level === lv, SUN, { timeout: 20000 });
       t.ok(await p.evaluate(() => document.querySelector('.toolbar').classList.contains('gone')), 'no helpers in a challenge (the times compare)');
       t.eq(await boardNow(p), b, 'exactly Daan\'s board: piles, pictures, face-down tiles, gold, ice, locks and clock');
       t.eq(await p.evaluate(() => ({ faces: JSON.stringify(G.tiles.map(x => x.face)), n: G.tiles.length, title: document.querySelector('#gameTitle, .g-title, #title')?.innerText || G.title })),
-        { faces: JSON.stringify(JSON.parse(b).f), n: JSON.parse(b).t.length, title: `🎯 Uitdaging · level 🌻 ${SUN}` }, 'the same pictures on the same tiles, under the sunny title');
+        { faces: JSON.stringify(JSON.parse(b).f), n: JSON.parse(b).t.length, title: `🎯 🌻 Level ${SUN}` }, 'the same pictures on the same tiles, under the sunny title');
       t.ok(await p.evaluate(() => innerWidth !== 360), 'on a screen of another size than Daan\'s');
       // lost: nothing written
       await p.evaluate(() => gameOver()); await sleep(600);
@@ -160,7 +160,7 @@ module.exports = [
       t.ok(/Je uitdaging is gespeeld!/.test(txt), 'the pop-up', txt);
       t.ok(/Lisa/.test(txt) && /1:35/.test(txt) && /1:06/.test(txt), 'Lisa: faster, by how much', txt);
       t.ok(/Tim/.test(txt) && /3:20/.test(txt), 'Tim: also there, calmly', txt);
-      t.ok(/gisteren/.test(txt) && new RegExp(`Level 🌻 ${SUN}`).test(txt), 'which level and when', txt);
+      t.ok(/gisteren/.test(txt) && new RegExp(`🌻 Level ${SUN}`).test(txt), 'which level and when', txt);
       t.ok(!!await p.$('#cnAgain'), 'I can try to beat Lisa\'s time');
       await p.click('#cnOk'); await sleep(400);
       t.eq(await p.evaluate(() => chalCheck()), false, 'told once');
