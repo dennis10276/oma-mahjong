@@ -1,0 +1,18 @@
+{ "name": "keys-then-far-side", "title": "Keys, then the far side",
+  "from": "lab board Keys, then the far side (hub rounds/original-five-minutes-3.md); Dennis 2026-12-19: \"This trap is good enough and fits the 5 minutes\"",
+  "looksRight": "The frozen clock lies under three roof tiles and the left one is free: lift it, before the keys or right after them",
+  "fails": "Its twin is buried, so it holds a tray slot through the whole dig, and the roof tile beside it carries the lock. Dig out both keys (the builder buries them), open the roof from the far side and lift the free roof tile last",
+  "tiles": {
+    "K": { "picture": "k", "clock": true, "ice": 4 },
+    "R": { "picture": "r" },
+    "L": { "picture": "l", "lock": true },
+    "T": { "picture": "a" },
+    "A": { "picture": "a" },
+    "F": { "picture": "f" },
+    "R2": { "picture": "r" },
+    "Q": { "picture": "q" }
+  },
+  "on": [["R", "K"], ["L", "K"], ["T", "K"], ["R", "A"], ["Q", "R2"]],
+  "side": [["R", "L"], ["L", "F"], ["A", "K"]],
+  "first": ["L"],
+  "wrong": ["R"] }
