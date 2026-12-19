@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b4d3c">
-<title>Omajong</title>
+<title>Oma's Mahjong</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Omajong">
-<link rel="stylesheet" href="v/2.02.7/style.css" id="css">
+<meta name="apple-mobile-web-app-title" content="Oma's Mahjong">
+<link rel="stylesheet" href="v/2.02.8/style.css" id="css">
 <script>
   // if anything fails to load, say so instead of showing a dead screen
   window.addEventListener('error', function (e) {
@@ -43,7 +43,7 @@
       <div class="logo-tiles">
         <div class="lt t1"></div><div class="lt t2"></div><div class="lt t3"></div>
       </div>
-      <h1>Omajong</h1>
+      <h1>Oma's Mahjong</h1>
       <p class="greet" id="greet">Goedemorgen!</p>
       <div class="tip-box home-tip" id="homeTip" hidden></div>
     </div>
@@ -192,7 +192,7 @@
    and keeps them on the phone. On start we use that downloaded version when it is newer
    than the one built into the app; if it does not start properly, we fall back at once. */
 (function () {
-  var BUILT = '2.02.7', KEY = 'omamj.code', FILES = ['v/2.02.7/tiles.js', 'v/2.02.7/js/core/audio.js', 'v/2.02.7/layouts.js', 'v/2.02.7/hard.js', 'v/2.02.7/levels-hard.js', 'v/2.02.7/levels-early.js', 'v/2.02.7/js/rules.js', 'v/2.02.7/js/lang.js', 'v/2.02.7/js/core/util.js', 'v/2.02.7/js/features/shop/catalog.js', 'v/2.02.7/js/features/figure/figure.js', 'v/2.02.7/js/features/shop/shop.js', 'v/2.02.7/js/core/save.js', 'v/2.02.7/js/core/auth.js', 'v/2.02.7/js/features/rewards/streak.js', 'v/2.02.7/js/features/grandma/grandma.js', 'v/2.02.7/js/features/redo/redo.js', 'v/2.02.7/js/features/trophies/trophies.js', 'v/2.02.7/js/features/looks/looks.js', 'v/2.02.7/js/core/fx.js', 'v/2.02.7/js/core/update.js', 'v/2.02.7/js/core/screens.js', 'v/2.02.7/js/features/looks/screen.js', 'v/2.02.7/js/features/shop/screen.js', 'v/2.02.7/js/features/trophies/screen.js', 'v/2.02.7/js/features/settings/settings.js', 'v/2.02.7/js/board.js', 'v/2.02.7/js/specials.js', 'v/2.02.7/js/features/tips/tips.js', 'v/2.02.7/js/features/intro.js', 'v/2.02.7/js/features/lessons.js', 'v/2.02.7/js/features/clock/clock.js', 'v/2.02.7/js/features/loss/loss.js', 'v/2.02.7/js/features/rewards/tasks.js', 'v/2.02.7/js/features/rewards/chest.js', 'v/2.02.7/js/features/rewards/lucky.js', 'v/2.02.7/js/features/rewards/gift.js', 'v/2.02.7/js/features/rewards/grit.js', 'v/2.02.7/js/core/telemetry.js', 'v/2.02.7/js/features/family/week.js', 'v/2.02.7/js/features/family/ranking.js', 'v/2.02.7/js/features/family/race.js', 'v/2.02.7/js/features/family/lift.js', 'v/2.02.7/js/features/family/card.js', 'v/2.02.7/js/features/family/presence.js', 'v/2.02.7/js/features/family/passed.js', 'v/2.02.7/js/features/family/profile.js', 'v/2.02.7/js/features/restore/restore.js', 'v/2.02.7/js/features/account/account.js', 'v/2.02.7/js/features/move/move.js', 'v/2.02.7/js/features/family/hearts.js', 'v/2.02.7/js/features/circles/circles.js', 'v/2.02.7/js/features/circles/screen.js', 'v/2.02.7/js/features/circles/pass.js', 'v/2.02.7/js/features/circles/invite.js', 'v/2.02.7/js/features/circles/share.js', 'v/2.02.7/js/features/circles/challenge.js', 'v/2.02.7/js/features/figure/wardrobe.js', 'v/2.02.7/js/features/figure/news.js', 'v/2.02.7/js/features/ads/ads.js', 'v/2.02.7/js/features/ads/web.js', 'v/2.02.7/js/features/ads/screen.js', 'v/2.02.7/js/features/start/grow.js', 'v/2.02.7/js/features/welcome/welcome.js', 'v/2.02.7/js/features/win.js', 'v/2.02.7/js/features/remind/remind.js', 'v/2.02.7/js/main.js'];
+  var BUILT = '2.02.8', KEY = 'omamj.code', FILES = ['v/2.02.8/tiles.js', 'v/2.02.8/js/core/audio.js', 'v/2.02.8/layouts.js', 'v/2.02.8/hard.js', 'v/2.02.8/levels-hard.js', 'v/2.02.8/levels-early.js', 'v/2.02.8/js/rules.js', 'v/2.02.8/js/lang.js', 'v/2.02.8/js/core/util.js', 'v/2.02.8/js/features/shop/catalog.js', 'v/2.02.8/js/features/figure/figure.js', 'v/2.02.8/js/features/shop/shop.js', 'v/2.02.8/js/core/save.js', 'v/2.02.8/js/core/auth.js', 'v/2.02.8/js/features/rewards/streak.js', 'v/2.02.8/js/features/grandma/grandma.js', 'v/2.02.8/js/features/redo/redo.js', 'v/2.02.8/js/features/trophies/trophies.js', 'v/2.02.8/js/features/looks/looks.js', 'v/2.02.8/js/core/fx.js', 'v/2.02.8/js/core/update.js', 'v/2.02.8/js/core/screens.js', 'v/2.02.8/js/features/looks/screen.js', 'v/2.02.8/js/features/shop/screen.js', 'v/2.02.8/js/features/trophies/screen.js', 'v/2.02.8/js/features/settings/settings.js', 'v/2.02.8/js/board.js', 'v/2.02.8/js/specials.js', 'v/2.02.8/js/features/tips/tips.js', 'v/2.02.8/js/features/intro.js', 'v/2.02.8/js/features/lessons.js', 'v/2.02.8/js/features/clock/clock.js', 'v/2.02.8/js/features/loss/loss.js', 'v/2.02.8/js/features/rewards/tasks.js', 'v/2.02.8/js/features/rewards/chest.js', 'v/2.02.8/js/features/rewards/lucky.js', 'v/2.02.8/js/features/rewards/gift.js', 'v/2.02.8/js/features/rewards/grit.js', 'v/2.02.8/js/core/telemetry.js', 'v/2.02.8/js/features/family/week.js', 'v/2.02.8/js/features/family/ranking.js', 'v/2.02.8/js/features/family/race.js', 'v/2.02.8/js/features/family/lift.js', 'v/2.02.8/js/features/family/card.js', 'v/2.02.8/js/features/family/presence.js', 'v/2.02.8/js/features/family/passed.js', 'v/2.02.8/js/features/family/profile.js', 'v/2.02.8/js/features/restore/restore.js', 'v/2.02.8/js/features/account/account.js', 'v/2.02.8/js/features/move/move.js', 'v/2.02.8/js/features/family/hearts.js', 'v/2.02.8/js/features/circles/circles.js', 'v/2.02.8/js/features/circles/screen.js', 'v/2.02.8/js/features/circles/pass.js', 'v/2.02.8/js/features/circles/invite.js', 'v/2.02.8/js/features/circles/share.js', 'v/2.02.8/js/features/circles/challenge.js', 'v/2.02.8/js/features/figure/wardrobe.js', 'v/2.02.8/js/features/figure/news.js', 'v/2.02.8/js/features/ads/ads.js', 'v/2.02.8/js/features/ads/web.js', 'v/2.02.8/js/features/ads/screen.js', 'v/2.02.8/js/features/start/grow.js', 'v/2.02.8/js/features/welcome/welcome.js', 'v/2.02.8/js/features/win.js', 'v/2.02.8/js/features/remind/remind.js', 'v/2.02.8/js/main.js'];
   function newer(a, b) { a = String(a).split('.'); b = String(b).split('.'); for (var i = 0; i < Math.max(a.length, b.length); i++) { var x = +a[i] || 0, y = +b[i] || 0; if (x !== y) return x > y; } return false; }
   function builtIn() { FILES.forEach(function (f) { var s = document.createElement('script'); s.src = f; s.async = false; document.body.appendChild(s); }); }
   var c = null;

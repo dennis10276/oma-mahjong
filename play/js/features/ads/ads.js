@@ -1,4 +1,4 @@
-/* Omajong — ads: the plain rules of who sees an ad and when (the money plan of 2026-12-07).
+/* Oma's Mahjong — ads: the plain rules of who sees an ad and when (the money plan of 2026-12-07).
    Plain logic only, no page and no database calls, so Node tests and the dashboard can load it too.
    The phone side (the Android app's AdsBridge.java, the consent question, the win screen) is in ads/screen.js.
 

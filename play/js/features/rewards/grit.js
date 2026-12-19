@@ -1,4 +1,4 @@
-/* Omajong — grit rewards, safe Lucky lookahead and board helper logic. */
+/* Oma's Mahjong — grit rewards, safe Lucky lookahead and board helper logic. */
 'use strict';
 
 (function (globalScope) {

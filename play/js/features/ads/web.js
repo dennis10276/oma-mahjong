@@ -1,5 +1,5 @@
 // uses: rules (RULES.ads), core/audio (Sound)
-/* Omajong — ads in the browser (iPhone, iPad, computer): Google's H5 game ads (AdSense, the Ad Placement API,
+/* Oma's Mahjong — ads in the browser (iPhone, iPad, computer): Google's H5 game ads (AdSense, the Ad Placement API,
    https://developers.google.com/ad-placement/apis). Decided 15 Dec 2026: iPhone and web get ads too, built switched off.
 
    adWeb answers like the Android app's ad bridge (adConsent, adLoad, adShow, adPrivacy; answers through window.adEvent),
@@ -17,7 +17,7 @@
 
 const adWebOk = () => !(typeof window.Android === 'object' && window.Android)
   && !!(RULES.ads && RULES.ads.web) && /^ca-pub-\d{10,20}$/.test(String(RULES.ads.client || ''))
-  && (/(^|\.)omajong\.nl$/.test(location.hostname) || !!RULES.ads.webTest);
+  && (/(^|\.)(omajong|omasmahjong)\.nl$/.test(location.hostname) || !!RULES.ads.webTest);
 
 const adWeb = (() => {
   let state = '', ready = false;   // state: '' not loaded, 'loading', 'ok', 'failed' (blocked or offline)

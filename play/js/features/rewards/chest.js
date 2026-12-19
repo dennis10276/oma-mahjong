@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, tasks
-/* Omajong — rewards/chest: the chest that opens when the three daily tasks are done. */
+/* Oma's Mahjong — rewards/chest: the chest that opens when the three daily tasks are done. */
 'use strict';
 
 // only coins (owner, 2026-11-30: no stars outside levels, no points for now)

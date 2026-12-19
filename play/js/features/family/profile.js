@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, family/presence, family/hearts, restore/restore
-/* Omajong — family/profile: avatar frames, avatars, asking for the name. */
+/* Oma's Mahjong — family/profile: avatar frames, avatars, asking for the name. */
 'use strict';
 
 // ---- avatar frames, earned through prizes ----
@@ -41,7 +41,6 @@ const avatarHTML = (e, cls = 'ra', online = false) => `<span class="${cls} fr-${
 // (the play log waits on the phone until there is a name, core/telemetry.js)
 const needsName = () => !S.name && topLevel() >= 2;
 // the avatars I can pick: the 12 free ones plus those bought, earned or from the Familiepas (shop/catalog.js `avatar`)
-const AVATARS_FREE = SHOP_CATALOG.avatar.filter(a => a.starter).map(a => a.icon);
 const myAvatars = () => { syncEarnedAvatars(); return SHOP_CATALOG.avatar.filter(a => owns.avatar(a.id)).map(a => a.icon); };
 // avatars that are never sold: earned in the game, or with the Familiepas (being in a circle that has the pass).
 // Once earned they stay yours, also when the pass ends.

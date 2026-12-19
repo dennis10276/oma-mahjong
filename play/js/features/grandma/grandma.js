@@ -1,5 +1,5 @@
 // uses: core/*, rules, board, redo
-/* Omajong — grandma/grandma: Super-omamodus (care mode), its parts, and the settings from the dashboard. */
+/* Oma's Mahjong — grandma/grandma: Super-omamodus (care mode), its parts, and the settings from the dashboard. */
 'use strict';
 
 // 👵 Super-omamodus (grandma, or switched on the dashboard); each part of it can also be on by itself
@@ -24,7 +24,6 @@ function setGp(gp) {
   save();
   if (typeof pushScore === 'function') pushScore();     // (the ranking of the others follows)
 }
-const setOma70 = yes => setGp(yes ? (GP[S.gp] ? S.gp : 'oma') : '');
 function askOma() {
   if (!omaAskDue() || curScreen !== 'home' || !modalFree()) return;
   const again = S.oma70 === true;   // a yes from before the mark: which one, or not after all

@@ -1,4 +1,4 @@
-/* Omajong — the dressable figure ("poppetje"), drawn as SVG layers (owner approved the art and the reward ladder, 2026-12-16).
+/* Oma's Mahjong — the dressable figure ("poppetje"), drawn as SVG layers (owner approved the art and the reward ladder, 2026-12-16).
    figureSVG(o) -> an <svg> string. o = { base (BASES), skin (SKINS), hair (HAIRS), outfit, hat, glasses, hand, pet, shoes, back, face }
    encodeFig(o) / decodeFig(code): the short code in scores/<pid>/fig (max 24 characters). The KEYS lists only ever grow at
    the end: a code is a list of positions in them, so changing their order changes everyone's figure.
@@ -405,7 +405,7 @@
      "I want a developer outfit which can be earned in level 999 for normal players. Should be very cool", then "everyone should
      want it. And a code themed suite isnt cool for everyone", "not just a suite but a full outfit", and on three drawn looks:
      "Make C more themed in my mahjong game. I like B and A as well for 600-800 range but a bit tuned down on the A one."
-     C = the grandmaster of Omajong (level 999): the game's own tiles (cream face, yellow rim, green side), its golden tile,
+     C = the grandmaster of Oma's Mahjong (level 999): the game's own tiles (cream face, yellow rim, green side), its golden tile,
      its wooden tray as the belt, sunflowers. A = diamond (600-700, the calm one), B = the night sky (720-800).
      Each is a whole set: suit, hat, back, hand, pet, shoes. A suit with `own` has its own front (`art`, drawn for a top that
      ends at 118) and its own trousers (`pants`, `legline`); `arms` lies on the shoulders and cuffs. */
@@ -414,13 +414,13 @@
   const CRY = (x, y, w, h, rot = 0, c1 = '#bfeaff', c2 = '#eaf8ff', e = '#5fb4e6') => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M${-w / 2} 0 V${-h + w * .9} L0 ${-h} L${w / 2} ${-h + w * .9} V0 Z" fill="${c1}" stroke="${e}" stroke-width="1.1" stroke-linejoin="round"/><path d="M${-w / 2} 0 V${-h + w * .9} L0 ${-h} V0 Z" fill="${c2}"/><path d="M${-w / 2} ${-h + w * .9} L0 ${-h + w * 1.5} L${w / 2} ${-h + w * .9} M0 ${-h + w * 1.5} V0" stroke="${e}" stroke-width=".7" fill="none" opacity=".8"/></g>`;
   // a cut gem, its point down at (x, y + 8k)
   const GEM = (x, y, k, c = '#7fd1ff', e = '#2f8fd0') => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-10 -7 L-5 -13 H5 L10 -7 L0 8 Z" fill="${c}" stroke="${e}" stroke-width="${(1.4 / k).toFixed(2)}" stroke-linejoin="round"/><path d="M-10 -7 H10 M-5 -13 L-3 -7 L0 8 L3 -7 L5 -13" stroke="${e}" stroke-width="${(.9 / k).toFixed(2)}" fill="none"/><path d="M-5 -13 L-8.4 -8 h4.6 Z M-3 -7 L0 8 L3 -7 Z" fill="#fff" opacity=".75"/></g>`;
-  // what is on an Omajong tile, drawn small around (0,0): the pictures of the sunflower tiles
+  // what is on an Oma's Mahjong tile, drawn small around (0,0): the pictures of the sunflower tiles
   const FLOWER = (r, c = '#ffcf2e', mid = '#7a4a1a') => PETAL(10, r * .36, r * .62, r * .62, c) + `<circle r="${(r * .42).toFixed(2)}" fill="${mid}"/>`;
   // the faces are the game's own: emoji of the Zonnebloem tiles (tiles.js THEMES.sunflower)
   const TILE_FACES = ['🌻', '', '🐝', '🍀', '🍉', '', '🐞'];   // (the owner chose them on the stills, 2026-12-18: sunflower, bee, ladybird, clover, watermelon; "no rainbow in total")
   // (style: the emoji style of Settings on the page, looks/looks.js; a picture made of the SVG has no page fonts: the phone's own)
   const EMO = `font-family="'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif" style="font-family:var(--emo,'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif)" text-anchor="middle" dominant-baseline="central"`;
-  /* An Omajong tile as the board draws it (owner, 2026-12-18: "The tiles of the grootmeester should be the real tiles"),
+  /* An Oma's Mahjong tile as the board draws it (owner, 2026-12-18: "The tiles of the grootmeester should be the real tiles"),
      w wide around (x,y); the height follows the board's tile (57 by 71). The numbers are style.css `body.sunny .tile`:
      corners 14%, the cream face (a 160deg gradient), the yellow rim half a depth away, the green side a whole depth, the
      emoji at 68% of the width. gold = the board's golden tile (`.tile.gold`): a gold face with a gold edge, a glow and ✨.
@@ -448,7 +448,7 @@
         + STAR(67, 95, 2.6) + [[46, 84, 1.7], [73, 81, 1.4], [47, 96, 1.2], [74, 103, 1.8], [52, 112, 1.5], [68, 113, 1.2], [45, 108, 1], [57, 84, 1]].map(([x, y, r]) => SP(x, y, r * 1.5, '#fff')).join('')
         + `<path d="M43 116.5 H77" stroke="#ffd23f" stroke-width="2.4" stroke-dasharray="1.5 3.5" stroke-linecap="round"/>`,
       arms: STAR(40, 78, 7) + STAR(80, 78, 7) + `<path d="M27.6 106.5 h10.8 M84.6 98.5 h10.8" stroke="#ffd23f" stroke-width="2.6" stroke-linecap="round"/>` + SP(31, 92, 2, '#fff') + SP(88, 90, 1.8, '#fff') },
-    // the grandmaster: Omajong's green and gold, the wooden tray with a pair in it as the belt, sunflowers along the hem
+    // the grandmaster: the game's green and gold, the wooden tray with a pair in it as the belt, sunflowers along the hem
     master: { nl: 'Grootmeesterpak', main: '#4f9f38', dark: '#2f6f22', trim: '#ffc531', own: true, pants: '#3a7f2a', legline: '#ffc531',
       art: `<path d="M53.5 74 L60 83 L66.5 74 Z" fill="#fffbe6"/><path d="M68 74.5 L56 92" stroke="#ffc531" stroke-width="4" stroke-linecap="round"/><path d="M52 74.5 L66 97" stroke="#c98c00" stroke-width="5.2" stroke-linecap="round"/><path d="M52 74.5 L66 97" stroke="#ffc531" stroke-width="4" stroke-linecap="round"/>`
         + `<rect x="42.5" y="97" width="35" height="10.5" rx="2" fill="#b9772e" stroke="#8a5420" stroke-width="1"/>` + [44.6, 52.8, 61, 69.2].map(x => `<rect x="${x}" y="98.8" width="6.2" height="7" rx="1.2" fill="#96591f"/>`).join('')
@@ -538,7 +538,7 @@
         if (e) box = [Math.min(box[0], e[0]), Math.min(box[1], e[1]), Math.max(box[2], e[2]), Math.max(box[3], e[3])];
       }
     }
-    if (inner.includes('url(#OT')) { const k = ++tilePics; inner = TILE_DEFS(k) + inner.replace(/url\(#OTF\)/g, `url(#otf${k})`).replace(/url\(#OTG\)/g, `url(#otg${k})`); }   // Omajong tiles in it (TILE)
+    if (inner.includes('url(#OT')) { const k = ++tilePics; inner = TILE_DEFS(k) + inner.replace(/url\(#OTF\)/g, `url(#otf${k})`).replace(/url\(#OTG\)/g, `url(#otg${k})`); }   // Oma's Mahjong tiles in it (TILE)
     return `<svg viewBox="${box[0]} ${box[1]} ${box[2] - box[0]} ${box[3] - box[1]}" xmlns="http://www.w3.org/2000/svg" role="img">${inner}</svg>`;
   }
   // how far a big piece reaches beyond the plain figure's box (0 -14 120 160): [left, top, right, bottom]. A test checks them.
