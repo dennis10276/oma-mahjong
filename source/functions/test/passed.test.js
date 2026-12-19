@@ -49,7 +49,7 @@ test('at most 3 a day; a new day starts again', () => {
   assert.strictEqual(P.onPassed({ ...rec, n: 3 }, 'Henk', at(10, 0, 20)).write.n, 1, 'the next day: again');
 });
 
-test('never between 21:00 and 9:00: a night pass waits for the time she usually plays', () => {
+test('quiet between 21:00 and 9:00 (hours she does not play): a night pass waits for the time she usually plays', () => {
   const rec = { tok: 'T', lang: 'nl', min: 10 * 60 + 30, tz: AMS };
   for (const h of [21, 23, 0, 3, 8]) assert.strictEqual(P.onPassed(rec, 'Henk', at(h, 30)).send, null, `${h}:30 nothing`);
   let r = P.onPassed(rec, 'Henk', at(23));
@@ -65,6 +65,17 @@ test('never between 21:00 and 9:00: a night pass waits for the time she usually 
   assert.strictEqual(P.laterDue({ ...night, min: 7 * 60 }, at(8, 45, 20)).send, null);
   assert.strictEqual(P.laterDue({ ...rec, later: ['A', 'B', 'C'], lang: 'en' }, at(11, 0, 20)).send.omaText, 'A, B and C passed you.');
   assert.deepStrictEqual(P.laterDue({ ...rec, tok: 'T' }, at(11)), { send: null, write: null }, 'nothing waiting');
+});
+
+test('a night owl: in the night hours she often plays herself, a pass comes at once (owner: "it should remind them still")', () => {
+  const up = (1 << 22) | (1 << 23) | (1 << 0);
+  const rec = { tok: 'T', lang: 'nl', min: 22 * 60 + 15, up, tz: AMS };
+  for (const h of [22, 23, 0]) assert.ok(P.onPassed(rec, 'Henk', at(h, 30)).send, `${h}:30 she is up: sent`);
+  assert.strictEqual(P.onPassed(rec, 'Henk', at(3, 30)).send, null, '3:30 she sleeps: waits');
+  const night = { ...rec, ...P.onPassed(rec, 'Henk', at(3, 30)).write };
+  assert.strictEqual(P.laterDue(night, at(12, 0)).send, null, 'the next day at noon: not yet her time (22:15)');
+  assert.strictEqual(P.laterDue(night, at(22, 15)).send.omaText, 'Henk ging je voorbij.', 'at her own time, 22:15, in the night');
+  assert.strictEqual(P.onPassed({ ...rec, up: 0 }, 'Henk', at(22, 30)).send, null, 'without her hours: the night stays quiet');
 });
 
 test('no phone registered: nothing', () => {

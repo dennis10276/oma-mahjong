@@ -7,9 +7,11 @@
 
    Who gets one: a player whose phone registered for it (push/<pid>, written by the game once the phone allows
    notifications and "🏃 Ingehaald" is not switched off in the Seintjes pop-up).
-   Limits (the owner's choice, 2026-12-19, "Quiet at night, max 3 a day"): never between 21:00 and 9:00 on the
-   player's own clock; a pass in the night waits (push/<pid>/later) and comes at the time the player usually starts
-   playing (the game hands that over as `min`), at 9:00 at the earliest; at most 3 a day.
+   Limits (the owner's choice, 2026-12-19, "Quiet at night, max 3 a day"): quiet between 21:00 and 9:00 on the
+   player's own clock, except in the hours she often plays herself (owner, 2026-12-19: "When someone playts a lot in
+   this time it should remind them still"; the game hands those over as `up`, bit h = hour h, Remind.usualUp). A pass
+   in a quiet hour waits (push/<pid>/later) and comes at the time the player usually starts playing (`min`), once that
+   hour is not quiet; at most 3 a day.
 
    All of it is plain logic here (Node tests: test/passed.test.js); index.js only reads, sends and writes. */
 'use strict';
@@ -17,7 +19,7 @@
 const RULES = Object.freeze({
   perDay: 3,        // at most this many passed seintjes a day
   quietFrom: 21,    // nothing from 21:00 ...
-  quietTo: 9,       // ... until 9:00 (the player's own clock)
+  quietTo: 9,       // ... until 9:00 (the player's own clock), except the hours she is up herself (rec.up)
   laterNames: 3,    // a night's passes waiting for the morning: at most this many names in the message
   sameMin: 15,      // the same passer again within this many minutes: not told twice
   slot: 6,          // the reminder slot on the phone (Reminders.SLOTS): one passed seintje on screen at a time
@@ -35,6 +37,8 @@ const pad2 = n => String(n).padStart(2, '0');
 const dayKeyOf = d => `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
 // a Date whose UTC fields read as the local time of a phone with this getTimezoneOffset() (minutes; Amsterdam winter: -60)
 const localOf = (now, tz) => new Date(now - (Number.isFinite(tz) ? tz : -60) * 60000);
+// a quiet hour for this player: the night, unless she often plays in that hour herself
+const quiet = (rec, h) => (h >= RULES.quietFrom || h < RULES.quietTo) && !((Number(rec && rec.up) || 0) & (1 << h));
 const weekOf = (now, tz) => { const d = localOf(now, tz); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return dayKeyOf(d); };
 
 // a card's place values, as the game's ranking() sorts them (family/ranking.js)
@@ -69,19 +73,19 @@ function onPassed(rec, by, now) {
   // the same pass told twice (a win writes the family card and scores/, both lists may see it): once
   if (rec.lastBy === name && now - (Number(rec.lastAt) || 0) < RULES.sameMin * 60000) return { send: null, write: null };
   const seen = { lastBy: name, lastAt: now };
-  if (h >= RULES.quietFrom || h < RULES.quietTo) {
+  if (quiet(rec, h)) {
     const names = [...(Array.isArray(rec.later) ? rec.later : []).filter(x => x !== name), name].slice(-RULES.laterNames);
     return { send: null, write: { later: names, ...seen } };
   }
   return { send: message(rec.lang, [name]), write: { day, n: n + 1, later: null, ...seen } };
 }
 
-/* The nightly passes, at the player's usual time (the sweep runs every 15 minutes): due once the player's clock is
-   past `min` (and past 9:00, before 21:00), with today's count under the cap. */
+/* The waiting passes, at the player's usual time (the sweep runs every 15 minutes): due once the player's clock is
+   past `min` in an hour that is not quiet for her, with today's count under the cap. */
 function laterDue(rec, now) {
   if (!rec || typeof rec.tok !== 'string' || !Array.isArray(rec.later) || !rec.later.length) return { send: null, write: null };
   const d = localOf(now, rec.tz), day = dayKeyOf(d), h = d.getUTCHours(), m = h * 60 + d.getUTCMinutes();
-  if (h >= RULES.quietFrom || h < RULES.quietTo) return { send: null, write: null };
+  if (quiet(rec, h)) return { send: null, write: null };
   const at = Number.isFinite(rec.min) ? rec.min : RULES.quietTo * 60;
   if (m < at) return { send: null, write: null };
   const n = rec.day === day ? Number(rec.n) || 0 : 0;

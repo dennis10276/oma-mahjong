@@ -39,14 +39,16 @@ function showPassed() {
   if (single) {
     const e = n.by[0], player = { ...e, ...(latest.get(e.id) || {}) }, f = typeof figOf === 'function' && figOf(player);
     const pic = f ? `<span class="ps-fig">${Figure.figureSVG({ ...f, face: 'smile' })}</span>` : avatarHTML(player, 'ra ps-av', presenceOf(player)?.online);
-    top = `<div class="ps-hero${f ? '' : ' none'}">${pic}<span class="ps-run">🏃</span></div>
+    // (owner, 2026-12-19: "Show me what cool stuff Henk has and how he got it if i click on it"): a tap opens their card,
+    // which shows every piece they wear and how they got it (family/card.js, figure/wardrobe.js figWornHTML)
+    top = `<button class="ps-hero${f ? '' : ' none'}" data-pscard="${esc(e.id)}" aria-label="${esc(tx('passedSee', e.name))}">${pic}<span class="ps-run">🏃</span><span class="ps-see">${tx('passedSee', esc(e.name))}</span></button>
     <h2>${tx('passedByOne', esc(e.name))}</h2>
     <p class="ps-sub passed-row"><span class="fr-sub">${sub(player)}${sub(player) ? ' · ' : ''}${tx('levelWord', player.level)}</span></p>`;
   } else {
     top = `<div class="nt-ico">🏃</div><h2>${tx('passedTitleMany')}</h2>
     <div class="ps-many">${n.by.map(e => {
       const player = latest.get(e.id) || e;
-      return `<div class="ps-one passed-row">${avatarHTML(e, 'ra', presenceOf(player)?.online)}<b class="fr-name">${esc(e.name)}</b><small class="fr-sub">${sub(player) || tx('levelWord', player.level)}</small>${heartBtn(e)}</div>`;
+      return `<div class="ps-one passed-row"><button class="ps-pic" data-pscard="${esc(e.id)}" aria-label="${esc(tx('passedSee', e.name))}">${avatarHTML(e, 'ra', presenceOf(player)?.online)}</button><b class="fr-name">${esc(e.name)}</b><small class="fr-sub">${sub(player) || tx('levelWord', player.level)}</small>${heartBtn(e)}</div>`;
     }).join('')}</div>`;
   }
   openModal(`${top}
@@ -67,6 +69,7 @@ function showPassed() {
   };
   if (single) $('#psCheer').onclick = ev => cheer(n.by[0], ev.currentTarget);
   $('#modalBox').querySelectorAll('.heart-btn').forEach(btn => btn.onclick = () => cheer(n.by.find(e => e.id === btn.dataset.pid), btn));
+  $('#modalBox').querySelectorAll('[data-pscard]').forEach(b => b.onclick = () => { closeModal(); openRankCard(b.dataset.pscard); });
   $('#psOk').onclick = () => { closeModal(); startLevel(S.level); };
   $('#psMenu').onclick = closeModal;
 }

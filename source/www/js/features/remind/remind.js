@@ -11,11 +11,13 @@
    The rules (hard limits from the review, 2.02 ground rules):
    - opt-in, asked after a daily win from the second day the player plays, at most three times (REMIND_RULES.ask);
      "Niet nu" only waits, her own switch-off in the Seintjes pop-up is final
-   - at most one a day, never between 21:00 and 9:00, at the time the player usually starts playing (REMIND_RULES.play)
+   - at most one a day, at the time the player usually starts playing (REMIND_RULES.play); between 21:00 and 9:00 only
+     for someone who often plays at that hour herself (owner 2026-12-19: "When someone playts a lot in this time it
+     should remind them still")
    - plain texts: no countdowns, no guilt, no loss; the family week one says only what the app knew at the last visit
    Save: S.remind = { asked, asks: <times asked>, askDay: <day of the last ask>, quit: 1 once she switched them off
-   herself, on, daily, week, opens: [hours of the last ten opens], plays: [[day, minute of the day's first game | null],
-   the last 14 play days], first: <first day seen>, auto: 1 once sent to
+   herself, on, daily, week, opens: [hours of the last ten opens], plays: [[play day, minute of its first game | null,
+   the hours it had games in (bits 0-23)], the last 14 play days; a play day runs from 4:00 to 4:00], first: <first day seen>, auto: 1 once sent to
    the phone's Autostart screen, rev: 1 once the Play review box was asked for }.
    Events: remind { a: ask|yes|no|step|step_ok|home|auto|sched|open|off, rk: daily|week, n }.
 
@@ -27,8 +29,11 @@ const Remind = (() => {
     daily: 3,            // daily reminders, on days the daily puzzle is not done
     weekly: 3,           // then one a week this many times, then nothing
     max: 6,              // never more planned than this
-    hourMin: 9,          // quiet hours: nothing before 9:00 ...
-    hourMax: 20,         // ... and nothing after 20:59 (the last time is 20:45)
+    hourMin: 9,          // the night: nothing before 9:00 ...
+    hourMax: 20,         // ... and nothing after 20:59 (the last time is 20:45), unless the player is up then herself:
+    // an hour is hers when she started games in it on at least `upDays` of her last play days (usualUp; the owner,
+    // 2026-12-19: "When someone playts a lot in this time it should remind them still"). The server's passed seintjes
+    // use the same hours (push/<pid>/up).
     defaultHour: 10,     // before the game knows when the player plays
     ring: 10,            // (fallback for saves from before play times: the most common hour of this many last opens)
     // The time of a reminder (owner, 2026-12-19: "The seintjes should be pushed more on their normal play time not when
@@ -37,7 +42,7 @@ const Remind = (() => {
     // most recent), its middle game sets the time, rounded down to `step` minutes. A first game that starts within
     // `tapMin` minutes of a tap on a reminder does not count (it would teach the reminder its own time). No hour of her
     // own to pick any more (the Eerder/Later buttons of 2.02 are gone; a saved `hour` is ignored).
-    play: Object.freeze({ days: 14, near: 60, step: 15, tapMin: 30 }),
+    play: Object.freeze({ days: 14, near: 60, step: 15, tapMin: 30, dayFrom: 4, upDays: 2 }),
     aheadH: 2,           // today's reminder only when the hour is at least this far away (not right after a visit)
     streakFrom: 2,       // mention the streak from this many days
     weekHour: 18,        // the family week one: Sunday at this hour
@@ -102,19 +107,34 @@ const Remind = (() => {
   const atMin = (d, k, min) => atHour(d, k, Math.floor(min / 60), min % 60);
   const clampH = h => Math.max(R.hourMin, Math.min(R.hourMax, Math.round(h)));
   const clampM = m => Math.max(R.hourMin * 60, Math.min(R.hourMax * 60 + 60 - R.play.step, m));
+  const night = h => h < R.hourMin || h > R.hourMax;
+  // a play day starts at 4:00 (a night owl's game after midnight still belongs to her evening)
+  const playDay = now => dayKey(new Date(now - R.play.dayFrom * 36e5));
+  const shift = m => (m - R.play.dayFrom * 60 + 1440) % 1440, unshift = m => (m + R.play.dayFrom * 60) % 1440;
   // the week as the game counts it (family/week.js weekInfo): Monday's day key
   const weekId = d => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
 
-  // the time the player usually starts playing, in minutes after midnight, within 9:00-20:45 (REMIND_RULES.play)
+  // the hours the player is up and playing: bit h set when she started games in hour h on at least upDays play days
+  function usualUp(r) {
+    const count = new Array(24).fill(0);
+    for (const p of (r && Array.isArray(r.plays) ? r.plays : [])) {
+      const mask = Array.isArray(p) && Number.isInteger(p[2]) ? p[2] : Array.isArray(p) && Number.isFinite(p[1]) ? 1 << Math.floor(p[1] / 60) : 0;
+      for (let h = 0; h < 24; h++) if (mask & (1 << h)) count[h]++;
+    }
+    return count.reduce((m, c, h) => c >= R.play.upDays ? m | (1 << h) : m, 0);
+  }
+  // the time the player usually starts playing, in minutes after midnight (REMIND_RULES.play): within 9:00-20:45,
+  // or in the night when that is an hour she is up herself (usualUp)
   function usualMin(r) {
     const P = R.play;
-    const ms = (r && Array.isArray(r.plays) ? r.plays : []).map(p => Array.isArray(p) ? p[1] : null).filter(Number.isFinite);
+    const ms = (r && Array.isArray(r.plays) ? r.plays : []).map(p => Array.isArray(p) ? p[1] : null).filter(Number.isFinite).map(shift);
     if (!ms.length) return usualHour(r) * 60;
     const close = c => ms.filter(x => Math.abs(x - c) <= P.near);
     let best = ms[ms.length - 1];
     for (let i = ms.length - 1; i >= 0; i--) if (close(ms[i]).length > close(best).length) best = ms[i];
     const near = close(best).sort((a, b) => a - b);
-    return clampM(Math.floor(near[(near.length - 1) >> 1] / P.step) * P.step);
+    const m = unshift(Math.floor(near[(near.length - 1) >> 1] / P.step) * P.step);
+    return night(Math.floor(m / 60)) && !(usualUp(r) & (1 << Math.floor(m / 60))) ? clampM(m) : m;
   }
   // before any play time is known: the most common hour of the last opens (a tie: the most recent), within 9-20
   function usualHour(r) {
@@ -134,16 +154,22 @@ const Remind = (() => {
     if (!r.first) r.first = dayKey(d);
     return r;
   }
-  // a game starts: the first one of the day gives that day's play time (none when it came right after a tap on a reminder)
-  // (the same object back when this day already has its game)
+  // a game starts: the first one of the play day gives that day's play time (none when it came right after a tap on a
+  // reminder); every game marks its hour (usualUp). The same object back when nothing new was learned.
   function notePlay(r, now, tapAt) {
     r = r || {};
-    const d = new Date(now), day = dayKey(d);
+    const d = new Date(now), day = playDay(now), bit = 1 << d.getHours();
     const plays = (Array.isArray(r.plays) ? r.plays : []).filter(p => Array.isArray(p) && typeof p[0] === 'string');
-    if (plays.some(p => p[0] === day)) return r;
+    const i = plays.findIndex(p => p[0] === day);
+    if (i >= 0) {
+      const mask = Number.isInteger(plays[i][2]) ? plays[i][2] : 0;
+      if (mask & bit) return r;
+      const p = [...plays]; p[i] = [plays[i][0], plays[i][1], mask | bit];
+      return { ...r, plays: p };
+    }
     r = { ...r };
     const tapped = Number.isFinite(tapAt) && now >= tapAt && now - tapAt < R.play.tapMin * 60000;
-    r.plays = [...plays, [day, tapped ? null : d.getHours() * 60 + d.getMinutes()]].slice(-R.play.days);
+    r.plays = [...plays, [day, tapped ? null : d.getHours() * 60 + d.getMinutes(), bit]].slice(-R.play.days);
     return r;
   }
   // how often the question came already (a save from before 2.02's three asks only knows "asked")
@@ -203,7 +229,7 @@ const Remind = (() => {
     return items.slice(0, R.max).map((x, i) => ({ id: i + 1, ...x }));
   }
 
-  const api = { REMIND_RULES, plan, usualMin, usualHour, noteOpen, notePlay, askDue, askCount, weekId, dayKey };
+  const api = { REMIND_RULES, plan, usualMin, usualUp, usualHour, noteOpen, notePlay, askDue, askCount, weekId, dayKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   return api;
 })();
@@ -230,14 +256,11 @@ if (typeof window !== 'undefined' && typeof TEXT !== 'undefined') {
     set_remWeek: ['🏆 Familieweek', '🏆 Family week'],
     set_remPass: ['🏃 Iemand haalt je in', '🏃 Someone passes you'],
     remEasy: ['🔔 Zeg het me meteen', '🔔 Tell me right away'],
-    remEasyName: ['Seintjes', 'Reminders'],
-    remEasyLine: ['Hoor wie je inhaalt', 'Hear who passes you'],
-    remEasyGo: ['Aan', 'On'],
+    remEasyLine: ['🔔 Hoor wie je inhaalt', '🔔 Hear who passes you'],
     remBlocked: ['Seintjes staan uit in de instellingen van je telefoon.', 'Reminders are switched off in your phone\'s settings.'],
     remOpenSettings: ['Aanzetten', 'Switch on'],
     remAuto: ['Is het spel dicht, dan komt het seintje alleen als „Automatisch starten” aan staat.', 'With the game closed, a reminder only comes when "Autostart" is on.'],
     remLink: [on => `🔔 Seintjes: ${on ? 'aan' : 'uit'}`, on => `🔔 Reminders: ${on ? 'on' : 'off'}`],
-    remSetNote: ['Nooit tussen 21 en 9 uur. Per dag hooguit 1 dagpuzzel en 3 keer ingehaald.', 'Never between 9 pm and 9 am. At most 1 daily puzzle and 3 passes a day.'],
     remDone: ['Klaar', 'Done'],
   });
   // MainActivity calls these: a tap on a reminder while the game is open, and the answers of remindAsk / reviewAsk
@@ -410,32 +433,45 @@ async function remindChatPic() {
   } catch (e) { return ''; }
 }
 // The picture in a ranking seintje: "someone passed you" (sent by the server, functions/lib/passed.js) and the family
-// week's Sunday one (owner, on the stills: the tiles there were "not in theme for whats meant"). The look's `chatWeek`:
-// the week ranking's yellow race tile, me (my own avatar, the pink rim and "jij") on the track with a runner just past
-// me (an orange rim), the cup at the end. Folded, the phone shows its middle square: me and the runner. No names and no
-// points: it is drawn ahead and fits any pass. PNG, no prefix; '' when it cannot be drawn.
+// week's Sunday one (owner, on the stills: the tiles there were "not in theme for whats meant"; then "Almost there. But
+// this is the right direction. You can do better"). The look's `chatWeek`: a race on the sunflower field. Sky, the hill
+// with sunflowers, a cream track with the start on the left and a chequered finish with the cup on the right. In the
+// middle (folded, the phone shows only the middle square): me (my own avatar, the pink rim and "jij") and the runner
+// dashing past me (an orange rim, speed lines, a dust puff). No names and no points: it is drawn ahead and fits any
+// pass. PNG, no prefix; '' when it cannot be drawn.
 const REMIND_WEEK = { w: 300, h: 104, scale: 3 };
 async function remindWeekPic() {
   try {
     const W = REMIND_WEEK.w, H = REMIND_WEEK.h, me = await remindAvatarPng();
     // both inside the middle square (H wide) the phone shows folded
-    const mx = W / 2 - 20, rx = W / 2 + 26;
+    const mx = W / 2 - 26, rx = W / 2 + 30, ty = 80;
     const emo = `font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif`;
-    const ring = (x, size, rim, inner) => `<div style="position:absolute;left:${x - size / 2}px;top:${62 - size}px;width:${size}px;height:${size}px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff,0 0 0 ${rim},0 4px 0 3px rgba(90,58,0,.4);overflow:hidden;display:flex;align-items:center;justify-content:center">${inner}</div>`;
-    const tx_ = isEn() ? 'you' : 'jij';
-    const c = await remindCanvas(W, H, REMIND_WEEK.scale, `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px;font-family:Nunito,Arial,sans-serif">` +
-      `<div style="position:absolute;inset:0 0 6px 0;border-radius:18px;background:linear-gradient(160deg,#fff1a8,#ffd75e 45%,#f6b92b);box-shadow:0 5px 0 #d99a12"></div>` +
-      // the track: white up to me, the cup at its end
-      `<div style="position:absolute;left:18px;right:18px;top:68px;height:11px;border-radius:6px;background:rgba(90,58,0,.18)"></div>` +
-      `<div style="position:absolute;left:18px;width:${mx - 18}px;top:68px;height:11px;border-radius:6px;background:#fff"></div>` +
-      `<div style="position:absolute;left:${W - 40}px;top:56px;font-size:22px;line-height:1;${emo}">🏆</div>` +
-      // the stalks from the pictures to the track
-      `<div style="position:absolute;left:${mx - 1.5}px;top:58px;width:3px;height:12px;background:#e85d9a"></div>` +
-      `<div style="position:absolute;left:${rx - 1}px;top:44px;width:2px;height:26px;background:rgba(90,58,0,.45)"></div>` +
-      ring(mx, 46, '5px #e85d9a', me ? `<img src="data:image/png;base64,${me}" style="width:100%;height:100%"/>` : `<span style="font-size:28px;${emo}">${S.avatar || '🙂'}</span>`) +
-      `<div style="position:absolute;left:${rx - 19}px;top:2px;width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff,0 0 0 4px #ff8a1f,0 4px 0 3px rgba(90,58,0,.4);display:flex;align-items:center;justify-content:center;font-size:25px;${emo}">🏃</div>` +
-      `<div style="position:absolute;left:${rx - 44}px;top:12px;font-size:16px;line-height:1;opacity:.9;${emo}">💨</div>` +
-      `<div style="position:absolute;left:${mx - 18}px;top:84px;width:36px;text-align:center;border-radius:8px;background:#e85d9a;color:#fff;font-size:11px;font-weight:900;line-height:14px">${tx_}</div>` +
+    const at = (x, y, w, h, css, inner = '') => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;${css}">${inner}</div>`;
+    const ring = (x, y, size, rim, inner) => at(x - size / 2, y - size / 2, size, size, `border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff,0 0 0 ${rim},0 4px 0 3px rgba(60,90,20,.35);overflow:hidden;display:flex;align-items:center;justify-content:center`, inner);
+    const flower = (x, y, px) => at(x, y, px, px, `font-size:${px}px;line-height:1;${emo}`, '🌻');
+    const you = isEn() ? 'you' : 'jij';
+    const chequer = 'repeating-conic-gradient(#3b2a14 0 25%,#fff 0 50%) 0 0/8px 8px';
+    const c = await remindCanvas(W, H, REMIND_WEEK.scale, `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px;overflow:hidden;border-radius:18px;font-family:Nunito,Arial,sans-serif">` +
+      // the sunflower field: sky with the sun, the green hill, sunflowers along the back
+      at(0, 0, W, H, 'background:linear-gradient(#9fd8f5,#d9f0f7 55%,#fff6d8)') +
+      at(W - 70, -26, 64, 64, 'border-radius:50%;background:radial-gradient(#fff6b0,#ffd84d 60%,rgba(255,216,77,0) 72%)') +
+      at(-30, 56, W + 60, 90, 'border-radius:50% 50% 0 0/40px 40px 0 0;background:linear-gradient(#8fd16a,#5cb046)') +
+      [[6, 44, 20], [30, 50, 16], [52, 46, 18], [232, 50, 16], [250, 44, 20]].map(f => flower(...f)).join('') +
+      // the track: cream, white up to me, the start line left, the chequered finish with the cup right
+      at(14, ty - 6, W - 28, 12, 'border-radius:6px;background:#f3e3b5;box-shadow:inset 0 -2px 0 rgba(120,80,0,.18)') +
+      at(14, ty - 6, mx - 14, 12, 'border-radius:6px;background:#fff') +
+      at(18, ty - 10, 3, 20, 'background:#fff;border-radius:2px;opacity:.9') +
+      at(W - 34, ty - 12, 10, 24, `background:${chequer};border-radius:2px;box-shadow:0 0 0 1.5px #fff`) +
+      at(W - 30, ty - 40, 26, 26, `font-size:24px;line-height:1;${emo};filter:drop-shadow(0 2px 0 rgba(90,58,0,.3))`, '🏆') +
+      // the runner dashing past me: speed lines and a dust puff behind, a little higher (a leap)
+      [0, 7, 14].map((d, i) => at(rx - 44 + i * 5, 12 + d, 22 - i * 5, 3.5, 'border-radius:2px;background:#fff;box-shadow:0 1px 0 rgba(90,58,0,.15)')).join('') +
+      at(rx - 30, ty - 13, 22, 14, 'border-radius:50%;background:radial-gradient(rgba(255,255,255,.95),rgba(255,255,255,0) 70%)') +
+      at(rx - 1, 48, 2, ty - 48, 'background:rgba(90,58,0,.35)') +
+      ring(rx, 30, 38, '4px #ff8a1f', `<span style="font-size:27px;line-height:1;${emo};transform:scaleX(1)">🏃</span>`) +
+      // me: my own picture, the pink rim, "jij" under the track
+      at(mx - 1.5, 64, 3, ty - 64, 'background:#e85d9a') +
+      ring(mx, 48, 42, '5px #e85d9a', me ? `<img src="data:image/png;base64,${me}" style="width:100%;height:100%"/>` : `<span style="font-size:28px;${emo}">${S.avatar || '🙂'}</span>`) +
+      at(mx - 18, ty + 8, 36, 14, 'text-align:center;border-radius:8px;background:#e85d9a;color:#fff;font-size:11px;font-weight:900;line-height:14px', you) +
       `</div>`);
     return remindPng(c);
   } catch (e) { return ''; }
@@ -718,7 +754,6 @@ function openRemindSettings(back = closeModal) {
     <div class="rem-set">${row('remDaily', r.on && r.daily)}${fam ? row('remWeek', r.on && r.week) : ''}${pushCan() ? row('remPass', passOn()) : ''}
     ${any && !remindAllowed() ? `<div class="rem-blocked"><span>${tx('remBlocked')}</span><button class="btn2 small" id="remSys">${tx('remOpenSettings')}</button></div>` : ''}</div>
     ${any && remindAllowed() && remindAutoNeed() ? `<div class="rem-blocked rem-auto"><span>${tx('remAuto')}</span><button class="btn2 small" id="remAuto">${tx('remOpenSettings')}</button></div>` : ''}
-    <p class="rem-note">${tx('remSetNote')}</p>
     ${remindTestOn() ? `<div class="set-row rem-test"><span>🧪 ${isEn() ? 'Test reminder (10 s)' : 'Proefseintje (10 s)'}</span><span class="rem-hbtn"><button class="btn2 small" id="remTest">${isEn() ? 'A card' : 'A kaart'}</button><button class="btn2 small" id="remTestB">${isEn() ? 'B message' : 'B bericht'}</button><button class="btn2 small" id="remTestC">${isEn() ? 'C plain' : 'C gewoon'}</button><button class="btn2 small" id="remTestD">D</button><button class="btn2 small" id="remTestE">E</button><button class="btn2 small" id="remTestF">F</button></span></div>` : ''}
     <button class="big-btn play" id="remDone"><span class="bb-text"><b>${tx('remDone')}</b></span></button>`);
   const reopen = () => openRemindSettings(back);
@@ -786,7 +821,7 @@ function onPushEvent(json) {
 // the address and what the server needs, sent when it changed (and once a week, so a lost write comes back)
 async function pushSave(tok) {
   const r = remState();
-  const rec = { tok: tok.slice(0, 4096), lang: isEn() ? 'en' : 'nl', min: Remind.usualMin(r), tz: new Date().getTimezoneOffset() };
+  const rec = { tok: tok.slice(0, 4096), lang: isEn() ? 'en' : 'nl', min: Remind.usualMin(r), up: Remind.usualUp(r), tz: new Date().getTimezoneOffset() };
   const key = JSON.stringify(rec);
   if (r.pushSent === key && Date.now() - (r.pushAt || 0) < 7 * 864e5) return;
   try {
@@ -822,5 +857,7 @@ function remindEasyOn(done = () => { }) {
 // the ranking's quiet line (family/ranking.js rankPageHTML)
 // (owner, on the stills: "design better so it fits in": one row like the players' rows, the bell in the picture's place,
 // a small green "Aan" where the points stand; the whole row is the button)
-const remindEasyLineHTML = () => remindEasyDue() ? `<div class="rrow tight rem-easy" data-remon="1" role="button"><span class="rk"></span><span class="rav"><span class="ra rem-bell-av">🔔</span></span><span class="rn"><span class="nm1"><span class="nmt">${tx('remEasyName')}</span></span><small>${tx('remEasyLine')}</small></span><span class="rp"><span class="rem-on">${tx('remEasyGo')}</span></span><span class="hb"></span></div>` : '';
+// (owner, 2026-12-19, on the stills: the row "is too prominent. Im vetoing it here in this big way"): one quiet grey
+// line under the list, like "Iedereen uit"
+const remindEasyLineHTML = () => remindEasyDue() ? `<p class="world-off rem-easy"><button class="link-btn" data-remon="1">${tx('remEasyLine')}</button></p>` : '';
 

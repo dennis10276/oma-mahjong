@@ -334,6 +334,7 @@ const NODES = {
       lang: { '.validate': "newData.val() === 'nl' || newData.val() === 'en'" },
       min: { '.validate': num(0, 1439) },
       tz: { '.validate': num(-900, 900) },
+      up: { '.validate': num(0, 16777215) },   // the hours she often plays (bits 0-23): those are never quiet
       t: { '.validate': 'newData.isNumber()' },
       day: { '.validate': str(10) },
       n: { '.validate': num(0, 100) },

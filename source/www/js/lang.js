@@ -167,6 +167,7 @@ const TEXT = {
   gritRestartToast: [n => `🌼 Bijna-bloem +1 (${n}/5)`, n => `🌼 Almost-flower +1 (${n}/5)`],
   gritBloom: [n => `🌼 Bloem vol! +${n} 🪙`, n => `🌼 Full bloom! +${n} 🪙`],
   passedByOne: [n => `${n} haalde je in`, n => `${n} passed you`],
+  passedSee: [n => `👆 Kijk wat ${n} heeft`, n => `👆 See what ${n} has`],
   passedPlace: [n => `Jij staat nu ${n}e in de familie`, n => `You're now #${n} in the family`],
   passedPlay: [n => `Speel level ${n}`, n => `Play level ${n}`],
   passedCheer: ['💛 Juich toe', '💛 Send a cheer'],

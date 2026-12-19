@@ -865,6 +865,9 @@
           "tz": {
             ".validate": "newData.isNumber() && newData.val() >= -900 && newData.val() <= 900"
           },
+          "up": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16777215"
+          },
           "t": {
             ".validate": "newData.isNumber()"
           },

@@ -597,10 +597,11 @@ The owner uses more than one AI agent on this project. Read this before changing
   the phone still refuses, one step to the phone's settings (`remindStep`; Android shows its own question at most
   twice, `Android.remindCanAsk()`), and one line on the home screen while reminders she asked for cannot come
   (`remindHomeLine`: switched off on the phone, or Autostart off). Never the direct battery question or exact
-  alarms (Google Play allows those only to chat, safety, alarm and calendar apps); at most one a day; never 21:00-9:00; at the
-  time she usually starts playing (owner, 2026-12-19: "pushed more on their normal play time not when they decide"): the
+  alarms (Google Play allows those only to chat, safety, alarm and calendar apps); at most one a day; 21:00-9:00 only in an hour she
+  often plays herself (owner, 2026-12-19: "When someone playts a lot in this time it should remind them still": an hour
+  with games on 2+ of her play days, `Remind.usualUp`; a play day runs 4:00-4:00); at the time she usually starts playing (owner, 2026-12-19: "pushed more on their normal play time not when they decide"): the
   first game of each of the last 14 play days (`S.remind.plays`, `Remind.notePlay` from board.js `begin`), the busiest
-  spot within an hour, its middle game, down to the quarter, 9:00-20:45 (`Remind.usualMin`, `REMIND_RULES.play`); a game
+  spot within an hour, its middle game, down to the quarter, else within 9:00-20:45 (`Remind.usualMin`, `REMIND_RULES.play`); a game
   right after a tap on a reminder teaches nothing; no hour of her own any more (Eerder/Later are gone, a saved `hour` is
   ignored; before any game is known: the old hour of the last ten opens); 3 daily, then 3 weekly, then silence until the game is
   opened again (every open plans afresh). The family week one (Sunday 18:00, own switch, only in a family where someone
@@ -691,10 +692,11 @@ The owner uses more than one AI agent on this project. Read this before changing
   (`S.remind.pass === false`, which deletes the record). The server (`functions/lib/passed.js`, triggers in index.js)
   compares a changed circle card / 🌐 Iedereen score line with the others: anyone above or level before and below now
   (week points of this week, or level then stars) gets "Ingehaald! 🏃 / Henk ging je voorbij." through `PushService`
-  (button "Pak je plek terug", opens the ranking). Never 21:00-9:00 on the phone's clock (a night pass waits and comes at
-  her usual play time, `passedLater` every 15 min), at most 3 a day, the same passer once in 15 minutes. Whoever does not
-  get them yet has one tap to turn everything on: "🔔 Zeg het me meteen" in the passed pop-up and a quiet line on the
-  ranking (`remindEasyOn`). "Mijn gegevens wissen" removes `push/<pid>`. Tests: `functions/test/passed.test.js`,
+  (button "Pak je plek terug", opens the ranking). Quiet 21:00-9:00 on the phone's clock except her own hours (`push/<pid>/up`;
+  a quiet-hour pass waits and comes at her usual play time, `passedLater` every 15 min), at most 3 a day, the same passer once in 15 minutes. Whoever does not
+  get them yet has one tap to turn everything on: "🔔 Zeg het me meteen" in the passed pop-up and one small grey line under the
+  ranking (`remindEasyOn`; the owner vetoed a full row). A tap on the passer's picture opens their card (what they wear
+  and how they got it). "Mijn gegevens wissen" removes `push/<pid>`. Tests: `functions/test/passed.test.js`,
   `t_remind_push.js`, `circles_rules_emulator.js`. The privacy page (website/pages/*/privacy.html) lists it.
 
 ## Firebase

@@ -111,6 +111,10 @@ module.exports = [
       // now everything is on: no button, no ranking line
       await p.evaluate(() => { closeModal(); S.passedNews = { by: onlineEntries('all').slice(0, 1), rank: 2 }; showPassed(); }); await sleep(400);
       t.ok(!(await p.evaluate(() => !!document.querySelector('#psRemind'))), 'next time: no button');
+      // (owner: "Show me what cool stuff Henk has and how he got it if i click on it"): a tap on the picture opens their card
+      t.ok(await p.evaluate(() => /Kijk wat .+ heeft/.test(document.querySelector('[data-pscard]').innerText)), 'the picture says it can be tapped');
+      await p.evaluate(() => document.querySelector('[data-pscard]').click()); await sleep(500);
+      t.eq(await p.evaluate(() => { const c = document.querySelector('#modal:not(.hidden) .rank-card h2'); return c && c.textContent; }), await p.evaluate(() => onlineEntries('all')[0].name), 'their card, with what they wear and why');
       // several passers: one tile each, the name readable under the picture (the row grid once squeezed it to 36px)
       await p.evaluate(() => { closeModal(); S.passedNews = { by: [1, 2, 3].map(i => ({ ...onlineEntries('all')[0], name: 'Mama' + i, pid: 'pz' + i })), rank: 4 }; showPassed(); }); await sleep(400);
       const names = await p.evaluate(() => [...document.querySelectorAll('#modal:not(.hidden) .ps-one .fr-name')].map(b => [b.scrollWidth <= b.clientWidth + 1, b.getBoundingClientRect().width > 50]));
@@ -122,9 +126,11 @@ module.exports = [
       // a player who has them off: the ranking's quiet line, one tap
       const q = await t.phone({ state: st(), db: db(), init: fakeAndroid, initArg: { allowed: false } });
       await q.evaluate(() => show('ranking')); await sleep(600);
-      t.eq(await q.evaluate(() => document.querySelector('.rem-easy') && document.querySelector('.rem-easy').innerText.replace(/\s+/g, ' ').trim()), '🔔 Seintjes Hoor wie je inhaalt Aan', 'the ranking row');
-      // (owner: "design better so it fits in": as tall as a player's row)
-      t.eq(await q.evaluate(() => [document.querySelector('.rem-easy').offsetHeight, document.querySelector('.rrow.tight:not(.rem-easy)').offsetHeight]), [60, 60], 'as tall as a player\'s row');
+      t.eq(await q.evaluate(() => document.querySelector('.rem-easy') && document.querySelector('.rem-easy').innerText.replace(/\s+/g, ' ').trim()), '🔔 Hoor wie je inhaalt', 'the ranking line');
+      // (owner: "This is too prominent. Im vetoing it herein this big way": one small grey line, no box, lower than a row)
+      const look = await q.evaluate(() => { const l = document.querySelector('.rem-easy'), b = l.querySelector('button'), cs = getComputedStyle(b);
+        return { h: l.offsetHeight, row: document.querySelector('.rrow.tight').offsetHeight, bg: getComputedStyle(l).backgroundColor, shadow: getComputedStyle(l).boxShadow, size: parseFloat(cs.fontSize) }; });
+      t.ok(look.h < look.row && look.bg === 'rgba(0, 0, 0, 0)' && look.shadow === 'none' && look.size <= 16, 'a quiet line, not a row', look);
       await q.evaluate(() => document.querySelector('[data-remon]').click()); await sleep(800);
       t.ok((await calls(q)).includes('pushOn'), 'one tap: on');
       t.ok(!(await q.evaluate(() => !!document.querySelector('.rem-easy'))), 'the line is gone');

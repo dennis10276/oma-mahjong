@@ -212,12 +212,12 @@ module.exports = [
       // a tap on a reminder, then a game right after: that day teaches nothing
       await p.evaluate(() => window.remindOpen('daily', '')); await sleep(300);
       await p.evaluate(() => __mj.startLevel(30)); await sleep(800);
-      t.eq(await p.evaluate(() => __mj.S.remind.plays.slice(-1)[0]), ['2026-10-07', null], 'a game right after a tap on a reminder: no time');
+      t.eq(await p.evaluate(() => __mj.S.remind.plays.slice(-1)[0]), ['2026-10-07', null, 1 << 15], 'a game right after a tap on a reminder: no time');
       // a day without a tap: the first game sets the time
       const p2 = await t.phone({ state: st({ since: '2026-10-01', remind: { ...on, plays: [] } }), init: fakeAndroid, initArg: {} });
       await sleep(400);
       await p2.evaluate(() => __mj.startLevel(30)); await sleep(800);
-      t.eq(await p2.evaluate(() => __mj.S.remind.plays), [['2026-10-07', 15 * 60]], 'her first game today at 15:00');
+      t.eq(await p2.evaluate(() => __mj.S.remind.plays), [['2026-10-07', 15 * 60, 1 << 15]], 'her first game today at 15:00');
       await p2.evaluate(() => __mj.startLevel(30)); await sleep(500);
       t.eq(await p2.evaluate(() => __mj.S.remind.plays.length), 1, 'a second game the same day changes nothing');
       await p.ctx.close(); await p2.ctx.close();
