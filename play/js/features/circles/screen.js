@@ -221,7 +221,7 @@ function openCircles() {
   $('#ciCode').onclick = () => askInviteCode();
   if ($('#ciInvite')) $('#ciInvite').onclick = () => shareInvite(cid, c);
   if ($('#ciPass')) $('#ciPass').onclick = () => familyPass.offer(cid, c);
-  if ($('#ciLife')) $('#ciLife').onclick = async () => { $('#ciLife').disabled = true; const r = await passUseLife(cid); if (!r || r.state !== 'granted') toast(tx('circleFail')); closeModal(); };
+  if ($('#ciLife')) $('#ciLife').onclick = async () => { $('#ciLife').disabled = true; $('#ciLife').querySelector('b').textContent = tx('passBusy'); const r = await passUseLife(cid); if (!r || r.state !== 'granted') toast(tx('circleFail')); closeModal(); };
   if ($('#ciLeave')) $('#ciLeave').onclick = () => confirmLeave(cid, c);
 }
 /* The Familiepas: circles/pass.js (familyPass). */
@@ -244,7 +244,8 @@ function startCircle(voucher = '') {   // voucher: a pass code bought on the web
   $('#ciMake').onclick = async () => {
     const name = Circles.cleanName($('#ciName').value);
     if (!name) { $('#ciName').focus(); return; }
-    $('#ciMake').disabled = true;
+    $('#ciMake').disabled = true; $('#ciName').disabled = true;
+    $('#ciMake').querySelector('b').textContent = tx('circleMaking');   // at once: the tap was seen (owner 19 Dec: "felt a bit slow")
     const cid = Circles.newCid(), code = Circles.newCode();
     // invited from another circle? that circle gets 2 extra places (once)
     const fromCid = myCircleIds().find(id => circleData.list[id].members?.[S.pid]?.via && circleData.list[id].owner !== S.pid && !circleData.list[id].bonus?.[S.pid]);
@@ -255,12 +256,19 @@ function startCircle(voucher = '') {   // voucher: a pass code bought on the web
     if (await patchRoot(w)) {
       S.circleCur = cid; S.circleCodes = { ...(S.circleCodes || {}), [cid]: code }; save();
       logEvt('circle_new', { cid, kind, from: fromCid || undefined });
-      if (voucher) await passRedeem(voucher, cid);
-      else if (lifeLeft() > 0) await passUseLife(cid);   // one of my "2 more families" (lifetime pass), or a tester's lifetime pass
-      await fetchCircleRanking();
+      // the family as just written goes on screen at once and the invite sheet comes straight after; the pass (a server
+      // call that can take seconds) and the fresh reads follow behind it. Before 19 Dec 2026 the button waited for both
+      // (owner: "Making a family felt a bit slow ... before I got to the invite screen"; test t_pass.js "quick").
+      circleData.list[cid] = Circles.madeCircle(w, cid, S.pid); saveCircles();
+      localStorage.setItem(LB_CACHE, JSON.stringify(Circles.entries(circleData.list[cid]).map(e => ({ ...e, t: Date.now() }))));
       closeModal(); if (curScreen === 'ranking') renderRanking();
       shareInvite(cid, circleData.list[cid]);
+      // one of my "2 more families" (lifetime pass), or a tester's lifetime pass; a granted pass reads the families again itself
+      (voucher ? passRedeem(voucher, cid) : lifeLeft() > 0 ? passUseLife(cid) : Promise.resolve(null))
+        .then(j => j && j.state === 'granted' ? true : fetchCircleRanking().then(ok => { if (ok && curScreen === 'ranking') renderRanking(); }))
+        .catch(() => { });
     } else {
+      $('#ciName').disabled = false; $('#ciMake').querySelector('b').textContent = tx('circleMake');
       logEvt('circle_fail', { kind, st: patchFail, from: fromCid || undefined, on: navigator.onLine ? 1 : 0 });   // (19 Dec 2026: refused without a trace)
       $('#ciMake').disabled = false; $('#ciErr').textContent = tx('circleFail'); $('#ciErr').hidden = false;
     }
@@ -317,13 +325,14 @@ async function offerInvite(code) {
     <button class="link-btn" id="ivNo">${tx('notNow')}</button>`, true, null, 'circles-panel');
   $('#ivNo').onclick = closeModal;
   $('#ivJoin').onclick = async () => {
-    $('#ivJoin').disabled = true;
+    $('#ivJoin').disabled = true; $('#ivJoin').querySelector('b').textContent = tx('passBusy');   // at once: the tap was seen
     if (await patchRoot(Circles.joinWrite({ cid: inv.cid, c, pid: S.pid, score: circleScore(), code }))) {
       S.circleCur = inv.cid; S.invitedBy = { ...(S.invitedBy || {}), [inv.cid]: String(inv.bn || '').slice(0, 24) }; save();   // (who: for "waar Daan je uitnodigde", circles/invite.js)
       logEvt('circle_join', { cid: inv.cid, by: inv.by });
       await fetchCircleRanking(); closeModal(); show('ranking');
     } else {
       logEvt('circle_fail', { join: 1, st: patchFail, on: navigator.onLine ? 1 : 0 });
+      $('#ivJoin').querySelector('b').textContent = tx('circleJoin');
       $('#ivJoin').disabled = false; $('#ivErr').textContent = tx('circleFail'); $('#ivErr').hidden = false;
     }
   };

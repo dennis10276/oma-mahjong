@@ -3,7 +3,7 @@
 'use strict';
 
 const STORE = 'omamj.v1', CUR = 'omamj.cur';
-const APP_VERSION = '2.02.5';
+const APP_VERSION = '2.02.6';
 // The name players see (the owner, 2026-12-17: "we want to name 2.02 1.0"). APP_VERSION stays the number that phones
 // compare to find an update (1.0 would be OLDER than 2.01.5, and no phone would ever fetch it), so only the shown name
 // starts again: 2.02 is "1.0", 2.02.1 is "1.0.1", 2.03 is "1.1". release.py has the same rule (shown_version) for the

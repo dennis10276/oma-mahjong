@@ -160,6 +160,15 @@
     if (from) w[`circles/${cid}/from`] = from;
     return w;
   }
+  /* The family createWrite just made, as the phone keeps it until the next read: the database's clock is "now" here. */
+  function madeCircle(w, cid, pid, now = Date.now()) {
+    const at = v => (v && typeof v === 'object' && v['.sv']) ? now : v;
+    const me = w[`circles/${cid}/members/${pid}`] || {};
+    const c = { name: w[`circles/${cid}/name`], owner: pid, kind: w[`circles/${cid}/kind`], cap: w[`circles/${cid}/cap`], n: 1, t: now,
+      members: { [pid]: { ...me, t: at(me.t) } } };
+    if (w[`circles/${cid}/from`]) c.from = w[`circles/${cid}/from`];
+    return c;
+  }
   /* The inviter's bonus: the circle I was invited from gets 2 places, once per player.
      from = that circle as I last read it. Returns {} when there is nothing to give. */
   function bonusWrite({ from, fromCid, pid, cid }) {
@@ -224,7 +233,7 @@
   }
 
   const api = { CIRCLES, SERVER_NOW, newCode, newCid, cleanCode, cleanName, codeFromUrl, doorFromUrl, DOORS, inviteLink, members, count, passRuns, isLife, freeEnd, passUntil, capOf, isFull, isMember,
-    state, trialDue, startOption, freeOnSeat, freeWrite, placesLeft, canTakeSeat, giftSeat, createWrite, bonusWrite, joinWrite, leaveWrite, cardWrite, seatWrite, entries };
+    state, trialDue, startOption, freeOnSeat, freeWrite, placesLeft, canTakeSeat, giftSeat, createWrite, madeCircle, bonusWrite, joinWrite, leaveWrite, cardWrite, seatWrite, entries };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalScope.Circles = api;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

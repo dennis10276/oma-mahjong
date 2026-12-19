@@ -1918,9 +1918,17 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .pick-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0 10px; }
 .pick-row button { background: #fff6dc; border: 2px solid #f0d48a; border-radius: 14px; padding: 5px 8px; font: 800 13.5px Nunito, sans-serif; color: #5a4214; min-height: 38px; }
 .pick-row button.on { background: #ffd75e; border-color: #e0a91f; }
-.inv-real { position: relative; margin: 4px auto 10px; width: min(236px, 62vw); height: 168px; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 14px rgba(80,50,0,.28); background: linear-gradient(#ffd75e 0 38px, #0f4a3a 38px); }
+/* until the picture is drawn (a second or more on a slow phone) the box shows the logo and the family name in the sheet's own
+   cream, never a dark block; it keeps its size with or without the picture (owner 19 Dec 2026: the yellow-green flash) */
+.inv-real { position: relative; margin: 4px auto 10px; width: min(236px, 62vw); height: 168px; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 14px rgba(80,50,0,.28); background: linear-gradient(#ffeaa6, #fff6dc); }
 .inv-real img { display: block; width: 100%; opacity: 0; transition: opacity .3s; }
 .inv-real.on img { opacity: 1; }
+.inv-ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; transition: opacity .3s; }
+.inv-ph img { width: 56px; height: 56px; border-radius: 14px; opacity: 1; box-shadow: 0 2px 6px rgba(80,50,0,.25); }
+.inv-ph b { font-size: 17px; font-weight: 900; color: #3b2a10; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv-real.on .inv-ph { opacity: 0; }
+/* a tall sheet opens without the bounce: growing past its size and back read as a big screen turning small */
+.modal-box.invite-sheet { animation: fadeIn .2s ease-out; }
 .inv-real::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: linear-gradient(rgba(255,246,220,0), #fff6dc); }
 .invite-sheet .bubble { margin: 0 4px 8px; background: #fff; border-radius: 14px 14px 14px 4px; padding: 8px 11px; font-size: 14px; line-height: 1.3; font-weight: 700; color: #2a2a2a; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.15); overflow-wrap: anywhere; }
 .invite-sheet .bubble u { color: #1a6fb5; text-decoration: none; font-size: 12.5px; }
