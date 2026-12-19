@@ -351,8 +351,6 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 .passed-dialog .ps-fig { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; overflow: hidden; }
 .passed-dialog .ps-fig svg { height: 94%; width: auto; max-width: 100%; display: block; }
 .passed-dialog .ps-av { width: 96px; height: 96px; font-size: 66px; margin-bottom: 8px; }
-.passed-dialog button.ps-hero { width: calc(100% + 8px); border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
-.passed-dialog .ps-see { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); white-space: nowrap; padding: 4px 12px; border-radius: 14px; background: rgba(255,255,255,.92); box-shadow: 0 2px 0 rgba(90,58,0,.18); font-size: 15px; font-weight: 900; color: var(--ink, #3b2a14); }
 .passed-dialog .ps-pic { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
 .passed-dialog .ps-run { position: absolute; right: 16%; bottom: 10%; font-size: 36px; line-height: 1; filter: drop-shadow(0 2px 0 rgba(90,58,0,.25)); }
 .passed-dialog h2 { margin-top: 2px; }
@@ -1272,19 +1270,6 @@ span.fx { font-size: inherit; }
 .fig-nx-tx b { font-size: 16px; font-weight: 900; line-height: 1.15; min-width: 0; }
 .fig-nx-tx small { font-size: 13.5px; font-weight: 800; white-space: nowrap; }
 .fig-nx .goal-bar { grid-column: 1 / -1; height: 8px; }
-/* someone else's figure as the wardrobe shows mine (figure/wardrobe.js figVisitHTML) */
-.fig-visit-box .fig-visit { text-align: left; }
-.fig-visit .fig-stage { justify-content: flex-start; }
-.fig-visit .fv-who { flex: 1; min-width: 0; }
-.fig-visit .fv-who h2 { margin: 0 0 6px; text-align: left; font-size: 24px; overflow: hidden; text-overflow: ellipsis; }
-.fig-visit .fig-next h4 { color: var(--ink); text-shadow: none; }
-.fig-visit .fig-next h4 span { color: var(--muted); font-weight: 800; }
-.fig-visit .fv-route { padding: 8px 12px 8px 8px; }
-.fig-visit .fv-ico { flex: none; width: 40px; text-align: center; font-size: 28px; line-height: 1; }
-.fig-visit .fv-bar { position: relative; margin: 4px 0 2px; overflow: visible; }
-.fig-visit .fv-me { position: absolute; top: 50%; transform: translate(-50%, -50%); padding: 0 5px; border-radius: 7px; background: #e85d9a; color: #fff; font-size: 10.5px; font-weight: 900; font-style: normal; line-height: 14px; box-shadow: 0 0 0 2px #fff; }
-.fig-visit .fv-next { grid-column: 1 / -1; color: var(--muted); font-size: 13px; white-space: normal; }
-.fig-visit .fig-list { margin-bottom: 12px; }
 /* "Nieuw voor je poppetje!": the pop-up after the win that earned a piece, and the one catch-up for older players */
 .fn-kick { font-size: 34px; line-height: 1; margin-bottom: 2px; }
 .fn-stage { margin: 8px auto; width: min(230px, 84%); border-radius: 22px; background: radial-gradient(circle at 50% 42%, #fffdf2, #ffeeb8 72%); padding: 8px 8px 4px; box-shadow: inset 0 0 0 2px #f1d98a; }
@@ -1689,6 +1674,12 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 #ranking .rrow.tight .rp .rsun { font-size: 13px; margin-right: 2px; vertical-align: 2px; }
 /* 2.02 H: the card behind a tap (family/card.js) */
 .rank-card { text-align: center; }
+/* the "Ingehaald" news on top of the passer's card (family/passed.js) */
+.rank-card .rc-passed { display: flex; align-items: center; justify-content: center; gap: 10px; margin: -4px 0 10px; padding: 8px 14px; border-radius: 18px; background: linear-gradient(160deg, #fff1a8, #ffd75e 45%, var(--gold)); box-shadow: 0 4px 0 var(--gold-d); color: #5a3a00; text-align: left; }
+.rank-card .rc-passed .ps-run { font-size: 34px; line-height: 1; flex: none; }
+.rank-card .rc-passed b { display: block; font-size: 22px; font-weight: 900; line-height: 1.15; }
+.rank-card .rc-passed small { display: block; font-size: 15px; font-weight: 800; opacity: .85; }
+.rank-card #psRemind { width: 100%; margin-top: 10px; }
 /* 2b: a tall sheet, nearly the whole screen; the heart and the links sit at the bottom (fitBox makes it smaller, it does not scroll) */
 .modal-box.rank-card-box { min-height: min(calc(100vh - 48px), 820px); display: flex; flex-direction: column; }
 .rank-card { flex: 1; display: flex; flex-direction: column; }

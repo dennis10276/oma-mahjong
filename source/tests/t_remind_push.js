@@ -98,10 +98,13 @@ module.exports = [
       const p = await t.phone({ state: st(), db: db(), init: fakeAndroid, initArg: { allowed: false } });
       await sleep(400);
       await p.evaluate(() => { S.passedNews = { by: onlineEntries('all').slice(0, 1), rank: 2 }; showPassed(); }); await sleep(400);
-      t.eq(await p.evaluate(() => document.querySelector('#modal:not(.hidden) h2').innerText), 'Henk haalde je in', 'Henk passed');
+      // (owner on the stills: "Use the screen when you open an avatar from the ranking and make it from those"): the news on
+      // top of Henk's own ranking card (figure, what he wears and how, the gap, his week)
+      t.eq(await p.evaluate(() => { const b = document.querySelector('#modal:not(.hidden) .rank-card .rc-passed b'); return b && b.innerText; }), 'Henk haalde je in', 'Henk passed, on his card');
+      t.eq(await p.evaluate(() => document.querySelector('#modal:not(.hidden) .rank-card h2').innerText), 'Henk', 'his card');
       t.eq(await p.evaluate(() => document.querySelector('#psRemind') && document.querySelector('#psRemind').innerText.trim()), '🔔 Zeg het me meteen', 'the passed pop-up has the button');
       // (owner on the stills: "the pink looks weird we should use the avatar here")
-      t.eq(await p.evaluate(() => [!!document.querySelector('#modal:not(.hidden) .ps-hero .ps-av'), !!document.querySelector('#modal:not(.hidden) .fam-box')]), [true, false], 'who passed: their own picture large, no pink list');
+      t.eq(await p.evaluate(() => [!!document.querySelector('#modal:not(.hidden) .rc-hero'), !!document.querySelector('#modal:not(.hidden) .fam-box')]), [true, false], 'who passed: their own picture large, no pink list');
       await p.evaluate(() => document.querySelector('#psRemind').click()); await sleep(800);
       const c = await calls(p);
       t.ok(c.includes('ask') && c.includes('set') && c.includes('pushOn'), 'Android\'s question, the daily plan and push', c);
@@ -111,18 +114,13 @@ module.exports = [
       // now everything is on: no button, no ranking line
       await p.evaluate(() => { closeModal(); S.passedNews = { by: onlineEntries('all').slice(0, 1), rank: 2 }; showPassed(); }); await sleep(400);
       t.ok(!(await p.evaluate(() => !!document.querySelector('#psRemind'))), 'next time: no button');
-      // (owner: "Show me what cool stuff Henk has and how he got it if i click on it"): a tap on the picture opens their card
-      t.ok(await p.evaluate(() => /Kijk wat .+ heeft/.test(document.querySelector('[data-pscard]').innerText)), 'the picture says it can be tapped');
-      await p.evaluate(() => document.querySelector('[data-pscard]').click()); await sleep(500);
-      // ("use the avatar screen where you see the route and the stuff underneath"): their figure as the wardrobe shows mine
-      const visit = await p.evaluate(() => { const v = document.querySelector('#modal:not(.hidden) .fig-visit'); return v && { name: v.querySelector('h2').textContent, routes: v.querySelectorAll('.fv-route').length, me: v.querySelectorAll('.fv-me').length }; });
-      t.eq(visit && [visit.name, visit.routes >= 1, visit.me === visit.routes], [await p.evaluate(() => onlineEntries('all')[0].name), true, true], 'their figure, their route(s) with where I am', visit);
-      await p.evaluate(() => document.querySelector('#fvCard').click()); await sleep(400);
-      t.ok(await p.evaluate(() => !!document.querySelector('#modal:not(.hidden) .rank-card')), '"Punten en meer": their ranking card');
       // several passers: one tile each, the name readable under the picture (the row grid once squeezed it to 36px)
       await p.evaluate(() => { closeModal(); S.passedNews = { by: [1, 2, 3].map(i => ({ ...onlineEntries('all')[0], name: 'Mama' + i, pid: 'pz' + i })), rank: 4 }; showPassed(); }); await sleep(400);
       const names = await p.evaluate(() => [...document.querySelectorAll('#modal:not(.hidden) .ps-one .fr-name')].map(b => [b.scrollWidth <= b.clientWidth + 1, b.getBoundingClientRect().width > 50]));
       t.eq(names, [[true, true], [true, true], [true, true]], 'three passers, each name in full', names);
+      // a picture there opens that player's ranking card
+      await p.evaluate(() => document.querySelector('#modal:not(.hidden) .ps-one [data-pscard]').click()); await sleep(400);
+      t.eq(await p.evaluate(() => { const h = document.querySelector('#modal:not(.hidden) .rank-card h2'); return h && h.innerText; }), 'Henk', 'a picture opens their card');
       await p.evaluate(() => { closeModal(); show('ranking'); }); await sleep(600);
       t.ok(!(await p.evaluate(() => !!document.querySelector('.rem-easy'))), 'the ranking has no line');
       t.eq(p.errors, [], 'no errors');

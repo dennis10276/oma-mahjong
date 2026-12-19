@@ -225,55 +225,6 @@ function figGoal(it) {
   return `<div class="goal"><b>${tx(it.weeks ? 'figGoalWeeks' : 'figGoalLevels', left)}</b><span class="goal-bar"><i style="width:${pct}%"></i></span>
     <small>${tx(it.weeks ? 'figGoalNowWeeks' : it.steep ? 'figGoalNowSteep' : 'figGoalNowSun', now, it.weeks ? at : figLvl(it))}</small></div>`;
 }
-// ---------- someone else's figure as the wardrobe shows mine (owner, 2026-12-19, on the "Ingehaald" pop-up: "Show me what
-// cool stuff Henk has and how he got it if i click on it", then "Why not use the avatar screen where you see the route and
-// the stuff underneath also!"): the stage with their whole figure, one row per route with their level and the next piece
-// there (and where I am), and underneath every piece they wear as a wardrobe card that says how they got it. A tap on a
-// card: the piece pop-up (how, and my own distance to it). Only from their score line: no new reads. ----------
-function figVisitHTML(e, all) {
-  const f = figOf(e);
-  const worn = f ? Figure.FIG_SLOTS.map(slot => figItemOf(slot, f[slot])).filter(it => it && it.id !== 'shoes_normal').sort((a, b) => figPieceRank(b) - figPieceRank(a)) : [];
-  if (f) figWornBy[e.id] = e;
-  const lv = { steep: Number(all.stLv) || (e.sun ? 0 : Number(e.level) || 1), sun: Number(all.zLv) || (e.sun ? Number(e.level) || 1 : 0) };
-  const mine = { steep: S.level, sun: typeof sunLevel === 'function' ? sunLevel() : 1 };
-  const route = kind => {
-    if (!lv[kind]) return '';
-    const next = SHOP_CATALOG.fig.filter(x => x[kind] && x[kind] >= lv[kind] && !figSoon(x)).sort((a, b) => a[kind] - b[kind])[0];
-    const goal = next ? next[kind] + 1 : Math.max(lv[kind], mine[kind]);
-    const pct = v => Math.max(4, Math.min(100, Math.round(100 * v / goal)));
-    return `<div class="fig-nx fv-route ${kind}"><span class="fv-ico">${kind === 'sun' ? '🌻' : '⛰️'}</span><span class="fig-nx-tx"><b>${tx(kind === 'sun' ? 'fvSun' : 'fvSteep')}</b><small>${tx('levelWord', lv[kind])}</small>
-      <span class="goal-bar fv-bar"><i style="width:${pct(lv[kind])}%"></i><em class="fv-me" style="left:${pct(mine[kind])}%">${tx('fvMe')}</em></span>
-      ${next ? `<small class="fv-next">${tx('fvNext', esc(figName(next)), next[kind])}</small>` : ''}</span></div>`;
-  };
-  const cards = worn.map(it => `<button class="th fig-cell${it.earnOnly || it.pass ? ' won' : ''}" data-figpiece="${it.id}" data-figpid="${esc(e.id)}"><span class="fig-pv">${figPieceSVG(f, it)}</span><span class="nm${figName(it).length >= 14 ? ' xl' : figName(it).length >= 11 ? ' long' : ''}">${esc(figName(it))}</span>
-    <span class="buy"><span class="earn-only got">${it.price ? `🪙 ${tx('fvBought')}` : figHow(it) || '✓'}</span></span></button>`).join('');
-  return `<div class="fig-visit">
-    <div class="fig-stage">${f ? Figure.figureSVG({ ...f, face: 'smug' }) : avatarHTML(e, 'ra big')}<div class="fv-who"><h2>${esc(e.name)}</h2>${figShowcase(e)}</div></div>
-    <div class="fig-next"><h4>${tx('fvRoute')}</h4><div class="fig-next-row">${route('steep')}${route('sun')}</div></div>
-    ${cards ? `<div class="fig-next"><h4>${tx('fvStuff', esc(e.name))} <span>· ${tx('figWornTap')}</span></h4></div><div class="theme-list av-list fig-list">${cards}</div>` : ''}</div>`;
-}
-function openFigVisit(pid) {
-  const p = typeof cardPerson === 'function' ? cardPerson(pid) : null;
-  if (!p) return false;
-  const { e, all } = p;
-  openModal(`${figVisitHTML(e, all)}<div class="rc-foot"><button class="big-btn play" id="fvHeart"><span class="bb-text"><b>${tx('sendHeartLbl')} 💛</b></span></button>
-    <div class="rc-links"><button class="link-btn" id="fvCard">${tx('fvCard')}</button><button class="link-btn" id="fvClose">${tx('close')}</button></div></div>`, true, null, 'fig-visit-box');
-  logEvt('card', { w: 'fig' });
-  $('#fvHeart').onclick = () => { closeModal(); sendHeart(pid, e.name, null); };
-  $('#fvCard').onclick = () => { closeModal(); openRankCard(pid); };
-  $('#fvClose').onclick = closeModal;
-  return true;
-}
-Object.assign(TEXT, {
-  fvRoute: ['Route', 'Route'],
-  fvSteep: ['Steile route', 'Steep route'], fvSun: ['Zonnige route', 'Sunny route'],
-  fvMe: ['jij', 'you'],
-  fvNext: [(name, n) => `Volgende: ${name} bij level ${n}`, (name, n) => `Next: ${name} at level ${n}`],
-  fvStuff: [n => `Wat ${n} heeft`, n => `What ${n} has`],
-  fvBought: ['gekocht', 'bought'],
-  fvCard: ['Punten en meer', 'Points and more'],
-});
-
 // the small pop-up about one piece, on top of whatever is open (the card stays under it)
 function openPiece(piece, e) {
   const it = typeof piece === 'string' ? figItem(piece) : piece, f = figOf(e);

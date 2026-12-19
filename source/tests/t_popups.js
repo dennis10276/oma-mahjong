@@ -43,8 +43,6 @@ const POPUPS = {
   'passed by one with a figure': () => { S.passedNews = { by: onlineEntries('all').slice(0, 1).map(e => ({ ...e, fig: '1491234524', title: 'ttl_cookie' })), rank: 4 }; showPassed(); },
   'passed by six': () => { S.passedNews = { by: onlineEntries('all').slice(0, 6), rank: 9 }; showPassed(); },
   // with the one-tap "Zeg het me meteen" (Android app, seintjes not on yet; remind/remind.js remindEasyOn)
-  // a tap on who passed you: their figure as the wardrobe shows mine (figure/wardrobe.js openFigVisit)
-  'a passer\'s figure': () => { S.passedNews = null; openFigVisit(onlineEntries('all')[0].id) || openFigVisit(ranking(undefined, 'week').find(e => !e.me).id); },
   'passed by six, seintjes button': () => { window.Android = { remindSupported: () => true, remindAllowed: () => false }; S.passedNews = { by: onlineEntries('all').slice(0, 6), rank: 9 }; showPassed(); delete window.Android; },
   'heart in a level': () => heartPop([1, 2].map(i => ({ from: 'pfam' + i, name: NAMES_[i], t: i, msg: LONG_ }))),
   'send a heart': () => sendHeart('pfam1', 'Elisabeth-Marie', null),
