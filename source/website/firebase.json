@@ -101,6 +101,24 @@
         ]
       },
       {
+        "source": "/play/fonts/nunito-*.woff2",
+        "headers": [
+          {
+            "key": "Access-Control-Allow-Origin",
+            "value": "*"
+          }
+        ]
+      },
+      {
+        "source": "/play/icons/icon192.png",
+        "headers": [
+          {
+            "key": "Access-Control-Allow-Origin",
+            "value": "*"
+          }
+        ]
+      },
+      {
         "source": "/apk.json",
         "headers": [
           {

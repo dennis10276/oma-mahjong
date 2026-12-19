@@ -1923,9 +1923,18 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .inv-real { position: relative; margin: 4px auto 10px; width: min(236px, 62vw); height: 168px; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 14px rgba(80,50,0,.28); background: linear-gradient(#ffeaa6, #fff6dc); }
 .inv-real img { display: block; width: 100%; opacity: 0; transition: opacity .3s; }
 .inv-real.on img { opacity: 1; }
-.inv-ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; transition: opacity .3s; }
-.inv-ph img { width: 56px; height: 56px; border-radius: 14px; opacity: 1; box-shadow: 0 2px 6px rgba(80,50,0,.25); }
-.inv-ph b { font-size: 17px; font-weight: 900; color: #3b2a10; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv-ph { position: absolute; inset: 0; transition: opacity .3s; color: #3b2a10; text-align: left; }
+.inv-ph-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: linear-gradient(#ffd75e, #f3b62b); }
+.inv-ph-head img { width: 30px; height: 30px; border-radius: 8px; opacity: 1; flex: none; }
+.inv-ph-head span { min-width: 0; }
+.inv-ph-head b, .inv-ph-head small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv-ph-head b { font-size: 14px; font-weight: 900; }
+.inv-ph-head small { font-size: 10.5px; font-weight: 800; color: #5a4214; }
+.inv-ph-row { display: flex; align-items: center; gap: 6px; margin: 5px 8px 0; padding: 4px 8px; border-radius: 10px; background: rgba(255,255,255,.8); font-size: 12.5px; }
+.inv-ph-row.me { background: #fff0b8; box-shadow: inset 0 0 0 1.5px #f3b62b; }
+.inv-ph-row i { font-style: normal; width: 20px; text-align: center; font-weight: 900; font-size: 12px; }
+.inv-ph-row b { flex: 1; min-width: 0; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv-ph-row em { font-style: normal; font-weight: 900; }
 .inv-real.on .inv-ph { opacity: 0; }
 /* a tall sheet opens without the bounce: growing past its size and back read as a big screen turning small */
 .modal-box.invite-sheet { animation: fadeIn .2s ease-out; }

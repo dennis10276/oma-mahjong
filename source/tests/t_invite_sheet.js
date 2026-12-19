@@ -3,6 +3,8 @@
    was a yellow band on dark green until the picture came (a second or more on a phone), it was taken out when the phone
    could not draw the picture (the sheet got smaller), and the sheet bounced past its size on opening. */
 'use strict';
+const fs = require('fs'), path = require('path');
+const WWW = path.join(__dirname, '..', 'www');
 
 const NOW = Date.parse('2026-10-07T15:00:00'), wk = '2026-10-05';
 const card = (name, level, pts) => ({ name, avatar: '😊', points: level * 100, level, j: 3, t: NOW - 5e8, wk, wkPts: pts, wkV: 2 });
@@ -31,7 +33,7 @@ async function openSheet(t, FakeDB, sleep, failPicture) {
 const look = p => p.evaluate(() => {
   const box = $('#modalBox'), pic = $('#ivPic'), ph = pic && pic.querySelector('.inv-ph');
   return { h: Math.round(box.getBoundingClientRect().height), anim: getComputedStyle(box).animationName, pic: !!pic, on: !!pic?.classList.contains('on'),
-    bg: pic ? getComputedStyle(pic).backgroundImage : '', name: ph ? ph.textContent.trim() : '', phShown: ph ? getComputedStyle(ph).opacity : '' };
+    bg: pic ? getComputedStyle(pic).backgroundImage : '', name: ph ? ph.querySelector('.inv-ph-head b').textContent.trim() : '', rows: ph ? [...ph.querySelectorAll('.inv-ph-row b')].map(b => b.textContent) : [], phShown: ph ? getComputedStyle(ph).opacity : '' };
 });
 
 module.exports = [
@@ -42,7 +44,7 @@ module.exports = [
       const first = await look(p);
       t.ok(!/\bpop\b/.test(first.anim), 'the sheet does not bounce past its size when it opens', first.anim);
       t.ok(!/rgb\(15, 74, 58\)/.test(first.bg), 'no dark green block while the picture is drawn', first.bg);
-      t.eq(first.name, 'Game life', 'the logo and the family name wait in the box');
+      t.eq([first.name, [...first.rows].sort()], ['Game life', ['Bob', 'Dennis']], 'the top of the picture waits in the box: the family and its players');
       await sleep(400);
       const open = await look(p);
       await p.waitForFunction(() => $('#ivPic')?.classList.contains('on'), null, { timeout: 8000 });
@@ -64,6 +66,35 @@ module.exports = [
       t.ok(later.pic && !later.on && later.name === 'Game life' && later.phShown === '1', 'the box stays with the logo and the name', later);
       t.eq(later.h, open.h, 'the sheet kept its size');
       t.ok(await p.evaluate(() => !!$('#ivSend')), 'and it can still be sent (without a picture)');
+      t.eq(p.errors, [], 'no errors');
+    },
+  },
+  {
+    // The Android app runs the game from file://: there the page may not read its own files, and the logo drawn from a file
+    // locked the canvas, so the picture never came (the owner, 19 Dec 2026: only the box with the logo, "the picture doesn't
+    // look nice"). The logo and fonts now come from the website, which allows that (website/firebase.json).
+    name: 'invite sheet: the picture of the ranking also comes in the Android app (game from file://)',
+    async run(t, { FakeDB, sleep }) {
+      const site = [];
+      const routes = [
+        [/omajong\.nl\/play\/(version|bundle)\.json/, r => r.fulfill({ status: 404, body: '' })],
+        [/^https:\/\/omajong\.nl\/play\/(fonts\/nunito-[\w-]+\.woff2|icons\/icon192\.png)/, r => {
+          const rel = new URL(r.request().url()).pathname.replace('/play/', ''); site.push(rel);
+          r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(path.join(WWW, rel)) });
+        }],
+      ];
+      const p = await t.phone({ url: 'file://' + path.join(WWW, 'index.html'), db: new FakeDB(seed()), routes, size: [393, 780], state: STATE, init: () => { window.__familyLaunch = true; } });
+      await p.evaluate(() => { RULES.circles.on = true; return fetchCircleRanking(); }); await sleep(300);
+      await p.evaluate(() => { closeModal(); show('home'); renderHome(); }); await sleep(300);
+      await p.click('#btnHomeInvite');
+      await p.waitForSelector('#ivPic');
+      const on = await p.waitForFunction(() => $('#ivPic')?.classList.contains('on'), null, { timeout: 8000 }).then(() => true, () => false);
+      t.ok(on, 'the picture of the ranking came');
+      t.ok(await p.evaluate(() => /^data:image\/png/.test($('#ivPic .inv-shot')?.src || '')), 'and it is a picture that can be sent');
+      t.ok(site.includes('icons/icon192.png') && site.some(f => f.startsWith('fonts/nunito')), 'the logo and the fonts came from the website', site);
+      const fb = fs.readFileSync(path.join(__dirname, '..', 'website', 'firebase.json'), 'utf8');
+      t.ok(/"\/play\/fonts\/nunito-\*\.woff2",\s*"headers": \[\s*\{\s*"key": "Access-Control-Allow-Origin"/.test(fb)
+        && /"\/play\/icons\/icon192\.png",\s*"headers": \[\s*\{\s*"key": "Access-Control-Allow-Origin"/.test(fb), 'the website lets the app read the logo and the fonts');
       t.eq(p.errors, [], 'no errors');
     },
   },

@@ -59,8 +59,15 @@ async function shareOut({ png = '', text = '', url = '', name = 'omajong.png' })
 }
 
 // ---------- a picture of what is on screen ----------
+/* A file of the game as a data address (a picture or font inside the picture). The Android app runs from file://, where
+   the page may not read its own files (fetch fails, and a file drawn on a canvas locks it: no picture could be made, bug
+   19 Dec 2026, the owner saw only the box with the logo). There the same file comes from the website, which allows it
+   (website/firebase.json: the logo and the Nunito fonts). */
+const blobUrl = async url => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); const b = await r.blob(); return await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(''); f.readAsDataURL(b); }); };
 const toDataUrl = async src => {
-  try { const b = await (await fetch(src)).blob(); return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(''); f.readAsDataURL(b); }); } catch (e) { return ''; }
+  try { return await blobUrl(src); } catch (e) { }
+  if (location.protocol !== 'file:' || /^[a-z]+:/i.test(src) && !src.startsWith('file:')) return '';
+  try { return await blobUrl(new URL(src, location.href).href.replace(/^file:.*?\/www\//, RULES.move.home)); } catch (e) { return ''; }
 };
 let snapFonts = null;
 async function snapFontCSS() {
@@ -134,7 +141,7 @@ async function snapRanking({ fam, sub, q, foot }) {
   g.fillStyle = grad; g.fillRect(0, 0, W, head);
   g.fillStyle = '#fff6dc'; g.fillRect(0, head + shot.height, W, footH);
   g.drawImage(shot, 0, head);
-  const logo = await loadImg('icons/icon192.png');
+  const logoSrc = await toDataUrl('icons/icon192.png'), logo = logoSrc ? await loadImg(logoSrc) : null;   // (as data: a file drawn here would lock the canvas on Android)
   if (logo) { g.save(); roundRect(g, 12 * S2, 10 * S2, 44 * S2, 44 * S2, 11 * S2); g.clip(); g.drawImage(logo, 12 * S2, 10 * S2, 44 * S2, 44 * S2); g.restore(); }
   g.fillStyle = '#3b2a10'; g.textBaseline = 'alphabetic';
   g.font = `900 ${19 * S2}px Nunito, sans-serif`; g.fillText(fam, 66 * S2, 30 * S2, W - 78 * S2);
@@ -151,6 +158,14 @@ function inviteMessage(who, c) {
   const fam = c?.name || '', rank = ranking(undefined, 'week').findIndex(e => e.me) + 1 || 1;
   return who === 'friends' ? tx('invMsg_friends', fam, rank) : who === 'kids' ? tx('invMsg_kids', fam, gpOf(S) || '') : tx('invMsg_' + who, fam);
 }
+/* The box until the picture is there (and for good on a phone that cannot draw it): the top of the picture itself, the
+   header with the logo and the family and its first players, so the picture fills in over the same thing. The owner
+   19 Dec 2026 on the box with only the logo and the name: "the picture doesn't look nice". */
+function invitePreview(c, n) {
+  const top = ranking(undefined, 'week').filter(e => !e.bot).slice(0, 4);
+  return `<div class="inv-ph"><div class="inv-ph-head"><img alt="" src="icons/icon192.png"><span><b>${esc(c?.name || 'Omajong')}</b><small>${esc(tx('invHead', S.name || '', n))}</small></span></div>`
+    + top.map((e, i) => `<div class="inv-ph-row${e.me ? ' me' : ''}"><i>${medal(i + 1)}</i><span>${esc(e.avatar || '😊')}</span><b>${esc(e.name)}</b><em>${fmtN(e.points)}</em></div>`).join('') + `</div>`;
+}
 async function shareInvite(cid, c) {
   const code = await inviteCode(cid);
   if (!code) { toast(tx('circleFail')); return; }
@@ -164,6 +179,7 @@ async function shareInvite(cid, c) {
     if (curScreen === 'game') saveCur();
     S.circleCur = cid; S.rankScope = 'fam'; save(); rankMode = 'week';
     if (curScreen !== 'ranking') show('ranking'); else renderRanking();
+    fetchCircleRanking().then(ok => { if (ok && curScreen === 'ranking') renderRanking(); });   // (fresh last seen and points)
   }
   let who = invFor(), png = '';
   const draw = () => {
@@ -173,7 +189,7 @@ async function shareInvite(cid, c) {
   };
   openModal(`<h2>${tx('circleInvite')}</h2><p class="note inv-who">${tx('invWho')}</p>
     <div class="pick-row">${INV_FOR.map(k => `<button data-who="${k}">${tx('invFor_' + k)}</button>`).join('')}</div>
-    <div class="inv-real" id="ivPic"><div class="inv-ph"><img alt="" src="icons/icon192.png"><b>${esc(c?.name || 'Omajong')}</b></div><img alt="" class="inv-shot"></div>
+    <div class="inv-real" id="ivPic">${invitePreview(c, n)}<img alt="" class="inv-shot"></div>
     <div class="bubble"><span id="ivText"></span><u id="ivLink"></u></div>
     <p class="inv-code">${tx('invCodeIs')} <b>${esc(code)}</b></p>
     <button class="big-btn play" id="ivSend"><span class="bb-text"><b>${tx('invSend')}</b></span></button>
