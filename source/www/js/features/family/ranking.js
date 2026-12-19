@@ -173,7 +173,7 @@ const rankPageHTML = mode => {
   // the question sits right above my own row: the list glides to me on a visit, so she sees it where she would stand
   if (world) { const at = rows.findIndex(r => r.me); rows.splice(at < 0 ? 0 : at, 0, { html: worldAskHTML() }); }
   const top = !world && week ? raceNewsHTML() : '';
-  return `${week ? raceTileHTML(list) : allTileHTML(list)}<div class="rank-block${world ? ' world' : ''}"><div class="rl-scroll">${top}${rows.map(r => r.html).join('')}${salt}${world ? worldOffHTML() : ''}</div></div>`;
+  return `${week ? raceTileHTML(list) : allTileHTML(list)}<div class="rank-block${world ? ' world' : ''}"><div class="rl-scroll">${top}${rows.map(r => r.html).join('')}${salt}${world ? worldOffHTML() : ''}${typeof remindEasyLineHTML === 'function' ? remindEasyLineHTML() : ''}</div></div>`;
 };
 // her answer to 🌐 Iedereen: saved, sent with her score, and the list read again with her in it (or not)
 function setWorld(on) {
@@ -193,6 +193,8 @@ function bindRankPage(root) {
   const mine = root.querySelector('#rkMyPerfect');
   if (mine) mine.onclick = () => showPerfectPlaque(myEntry(0));
   root.querySelectorAll('[data-world]').forEach(b => b.onclick = () => setWorld(b.dataset.world === '1'));   // (both pages carry them: no ids)
+  // seintjes on in one tap (remind/remind.js remindEasyOn): the line goes once they can come
+  root.querySelectorAll('[data-remon]').forEach(b => b.onclick = () => remindEasyOn(() => { if (curScreen === 'ranking') renderRanking(); }));
   const play = root.querySelector('#rkPlay');
   if (play) play.onclick = () => show('levels', { missingStars: perfectBlockers().length > 0 });
   bindRace(root);   // the week page: Speel, the figures on the track, the news (family/race.js)

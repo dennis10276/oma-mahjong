@@ -188,7 +188,16 @@ async function main() {
     await no('cas changes the answer', 'deletions/cas/ok', 'PUT', now, 'cas');
     await ok('cas reads her answer', 'deletions/cas', 'GET', undefined, 'cas');
     await ok('the admin turns a request down', 'deletions/cas', 'DELETE', undefined, 'admin');
-    console.log('PASS: circle rules hold on the Firebase emulator (counter, circles, invites, bonus, free week, messages, blocks, reports, legacy circle, ad gifts, deletion queue).');
+    // "someone passed you" seintjes: the phone keeps its own push address; nobody else reads or writes it
+    await ok('cas registers her phone for passed seintjes', 'push/cas', 'PATCH', { tok: 'fcm-token-cas', lang: 'nl', min: 1170, tz: -60, t: now }, 'cas');
+    await no('bob reads cas\'s push address', 'push/cas', 'GET', undefined, 'bob');
+    await no('bob writes cas\'s push address', 'push/cas', 'PATCH', { tok: 'mine' }, 'bob');
+    await no('a field the server does not know', 'push/cas', 'PATCH', { x: 1 }, 'cas');
+    await no('a time of day that does not exist', 'push/cas', 'PATCH', { min: 1440 }, 'cas');
+    await ok('cas reads her own', 'push/cas', 'GET', undefined, 'cas');
+    await ok('the admin reads it', 'push/cas', 'GET', undefined, 'admin');
+    await ok('cas switches passed seintjes off', 'push/cas', 'DELETE', undefined, 'cas');
+    console.log('PASS: circle rules hold on the Firebase emulator (counter, circles, invites, bonus, free week, messages, blocks, reports, legacy circle, ad gifts, deletion queue, push addresses).');
   } finally { proc.kill(); }
 }
 main().catch(e => { console.error('FAIL:', e.message); process.exit(1); });

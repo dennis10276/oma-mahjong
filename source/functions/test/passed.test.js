@@ -1,0 +1,102 @@
+'use strict';
+/* "Someone passed you" seintjes (lib/passed.js; owner 2026-12-19: "we want them to be send when someone passes them in
+   any way", limits "Quiet at night, max 3 a day"). */
+const test = require('node:test');
+const assert = require('node:assert');
+const P = require('../lib/passed');
+
+const AMS = -60;   // getTimezoneOffset() of a phone in Amsterdam in winter
+const at = (h, m = 0, d = 19) => Date.UTC(2026, 11, d, h - 1, m);   // h:m on the Amsterdam clock, December 2026
+const WK = '2026-12-14';   // the week of Saturday 19 December (Monday 14)
+const card = (level, stars, wkPts, wk = WK) => ({ name: 'x', level, stars, wk, wkV: 2, wkPts });
+
+test('the week is counted from Monday on the player\'s own clock', () => {
+  assert.strictEqual(P.weekOf(at(12), AMS), WK);
+  assert.strictEqual(P.weekOf(at(0, 30, 21), AMS), '2026-12-21', 'Monday 00:30 in Amsterdam is the new week (still Sunday in UTC)');
+});
+
+test('the week ranking: someone who was above or level and is below now was passed', () => {
+  const others = { riet: card(40, 100, 50), kees: card(40, 100, 80), ans: card(40, 100, 0), old: card(40, 100, 60, '2026-12-07') };
+  const got = P.passedBy(card(30, 10, 45), card(30, 10, 65), others, WK);
+  assert.deepStrictEqual(got, [{ pid: 'riet', mode: 'week' }], 'Riet (50) passed; Kees (80) not; Ans with 0 this week is no news; last week\'s points count 0');
+  assert.deepStrictEqual(P.passedBy(card(30, 10, 50), card(30, 10, 55), { riet: card(30, 10, 50) }, WK), [{ pid: 'riet', mode: 'week' }], 'level before, above now: passed');
+  assert.deepStrictEqual(P.passedBy(card(30, 10, 55), card(30, 10, 70), { riet: card(30, 10, 50) }, WK), [], 'already above her: no news again');
+  assert.deepStrictEqual(P.passedBy(card(30, 10, 80, '2026-12-07'), card(30, 10, 60), { riet: card(30, 10, 50) }, WK), [{ pid: 'riet', mode: 'week' }], 'a new week starts at 0 for the writer too');
+});
+
+test('the all-time ranking: level first, then stars', () => {
+  const others = { riet: card(40, 100, 0), kees: card(41, 0, 0), wim: card(40, 120, 0) };
+  assert.deepStrictEqual(P.passedBy(card(40, 99, 0), card(40, 101, 0), others, WK), [{ pid: 'riet', mode: 'all' }]);
+  assert.deepStrictEqual(P.passedBy(card(40, 100, 0), card(41, 103, 0), others, WK).map(x => x.pid).sort(), ['kees', 'riet', 'wim'], 'a new level passes everyone on the levels below and level');
+  assert.deepStrictEqual(P.passedBy(null, card(99, 0, 0), others, WK), [], 'joining a family passes nobody');
+});
+
+test('one pass in the day: sent right away, counted', () => {
+  const rec = { tok: 'T', lang: 'nl', min: 19 * 60, tz: AMS };
+  const r = P.onPassed(rec, 'Henk', at(14));
+  assert.deepStrictEqual(r.send, { omaTitle: 'Ingehaald! 🏃', omaText: 'Henk ging je voorbij.', omaGo: 'Pak je plek terug', omaKind: 'week', omaOpen: 'ranking', omaId: '6' });
+  assert.deepStrictEqual(r.write, { day: '2026-12-19', n: 1, later: null, lastBy: 'Henk', lastAt: at(14) });
+  assert.deepStrictEqual(P.onPassed({ ...rec, ...r.write }, 'Henk', at(14, 1)), { send: null, write: null }, 'the same pass seen in a second list a moment later: once');
+  assert.ok(P.onPassed({ ...rec, ...r.write }, 'Riet', at(14, 1)).send, 'someone else: yes');
+  assert.ok(P.onPassed({ ...rec, ...r.write }, 'Henk', at(14, 20)).send, 'Henk again later: yes');
+  assert.strictEqual(P.onPassed({ ...rec, lang: 'en' }, 'Henk', at(14)).send.omaText, 'Henk passed you.');
+});
+
+test('at most 3 a day; a new day starts again', () => {
+  const rec = { tok: 'T', lang: 'nl', tz: AMS, day: '2026-12-19', n: 2 };
+  assert.strictEqual(P.onPassed(rec, 'Henk', at(15)).write.n, 3, 'the third still comes');
+  assert.deepStrictEqual(P.onPassed({ ...rec, n: 3 }, 'Henk', at(16)), { send: null, write: null }, 'the fourth does not');
+  assert.strictEqual(P.onPassed({ ...rec, n: 3 }, 'Henk', at(10, 0, 20)).write.n, 1, 'the next day: again');
+});
+
+test('never between 21:00 and 9:00: a night pass waits for the time she usually plays', () => {
+  const rec = { tok: 'T', lang: 'nl', min: 10 * 60 + 30, tz: AMS };
+  for (const h of [21, 23, 0, 3, 8]) assert.strictEqual(P.onPassed(rec, 'Henk', at(h, 30)).send, null, `${h}:30 nothing`);
+  let r = P.onPassed(rec, 'Henk', at(23));
+  assert.deepStrictEqual(r.write, { later: ['Henk'], lastBy: 'Henk', lastAt: at(23) });
+  r = P.onPassed({ ...rec, ...r.write }, 'Riet', at(2));
+  assert.deepStrictEqual(r.write.later, ['Henk', 'Riet'], 'two passes in one night: one message with both names');
+  const night = { ...rec, ...r.write };
+  assert.strictEqual(P.laterDue(night, at(9, 15, 20)).send, null, '9:15: not yet her time (10:30)');
+  const due = P.laterDue(night, at(10, 30, 20));
+  assert.strictEqual(due.send.omaText, 'Henk en Riet gingen je voorbij.', 'at 10:30 the next morning');
+  assert.deepStrictEqual(due.write, { day: '2026-12-20', n: 1, later: null });
+  assert.strictEqual(P.laterDue({ ...night, min: 7 * 60 }, at(9, 0, 20)).send.omaText, 'Henk en Riet gingen je voorbij.', 'an early player: at 9:00, never earlier');
+  assert.strictEqual(P.laterDue({ ...night, min: 7 * 60 }, at(8, 45, 20)).send, null);
+  assert.strictEqual(P.laterDue({ ...rec, later: ['A', 'B', 'C'], lang: 'en' }, at(11, 0, 20)).send.omaText, 'A, B and C passed you.');
+  assert.deepStrictEqual(P.laterDue({ ...rec, tok: 'T' }, at(11)), { send: null, write: null }, 'nothing waiting');
+});
+
+test('no phone registered: nothing', () => {
+  assert.deepStrictEqual(P.onPassed(null, 'Henk', at(12)), { send: null, write: null });
+  assert.deepStrictEqual(P.onPassed({ lang: 'nl' }, 'Henk', at(12)), { send: null, write: null });
+});
+
+test('tell: a win in a family sends to the passed players with a phone, once; a dead address is forgotten', async () => {
+  const fakeDb = require('./fakedb');
+  const db = fakeDb({ push: { riet: { tok: 'R', lang: 'nl', tz: AMS, min: 600 }, kees: { tok: 'K', lang: 'en', tz: AMS }, wim: { tok: 'W', lang: 'nl', tz: AMS } } });
+  const sent = [];
+  const send = async (tok, data) => { sent.push([tok, data.omaText]); return tok === 'W' ? 'gone' : 'ok'; };
+  const others = { riet: card(40, 100, 50), kees: card(40, 100, 55), wim: card(40, 100, 52), ans: card(40, 100, 51), 'test-x': card(1, 0, 1) };
+  const henk = { ...card(30, 10, 45), name: 'Henk' };
+  const n = await P.tell(db, send, { pid: 'henk', before: henk, after: { ...henk, wkPts: 60 }, others, now: at(14) });
+  assert.strictEqual(n, 2);
+  assert.deepStrictEqual(sent.sort(), [['K', 'Henk passed you.'], ['R', 'Henk ging je voorbij.'], ['W', 'Henk ging je voorbij.']]);
+  assert.strictEqual(db.root.push.riet.n, 1, 'counted');
+  assert.ok(!db.root.push.wim, 'a phone whose address is gone is forgotten');
+  assert.strictEqual(await P.tell(db, send, { pid: 'henk', before: { ...henk, wkPts: 60 }, after: { ...henk, wkPts: 60, online: 5 }, others, now: at(14, 5) }), 0, 'the online beat: nothing');
+  sent.length = 0;
+  await P.tell(db, send, { pid: 'henk', before: henk, after: { ...henk, wkPts: 60 }, others, now: at(14, 2) });
+  assert.deepStrictEqual(sent, [], 'the same pass seen again in 🌐 Iedereen: not told twice');
+});
+
+test('sweep: the night\'s passes go out at the usual time', async () => {
+  const fakeDb = require('./fakedb');
+  const db = fakeDb({ test: { push: { 'test-a': { tok: 'A', lang: 'nl', tz: AMS, min: 600, later: ['Henk'] } } } });
+  const sent = [];
+  const send = async (tok, data) => { sent.push([tok, data.omaText]); return 'ok'; };
+  assert.strictEqual(await P.sweep(db, send, { root: 'test/', now: at(9, 45, 20) }), 0);
+  assert.strictEqual(await P.sweep(db, send, { root: 'test/', now: at(10, 0, 20) }), 1);
+  assert.deepStrictEqual(sent, [['A', 'Henk ging je voorbij.']]);
+  assert.ok(!db.root.test.push['test-a'].later, 'sent once');
+});

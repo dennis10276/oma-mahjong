@@ -41,6 +41,8 @@ const POPUPS = {
   'perfect plaque': () => showPerfectPlaque({ name: 'Elisabeth-Marie', level: 113 }),
   'passed by one': () => { S.passedNews = { by: onlineEntries('all').slice(0, 1), rank: 4 }; showPassed(); },
   'passed by six': () => { S.passedNews = { by: onlineEntries('all').slice(0, 6), rank: 9 }; showPassed(); },
+  // with the one-tap "Zeg het me meteen" (Android app, seintjes not on yet; remind/remind.js remindEasyOn)
+  'passed by six, seintjes button': () => { window.Android = { remindSupported: () => true, remindAllowed: () => false }; S.passedNews = { by: onlineEntries('all').slice(0, 6), rank: 9 }; showPassed(); delete window.Android; },
   'heart in a level': () => heartPop([1, 2].map(i => ({ from: 'pfam' + i, name: NAMES_[i], t: i, msg: LONG_ }))),
   'send a heart': () => sendHeart('pfam1', 'Elisabeth-Marie', null),
   'heart sent': () => showHeartSent('Elisabeth-Marie'),

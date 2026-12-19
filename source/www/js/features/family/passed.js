@@ -42,7 +42,10 @@ function showPassed() {
     <p class="note">${tx('passedPlace', n.rank)}</p>
     <div class="btn-row"><button class="big-btn play" id="psOk"><span class="bb-text"><b>${fx('passedPlay', S.level)}</b></span></button>
     ${single ? `<button class="big-btn gold" id="psCheer"><span class="bb-text"><b>${fx('passedCheer')}</b></span></button>` : ''}</div>
+    ${typeof remindEasyDue === 'function' && remindEasyDue() ? `<button class="btn2" id="psRemind">${tx('remEasy')}</button>` : ''}
     <button class="link-btn" id="psMenu">${tx('menu')}</button>`, true, null, 'passed-dialog');
+  // (owner, 2026-12-19: "Push to have seintjes on in a easy way": one tap, then the next pass comes as a seintje)
+  if ($('#psRemind')) $('#psRemind').onclick = ev => { ev.currentTarget.remove(); remindEasyOn(); };
   const cheer = async (e, button) => {
     if (button.disabled || sentToday(e.id)) { toast(tx('heartAlreadyShort')); return; }
     button.disabled = true;

@@ -47,7 +47,7 @@ module.exports = [
     },
   },
   {
-    name: 'remind plan: the usual hour from the last ten opens, clamped to 9-20',
+    name: 'remind plan: before any play time is known, the usual hour from the last ten opens, clamped to 9-20',
     async run(t) {
       const h = opens => Remind.usualHour({ ...ON, opens });
       t.eq(h(undefined), 10, 'no opens yet: 10');
@@ -55,14 +55,50 @@ module.exports = [
       t.eq(h([22, 22, 23]), 20, 'late player: 20, never later');
       t.eq(h([6, 6, 7]), 9, 'early player: 9, never earlier');
       t.eq(h([11, 14]), 14, 'a tie: the most recent');
-      t.eq(Remind.usualHour({ ...ON, opens: [19, 19], hour: 12 }), 12, 'the hour chosen in Settings wins');
-      t.eq(Remind.usualHour({ ...ON, hour: 23 }), 20, 'a chosen hour is clamped too');
+      t.eq(Remind.usualHour({ ...ON, opens: [19, 19], hour: 12 }), 19, 'a saved hour of her own no longer counts (owner 2026-12-19)');
       let r = { ...ON };
       for (let i = 0; i < 14; i++) r = Remind.noteOpen(r, at(7, i < 4 ? 9 : 18));
       t.eq(r.opens.length, 10, 'the ring keeps ten');
       t.eq(Remind.usualHour(r), 18, 'the old hours dropped out');
       const p = Remind.plan(base({ remind: r }), at(7, 12));
       t.ok(p.every(x => hour(x.at) === 18), 'planned at 18:00', p.map(x => hour(x.at)));
+    },
+  },
+  {
+    // owner, 2026-12-19: "The seintjes should be pushed more on their normal play time not when they decide"
+    name: 'remind plan: the time she really starts playing, learned from the first game of each day',
+    async run(t) {
+      const min = plays => Remind.usualMin({ ...ON, plays });
+      const days = ms => ms.map((m, i) => [`2026-10-${String(i + 1).padStart(2, '0')}`, m]);
+      const hm = (h, m = 0) => h * 60 + m;
+      t.eq(min(undefined), 600, 'nothing known: 10:00');
+      t.eq(Remind.usualMin({ ...ON, opens: [19, 19] }), hm(19), 'no play times yet: the old hour of the opens');
+      t.eq(min(days([hm(19, 40), hm(19, 10), hm(19, 25)])), hm(19, 15), 'the middle game of the busy spot, down to the quarter (19:25 -> 19:15)');
+      t.eq(min(days([hm(9, 30), hm(19, 40), hm(19, 10), hm(19, 25), hm(10)])), hm(19, 15), 'the busiest spot wins over a morning or two');
+      t.eq(min(days([hm(9, 30), hm(19, 40), hm(10), hm(19, 10)])), hm(19, 0), 'a tie: the most recent spot');
+      t.eq(min(days([hm(22, 30), hm(23)])), hm(20, 45), 'late player: 20:45, never later');
+      t.eq(min(days([hm(6, 10), hm(7)])), hm(9), 'early player: 9:00, never earlier');
+      t.eq(min(days([null, null])), Remind.usualHour({ ...ON }) * 60, 'days that came from a reminder tap teach nothing');
+      t.eq(Remind.usualMin({ ...ON, plays: days([hm(19, 30)]), hour: 12 }), hm(19, 30), 'no hour of her own (Eerder/Later is gone)');
+      t.eq(Remind.usualMin({ ...ON, opens: [10, 10, 10], plays: days([hm(19, 30)]) }), hm(19, 30), 'one real game beats the opens');
+      // notePlay: only the first game of a day; not right after a tap on a reminder; the last 14 play days
+      let r = { ...ON };
+      r = Remind.notePlay(r, at(7, 19, 35));
+      const same = Remind.notePlay(r, at(7, 20, 50));
+      t.ok(same === r, 'a second game the same day changes nothing');
+      t.eq(r.plays, [['2026-10-07', hm(19, 35)]], 'the first game of 7 October at 19:35');
+      r = Remind.notePlay(r, at(8, 10, 5), at(8, 10, 0));
+      t.eq(r.plays[1], ['2026-10-08', null], 'five minutes after a tap on a reminder: no time');
+      r = Remind.notePlay(r, at(9, 19, 0), at(9, 10, 0));
+      t.eq(r.plays[2], ['2026-10-09', hm(19)], 'hours after a tap: it counts');
+      for (let d = 10; d <= 30; d++) r = Remind.notePlay(r, at(d, 18, 50));
+      t.eq(r.plays.length, 14, 'keeps the last 14 play days');
+      t.eq(Remind.usualMin(r), hm(18, 45), '18:50 every day -> 18:45');
+      const p = Remind.plan(base({ remind: r }), at(31, 12));
+      t.ok(p.every(x => hour(x.at) === 18 && new Date(x.at).getMinutes() === 45), 'planned at 18:45', p.map(x => new Date(x.at).toTimeString().slice(0, 5)));
+      t.eq(day(p[0].at), '10-31', 'today still, more than two hours ahead');
+      t.eq([Remind.timeText(hm(19, 30), false), Remind.timeText(hm(19, 30), true), Remind.timeText(hm(9), true), Remind.timeText(hm(12, 15), true)],
+        ['19:30', '7:30 pm', '9:00 am', '12:15 pm'], 'the time in words');
     },
   },
   {

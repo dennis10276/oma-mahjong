@@ -17,6 +17,9 @@
    siteHit      HTTPS: https://europe-west1-oma-mahjong.cloudfunctions.net/siteHit, the website's visit counter (counts and
                 visit trails under ops/site, no cookie; the address and player link as lib/site.js IP_MODE says). The site sends with
                 navigator.sendBeacon (text/plain), so there is no CORS preflight; it always answers 204.
+   passedFamily / passedWorld / passedTest   a card changed (circles/<cid>/members/<pid>, scores/<pid> of a 🌐 Iedereen
+                player, the test app's circles): a push seintje to everyone it passed (lib/passed.js)
+   passedLater  every 15 minutes: the night's passed seintjes, at each player's usual time
    billingCap   the hard spending stop: when the Cloud Billing budget (topic budget-alerts) reports costs
                 over the budget, it takes the billing account off the project, which stops everything that
                 costs money (Google's documented way; a budget alone only sends an e-mail)
@@ -28,6 +31,7 @@ const crypto = require('crypto');
 const { onRequest } = require('firebase-functions/v2/https');
 const { onMessagePublished } = require('firebase-functions/v2/pubsub');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onValueWritten } = require('firebase-functions/v2/database');
 const { setGlobalOptions } = require('firebase-functions/v2/options');
 const { defineSecret, defineString } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
@@ -41,6 +45,7 @@ const play = require('./lib/play');
 const mollie = require('./lib/mollie');
 const mail = require('./lib/mail');
 const site = require('./lib/site');
+const passed = require('./lib/passed');
 
 // a small cap (a flood can never run up the bill) and an own service account with only what these functions need
 // (README.md: Realtime Database Admin; invited in Play Console for orders; Project Billing Manager for billingCap)
@@ -429,6 +434,47 @@ exports.passSweep = onSchedule({ schedule: 'every 60 minutes', timeZone: 'Europe
     }
     if (o.email && age > 7 * DAY) await db.remove(`passCheckout/${ref}/email`);   // never keep an address longer than a week
   }
+});
+
+// ---------- "someone passed you" seintjes (lib/passed.js) ----------
+// The service account needs the role "Firebase Cloud Messaging API Admin" to send (README.md).
+const pushDb = {
+  get: db.get,
+  set: (p, v) => rtdb().ref(p).set(v === undefined ? null : v),
+  remove: db.remove,
+};
+async function pushSend(token, data) {
+  const { getMessaging } = require('firebase-admin/messaging');
+  try {
+    // data only (the app's PushService shows it in the game's own look); high, so a sleeping phone gets it now
+    await getMessaging().send({ token, data, android: { priority: 'high', ttl: 6 * 3600 * 1000 } });
+    return 'ok';
+  } catch (e) {
+    const code = String(e && (e.code || e.errorInfo && e.errorInfo.code) || '');
+    if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(code)) return 'gone';
+    logger.warn('passed: send failed', { code, err: String(e && e.message || e) });
+    return 'fail';
+  }
+}
+const DB_INSTANCE = 'oma-mahjong-default-rtdb';
+const onCard = (ref, root) => onValueWritten({ ref, instance: DB_INSTANCE, memory: '256MiB', maxInstances: 2, concurrency: 20 }, async event => {
+  const before = event.data.before.val(), after = event.data.after.val();
+  if (!before || !after || !passed.tell.moves(before, after)) return;
+  const members = (await db.get(`${root}circles/${event.params.cid}/members`)) || {};
+  await passed.tell(pushDb, pushSend, { root, pid: event.params.pid, before, after, others: members, now: Date.now() });
+});
+exports.passedFamily = onCard('circles/{cid}/members/{pid}', '');
+exports.passedTest = onCard('test/circles/{cid}/members/{pid}', 'test/');
+// 🌐 Iedereen: everyone whose score line says world: true (rules.json indexes scores on world)
+exports.passedWorld = onValueWritten({ ref: 'scores/{pid}', instance: DB_INSTANCE, memory: '256MiB', maxInstances: 2, concurrency: 20 }, async event => {
+  const before = event.data.before.val(), after = event.data.after.val();
+  if (!before || !after || after.world !== true || !passed.tell.moves(before, after)) return;
+  const list = (await rtdb().ref('scores').orderByChild('world').equalTo(true).get()).val() || {};
+  await passed.tell(pushDb, pushSend, { pid: event.params.pid, before, after, others: list, now: Date.now() });
+});
+exports.passedLater = onSchedule({ schedule: 'every 15 minutes', timeZone: 'Europe/Amsterdam', memory: '256MiB' }, async () => {
+  const now = Date.now();
+  for (const root of ['', 'test/']) await passed.sweep(pushDb, pushSend, { root, now });
 });
 
 // ---------- the hard spending stop ----------

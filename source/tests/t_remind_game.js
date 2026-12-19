@@ -200,6 +200,30 @@ module.exports = [
     },
   },
   {
+    // owner 2026-12-19: "The seintjes should be pushed more on their normal play time not when they decide"
+    name: 'remind: the reminder comes at the time she starts playing, not at an hour she picked or the reminder\'s own time',
+    async run(t, { sleep }) {
+      // an old save: Later pressed to 12:00 in 2.02, opens at 10, and two evenings of play at 19:20
+      const on = { asked: true, on: true, daily: true, week: false, hour: 12, opens: [10, 10, 10], plays: [['2026-10-05', 19 * 60 + 20], ['2026-10-06', 19 * 60 + 25]] };
+      const p = await t.phone({ state: st({ since: '2026-10-01', remind: on }), init: fakeAndroid, initArg: {} });
+      await sleep(500);
+      const hm = () => p.evaluate(() => window.Android.plan.map(x => new Date(x.at).toTimeString().slice(0, 5)));
+      t.ok((await hm()).every(x => x === '19:15'), 'planned at 19:15 (not 12:00 she picked, not 10:00 or 15:00 of the opens)', await hm());
+      // a tap on a reminder, then a game right after: that day teaches nothing
+      await p.evaluate(() => window.remindOpen('daily', '')); await sleep(300);
+      await p.evaluate(() => __mj.startLevel(30)); await sleep(800);
+      t.eq(await p.evaluate(() => __mj.S.remind.plays.slice(-1)[0]), ['2026-10-07', null], 'a game right after a tap on a reminder: no time');
+      // a day without a tap: the first game sets the time
+      const p2 = await t.phone({ state: st({ since: '2026-10-01', remind: { ...on, plays: [] } }), init: fakeAndroid, initArg: {} });
+      await sleep(400);
+      await p2.evaluate(() => __mj.startLevel(30)); await sleep(800);
+      t.eq(await p2.evaluate(() => __mj.S.remind.plays), [['2026-10-07', 15 * 60]], 'her first game today at 15:00');
+      await p2.evaluate(() => __mj.startLevel(30)); await sleep(500);
+      t.eq(await p2.evaluate(() => __mj.S.remind.plays.length), 1, 'a second game the same day changes nothing');
+      await p.ctx.close(); await p2.ctx.close();
+    },
+  },
+  {
     name: 'remind: the test app has a "Proefseintje" button that plans one reminder ten seconds ahead; the real app has none',
     async run(t, { sleep }) {
       const on = { asked: true, on: true, daily: true, week: false, hour: null };
@@ -249,7 +273,7 @@ module.exports = [
     },
   },
   {
-    name: 'remind: Settings section switches call remindSet / remindClear; family week only in a family; the hour',
+    name: 'remind: Settings section switches call remindSet / remindClear; family week only in a family; the time she plays',
     async run(t, { sleep, FakeDB }) {
       const lb = [{ id: 'pfamhenk01', name: 'Henk', avatar: '🙂', points: 900, level: 40, wk: '2026-10-05', wkV: 2, wkPts: 40 }];
       const on = { asked: true, on: true, daily: true, week: false, hour: null };
@@ -259,10 +283,9 @@ module.exports = [
       await p.evaluate(() => document.querySelector('#mRemind').click()); await sleep(300);
       t.ok(await p.evaluate(() => !!document.querySelector('.rem-set [data-rk="remDaily"].on')), 'Dagpuzzel shown, on');
       t.ok(!(await p.evaluate(() => !!document.querySelector('[data-rk="remWeek"]'))), 'no Familieweek without a family');
-      t.ok(/Rond 15 uur/.test(await p.evaluate(() => document.querySelector('.rem-hour').innerText)), 'the hour of this open (15:00)');
-      await p.evaluate(() => document.querySelector('#remLate').click()); await sleep(200);
-      t.eq(await p.evaluate(() => new Date(window.Android.plan[0].at).getHours()), 16, 'Later: one hour later');
-      t.eq(await p.evaluate(() => __mj.S.remind.hour), 16, 'kept');
+      t.eq(await p.evaluate(() => document.querySelector('.rem-hour').innerText.trim()), '⏰ Rond 15:00\nals je meestal speelt', 'the time she plays (this open, 15:00)');
+      // owner 2026-12-19: "pushed more on their normal play time not when they decide": no hour of her own to pick
+      t.ok(!(await p.evaluate(() => !!document.querySelector('#remEarly, #remLate'))), 'no Eerder/Later buttons');
       await p.evaluate(() => document.querySelector('[data-rk="remDaily"]').click()); await sleep(300);
       t.eq((await calls(p)).pop(), 'clear', 'off: everything planned is cleared');
       t.ok((await events(p)).some(e => e.a === 'off'), 'off logged');

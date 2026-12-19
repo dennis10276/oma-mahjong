@@ -323,6 +323,26 @@ const NODES = {
       },
     },
   },
+  // "someone passed you" seintjes (functions/lib/passed.js): the phone's push address and what the server needs to keep
+  // to the limits (the player's language, usual time, clock; today's count, the night's passes). The player's own phone
+  // writes its fields (a PATCH: it never resets the count); only the server sends. Nobody else reads it.
+  push: {
+    $pid: {
+      '.read': or(ADMIN, own('$pid')),
+      '.write': or(ADMIN, own('$pid')),
+      tok: { '.validate': str(4096, 1) },
+      lang: { '.validate': "newData.val() === 'nl' || newData.val() === 'en'" },
+      min: { '.validate': num(0, 1439) },
+      tz: { '.validate': num(-900, 900) },
+      t: { '.validate': 'newData.isNumber()' },
+      day: { '.validate': str(10) },
+      n: { '.validate': num(0, 100) },
+      later: { $i: { '.validate': str(24) } },
+      lastBy: { '.validate': str(24) },
+      lastAt: { '.validate': 'newData.isNumber()' },
+      $other: { '.validate': false },
+    },
+  },
   // "delete my data": the phone asks (the time, once); the admin approves on the family dashboard ({ t, ok }) or turns
   // it down (removes it). The nightly job finishes approved ones (archived replays) and adds done; the phone reads its
   // own answer. Only the admin can write the approval (the owner, 18 Dec 2026: "would need a click from me").

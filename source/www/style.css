@@ -1560,6 +1560,7 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rem-blocked span { flex: 1; }
 .modal-box .link-btn.rem-link { margin-top: 8px; padding: 6px 16px; color: var(--ink); font-weight: 800; }
 .rem-hour > span:first-child { white-space: nowrap; }
+.rem-hour small { display: block; white-space: normal; font-size: 15px; font-weight: 700; color: var(--muted); }
 /* ===== 2.02 F ===== */
 /* the week tile as a race (family/race.js): the goal with Speel, one honest line, the track with the family */
 /* Owner, 2026-12-18: as tall as the All-time tile (.week-tile, 184 px), so more rows fit under it and a swipe between
