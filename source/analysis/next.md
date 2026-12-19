@@ -405,3 +405,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   the run. Write-up and how to check: `analysis/rank-anim-2026-12-19.md`. Test in t_f_ranking.js | claude/rank-anim-calm
   | the owner, 19 Dec 15:14 CET: "The animation but write it up and let me check it if its still there in another
   session" (no new screens: same screens, slower; recording Ranglijst binnenkomen.mp4) | no rules, no functions, no new APK
+- 2026-12-19 | Test app number: test builds count from the newest released version (the owner's test app showed
+  "5.100192" while 1.0.7 was out, because a release bumps the number on main only and next kept 2.02.5).
+  tools/test_bundle.py takes the highest of save.js and the versions this file names. Regression test in t_test_app.js
+  (red on the old script) | claude/project-thread-kk4hti | nothing to see in the game (tool only) | no rules, no
+  functions, no new APK
