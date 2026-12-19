@@ -331,7 +331,7 @@ const NODES = {
       // whoever has the link reads the challenge itself; the results only the sender (and each player their own)
       '.read': ADMIN,
       '.write': or(ADMIN, and('!data.exists()', SIGNED, `newData.child('by').val() === ${ME}`)),
-      '.validate': "newData.hasChildren(['by', 'lv', 's', 't']) && $code.matches(/^[A-HJ-NP-Z2-9]{8}$/)",
+      '.validate': "newData.hasChildren(['by', 'lv', 's', 't', 'b']) && $code.matches(/^[A-HJ-NP-Z2-9]{8}$/)",
       by: { '.read': 'auth != null', '.validate': '!data.exists() || newData.val() === data.val()' },
       bn: { '.read': 'auth != null', '.validate': str(24) },
       lv: { '.read': 'auth != null', '.validate': `${num(1, 100000)} && (!data.exists() || newData.val() === data.val())` },
@@ -341,6 +341,9 @@ const NODES = {
         '.write': and(SIGNED, `data.parent().child('by').val() === ${ME}`),
         '.validate': `${num(1, 36000)} && (!data.exists() || newData.val() <= data.val())`,
       },
+      // the board as dealt (circles/challenge.js chalOpts), and 1 for a sunny level
+      b: { '.read': 'auth != null', '.validate': "newData.isString() && newData.val().length <= 12000 && (!data.exists() || newData.val() === data.val())" },
+      z: { '.read': 'auth != null', '.validate': 'newData.val() === 1 && (!data.exists() || newData.val() === data.val())' },
       ic: { '.read': 'auth != null', '.validate': "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{8}$/) && (!data.exists() || newData.val() === data.val())" },
       t: { '.read': 'auth != null', '.validate': 'newData.isNumber() && newData.val() <= now && (!data.exists() || newData.val() === data.val())' },
       r: {

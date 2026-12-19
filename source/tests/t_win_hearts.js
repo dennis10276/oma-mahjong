@@ -151,7 +151,8 @@ module.exports = [
       await p.locator('#hmNone').click(); await p.waitForSelector('#hsOk');
       t.eq(await p.locator('#modalBox h2').innerText(), 'Message sent! 😊', 'localized success popup');
       const confirmation = await bounds(p);
-      t.eq(confirmation[0], initial[0], 'confirmation keeps the small popup width');
+      // (give or take a pixel: a taller win popup, e.g. with the challenge button, is zoomed a hair smaller to fit the screen)
+      t.ok(Math.abs(confirmation[0] - initial[0]) <= 1, 'confirmation keeps the small popup width', { got: confirmation[0], want: initial[0] });
       t.ok(confirmation[1] < initial[1], 'small confirmation is shorter than the win popup');
       await p.evaluate(() => window.handleBack());
       t.eq(await p.locator('#wNext').count(), 1, 'Android back from confirmation returns to the completed win');

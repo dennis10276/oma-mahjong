@@ -607,7 +607,7 @@
       "$code": {
         ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
         ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true) || ((!data.exists()) && (auth != null && root.child('pidOf/' + auth.uid).exists()) && (newData.child('by').val() === root.child('pidOf/' + auth.uid).val()))",
-        ".validate": "newData.hasChildren(['by', 'lv', 's', 't']) && $code.matches(/^[A-HJ-NP-Z2-9]{8}$/)",
+        ".validate": "newData.hasChildren(['by', 'lv', 's', 't', 'b']) && $code.matches(/^[A-HJ-NP-Z2-9]{8}$/)",
         "by": {
           ".read": "auth != null",
           ".validate": "!data.exists() || newData.val() === data.val()"
@@ -624,6 +624,14 @@
           ".read": "auth != null",
           ".write": "(auth != null && root.child('pidOf/' + auth.uid).exists()) && (data.parent().child('by').val() === root.child('pidOf/' + auth.uid).val())",
           ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 36000 && (!data.exists() || newData.val() <= data.val())"
+        },
+        "b": {
+          ".read": "auth != null",
+          ".validate": "newData.isString() && newData.val().length <= 12000 && (!data.exists() || newData.val() === data.val())"
+        },
+        "z": {
+          ".read": "auth != null",
+          ".validate": "newData.val() === 1 && (!data.exists() || newData.val() === data.val())"
         },
         "ic": {
           ".read": "auth != null",
@@ -1281,7 +1289,7 @@
         "$code": {
           ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
           ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true) || ((!data.exists()) && (auth != null && root.child('test/pidOf/' + auth.uid).exists()) && (newData.child('by').val() === root.child('test/pidOf/' + auth.uid).val()))",
-          ".validate": "newData.hasChildren(['by', 'lv', 's', 't']) && $code.matches(/^[A-HJ-NP-Z2-9]{8}$/)",
+          ".validate": "newData.hasChildren(['by', 'lv', 's', 't', 'b']) && $code.matches(/^[A-HJ-NP-Z2-9]{8}$/)",
           "by": {
             ".read": "auth != null",
             ".validate": "!data.exists() || newData.val() === data.val()"
@@ -1298,6 +1306,14 @@
             ".read": "auth != null",
             ".write": "(auth != null && root.child('test/pidOf/' + auth.uid).exists()) && (data.parent().child('by').val() === root.child('test/pidOf/' + auth.uid).val())",
             ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 36000 && (!data.exists() || newData.val() <= data.val())"
+          },
+          "b": {
+            ".read": "auth != null",
+            ".validate": "newData.isString() && newData.val().length <= 12000 && (!data.exists() || newData.val() === data.val())"
+          },
+          "z": {
+            ".read": "auth != null",
+            ".validate": "newData.val() === 1 && (!data.exists() || newData.val() === data.val())"
           },
           "ic": {
             ".read": "auth != null",

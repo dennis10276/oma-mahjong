@@ -22,7 +22,7 @@ function saveCur() {
       score: G.score, elapsed: G.elapsed, usedHint: G.usedHint, usedShuffle: G.usedShuffle, pu: G.peekUsed, uu: G.undoUsed,
       pk: G.tiles.map((t, i) => t.parked ? i : -1).filter(i => i >= 0), rescued: G.rescued, ez: G.ez,
       tr: G.o.track || '', ob: obState(), mv: G.mv, ck: G.clock, ln: G.luckyN || 0, cc: G.clockClearedAt,
-      st: G.st, at: G.attempt, rp: G.rp, hv: boardVer(G.o),
+      st: G.st, at: G.attempt, rp: G.rp, hv: boardVer(G.o), b0: G.b0,
     }));
   } catch (e) { }
 }
@@ -38,6 +38,9 @@ function resumeClock() { if (G && !G.tStart && !G.done && !G.introducing && curS
 // the screen shape a level is made for: the same for everyone (RULES.levels.aspect); only the sunny
 // levels follow the phone's screen
 const sameShape = tr => tr ? null : RULES.levels.aspect;
+// the whole board as dealt: piles, pictures, face-down tiles, gold, ice, locks, keys and the clock (a challenge plays exactly this)
+const boardSnap = (o, spec) => ({ t: spec.tiles.map(t => [t.x, t.y, t.z]), s: spec.seed, p: spec.ptsScale || 1, ml: spec.mechLevel, a: o.aspect,
+  f: o.faces.slice(), d: (o.down || []).slice(), g: (o.gold || []).slice(), o: o.obst || null, c: o.clock || null });
 function startLevel(level) {
   if (needsName()) return askName(() => startLevel(level));   // no level 2 without a name (owner, 2026-11-27)
   const hard = Hard.applies(level, ''), early = !hard && Hard.appliesEarly(level, '');
@@ -148,6 +151,7 @@ function begin(o, restart = false) {
     // (lowest layer first, so a tile can only lean on tiles that stay in the pile; refreshParked finds its spot)
     for (const i of tiles.map((t, i) => i).sort((a, b) => tiles[a].z - tiles[b].z)) if (G.alive[i] && !tiles[i].parked && !PrepBoard.restsOnPile(G, i)) { tiles[i].parked = true; PrepBoard.detachTileNeighbors(G.nb, i); }
     setObstacles(cur.ob);
+    G.b0 = cur.b0 || null;   // (the board as dealt, for a challenge: circles/challenge.js)
     G.mv = cur.mv || 0; G.clock = cur.ck || null; G.luckyN = cur.ln | 0; if (cur.cc != null) G.clockClearedAt = cur.cc;
     G.mile = mileOf();
   } else {
@@ -162,6 +166,7 @@ function begin(o, restart = false) {
     (o.down || []).forEach(i => G.down[i] = 1);
     addObstacles(o, spec); setObstacles(o.obst);
     G.clock = o.clock ? { ...o.clock } : null; calmApply();   // (the calm clock: features/clock/clock.js)
+    G.b0 = boardSnap(o, spec);   // the board as dealt (before the momentum gold): a challenge carries exactly this (circles/challenge.js)
     if (o.mode === 'level' && !!o.sun === !!S.momentumSun && S.momentumLevel === o.level && freshBoardRewards()) {   // (S.momentumSun: promised on the sunny route)
       const rng = Layouts.rng(spec.seed + 7351);
       const open = G.alive.map((_, i) => Number(free(i)));

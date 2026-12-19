@@ -1,12 +1,12 @@
 // uses: core/*, rules, lang, board, layouts/hard, circles/circles, circles/screen, circles/share (shareOut, snapElement)
 /* Omajong — Daag iemand uit (owner, 19 Dec 2026, idea 1 of "how do we get players to invite people"; then "if i make it in
    less or more ... or later does Daan know? He should"):
-   - After a win with 3 stars or a beaten clock on a level that is the same board for everyone (the table levels: 51
-     and 53+; 1-50 and the sunny route are made per phone), once a day, the win screen offers 🎯 Daag iemand uit.
+   - After a win with 3 stars or a beaten clock on any level (steep or 🌻 sunny), without helpers, once a day, the win
+     screen offers 🎯 Daag iemand uit.
    - The sender shares a picture of the puzzle's start board and a link to it (the website's invite page with u=1,
-     the game gets ?kring=<code> like an invite). challenges/<code> = { by, bn, lv, s (seconds), t, ic? (an invite code
-     of the sender's family with room) }.
-   - The receiver plays exactly that level as a one-off: their own levels, stars, coins and tries stay as they are
+     the game gets ?kring=<code> like an invite). challenges/<code> = { by, bn, lv, s (seconds), t, b (the board as
+     dealt, JSON), z? (1: sunny), ic? (an invite code of the sender's family with room) }.
+   - The receiver plays exactly that board as a one-off: their own levels, stars, coins and tries stay as they are
      (G.mode 'chal' in board.js). A win is stored as their result (r/<pid> = { n, s, t }), a loss never.
      They are told so up front ("Daan ziet je naam en tijd als je hem haalt"), and then get "Speel mee in <familie>".
    - The sender's next start shows "Je uitdaging is gespeeld!" with each new or better result, also days later;
@@ -65,23 +65,31 @@ Object.assign(TEXT, {
 const CHAL = { keepDays: 30, keep: 8, show: 3 };
 const chalTime = s => { s = Math.max(0, Math.round(Number(s) || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const chalDiff = s => s >= 60 ? chalTime(s) : (isEn() ? `${s} sec` : `${s} sec`);
-// only a level that is the same board on every phone can be a challenge: the ready-made ones (not 1-50 or 52, not sunny)
-const chalLevelOk = lv => Number.isInteger(lv) && lv > 0 && (Hard.applies(lv, '') || Hard.appliesEarly(lv, ''));
+/* The challenge carries the sender's whole board as it was dealt (G.b0, board.js boardSnap): piles, pictures, face-down
+   tiles, gold, ice, locks, keys and the clock. So every level can be a challenge, steep or 🌻 sunny (made per player),
+   also one made for the sender's screen, and the receiver plays exactly the board the sender played (owner, 19 Dec 2026:
+   "Capture the level of that player and let it be the challenge"). */
+const chalLevelOk = lv => Number.isInteger(lv) && lv > 0 && lv <= 100000;
+const chalBoardOk = b => !!b && Array.isArray(b.t) && b.t.length >= 2 && b.t.length <= 400 && Array.isArray(b.f) && b.f.length === b.t.length
+  && b.t.every(t => Array.isArray(t) && t.length === 3 && t.every(Number.isFinite)) && b.f.every(Number.isFinite) && Array.isArray(b.d || []) && Array.isArray(b.g || []);
 const chalOn = () => !!DB_URL && !(RULES.challenge && RULES.challenge.on === false);
-const chalOpts = (lv, extra = {}) => {
-  const hard = Hard.applies(lv, ''), early = !hard && Hard.appliesEarly(lv, '');
-  return { mode: 'chal', level: lv, key: 'C' + lv, track: '', title: tx('chalTitle', lv), fixedAspect: early ? sameShape('') : null,
-    makeSpec: a => hard ? Hard.spec(lv) : early ? Hard.earlySpec(lv) : Layouts.forLevel(lv, a, 1, ''), ...extra };
+const chalLvName = (lv, z) => z ? `🌻 ${lv}` : String(lv);   // (🌻 marks a sunny level everywhere)
+const chalOpts = (ch, extra = {}) => {
+  const b = ch.b, spec = { tiles: b.t.map(([x, y, z]) => ({ x, y, z })), seed: Number(b.s) || 1, ptsScale: Number(b.p) || 1, mechLevel: b.ml };
+  return { mode: 'chal', level: ch.lv, key: 'C' + ch.lv, track: '', title: tx('chalTitle', chalLvName(ch.lv, ch.z)), aspect: b.a || 1.5, fixedAspect: b.a || null,
+    spec, makeSpec: () => spec, faces: b.f.slice(), down: (b.d || []).slice(), gold: (b.g || []).slice(), obst: b.o || null, clock: b.c || null,
+    specials: true, obstDone: true, ez: 0, ...extra };
 };
 
 // ---------- the sender: the button on the win screen ----------
 // stars and the level just won; '' when there is nothing to offer (once a day at most)
 function chalWinBtn({ stars, sun, daily }) {
-  if (!chalOn() || !G || G.film || daily || sun || G.mode !== 'level' || !chalLevelOk(G.level) || !S.name) return '';
-  if (!(stars === 3 || G.clock) || G.peekUsed || G.undoUsed || G.rescued || G.ez) return '';   // (and never on an eased deal: the receiver gets the level as it is for everyone)   // (a time without helpers: the receiver plays without them)
+  if (!chalOn() || !G || G.film || daily || G.mode !== 'level' || !chalLevelOk(G.level) || !chalBoardOk(G.b0) || !S.name) return '';
+  // a time without helpers or the calm clock's extra moves: the receiver plays without them (an eased deal is fine: it goes along)
+  if (!(stars === 3 || G.clock) || G.peekUsed || G.undoUsed || G.rescued || (G.clock && G.clock.calm)) return '';
   if (careMode() && !myCircleIds().length) return '';   // grandma mode only with a family to send it to
   if (S.chalDay === todayKey()) return '';
-  S.chalDay = todayKey(); S.chalPend = { lv: G.level, s: Math.max(1, Math.round(G.elapsed)) }; save();
+  S.chalDay = todayKey(); S.chalPend = { lv: G.level, z: sun ? 1 : 0, b: G.b0, s: Math.max(1, Math.round(G.elapsed)) }; save();
   logEvt('chal_offer', { lv: G.level });
   return `<button class="fam-promo chal" id="wChal" data-go="chal"><span class="fp-ico" aria-hidden="true">🎯</span><span class="fp-text"><b>${tx('chalBtn')}</b><small>${tx('chalBtnSub', chalTime(S.chalPend.s))}</small></span><span class="fp-go" aria-hidden="true">›</span></button>`;
 }
@@ -92,8 +100,9 @@ async function chalInviteCode() {
   return cid ? (await inviteCode(cid).catch(() => '')) || '' : '';
 }
 // the puzzle's start board, as the receiver will see it, under a gold band: drawn on the game screen behind the sheet
-async function chalPicture(lv, s, name) {
-  begin(chalOpts(lv, { preview: true }));
+async function chalPicture(ch, name) {
+  const lv = ch.lv, s = ch.s;
+  begin(chalOpts(ch, { preview: true }));
   await new Promise(r => setTimeout(r, 700));
   const wrap = $('#boardWrap');
   if (!wrap || curScreen !== 'game') return '';
@@ -109,27 +118,29 @@ async function chalPicture(lv, s, name) {
   g.fillStyle = '#fff6dc'; g.fillRect(0, head + shot.height, W, foot);
   g.textAlign = 'center'; g.fillStyle = '#3b2a10';
   g.font = `900 ${21 * S2}px Nunito, sans-serif`; g.fillText(tx('chalCardHead', name), W / 2, 33 * S2, W - 20 * S2);
-  g.font = `900 ${16 * S2}px Nunito, sans-serif`; g.fillText(tx('chalCardLine', lv, chalTime(s)), W / 2, head + shot.height + 24 * S2, W - 20 * S2);
+  g.font = `900 ${16 * S2}px Nunito, sans-serif`; g.fillText(tx('chalCardLine', chalLvName(lv, ch.z), chalTime(s)), W / 2, head + shot.height + 24 * S2, W - 20 * S2);
   g.font = `800 ${12.5 * S2}px Nunito, sans-serif`; g.fillStyle = '#6a4c12'; g.fillText(tx('chalCardAsk'), W / 2, head + shot.height + 45 * S2, W - 20 * S2);
   try { return cv.toDataURL('image/png'); } catch (e) { return ''; }
 }
 /* Make the challenge in the database and show the sheet. back: the challenge I answer ({ bn }) when I challenge back. */
-async function chalSend(lv, s, back = null) {
-  if (!chalOn() || !chalLevelOk(lv)) return;
-  if (!S.name) return askName(() => chalSend(lv, s, back));
+async function chalSend(p, back = null) {
+  const lv = p && p.lv, s = p && p.s, z = p && p.z ? 1 : 0;
+  if (!chalOn() || !chalLevelOk(lv) || !chalBoardOk(p.b)) return;
+  if (!S.name) return askName(() => chalSend(p, back));
   toast(tx('chalMaking'), 1800);
   const code = Circles.newCode(), ic = await chalInviteCode();
-  const rec = { by: S.pid, bn: (S.name || '').slice(0, 24), lv, s: Math.max(1, Math.min(36000, Math.round(s))), t: { '.sv': 'timestamp' }, ...(ic ? { ic } : {}) };
+  const rec = { by: S.pid, bn: (S.name || '').slice(0, 24), lv, s: Math.max(1, Math.min(36000, Math.round(s))), t: { '.sv': 'timestamp' }, b: JSON.stringify(p.b), ...(z ? { z: 1 } : {}), ...(ic ? { ic } : {}) };
+  if (rec.b.length > 12000) { toast(tx('circleFail')); return; }
   const ok = (await dbSend(`challenges/${code}`, rec).catch(() => ({}))).ok;
   if (!ok) { toast(tx('circleFail')); return; }
   const sent = { ...(S.chalSent || {}) };
-  sent[code] = { lv, s: rec.s, t: Date.now(), seen: {} };
+  sent[code] = { lv, z, b: p.b, s: rec.s, t: Date.now(), seen: {} };
   S.chalSent = Object.fromEntries(Object.entries(sent).sort((a, b) => b[1].t - a[1].t).slice(0, CHAL.keep));
   S.chalPend = null; save();
-  logEvt('chal_send', { lv, back: back ? 1 : undefined });
-  const png = await chalPicture(lv, rec.s, S.name);
-  const link = Move.inviteLink(code, S.name) + `&u=1&lv=${lv}&s=${rec.s}`;
-  const text = back ? tx('chalMsgBack', back.bn, lv, chalTime(rec.s)) : tx('chalMsg', lv, chalTime(rec.s));
+  logEvt('chal_send', { lv, z: z || undefined, back: back ? 1 : undefined });
+  const png = await chalPicture({ lv, z, b: p.b, s: rec.s }, S.name);
+  const link = Move.inviteLink(code, S.name) + `&u=1&lv=${lv}&s=${rec.s}${z ? '&z=1' : ''}`;
+  const text = back ? tx('chalMsgBack', back.bn, chalLvName(lv, z), chalTime(rec.s)) : tx('chalMsg', chalLvName(lv, z), chalTime(rec.s));
   const leave = () => { if (G && G.mode === 'chal' && G.done) { G = null; } show('home'); };
   openModal(`<h2>${tx('chalSheet')}</h2><p class="note">${tx('chalSheetNote')}</p>
     ${png ? `<div class="inv-real chal-pic on"><img alt="" src="${png}"></div>` : ''}
@@ -149,8 +160,9 @@ async function chalSend(lv, s, back = null) {
 // ---------- the receiver ----------
 async function chalRead(code) {
   // field by field: the results under it are only for the sender (rules: challenges/)
-  const [by, bn, lv, sec, ic] = await Promise.all(['by', 'bn', 'lv', 's', 'ic'].map(k => dbGet(`challenges/${code}/${k}`).catch(() => null)));
-  return by && chalLevelOk(Number(lv)) ? { code, by, bn: String(bn || '').slice(0, 24) || tx('someone'), lv: Number(lv), s: Number(sec) || 0, ic: ic || '' } : null;
+  const [by, bn, lv, sec, ic, bs, z] = await Promise.all(['by', 'bn', 'lv', 's', 'ic', 'b', 'z'].map(k => dbGet(`challenges/${code}/${k}`).catch(() => null)));
+  let b = null; try { b = JSON.parse(bs); } catch (e) { }
+  return by && chalLevelOk(Number(lv)) && chalBoardOk(b) ? { code, by, bn: String(bn || '').slice(0, 24) || tx('someone'), lv: Number(lv), z: z ? 1 : 0, b, s: Number(sec) || 0, ic: ic || '' } : null;
 }
 // a code that is not an invite: a challenge? (circles/screen.js offerInvite asks this before a pass code)
 async function offerChallenge(code) {
@@ -160,7 +172,7 @@ async function offerChallenge(code) {
   const own = ch.by === S.pid, best = ch.s;
   logEvt('chal_open', { lv: ch.lv, own: own ? 1 : undefined });
   openModal(`<div class="heart-big sm">🎯</div><h2>${own ? tx('chalOwn') : tx('chalFrom', esc(ch.bn))}</h2>
-    <p>${own ? tx('chalOwnText', chalTime(best)) : tx('chalFromText', ch.lv, chalTime(best))}</p>
+    <p>${own ? tx('chalOwnText', chalTime(best)) : tx('chalFromText', chalLvName(ch.lv, ch.z), chalTime(best))}</p>
     ${own ? '' : `<p class="note small">${tx('chalFromNote', esc(ch.bn))}</p>`}
     <button class="big-btn play" id="chGo"><span class="bb-text"><b>${tx('chalPlay')}</b></span></button>
     <button class="link-btn" id="chNo">${tx('notNow')}</button>`, true, null, 'circles-panel');
@@ -170,7 +182,7 @@ async function offerChallenge(code) {
 }
 function chalStart(ch) {
   if (curScreen === 'game' && G && !G.done && G.mode !== 'chal') saveCur();
-  begin(chalOpts(ch.lv, { chal: ch }));
+  begin(chalOpts(ch, { chal: ch }));
 }
 // a lost challenge: never counted, never reported
 function chalLost(why) {
@@ -217,12 +229,12 @@ async function chalWin() {
   openModal(`<h2>${beat ? tx('chalBeat', esc(ch.bn)) : tx('chalMade')}</h2>
     <div class="chal-res"><b>${tx('chalVs', chalTime(secs), esc(ch.bn), chalTime(ch.s))}</b><small>${tx('chalToldYou', esc(ch.bn))}</small></div>
     ${fam ? famPromoBtn('join', '🌻', tx('chalJoin', esc(fam.name)), tx('chalJoinSub', esc(ch.bn), fam.n)) : ''}
-    ${chalLevelOk(G.level) ? `<button class="link-btn" id="cwBack">${tx('chalBack', esc(ch.bn))}</button>` : ''}
+    <button class="link-btn" id="cwBack">${tx('chalBack', esc(ch.bn))}</button>
     <button class="big-btn play" id="cwOn"><span class="bb-text"><b>${tx('chalOn')}</b></span></button>`, false);
   const lv = G.level;
   $('#cwOn').onclick = () => { closeModal(); G = null; show('home'); };
   if ($('#wFamPromo')) $('#wFamPromo').onclick = () => { logEvt('chal_join', { lv }); closeModal(); G = null; show('home'); offerInvite(ch.ic); };
-  if ($('#cwBack')) $('#cwBack').onclick = () => { closeModal(); chalSend(lv, secs, ch); };
+  if ($('#cwBack')) $('#cwBack').onclick = () => { closeModal(); chalSend({ lv, z: ch.z, b: ch.b, s: secs }, ch); };
 }
 
 // ---------- the sender hears the results ----------
@@ -240,7 +252,7 @@ async function chalCheck() {
       if (pid === S.pid || !x || !(Number(x.s) > 0) || isBlocked(pid)) continue;
       const told = c.seen && c.seen[pid];
       if (told && Number(told) <= Number(x.s)) continue;
-      chalNews.push({ code, pid, n: String(x.n || '?').slice(0, 24), s: Number(x.s), t: Number(x.t) || now, lv: c.lv, mine: c.s });
+      chalNews.push({ code, pid, n: String(x.n || '?').slice(0, 24), s: Number(x.s), t: Number(x.t) || now, lv: c.lv, z: c.z ? 1 : 0, mine: c.s });
     }
   }
   chalNews.sort((a, b) => b.t - a.t);
@@ -256,16 +268,20 @@ function showChalNews(then) {
   const rows = list.slice(0, CHAL.show).map(x => {
     const faster = x.s < x.mine;
     return `<div class="chal-res${faster ? '' : ' calm'}"><b>${faster ? tx('chalNewsFaster', esc(x.n), chalTime(x.s), chalDiff(x.mine - x.s)) : tx('chalNewsSlower', esc(x.n), chalTime(x.s))}</b>
-      <small>${faster ? '' : tx('chalNewsBest', chalTime(x.mine)) + ' · '}${tx('chalNewsLine', x.lv, chalWhen(x.t))}</small></div>`;
+      <small>${faster ? '' : tx('chalNewsBest', chalTime(x.mine)) + ' · '}${tx('chalNewsLine', chalLvName(x.lv, x.z), chalWhen(x.t))}</small></div>`;
   }).join('');
   const quick = list.filter(x => x.s < x.mine).sort((a, b) => a.s - b.s)[0];
   const first = list[0], heart = !isBlocked(first.pid) && !sentToday(first.pid) && typeof sharedCircle === 'function' && sharedCircle(first.pid);
   openModal(`<div class="fn-kick">🎯</div><h2>${tx('chalNewsTitle')}</h2>${rows}
     ${list.length > CHAL.show ? `<p class="note small">${tx('chalNewsMore', list.length - CHAL.show)}</p>` : ''}
-    ${quick ? `<button class="big-btn play" id="cnAgain"><span class="bb-text"><b>${tx('chalAgainMine')}</b><small>${tx('chalAgainSub', quick.lv, esc(quick.n))}</small></span></button>` : ''}
+    ${quick ? `<button class="big-btn play" id="cnAgain"><span class="bb-text"><b>${tx('chalAgainMine')}</b><small>${tx('chalAgainSub', chalLvName(quick.lv, quick.z), esc(quick.n))}</small></span></button>` : ''}
     <div class="win-links">${heart ? `<button class="link-btn" id="cnHeart">${tx('chalHeart', esc(first.n))}</button>` : ''}<button class="link-btn" id="cnOk">${tx('chalNice')}</button></div>`, true, then);
   $('#cnOk').onclick = closeModal;
   if ($('#cnHeart')) $('#cnHeart').onclick = () => { modalOnClose = null; closeModal(); sendHeart(first.pid, first.n); };
-  if ($('#cnAgain')) $('#cnAgain').onclick = () => { modalOnClose = null; closeModal(); chalStart({ code: quick.code, by: S.pid, bn: S.name, lv: quick.lv, s: S.chalSent[quick.code].s }); };
+  if ($('#cnAgain')) $('#cnAgain').onclick = async () => {
+    modalOnClose = null; closeModal();
+    const mine = S.chalSent[quick.code] || {}, ch = chalBoardOk(mine.b) ? { code: quick.code, by: S.pid, bn: S.name, lv: quick.lv, z: quick.z, b: mine.b, s: mine.s } : await chalRead(quick.code);
+    if (ch) chalStart({ ...ch, s: mine.s || ch.s });
+  };
   return true;
 }

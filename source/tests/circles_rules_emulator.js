@@ -190,9 +190,11 @@ async function main() {
     await ok('the admin turns a request down', 'deletions/cas', 'DELETE', undefined, 'admin');
 
     // ---- Daag iemand uit (circles/challenge.js): the sender makes it, others add only their own win, the sender reads them ----
-    const CH = 'KX7P2QRM', chal = { by: 'ann', bn: 'Ann', lv: 60, s: 161, t: { '.sv': 'timestamp' }, ic: 'FAM2CDE3' };
+    const CH = 'KX7P2QRM', chal = { by: 'ann', bn: 'Ann', lv: 60, s: 161, t: { '.sv': 'timestamp' }, ic: 'FAM2CDE3', b: JSON.stringify({ t: [[0, 0, 0], [2, 0, 0]], f: [1, 1] }), z: 1 };
     await no('bob makes a challenge in ann\'s name', 'challenges/' + CH, 'PUT', { ...chal }, 'bob');
     await no('a challenge with a bad code', 'challenges/abc', 'PUT', { ...chal }, 'ann');
+    await no('a challenge without its board', 'challenges/' + CH, 'PUT', { ...chal, b: undefined }, 'ann');
+    await no('a board that is far too big', 'challenges/' + CH, 'PUT', { ...chal, b: 'x'.repeat(12001) }, 'ann');
     await ok('ann makes her challenge', 'challenges/' + CH, 'PUT', { ...chal }, 'ann');
     await no('ann writes over it', 'challenges/' + CH, 'PUT', { ...chal, lv: 61 }, 'ann');
     await ok('bob reads who, the level and the time', 'challenges/' + CH + '/lv', 'GET', undefined, 'bob');
@@ -207,6 +209,8 @@ async function main() {
     assert.equal((await ok('ann reads the results', `challenges/${CH}/r`, 'GET', undefined, 'ann')).bob.s, 95);
     await ok('ann lowers her own time', `challenges/${CH}/s`, 'PUT', 140, 'ann');
     await no('ann raises it again', `challenges/${CH}/s`, 'PUT', 150, 'ann');
+    await ok('bob reads the board', 'challenges/' + CH + '/b', 'GET', undefined, 'bob');
+    await no('ann changes the board', `challenges/${CH}/b`, 'PUT', 'x', 'ann');
     await no('ann changes the level', `challenges/${CH}/lv`, 'PUT', 61, 'ann');
     await no('a result on a challenge that does not exist', 'challenges/ZZZZZZZZ/r/bob', 'PUT', { n: 'Bob', s: 95, t: { '.sv': 'timestamp' } }, 'bob');
     await ok('the admin removes it (delete my data)', 'challenges/' + CH, 'DELETE', undefined, 'admin');

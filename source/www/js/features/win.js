@@ -136,8 +136,10 @@ function win() {
     `<div class="win-cup-reached">${tx('cupReached', cup.ico, cup.id === 'pr' ? tx('weekPersonalBest') : cupName(cup), cup.coins)}</div>`).join('');
   const momentum = streakResult.momentumArmed ? `<div class="win-momentum">${tx('momentumReady', streakResult.winStreak, nextLevel)}</div>` : '';
   // 🎯 Daag iemand uit (circles/challenge.js), at most once a day; on that win screen it takes the family line's place
-  const chalBtn = G.film ? '' : chalWinBtn({ stars, sun, daily });
-  const famPromo = G.film || chalBtn ? '' : familyWinPromo();   // (features/circles) start or fill a family, while that is free
+  // one button under the win: the family line first (start or fill a family, while that is free; features/circles), else
+  // the challenge (circles/challenge.js). Each comes at most once a day, so the other shows on a later win.
+  const famPromo = G.film ? '' : familyWinPromo();
+  const chalBtn = G.film || famPromo ? '' : chalWinBtn({ stars, sun, daily });
   // this win passed a family member (in the week or the all-time list) who got no heart from me today: one line to send one (at most one per win screen)
   const passedPal = G.film || !climbMode ? null : overtaken.find(e => !e.me && !e.bot && e.id && !sentToday(e.id) && !isBlocked(e.id));
   const heartLine = passedPal ? `<div class="win-heart" id="wHeart"><span>${tx('winHeartQ', esc(passedPal.name))}</span><button class="heart-btn" id="wHeartBtn" data-pid="${esc(passedPal.id)}" data-name="${esc(passedPal.name)}" aria-label="${tx('sendHeartLbl')}">💛</button></div>` : '';
@@ -209,7 +211,7 @@ function win() {
         else if (dest === 'family') { show('ranking'); openCircles(); }
         else if (dest === 'invite') { show('ranking'); const cid = curCircleId(); shareInvite(cid, circleData.list[cid]); }   // (the free places in the family box)
         else if (dest === 'newfam') { show('ranking'); startCircle(); }   // (Maak ook je eigen familie, circles/invite.js)
-        else if (dest === 'chal' && S.chalPend) chalSend(S.chalPend.lv, S.chalPend.s);   // (the challenge sheet, circles/challenge.js)
+        else if (dest === 'chal' && S.chalPend) chalSend(S.chalPend);   // (the challenge sheet, circles/challenge.js)
         else if (dest === 'plus') { show('ranking'); openPlusPromo('win'); }   // (the Familiepas+ screen, circles/screen.js)
         else show(dest === 'calendar' ? 'daily' : dest === 'ranking' ? 'ranking' : 'home');
       };

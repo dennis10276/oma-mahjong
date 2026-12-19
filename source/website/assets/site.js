@@ -88,7 +88,7 @@
       each('[data-chal-btn]', function (el) { el.textContent = el.getAttribute('data-chal-btn'); });
       var line = document.querySelector('[data-chal]');
       if (line && secs >= 1 && secs <= 36000) {
-        line.querySelector('[data-chal-lv]').textContent = lv;
+        line.querySelector('[data-chal-lv]').textContent = (q.get('z') === '1' ? '🌻 ' : '') + lv;   // (a sunny level)
         line.querySelector('[data-chal-s]').textContent = Math.floor(secs / 60) + ':' + ('0' + secs % 60).slice(-2);
         line.hidden = false;
       }
