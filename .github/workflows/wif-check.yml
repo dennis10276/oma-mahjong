@@ -101,3 +101,4 @@ jobs:
         run: |
           npx --yes firebase-tools@15 deploy --only functions --project "$PROJECT" --non-interactive ${{ env.CHECK == 'yes' && '--dry-run' || '' }}
           echo "### Functions: ${{ env.CHECK == 'yes' && 'dry run passed' || 'deployed' }}" >> "$GITHUB_STEP_SUMMARY"
+# run 0221
