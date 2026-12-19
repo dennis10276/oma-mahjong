@@ -5,9 +5,11 @@
 // filler face-down, move the clock or a key) keeps the board with the most minutes of parts that still bite, the
 // clock 15-30 moves away. Last, harden.js (noFree, keep: the same parts still bite) and the fairness checks.
 const { otherMelters } = require('./place_together'), { dealApart, sameTogether } = require('./separate');
+const { routeDeal } = require('./route_deal');
 const E = require('../engine.js'), P = require('./parts.js'), FAIR = require('./fairness.js'), { harden, openingSpecials } = require('./harden.js');
 const clone = x => JSON.parse(JSON.stringify(x));
 const PICTURES = 36, MIN_CLOCK = 15, CAP = 30, MAX_OPEN = 1, MAX_EASY = 0.4;
+const DEAL_MS = 150000, DEAD_AFTER = 10;
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296); }
 const pick = (xs, r) => xs[Math.floor(r() * xs.length)];
@@ -260,14 +262,28 @@ function build({ layout, parts, seed = 1, iters = 120, accept = true, fillerDown
     best = judge(initial.design,placed,minClock,maxClock,spare,multipleDecisions,false,scoreEvidence);
     if (!best) return {fail:'initialRoute'};
   }
-  for (let t = 0; t < 20 && !best && Date.now() - start < wallMs; t++) {
+  // Parts with given places on a bare layout (the night run): the filler pictures are dealt along a winning order
+  // (route_deal.js), the random deal is the second try. A place where the first deals show no order at all is given up
+  // at once, and the search for a first deal stops after DEAL_MS (night of 19 Dec: every counting board had its first
+  // deal within 124 s, attempts without one ran for 400 s).
+  const routed = fixed && !layout.faces, partTiles = routed ? new Set(placements.flat()) : null;
+  const dealUntil = start + (routed ? Math.min(wallMs, DEAL_MS) : wallMs);
+  let orders = 0, deals = 0;
+  for (let t = 0; t < 20 && !best && Date.now() < dealUntil; t++) {
     placed = fixed ?? lay(layout.tiles, parts, r, multipleDecisions);
     if (!placed) continue;
-    for (let u = 0; u < 10 && !best && Date.now() - start < wallMs; u++) {
+    for (let u = 0; u < 10 && !best && Date.now() < dealUntil; u++) {
       const warm = multipleDecisions && u % 2 === 0;
       const deal = dress(layout.tiles, placed, r, fillerDown, warm ? layout.faces : null, warm ? layout : null);
+      if (routed && deal) {
+        const along = routeDeal(deal, partTiles, { target: Math.round((minClock + maxClock) / 2), r });
+        deals++; orders += Number(along.why !== 'never');
+        if (along.deal && along.clockAt <= CAP) best = judge(along.deal, placed, minClock, maxClock, spare, multipleDecisions, true, scoreEvidence);
+        if (best || along.why === 'never') continue;
+      }
       best = judge(deal, placed, minClock, maxClock, spare, multipleDecisions, warm && !!layout.solution, scoreEvidence);
     }
+    if (routed && deals >= DEAD_AFTER && !orders) break;
   }
   if (!best) return { fail: placed ? 'noWinnableDeal' : 'noPlace' };
   const dealMs = Date.now() - start;   // how long the first winnable deal took: to learn when an attempt can be given up
