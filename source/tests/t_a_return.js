@@ -234,7 +234,7 @@ module.exports = [
         const ctx = await browser.newContext({ viewport: { width: 1300, height: 1000 } });
         await ctx.route(u => u.hostname.endsWith('firebasedatabase.app'), r => db.handle(r));
         await ctx.route(u => u.hostname === 'www.gstatic.com', r => r.abort());
-        await ctx.route(u => u.hostname === 'api.github.com', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"workflow_runs":[]}' }));
+        await ctx.route(u => u.hostname === 'api.github.com' || u.hostname.endsWith('.github.io'), r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"workflow_runs":[]}' }));
         await ctx.route(/\/play\/version\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"v":"2.02"}' }));
         await ctx.addInitScript(() => { window.__fbKey = 'test-key'; });
         const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));

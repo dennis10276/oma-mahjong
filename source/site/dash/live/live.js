@@ -56,15 +56,22 @@ const Live = (() => {
       return { up: !!(j && j.state === 'unknown'), ms: Date.now() - s };   // /status without a ref answers {state:'unknown'}
     } catch (e) { return { up: false, ms: Date.now() - s }; }
   }
+  // GitHub itself answers without a login only while the repo is public. The workflow "Runs" (source/tools/runs.yml)
+  // keeps the same few facts in a public file, in the same shape; a build GitHub did not tell about comes from there.
+  const RUNS_FILE = `https://${REPO.split('/')[0]}.github.io/${REPO.split('/')[1]}-status/runs.json`;
   async function workflowRuns() {
-    try {
-      const r = await fetch(`https://api.github.com/repos/${REPO}/actions/runs?per_page=50`, { cache: 'no-store' });
-      if (!r.ok) return null;
-      const runs = (await r.json()).workflow_runs || [];
-      const out = {};
-      for (const w of runs) if (WORKFLOWS.includes(w.name) && !out[w.name]) out[w.name] = { status: w.status, result: w.conclusion, branch: w.head_branch, t: Date.parse(w.updated_at), url: w.html_url };
-      return out;
-    } catch (e) { return null; }
+    const out = {};
+    let any = false;
+    for (const url of [`https://api.github.com/repos/${REPO}/actions/runs?per_page=50`, RUNS_FILE + '?t=' + Date.now()]) {
+      if (WORKFLOWS.every(n => out[n])) break;
+      try {
+        const r = await fetch(url, { cache: 'no-store' });
+        if (!r.ok) continue;
+        any = true;
+        for (const w of (await r.json()).workflow_runs || []) if (WORKFLOWS.includes(w.name) && !out[w.name]) out[w.name] = { status: w.status, result: w.conclusion, branch: w.head_branch, t: Date.parse(w.updated_at), url: w.html_url };
+      } catch (e) { }
+    }
+    return any ? out : null;
   }
 
   // the website's visit trails: one read per day (today and yesterday; 7 days after "Meer dagen")

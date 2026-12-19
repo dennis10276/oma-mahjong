@@ -150,7 +150,7 @@ module.exports = [
         const ctx = await browser.newContext({ viewport: { width: 1300, height: 1000 } }); ctxs.push(ctx);
         await ctx.route(/^https:\/\/[^/]*firebasedatabase\.app\//, r => store.handle(r));
         await ctx.route(u => u.hostname === 'www.gstatic.com', r => r.abort());
-        await ctx.route(u => u.hostname === 'api.github.com', r => r.fulfill(json({ workflow_runs: [] })));
+        await ctx.route(u => u.hostname === 'api.github.com' || u.hostname.endsWith('.github.io'), r => r.fulfill(json({ workflow_runs: [] })));
         await ctx.route(/\/play\/version\.json/, r => r.fulfill(json({ v: '2.01' })));
         await ctx.addInitScript(() => { window.__fbKey = 'test-key'; });
         const d = await ctx.newPage(); const errs = []; d.on('pageerror', e => errs.push(e.message));

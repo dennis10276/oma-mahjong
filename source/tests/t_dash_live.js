@@ -160,6 +160,7 @@ module.exports = [
       await ctx.route(u => u.hostname === 'api.github.com', r => r.fulfill({ status: 200, contentType: 'application/json',
         body: JSON.stringify({ workflow_runs: [{ name: 'APK', status: 'completed', conclusion: 'success', head_branch: 'main', updated_at: new Date(now - H).toISOString(), html_url: 'https://github.com/x' },
           { name: 'Website', status: 'completed', conclusion: 'failure', head_branch: 'main', updated_at: new Date(now - 2 * H).toISOString(), html_url: 'https://github.com/y' }] }) }));
+      await ctx.route(u => u.hostname.endsWith('.github.io'), r => r.fulfill({ status: 404, body: '' }));   // (no public runs file yet)
       await ctx.route(/\/play\/version\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"v":"1.99"}' }));
       await ctx.addInitScript(() => { window.__fbKey = 'test-key'; });
       const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
@@ -185,6 +186,47 @@ module.exports = [
         t.eq(db.log.filter(e => e.m !== 'GET').length, 0, 'the live dashboard writes nothing');
         t.eq(errs, [], 'no errors on the page');
       } finally { await ctx.close(); site.close(); }
+    },
+  },
+  {
+    // The game repo goes private (owner, 2026-12-19): GitHub then answers the dashboard's question about the builds
+    // with "not found". The workflow "Runs" keeps the same few facts in a public file; the card reads that instead.
+    name: 'live dashboard: with a private repo the build card reads the public runs file, and the workflow keeps that file for the same builds',
+    async run(t, { serve, FakeDB, browser, WWW, sleep }) {
+      const site = await serve(path.join(__dirname, '..', 'site'), { '/play/': WWW });
+      const now = Date.now(), d = sample(now);
+      const db = new FakeDB({ scores: d.scores, owners: d.owners, ops: d.ops });
+      const ctx = await browser.newContext({ viewport: { width: 1300, height: 1000 } });
+      await ctx.route(u => u.hostname.endsWith('firebasedatabase.app'), r => db.handle(r));
+      await ctx.route(u => u.hostname === 'www.gstatic.com', r => r.abort());
+      await ctx.route(u => u.hostname === 'api.github.com', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"message":"Not Found"}' }));
+      const asked = [];
+      await ctx.route(u => u.hostname.endsWith('.github.io'), r => { asked.push(r.request().url()); return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ workflow_runs: [{ name: 'AAB', status: 'completed', conclusion: 'success', head_branch: 'main', updated_at: new Date(now - H).toISOString(), html_url: 'https://github.com/a' },
+          { name: 'Functions', status: 'in_progress', conclusion: null, head_branch: 'main', updated_at: new Date(now - 60e3).toISOString(), html_url: 'https://github.com/f' }] }) }); });
+      await ctx.route(/\/play\/version\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"v":"1.99"}' }));
+      await ctx.addInitScript(() => { window.__fbKey = 'test-key'; });
+      const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+      try {
+        await p.goto(site.url + 'dash/live/'); await sleep(600);
+        await p.evaluate(() => { DashAuth.admin = () => true; Live.start(); });
+        await p.waitForFunction(() => document.querySelector('#app table'));
+        await sleep(300);
+        const rows = await p.evaluate(() => [...document.querySelectorAll('#app tr')].map(r => r.innerText.replace(/\s+/g, ' ').trim()).filter(x => /^(APK|AAB|Website|Functions)\b/.test(x)));
+        t.ok(rows.some(r => /^AAB gelukt main/.test(r)), 'the AAB build from the public file is shown', rows);
+        t.ok(rows.some(r => /^Functions bezig main/.test(r)), 'and a build that is still running', rows);
+        t.ok(rows.some(r => /^APK –/.test(r)), 'a build the file does not know stays a dash', rows);
+        t.ok(asked.length && asked.every(u => /^https:\/\/dennis10276\.github\.io\/oma-mahjong-status\/runs\.json/.test(u)), 'read from the status folder of the public pages repo', asked);
+        t.eq(errs, [], 'no errors on the page');
+      } finally { await ctx.close(); site.close(); }
+      // the workflow that writes the file covers exactly the builds the card lists, under the names the card uses
+      const tools = path.join(__dirname, '..', 'tools'), yml = fs.readFileSync(path.join(tools, 'runs.yml'), 'utf8');
+      const card = /const WORKFLOWS = \[([^\]]*)\]/.exec(fs.readFileSync(path.join(__dirname, '..', 'site', 'dash', 'live', 'live.js'), 'utf8'))[1].replace(/['\s]/g, '').split(',');
+      const woken = /workflows: \[([^\]]*)\]/.exec(yml)[1].replace(/\s/g, '').split(',');
+      t.eq(woken, card, 'the workflow wakes up for the builds on the card');
+      const files = /for f in ([a-z ]+); do/.exec(yml)[1].trim().split(' ');
+      t.eq(files.map(f => /^name: (.+)$/m.exec(fs.readFileSync(path.join(tools, f + '.yml'), 'utf8'))[1]), card, 'and looks up those same builds');
+      t.ok(fs.readFileSync(path.join(__dirname, '..', 'release.py'), 'utf8').includes('runs.yml'), 'the release copies the workflow to .github/workflows');
     },
   },
   {
