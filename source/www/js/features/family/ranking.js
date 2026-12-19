@@ -197,6 +197,7 @@ function bindRankPage(root) {
   root.querySelectorAll('.rrow[data-pid]').forEach(r => r.onclick = ev => { if (!ev.target.closest('button')) openRankCard(r.dataset.pid); });
   const mine = root.querySelector('#rkMyPerfect');
   if (mine) mine.onclick = () => showPerfectPlaque(myEntry(0));
+  root.querySelectorAll('.fam-goal[data-say]').forEach(b => b.onclick = () => toast(b.dataset.say, 3200));   // (the week goal explained: circles/invite.js)
   root.querySelectorAll('[data-world]').forEach(b => b.onclick = () => setWorld(b.dataset.world === '1'));   // (both pages carry them: no ids)
   if (typeof bindSeats === 'function') bindSeats(root);
   // seintjes on in one tap (remind/remind.js remindEasyOn): the line goes once they can come
