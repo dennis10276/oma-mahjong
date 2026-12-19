@@ -118,7 +118,8 @@ module.exports = [
     // an existing player who has not seen the tray text yet (seenIntro true): the text as before
     const a = await t.phone({ state: { level: 1, seenTray: false, seenIntro: true } });
     await a.click('#btnPlay'); await sleep(1200);
-    t.eq(await a.evaluate(() => [!!introRun, !!document.querySelector('#mGo')]), [false, true], 'an existing player: the old text, no lesson');
+    t.eq(await a.evaluate(() => [!!(introRun && introRun.lesson), $('#introPanel') && $('#introPanel').dataset.kind]), [false, 'start'], 'an existing player: the How to play film, no lesson');
+    await a.evaluate(() => stopIntroFilm());
     const b = await t.phone({ state: { level: 5 } });
     await b.click('#btnPlay'); await sleep(1200);
     t.eq(await b.evaluate(() => [!!introRun, modalFree()]), [false, true], 'a player on level 5: nothing');
@@ -127,9 +128,9 @@ module.exports = [
     await click(b, '#mHow'); await click(b, '#mTileHelp'); await sleep(200);
     t.eq(await b.evaluate(() => [...document.querySelectorAll('#modalBox .lesson-pick')].map(x => x.dataset.kind)[0]), 'start', 'the first lesson is in the list');
     await b.evaluate(() => document.querySelector('#modalBox .lesson-pick[data-kind="start"]').click());
-    await b.waitForFunction(() => introRun && introRun.lesson && introRun.lesson.kind === 'start');
-    t.eq(await b.evaluate(() => [!!$('#lessonClose'), $('#lessonSkip').hidden, !!$('#lessonLang')]), [true, true, false], 'replayed: a close button, no skip, no language switch');
-    await click(b, '#lessonClose');
+    await b.waitForFunction(() => introRun && $('#introPanel') && $('#introPanel').dataset.kind === 'start');
+    t.eq(await b.evaluate(() => [!!introRun.lesson, $('#ntGo').disabled]), [false, false], 'replayed from the list: the film, like the other tiles (the owner 19 Dec 2026), closable at once');
+    await click(b, '#ntGo');
     await b.waitForFunction(() => !introRun);
     t.eq(await b.evaluate(() => !!document.querySelector('#modalBox .lesson-pick')), true, 'closing goes back to the list');
     t.eq([a.errors, b.errors], [[], []], 'no browser errors');

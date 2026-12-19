@@ -224,7 +224,8 @@ const NEW_TILES = {
   ice: { has: () => !!(G.ob && Object.keys(G.ob.need).length), ico: '🧊' },
   trayPair: { has: () => G.down.some(Boolean), first: () => G.o.mode === 'level' && G.o.level === 50, ico: '🀄' },
 };
-// How to play: every special the player has met, in the order they come, each with its film (js/intro.js)
+// How to play: every special the player has met, in the order they come, each with its film (js/intro.js), the first
+// lesson and the clock too (the owner, 19 Dec 2026: Zo speel je and De wekker "should be like the rest")
 // (gold and the joker have no explanation: a "Wist je dat?" decision of 2026-11-23)
 // (the first lesson, features/lessons.js LESSONS.start, is always there: 2.02)
 const MET_ORDER = ['start', 'ice', 'lock', 'trayPair', 'clock'];
@@ -233,7 +234,7 @@ function showLessonMenu() {
   openModal(`<h2>${tx('lessonMenu')}</h2>${met.map(k => `<button class="big-btn gold lesson-pick" data-kind="${k}"><span class="bb-text"><b>${NEW_TILES[k] ? NEW_TILES[k].ico : k === 'start' ? '🌻' : '⏰'} ${tx('nt_' + k)}</b></span></button>`).join('')}
     <button class="link-btn" id="mClose">${tx('gotIt')}</button>`, true, null, 'tile-help');
   $('#modalBox').querySelectorAll('.lesson-pick').forEach(b => { const k = b.dataset.kind;
-    b.onclick = () => (LESSONS[k] ? playLesson : playIntroFilm)(k, { after: showLessonMenu, why: 'manual' }); });   // (a played lesson where there is one: features/lessons.js)
+    b.onclick = () => (INTRO_FILMS[k] ? playIntroFilm : playLesson)(k, { after: showLessonMenu, why: 'manual' }); });   // (every one the same: a film in a pop-up; the owner 19 Dec 2026. The played lessons are for the first meeting: features/lessons.js)
   $('#mClose').onclick = closeModal;
 }
 function clockIntro(after = null) {
