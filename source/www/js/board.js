@@ -92,6 +92,7 @@ function begin(o, restart = false) {
     return;
   }
   stopPeek();
+  if (!restart && typeof remindNotePlay === 'function') remindNotePlay();   // (the time she usually starts playing: remind/remind.js)
   const previousReplay = G && G.rp;
   if (previousReplay) { replayCapture(); replayDrain(G); }
   $('#modal').classList.add('hidden'); modalOnClose = null;

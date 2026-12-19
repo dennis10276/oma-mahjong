@@ -323,6 +323,27 @@ const NODES = {
       },
     },
   },
+  // "someone passed you" seintjes (functions/lib/passed.js): the phone's push address and what the server needs to keep
+  // to the limits (the player's language, usual time, clock; today's count, the night's passes). The player's own phone
+  // writes its fields (a PATCH: it never resets the count); only the server sends. Nobody else reads it.
+  push: {
+    $pid: {
+      '.read': or(ADMIN, own('$pid')),
+      '.write': or(ADMIN, own('$pid')),
+      tok: { '.validate': str(4096, 1) },
+      lang: { '.validate': "newData.val() === 'nl' || newData.val() === 'en'" },
+      min: { '.validate': num(0, 1439) },
+      tz: { '.validate': num(-900, 900) },
+      up: { '.validate': num(0, 16777215) },   // the hours she often plays (bits 0-23): those are never quiet
+      t: { '.validate': 'newData.isNumber()' },
+      day: { '.validate': str(10) },
+      n: { '.validate': num(0, 100) },
+      later: { $i: { '.validate': str(24) } },
+      lastBy: { '.validate': str(24) },
+      lastAt: { '.validate': 'newData.isNumber()' },
+      $other: { '.validate': false },
+    },
+  },
   // "Daag iemand uit" (www/js/features/circles/challenge.js, owner 19 Dec 2026: the sender must hear every result):
   // the sender makes it once in their own name and may only lower their own time; anyone signed in reads it and
   // adds or improves only their own result (a win: name, seconds, the server's time). Nobody else changes anything.

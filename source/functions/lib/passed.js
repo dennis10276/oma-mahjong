@@ -1,0 +1,144 @@
+/* "Someone passed you" seintjes (owner, 2026-12-19: "we want them to be send when someone passes them in any way").
+
+   When a player's card changes (a win writes circles/<cid>/members/<pid> and scores/<pid>), everyone who stood above or
+   level with that player before and stands below now gets a push message on their phone: in the family week ranking,
+   the family all-time ranking, and 🌐 Iedereen (the list of everyone who said yes to it). The phone shows it as one
+   of the game's own reminders (android PushService -> Reminders.show), and a tap opens the ranking.
+
+   Who gets one: a player whose phone registered for it (push/<pid>, written by the game once the phone allows
+   notifications and "🏃 Ingehaald" is not switched off in the Seintjes pop-up).
+   Limits (the owner's choice, 2026-12-19, "Quiet at night, max 3 a day"): quiet between 21:00 and 9:00 on the
+   player's own clock, except in the hours she often plays herself (owner, 2026-12-19: "When someone playts a lot in
+   this time it should remind them still"; the game hands those over as `up`, bit h = hour h, Remind.usualUp). A pass
+   in a quiet hour waits (push/<pid>/later) and comes at the time the player usually starts playing (`min`), once that
+   hour is not quiet; at most 3 a day.
+
+   All of it is plain logic here (Node tests: test/passed.test.js); index.js only reads, sends and writes. */
+'use strict';
+
+const RULES = Object.freeze({
+  perDay: 3,        // at most this many passed seintjes a day
+  quietFrom: 21,    // nothing from 21:00 ...
+  quietTo: 9,       // ... until 9:00 (the player's own clock), except the hours she is up herself (rec.up)
+  laterNames: 3,    // a night's passes waiting for the morning: at most this many names in the message
+  sameMin: 15,      // the same passer again within this many minutes: not told twice
+  slot: 6,          // the reminder slot on the phone (Reminders.SLOTS): one passed seintje on screen at a time
+});
+
+const T = {
+  title: ['Ingehaald! 🏃', 'Passed! 🏃'],
+  one: [n => `${n} ging je voorbij.`, n => `${n} passed you.`],
+  many: [(a, b) => `${a} en ${b} gingen je voorbij.`, (a, b) => `${a} and ${b} passed you.`],
+  go: ['Pak je plek terug', 'Take your place back'],
+};
+
+// the week as the game counts it (www family/week.js weekInfo): Monday's day key, on the player's clock
+const pad2 = n => String(n).padStart(2, '0');
+const dayKeyOf = d => `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+// a Date whose UTC fields read as the local time of a phone with this getTimezoneOffset() (minutes; Amsterdam winter: -60)
+const localOf = (now, tz) => new Date(now - (Number.isFinite(tz) ? tz : -60) * 60000);
+// a quiet hour for this player: the night, unless she often plays in that hour herself
+const quiet = (rec, h) => (h >= RULES.quietFrom || h < RULES.quietTo) && !((Number(rec && rec.up) || 0) & (1 << h));
+const weekOf = (now, tz) => { const d = localOf(now, tz); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return dayKeyOf(d); };
+
+// a card's place values, as the game's ranking() sorts them (family/ranking.js)
+const weekPts = (c, wk) => c && c.wk === wk && c.wkV === 2 ? Number(c.wkPts) || 0 : 0;
+const allAbove = (a, b) => (Number(a.level) || 1) > (Number(b.level) || 1) ||
+  ((Number(a.level) || 1) === (Number(b.level) || 1) && (Number(a.stars) || 0) > (Number(b.stars) || 0));
+
+/* Who did this write pass? before/after: the writer's card; others: { pid: card }; wk: this week's id.
+   A pass = the other stood above or level before and is strictly below now. Week: only someone who has points this
+   week (passing a 0 on Monday morning is no news). A new card (joining) passes nobody. */
+function passedBy(before, after, others, wk) {
+  if (!before || !after) return [];
+  const out = [];
+  for (const [pid, c] of Object.entries(others || {})) {
+    if (!c || typeof c !== 'object') continue;
+    const mw = weekPts(c, wk);
+    const week = mw > 0 && weekPts(before, wk) <= mw && weekPts(after, wk) > mw;
+    const all = !allAbove(before, c) && allAbove(after, c);
+    if (week || all) out.push({ pid, mode: week ? 'week' : 'all' });
+  }
+  return out;
+}
+
+/* What to do for one passed player now. rec = push/<pid> ({ tok, lang, min, tz, day, n, later }), by = the passer's
+   name. Returns { send: message | null, write: fields to set on push/<pid> } */
+function onPassed(rec, by, now) {
+  if (!rec || typeof rec.tok !== 'string' || !rec.tok) return { send: null, write: null };
+  const d = localOf(now, rec.tz), day = dayKeyOf(d), h = d.getUTCHours();
+  const n = rec.day === day ? Number(rec.n) || 0 : 0;
+  if (n >= RULES.perDay) return { send: null, write: null };
+  const name = String(by || '?').slice(0, 24);
+  // the same pass told twice (a win writes the family card and scores/, both lists may see it): once
+  if (rec.lastBy === name && now - (Number(rec.lastAt) || 0) < RULES.sameMin * 60000) return { send: null, write: null };
+  const seen = { lastBy: name, lastAt: now };
+  if (quiet(rec, h)) {
+    const names = [...(Array.isArray(rec.later) ? rec.later : []).filter(x => x !== name), name].slice(-RULES.laterNames);
+    return { send: null, write: { later: names, ...seen } };
+  }
+  return { send: message(rec.lang, [name]), write: { day, n: n + 1, later: null, ...seen } };
+}
+
+/* The waiting passes, at the player's usual time (the sweep runs every 15 minutes): due once the player's clock is
+   past `min` in an hour that is not quiet for her, with today's count under the cap. */
+function laterDue(rec, now) {
+  if (!rec || typeof rec.tok !== 'string' || !Array.isArray(rec.later) || !rec.later.length) return { send: null, write: null };
+  const d = localOf(now, rec.tz), day = dayKeyOf(d), h = d.getUTCHours(), m = h * 60 + d.getUTCMinutes();
+  if (quiet(rec, h)) return { send: null, write: null };
+  const at = Number.isFinite(rec.min) ? rec.min : RULES.quietTo * 60;
+  if (m < at) return { send: null, write: null };
+  const n = rec.day === day ? Number(rec.n) || 0 : 0;
+  if (n >= RULES.perDay) return { send: null, write: { later: null } };
+  return { send: message(rec.lang, rec.later), write: { day, n: n + 1, later: null } };
+}
+
+// the push message's data (android PushService: omaText, omaTitle, omaGo, omaKind, omaOpen, omaId)
+function message(lang, names) {
+  const L = lang === 'en' ? 1 : 0, list = names.map(x => String(x).slice(0, 24));
+  const text = list.length === 1 ? T.one[L](list[0]) : T.many[L](list.slice(0, -1).join(', '), list[list.length - 1]);
+  return { omaTitle: T.title[L], omaText: text, omaGo: T.go[L], omaKind: 'week', omaOpen: 'ranking', omaId: String(RULES.slot) };
+}
+
+// only a change in level, stars or week points can pass someone (most writes are the online beat)
+const moved = (b, a) => !!b && !!a && ['level', 'stars', 'wk', 'wkPts', 'wkV'].some(k => b[k] !== a[k]);
+
+/* A card changed: tell everyone it passed. db: { get, set, remove } on paths; send(token, data) -> 'ok' | 'gone' | 'fail'
+   ('gone' = the phone's address is no longer valid: its record goes). root: '' or 'test/' (the test app's corner).
+   others: { pid: card } of the same list (a family's members, or everyone on 🌐 Iedereen). A test- player is only ever
+   compared with test- players. Returns how many were told. */
+async function tell(db, send, { root = '', pid, before, after, others, now }) {
+  if (!moved(before, after)) return 0;
+  const test = String(pid).startsWith('test-');
+  const pool = Object.fromEntries(Object.entries(others || {}).filter(([id]) => id !== pid && String(id).startsWith('test-') === test));
+  let told = 0;
+  for (const { pid: who } of passedBy(before, after, pool, String(after.wk || ''))) {
+    const path = `${root}push/${who}`;
+    const rec = await db.get(path);
+    const r = onPassed(rec, after.name, now);
+    if (r.write) for (const [k, v] of Object.entries(r.write)) await db.set(`${path}/${k}`, v);
+    if (!r.send) continue;
+    const out = await send(rec.tok, r.send);
+    if (out === 'gone') await db.remove(path);
+    else if (out === 'ok') told++;
+  }
+  return told;
+}
+
+// every 15 minutes: the night's passes, at each player's usual time
+async function sweep(db, send, { root = '', now }) {
+  const all = (await db.get(`${root}push`)) || {};
+  let told = 0;
+  for (const [who, rec] of Object.entries(all)) {
+    const r = laterDue(rec, now);
+    if (r.write) for (const [k, v] of Object.entries(r.write)) await db.set(`${root}push/${who}/${k}`, v);
+    if (!r.send) continue;
+    const out = await send(rec.tok, r.send);
+    if (out === 'gone') await db.remove(`${root}push/${who}`);
+    else if (out === 'ok') told++;
+  }
+  return told;
+}
+
+tell.moves = moved;
+module.exports = { RULES, passedBy, onPassed, laterDue, message, weekOf, weekPts, tell, sweep };

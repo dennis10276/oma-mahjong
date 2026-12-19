@@ -11,7 +11,8 @@ const RemovePlayer = (() => {
   // the player's own places (plays/gift-<pid> holds gifts sent to them, plays/cfg- and msg- their settings and old messages)
   const own = pid => [`scores/${pid}`, `hearts/${pid}`, `msgs/${pid}`, `myCircles/${pid}`, `blocks/${pid}`, `plays/${pid}`,
     `plays/cfg-${pid}`, `plays/msg-${pid}`, `plays/gift-${pid}`, `replays/${pid}`, `owners/${pid}`,
-    `ops/site/playerIp/${pid}`];   // their last networks from website visits (functions/lib/site.js)
+    `ops/site/playerIp/${pid}`,   // their last networks from website visits (functions/lib/site.js)
+    `push/${pid}`];   // their phone's address for "someone passed you" seintjes (functions/lib/passed.js)
 
   async function remove(pid, io) {
     const done = [], failed = [];

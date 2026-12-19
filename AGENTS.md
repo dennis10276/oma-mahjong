@@ -597,8 +597,13 @@ The owner uses more than one AI agent on this project. Read this before changing
   the phone still refuses, one step to the phone's settings (`remindStep`; Android shows its own question at most
   twice, `Android.remindCanAsk()`), and one line on the home screen while reminders she asked for cannot come
   (`remindHomeLine`: switched off on the phone, or Autostart off). Never the direct battery question or exact
-  alarms (Google Play allows those only to chat, safety, alarm and calendar apps); at most one a day; never 21:00-9:00; at the usual
-  hour (the last ten opens, 9-20, or the hour set in Settings); 3 daily, then 3 weekly, then silence until the game is
+  alarms (Google Play allows those only to chat, safety, alarm and calendar apps); at most one a day; 21:00-9:00 only in an hour she
+  often plays herself (owner, 2026-12-19: "When someone playts a lot in this time it should remind them still": an hour
+  with games on 2+ of her play days, `Remind.usualUp`; a play day runs 4:00-4:00); at the time she usually starts playing (owner, 2026-12-19: "pushed more on their normal play time not when they decide"): the
+  first game of each of the last 14 play days (`S.remind.plays`, `Remind.notePlay` from board.js `begin`), the busiest
+  spot within an hour, its middle game, down to the quarter, else within 9:00-20:45 (`Remind.usualMin`, `REMIND_RULES.play`); a game
+  right after a tap on a reminder teaches nothing; no hour of her own any more (Eerder/Later are gone, a saved `hour` is
+  ignored; before any game is known: the old hour of the last ten opens); 3 daily, then 3 weekly, then silence until the game is
   opened again (every open plans afresh). The family week one (Sunday 18:00, own switch, only in a family where someone
   else played this week, not when more than 60 points behind) says only what the app knew at the last visit. Never a
   countdown, guilt, a loss or someone "waiting". Not shown while the game is on screen; a tap opens the daily screen.
@@ -679,6 +684,20 @@ The owner uses more than one AI agent on this project. Read this before changing
   named `k`: logEvt keeps the event name there). Google's review box: once ever, after a PERFECT level past 10, only in an
   app installed from Play (`installer()`). Tests: `t_remind_plan.js`, `t_remind_game.js`; the Phone check plans one
   reminder (`RemindTest`, test app only), sees it in `dumpsys notification`, taps it, and checks the denied case on 13+.
+- "Someone passed you" seintjes (owner, 2026-12-19: "we want them to be send when someone passes them in any way"; limits
+  his choice "Quiet at night, max 3 a day"; "No. Push to have seintjes on in a easy way."). Push is ON (`PUSH` in
+  rules.js, the Firebase Android app's public settings): the 1.0 app's `Android.pushOn` gives a token and the game PATCHes
+  `push/<pid> = { tok, lang, min, tz, t }` (never a PUT: the server keeps `day`, `n`, `later`, `lastBy`, `lastAt` there)
+  for everyone whose phone allows notifications, unless "🏃 Iemand haalt je in" is off in the Seintjes pop-up
+  (`S.remind.pass === false`, which deletes the record). The server (`functions/lib/passed.js`, triggers in index.js)
+  compares a changed circle card / 🌐 Iedereen score line with the others: anyone above or level before and below now
+  (week points of this week, or level then stars) gets "Ingehaald! 🏃 / Henk ging je voorbij." through `PushService`
+  (button "Pak je plek terug", opens the ranking). Quiet 21:00-9:00 on the phone's clock except her own hours (`push/<pid>/up`;
+  a quiet-hour pass waits and comes at her usual play time, `passedLater` every 15 min), at most 3 a day, the same passer once in 15 minutes. Whoever does not
+  get them yet has one tap to turn everything on: "🔔 Zeg het me meteen" in the passed pop-up and one small grey line under the
+  ranking (`remindEasyOn`; the owner vetoed a full row). One passer: a compact pop-up made from the top of their ranking
+  card (`cardHeadHTML`: figure, what they wear with a tap for how, their levels, the gap); several: pictures that open their cards. "Mijn gegevens wissen" removes `push/<pid>`. Tests: `functions/test/passed.test.js`,
+  `t_remind_push.js`, `circles_rules_emulator.js`. The privacy page (website/pages/*/privacy.html) lists it.
 
 ## Firebase
 

@@ -178,7 +178,7 @@ const rankPageHTML = mode => {
   // the family's free places end the list, the week page has the family's goal under its tile (circles/invite.js)
   const seats = world || typeof seatsRowHTML !== 'function' ? '' : seatsRowHTML();
   const goal = week && !world && typeof famGoalHTML === 'function' ? famGoalHTML() : '';
-  return `${week ? raceTileHTML(list) : allTileHTML(list)}${goal}<div class="rank-block${world ? ' world' : ''}"><div class="rl-scroll">${top}${rows.map(r => r.html).join('')}${seats}${salt}${world ? worldOffHTML() : ''}</div></div>`;
+  return `${week ? raceTileHTML(list) : allTileHTML(list)}${goal}<div class="rank-block${world ? ' world' : ''}"><div class="rl-scroll">${top}${rows.map(r => r.html).join('')}${seats}${salt}${world ? worldOffHTML() : ''}${typeof remindEasyLineHTML === 'function' ? remindEasyLineHTML() : ''}</div></div>`;
 };
 // her answer to 🌐 Iedereen: saved, sent with her score, and the list read again with her in it (or not)
 function setWorld(on) {
@@ -199,6 +199,8 @@ function bindRankPage(root) {
   if (mine) mine.onclick = () => showPerfectPlaque(myEntry(0));
   root.querySelectorAll('[data-world]').forEach(b => b.onclick = () => setWorld(b.dataset.world === '1'));   // (both pages carry them: no ids)
   if (typeof bindSeats === 'function') bindSeats(root);
+  // seintjes on in one tap (remind/remind.js remindEasyOn): the line goes once they can come
+  root.querySelectorAll('[data-remon]').forEach(b => b.onclick = () => remindEasyOn(() => { if (curScreen === 'ranking') renderRanking(); }));
   const play = root.querySelector('#rkPlay');
   if (play) play.onclick = () => show('levels', { missingStars: perfectBlockers().length > 0 });
   bindRace(root);   // the week page: Speel, the figures on the track, the news (family/race.js)

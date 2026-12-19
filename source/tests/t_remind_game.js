@@ -200,6 +200,30 @@ module.exports = [
     },
   },
   {
+    // owner 2026-12-19: "The seintjes should be pushed more on their normal play time not when they decide"
+    name: 'remind: the reminder comes at the time she starts playing, not at an hour she picked or the reminder\'s own time',
+    async run(t, { sleep }) {
+      // an old save: Later pressed to 12:00 in 2.02, opens at 10, and two evenings of play at 19:20
+      const on = { asked: true, on: true, daily: true, week: false, hour: 12, opens: [10, 10, 10], plays: [['2026-10-05', 19 * 60 + 20], ['2026-10-06', 19 * 60 + 25]] };
+      const p = await t.phone({ state: st({ since: '2026-10-01', remind: on }), init: fakeAndroid, initArg: {} });
+      await sleep(500);
+      const hm = () => p.evaluate(() => window.Android.plan.map(x => new Date(x.at).toTimeString().slice(0, 5)));
+      t.ok((await hm()).every(x => x === '19:15'), 'planned at 19:15 (not 12:00 she picked, not 10:00 or 15:00 of the opens)', await hm());
+      // a tap on a reminder, then a game right after: that day teaches nothing
+      await p.evaluate(() => window.remindOpen('daily', '')); await sleep(300);
+      await p.evaluate(() => __mj.startLevel(30)); await sleep(800);
+      t.eq(await p.evaluate(() => __mj.S.remind.plays.slice(-1)[0]), ['2026-10-07', null, 1 << 15], 'a game right after a tap on a reminder: no time');
+      // a day without a tap: the first game sets the time
+      const p2 = await t.phone({ state: st({ since: '2026-10-01', remind: { ...on, plays: [] } }), init: fakeAndroid, initArg: {} });
+      await sleep(400);
+      await p2.evaluate(() => __mj.startLevel(30)); await sleep(800);
+      t.eq(await p2.evaluate(() => __mj.S.remind.plays), [['2026-10-07', 15 * 60, 1 << 15]], 'her first game today at 15:00');
+      await p2.evaluate(() => __mj.startLevel(30)); await sleep(500);
+      t.eq(await p2.evaluate(() => __mj.S.remind.plays.length), 1, 'a second game the same day changes nothing');
+      await p.ctx.close(); await p2.ctx.close();
+    },
+  },
+  {
     name: 'remind: the test app has a "Proefseintje" button that plans one reminder ten seconds ahead; the real app has none',
     async run(t, { sleep }) {
       const on = { asked: true, on: true, daily: true, week: false, hour: null };
@@ -249,7 +273,7 @@ module.exports = [
     },
   },
   {
-    name: 'remind: Settings section switches call remindSet / remindClear; family week only in a family; the hour',
+    name: 'remind: Settings section switches call remindSet / remindClear; family week only in a family; the time she plays',
     async run(t, { sleep, FakeDB }) {
       const lb = [{ id: 'pfamhenk01', name: 'Henk', avatar: '🙂', points: 900, level: 40, wk: '2026-10-05', wkV: 2, wkPts: 40 }];
       const on = { asked: true, on: true, daily: true, week: false, hour: null };
@@ -259,14 +283,12 @@ module.exports = [
       await p.evaluate(() => document.querySelector('#mRemind').click()); await sleep(300);
       t.ok(await p.evaluate(() => !!document.querySelector('.rem-set [data-rk="remDaily"].on')), 'Dagpuzzel shown, on');
       t.ok(!(await p.evaluate(() => !!document.querySelector('[data-rk="remWeek"]'))), 'no Familieweek without a family');
-      t.ok(/Rond 15 uur/.test(await p.evaluate(() => document.querySelector('.rem-hour').innerText)), 'the hour of this open (15:00)');
-      await p.evaluate(() => document.querySelector('#remLate').click()); await sleep(200);
-      t.eq(await p.evaluate(() => new Date(window.Android.plan[0].at).getHours()), 16, 'Later: one hour later');
-      t.eq(await p.evaluate(() => __mj.S.remind.hour), 16, 'kept');
+      // owner 2026-12-19: "pushed more on their normal play time not when they decide": no hour of her own to pick,
+      // and on the stills: "dont show the time"
+      t.ok(!(await p.evaluate(() => !!document.querySelector('.rem-hour, #remEarly, #remLate'))), 'no time and no Eerder/Later buttons');
       await p.evaluate(() => document.querySelector('[data-rk="remDaily"]').click()); await sleep(300);
       t.eq((await calls(p)).pop(), 'clear', 'off: everything planned is cleared');
       t.ok((await events(p)).some(e => e.a === 'off'), 'off logged');
-      t.ok(!(await p.evaluate(() => !!document.querySelector('.rem-hour'))), 'no hour row while off');
       await p.evaluate(() => document.querySelector('#remDone').click()); await sleep(300);
       t.eq(await p.evaluate(() => document.querySelector('#mRemind') && document.querySelector('#mRemind').innerText.trim()), '🔔 Seintjes: uit', 'Klaar: back to Settings, now off');
       // a family: Familieweek can be switched on
@@ -312,8 +334,18 @@ module.exports = [
       const looks = async p => (await calls(p)).filter(c => String(c).startsWith('look:')).map(c => JSON.parse(c.slice(5) || '{}'));
       let p = await start(null);
       let l = await looks(p);
-      t.eq(l.map(x => Object.keys(x).sort().join()), ['chat,large,pic,style'], 'a fresh phone: the chat style with my avatar, a picture of my tiles and the whole message picture, said once');
+      t.eq(l.map(x => Object.keys(x).sort().join()), ['chat,chatWeek,large,pic,style'], 'a fresh phone: the chat style with my avatar, a picture of my tiles, the whole message picture and the race picture, said once');
       t.eq(l[0].style, 'chat', 'the chat style');
+      // the race picture of "Ingehaald!" and the week seintje (owner: the tiles were "not in theme for whats meant"):
+      // folded, the phone shows its middle square; me (pink rim) and the runner (orange rim) both stand in it
+      const race = await p.evaluate(b64 => new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+        const sq = i.height, x0 = (i.width - sq) / 2, d = g.getImageData(0, 0, i.width, i.height).data; let pin = 0, pout = 0, oin = 0, oout = 0;
+        for (let y = 0; y < i.height; y++) for (let x = 0; x < i.width; x++) { const k = (y * i.width + x) * 4, inSq = x >= x0 && x < x0 + sq;
+          if (Math.abs(d[k] - 232) < 12 && Math.abs(d[k + 1] - 93) < 14 && Math.abs(d[k + 2] - 154) < 14) inSq ? pin++ : pout++;
+          if (d[k] > 245 && Math.abs(d[k + 1] - 138) < 14 && d[k + 2] < 60) inSq ? oin++ : oout++; }
+        r({ w: i.width, h: i.height, pin, pout, oin, oout }); }; i.onerror = () => r(null); i.src = 'data:image/png;base64,' + b64; }), l[0].chatWeek);
+      t.eq(race && [race.w, race.h], [900, 312], 'the race picture: the week tile, 300 by 104, three times as fine', race);
+      t.ok(race.pin > 2000 && race.pin > race.pout * 4 && race.oin > 1000 && race.oin > race.oout * 4, 'me and the runner both in the middle square', race);
       const size = b64 => p.evaluate(b64 => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.onerror = () => r(null); i.src = 'data:image/jpeg;base64,' + b64; }), b64);
       t.eq(await size(l[0].pic), [784, 392], 'the tiles picture is a real picture, twice as wide as high (like the app\'s own)');
       t.ok(l[0].pic.length < 800000, 'small enough for the app', l[0].pic.length);

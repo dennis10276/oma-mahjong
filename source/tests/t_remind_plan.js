@@ -1,5 +1,5 @@
 /* Reminders (2.02 part E, features/remind/remind.js): the planner on its own, in Node. Remind.plan(state, now) gives the
-   list of notifications the Android app schedules: at most one a day, never between 21:00 and 9:00, at the player's
+   list of notifications the Android app schedules: at most one a day, between 21:00 and 9:00 only for night owls, at the player's
    usual hour, 3 daily ones on days the daily puzzle is not done, then 3 weekly ones, then nothing until the player
    opens the game again. The family week one only when switched on, on Sunday 18:00, never when the gap is out of reach. */
 'use strict';
@@ -47,7 +47,7 @@ module.exports = [
     },
   },
   {
-    name: 'remind plan: the usual hour from the last ten opens, clamped to 9-20',
+    name: 'remind plan: before any play time is known, the usual hour from the last ten opens, clamped to 9-20',
     async run(t) {
       const h = opens => Remind.usualHour({ ...ON, opens });
       t.eq(h(undefined), 10, 'no opens yet: 10');
@@ -55,8 +55,7 @@ module.exports = [
       t.eq(h([22, 22, 23]), 20, 'late player: 20, never later');
       t.eq(h([6, 6, 7]), 9, 'early player: 9, never earlier');
       t.eq(h([11, 14]), 14, 'a tie: the most recent');
-      t.eq(Remind.usualHour({ ...ON, opens: [19, 19], hour: 12 }), 12, 'the hour chosen in Settings wins');
-      t.eq(Remind.usualHour({ ...ON, hour: 23 }), 20, 'a chosen hour is clamped too');
+      t.eq(Remind.usualHour({ ...ON, opens: [19, 19], hour: 12 }), 19, 'a saved hour of her own no longer counts (owner 2026-12-19)');
       let r = { ...ON };
       for (let i = 0; i < 14; i++) r = Remind.noteOpen(r, at(7, i < 4 ? 9 : 18));
       t.eq(r.opens.length, 10, 'the ring keeps ten');
@@ -66,7 +65,50 @@ module.exports = [
     },
   },
   {
-    name: 'remind plan: never between 21:00 and 9:00, never two on one day (many cases)',
+    // owner, 2026-12-19: "The seintjes should be pushed more on their normal play time not when they decide"
+    name: 'remind plan: the time she really starts playing, learned from the first game of each day',
+    async run(t) {
+      const min = plays => Remind.usualMin({ ...ON, plays });
+      const days = ms => ms.map((m, i) => [`2026-10-${String(i + 1).padStart(2, '0')}`, m]);
+      const hm = (h, m = 0) => h * 60 + m;
+      t.eq(min(undefined), 600, 'nothing known: 10:00');
+      t.eq(Remind.usualMin({ ...ON, opens: [19, 19] }), hm(19), 'no play times yet: the old hour of the opens');
+      t.eq(min(days([hm(19, 40), hm(19, 10), hm(19, 25)])), hm(19, 15), 'the middle game of the busy spot, down to the quarter (19:25 -> 19:15)');
+      t.eq(min(days([hm(9, 30), hm(19, 40), hm(19, 10), hm(19, 25), hm(10)])), hm(19, 15), 'the busiest spot wins over a morning or two');
+      t.eq(min(days([hm(9, 30), hm(19, 40), hm(10), hm(19, 10)])), hm(19, 0), 'a tie: the most recent spot');
+      t.eq(min(days([hm(22, 30), hm(23)])), hm(20, 45), 'a late game now and then: 20:45 (the night stays quiet)');
+      t.eq(min(days([hm(6, 10), hm(7)])), hm(9), 'an early game now and then: 9:00');
+      // owner, 2026-12-19: "When someone playts a lot in this time it should remind them still"
+      t.eq(min(days([hm(22, 40), hm(22, 20), hm(22, 30)])), hm(22, 30), 'a night owl who starts at 22:30 most days: 22:30');
+      t.eq(min(days([hm(6, 40), hm(6, 50), hm(6, 35)])), hm(6, 30), 'an early bird at 6:40 most days: 6:30');
+      t.eq(Remind.usualUp({ ...ON, plays: days([hm(22, 40), hm(22, 20), hm(12)]) }), 1 << 22, 'her hours: 22 (twice), not 12 (once)');
+      t.eq(min(days([null, null])), Remind.usualHour({ ...ON }) * 60, 'days that came from a reminder tap teach nothing');
+      t.eq(Remind.usualMin({ ...ON, plays: days([hm(19, 30)]), hour: 12 }), hm(19, 30), 'no hour of her own (Eerder/Later is gone)');
+      t.eq(Remind.usualMin({ ...ON, opens: [10, 10, 10], plays: days([hm(19, 30)]) }), hm(19, 30), 'one real game beats the opens');
+      // notePlay: the first game of a play day sets its time; every game marks its hour; not right after a tap on a
+      // reminder; the last 14 play days; a play day runs 4:00-4:00
+      let r = { ...ON };
+      r = Remind.notePlay(r, at(7, 19, 35));
+      t.ok(Remind.notePlay(r, at(7, 19, 50)) === r, 'a second game in the same hour changes nothing');
+      t.eq(r.plays, [['2026-10-07', hm(19, 35), 1 << 19]], 'the first game of 7 October at 19:35');
+      r = Remind.notePlay(r, at(7, 22, 50));
+      t.eq(r.plays, [['2026-10-07', hm(19, 35), (1 << 19) | (1 << 22)]], 'a later game: its hour marked, the time stays');
+      r = Remind.notePlay(r, at(8, 0, 40));
+      t.eq(r.plays, [['2026-10-07', hm(19, 35), (1 << 19) | (1 << 22) | 1]], 'after midnight: still the evening of the 7th');
+      r = Remind.notePlay(r, at(8, 10, 5), at(8, 10, 0));
+      t.eq(r.plays[1], ['2026-10-08', null, 1 << 10], 'five minutes after a tap on a reminder: no time');
+      r = Remind.notePlay(r, at(9, 19, 0), at(9, 10, 0));
+      t.eq(r.plays[2], ['2026-10-09', hm(19), 1 << 19], 'hours after a tap: it counts');
+      for (let d = 10; d <= 30; d++) r = Remind.notePlay(r, at(d, 18, 50));
+      t.eq(r.plays.length, 14, 'keeps the last 14 play days');
+      t.eq(Remind.usualMin(r), hm(18, 45), '18:50 every day -> 18:45');
+      const p = Remind.plan(base({ remind: r }), at(31, 12));
+      t.ok(p.every(x => hour(x.at) === 18 && new Date(x.at).getMinutes() === 45), 'planned at 18:45', p.map(x => new Date(x.at).toTimeString().slice(0, 5)));
+      t.eq(day(p[0].at), '10-31', 'today still, more than two hours ahead');
+    },
+  },
+  {
+    name: 'remind plan: never between 21:00 and 9:00 for who does not play then, never two on one day (many cases)',
     async run(t) {
       let bad = [];
       for (let d = 1; d <= 28; d++) for (let h = 0; h < 24; h += 3) for (const opens of [[0, 0], [23], [12], [9, 20], undefined]) {
@@ -80,6 +122,11 @@ module.exports = [
         }
       }
       t.eq(bad.slice(0, 3), [], 'every plan keeps the limits');
+      // a night owl (games at 22-23 on most days) gets hers at her own time, also in the night
+      let owl = { ...ON };
+      for (let d = 1; d <= 6; d++) { owl = Remind.notePlay(owl, at(d, 22, 20)); owl = Remind.notePlay(owl, at(d, 23, 30)); }
+      const p = Remind.plan(base({ remind: owl }), at(7, 12));
+      t.ok(p.length && p.every(x => hour(x.at) === 22 && new Date(x.at).getMinutes() === 15), 'planned at 22:15', p.map(x => new Date(x.at).toTimeString().slice(0, 5)));
     },
   },
   {

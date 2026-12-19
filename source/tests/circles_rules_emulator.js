@@ -192,6 +192,16 @@ async function main() {
     await no('cas changes the answer', 'deletions/cas/ok', 'PUT', now, 'cas');
     await ok('cas reads her answer', 'deletions/cas', 'GET', undefined, 'cas');
     await ok('the admin turns a request down', 'deletions/cas', 'DELETE', undefined, 'admin');
+    // "someone passed you" seintjes: the phone keeps its own push address; nobody else reads or writes it
+    await ok('cas registers her phone for passed seintjes', 'push/cas', 'PATCH', { tok: 'fcm-token-cas', lang: 'nl', min: 1170, up: (1 << 22) | (1 << 23), tz: -60, t: now }, 'cas');
+    await no('bob reads cas\'s push address', 'push/cas', 'GET', undefined, 'bob');
+    await no('bob writes cas\'s push address', 'push/cas', 'PATCH', { tok: 'mine' }, 'bob');
+    await no('a field the server does not know', 'push/cas', 'PATCH', { x: 1 }, 'cas');
+    await no('a time of day that does not exist', 'push/cas', 'PATCH', { min: 1440 }, 'cas');
+    await no('an hour bit past 23', 'push/cas', 'PATCH', { up: 1 << 24 }, 'cas');
+    await ok('cas reads her own', 'push/cas', 'GET', undefined, 'cas');
+    await ok('the admin reads it', 'push/cas', 'GET', undefined, 'admin');
+    await ok('cas switches passed seintjes off', 'push/cas', 'DELETE', undefined, 'cas');
 
     // ---- Daag iemand uit (circles/challenge.js): the sender makes it, others add only their own win, the sender reads them ----
     const CH = 'KX7P2QRM', chal = { by: 'ann', bn: 'Ann', lv: 60, s: 161, t: { '.sv': 'timestamp' }, ic: 'FAM2CDE3', b: JSON.stringify({ t: [[0, 0, 0], [2, 0, 0]], f: [1, 1] }), z: 1 };
@@ -218,7 +228,7 @@ async function main() {
     await no('ann changes the level', `challenges/${CH}/lv`, 'PUT', 61, 'ann');
     await no('a result on a challenge that does not exist', 'challenges/ZZZZZZZZ/r/bob', 'PUT', { n: 'Bob', s: 95, t: { '.sv': 'timestamp' } }, 'bob');
     await ok('the admin removes it (delete my data)', 'challenges/' + CH, 'DELETE', undefined, 'admin');
-    console.log('PASS: circle rules hold on the Firebase emulator (counter, circles, invites, bonus, free week, messages, blocks, reports, legacy circle, ad gifts, deletion queue, challenges).');
+    console.log('PASS: circle rules hold on the Firebase emulator (counter, circles, invites, bonus, free week, messages, blocks, reports, legacy circle, ad gifts, deletion queue, push addresses, challenges).');
   } finally { proc.kill(); }
 }
 main().catch(e => { console.error('FAIL:', e.message); process.exit(1); });
