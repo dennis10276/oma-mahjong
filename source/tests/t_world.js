@@ -32,7 +32,7 @@ module.exports = [
     async run(t, { FakeDB, sleep }) {
       const p = await open(t, FakeDB, sleep, { scores: strangers });
       const bar = await p.evaluate(() => [...document.querySelectorAll('#circleBar .cb-chip')].map(b => b.textContent.trim() + (b.classList.contains('on') ? ' *' : '')));
-      t.ok(bar.includes('🌐 Iedereen *'), 'the everyone chip is on', bar);
+      t.ok(bar.includes('🌐 *'), 'the everyone chip is on', bar);
       await p.evaluate(() => document.querySelector('#rkAll').click()); await sleep(700);
       const list = await rows(p);
       t.eq(list.map(r => r.name), ['Anna', 'Bert', 'Oma'], 'Anna and Bert said yes; Cor did not and is not there', list);
@@ -57,7 +57,7 @@ module.exports = [
       const p = await open(t, FakeDB, sleep, { scores: strangers, state: { world: false, lang: 'en' } });
       const txt = await p.evaluate(() => document.querySelector('#rankList .rank-block').innerText.replace(/\s+/g, ' '));
       t.ok(/Others do not see you here\. Join after all/.test(txt) && !/Join the list/.test(txt), 'the quiet line, not the question', txt);
-      t.ok(await p.evaluate(() => [...document.querySelectorAll('#circleBar .cb-chip')].some(b => b.textContent.includes('🌐 Everyone'))), 'the chip in English');
+      t.eq(await p.evaluate(() => document.querySelector('#cbWorld').getAttribute('aria-label')), 'Everyone', 'the chip is named in English');
       await p.click('#rankList .world-off [data-world="1"]'); await sleep(900);
       t.eq(p.db.get('scores/pOma').world, true, 'in after all');
     },
@@ -70,6 +70,13 @@ module.exports = [
       const p = await open(t, FakeDB, sleep, { scores: { ...strangers, ...fam }, circles: { cfam: { name: 'De Jansens', owner: 'pOma', kind: 'legacy', n: 3, t: 1, members } }, mine: { cfam: 1 }, state: { world: true } });
       await p.evaluate(() => document.querySelector('#rkAll').click()); await sleep(700);
       t.eq((await rows(p)).map(r => r.name), ['Tom', 'Oma', 'Ina'], 'the family first');
+      // the owner 19 Dec 2026: the 🌐 sits top left, before the families, as a small globe without text
+      const chips = await p.evaluate(() => [...document.querySelectorAll('#circleBar .cb-chip')].map(b => ({ id: b.id, text: b.textContent.trim(), label: b.getAttribute('aria-label'), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height, top: b.getBoundingClientRect().top })));
+      t.eq(chips[0].id, 'cbWorld', 'the globe is the first chip', chips);
+      t.eq(chips[0].text, '🌐', 'only the globe, no word', chips[0]);
+      t.eq(chips[0].label, 'Iedereen', 'still named for screen readers', chips[0]);
+      t.ok(chips[0].w <= 40 && Math.abs(chips[0].w - chips[0].h) < 2, 'a small round button', chips[0]);
+      t.ok(chips[1].text === 'De Jansens' && Math.abs(chips[1].top + chips[1].h / 2 - chips[0].top - chips[0].h / 2) < 2, 'the family chip right next to it, on one line', chips);
       await p.evaluate(() => document.querySelector('#cbWorld').click()); await sleep(900);
       const list = await rows(p);
       t.eq(list.map(r => r.name), ['Anna', 'Bert', 'Tom', 'Oma'], 'everyone who said yes (Ina and Cor did not)', list);

@@ -165,9 +165,10 @@ function pushCircleCards(fields = null) {
 function circleBarHTML() {
   if (!circlesOn()) return '';
   const ids = myCircleIds(), cur = curCircleId(), world = rankWorld();
-  // the family chips, then 🌐 Iedereen (family/ranking.js rankWorld), then the family button
-  const chips = ids.map(cid => `<button class="cb-chip${cid === cur && !world ? ' on' : ''}" data-cid="${esc(cid)}">${esc(circleData.list[cid].name || '?')}</button>`).join('')
-    + `<button class="cb-chip cb-world${world ? ' on' : ''}" id="cbWorld">🌐 ${tx('worldChip')}</button>`;
+  // 🌐 first, only the small globe (Iedereen, family/ranking.js rankWorld; the owner 19 Dec 2026: "to the left in the top
+  // and not have text"), then the family chips, then the family button
+  const chips = `<button class="cb-chip cb-world${world ? ' on' : ''}" id="cbWorld" aria-label="${tx('worldChip')}" title="${tx('worldChip')}">🌐</button>`
+    + ids.map(cid => `<button class="cb-chip${cid === cur && !world ? ' on' : ''}" data-cid="${esc(cid)}">${esc(circleData.list[cid].name || '?')}</button>`).join('');
   const c = curCircle(), st = c ? circleState(c) : null;
   const note = world ? '' : !ids.length ? tx('circleNone')
     : st.id === 'sleeping' ? tx('circleSleeping') : st.id === 'trial' ? tx('circleTrialEnds', dateText(st.ends))
