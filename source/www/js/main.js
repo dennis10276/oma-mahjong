@@ -156,7 +156,7 @@ setInterval(() => {
 }, 30000);
 document.body.classList.add('nonum');   // the classic tiles never show corner numbers (owner, 2026-11-26)
 show('home');
-Move.boot();   // the move to omajong.nl: the old address points on, the new one takes the progress in (features/move)
+Move.boot();   // the move to omasmahjong.nl (RULES.move.home): the old address points on, the new one takes the progress in (features/move)
 remindBoot();   // reminders the player asked for (Android app only, features/remind)
 // an Android app older than RULES.app.minShell must install the new app (core/update.js, the must-update screen)
 setTimeout(mustWatch, 1200);

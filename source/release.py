@@ -182,16 +182,21 @@ def build_web(v, FILES, play):
     json.dump({'v': v}, open(os.path.join(play, 'version.json'), 'w'))
 
 
-MOVE_HOME = 'https://omajong.nl/play/'
+def move_home():
+    """RULES.move.home in www/js/rules.js: where the game lives (omasmahjong.nl/play/ since 19 Dec 2026)."""
+    return re.search(r"move: Object\.assign\(\{[^}]*?home: '([^']+)'", open(os.path.join(WWW, 'js', 'rules.js'), encoding='utf-8').read()).group(1)
+
+
+MOVE_HOME = move_home()
 
 
 def moved():
-    """True once RULES.move.on is set in www/js/rules.js: the game lives at omajong.nl (features/move/move.js)."""
+    """True once RULES.move.on is set in www/js/rules.js: the game lives at RULES.move.home (features/move/move.js)."""
     return bool(re.search(r"move: Object\.assign\(\{ on: true\b", open(os.path.join(WWW, 'js', 'rules.js'), encoding='utf-8').read()))
 
 
 def check_move_home():
-    """A release that moves the game needs the game live at omajong.nl first: phones follow it right away
+    """A release that moves the game needs the game live at RULES.move.home first: phones follow it right away
     (Android takes its updates there, the old web address sends players there)."""
     import urllib.request
     try:

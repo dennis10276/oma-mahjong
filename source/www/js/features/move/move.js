@@ -1,5 +1,6 @@
 // uses: rules (RULES.move, RESTORE, dbGet, dbSend, esc), lang, core/* (S, save, Auth, openModal, toast, IS_IOS), board (clearCur), telemetry, family/presence (pushScore), restore/restore (confirm screen texts)
-/* Oma's Mahjong — move/move: the game moves from its old web address to omajong.nl (RULES.move).
+/* Oma's Mahjong — move/move: the game moves from its old web address to its own, RULES.move.home (omasmahjong.nl since
+   19 Dec 2026; before that omajong.nl, now RULES.move.prev, which keeps serving the same game).
 
    Android app: nothing to do here. It runs from its own files and only takes its updates from RULES.move.home
    (core/update.js), so its progress simply stays.
@@ -9,7 +10,7 @@
        The phone makes a one-time handover code: handover/<CODE> = { pid, t, save } (only the owner of pid may
        write it, the rules accept it for an hour). In a browser one tap goes to <home>?overzetten=<CODE>.
        A home-screen app on an iPhone cannot take its storage along (a new home-screen app starts empty, it
-       does not share Safari's storage), so it shows the code with the steps: open omajong.nl/play in Safari,
+       does not share Safari's storage), so it shows the code with the steps: open omasmahjong.nl/play in Safari,
        put it on the home screen, open the new icon and type the code there.
        "Later" plays on at the old address; the screen comes back at the next start.
      New address: ?overzetten=<CODE> (or a code typed in "Ik speel al op een andere telefoon"/settings) takes
@@ -26,14 +27,17 @@ const Move = (() => {
   const web = () => /^https?:$/.test(location.protocol);
   const here = () => location.origin + location.pathname;
   const atHome = () => web() && here().startsWith(M.home);
-  const isOld = () => !!M.on && web() && !atHome();
+  // omajong.nl/play/ (M.prev, the second move, 19 Dec 2026): a browser moves on with one tap, but a home-screen app
+  // there plays on quietly (it would lose its storage without the re-install steps, and the game there is the same)
+  const atPrev = () => !!M.prev && web() && here().startsWith(M.prev);
+  const isOld = () => !!M.on && web() && !atHome() && !(atPrev() && standalone());
   const standalone = () => !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
   const iosApp = () => IS_IOS && standalone();       // a home-screen app on an iPhone/iPad
   const iosSafari = () => IS_IOS && !standalone();
   const played = s => !!s && ((Number(s.level) || 1) > 1 || Object.keys(s.stars || {}).length > 0 || Object.keys(s.daily || {}).length > 0);
   const isHandover = code => restoreClean(code).length === M.codeLen;
 
-  // ---------- website addresses (after the move the game links to omajong.nl, not to the old pages) ----------
+  // ---------- website addresses (after the move the game links to RULES.move.site, not to the old pages) ----------
   const PAGES = { terms: ['voorwaarden/', 'en/terms/'], privacy: ['privacy/', 'en/privacy/'], invite: ['uitnodiging/', 'en/invite/'], help: ['hulp/', 'en/help/'] };
   const siteUrl = key => M.site + (PAGES[key] ? PAGES[key][isEn() ? 1 : 0] : '');
   // the invite link: the website's landing page (it explains the game and opens it with ?kring=<code>)
@@ -189,7 +193,7 @@ const Move = (() => {
       <button class="link-btn" id="mvNew">${tx('mvNew')}</button>`, true);
     $('#mvNew').onclick = closeModal;
     $('#mvHave').onclick = () => askRestore();
-    if ($('#mvOld')) $('#mvOld').onclick = () => { closeModal(); setTimeout(() => location.assign(M.old), 150); };
+    if ($('#mvOld')) $('#mvOld').onclick = () => { closeModal(); setTimeout(() => location.assign(M.prev || M.old), 150); };   // (omajong.nl: where web players were last)
   }
 
   async function boot() {
@@ -222,5 +226,5 @@ const Move = (() => {
     setTimeout(() => { if (curScreen === 'home' && modalFree()) askFresh(); }, 900);
   }
 
-  return { boot, oldScreen, isOld, atHome, isHandover, typed, claim, makeCode, inviteLink, siteUrl, newCode, iosSafari, iosApp, freshDue };
+  return { boot, oldScreen, isOld, atHome, atPrev, isHandover, typed, claim, makeCode, inviteLink, siteUrl, newCode, iosSafari, iosApp, freshDue };
 })();

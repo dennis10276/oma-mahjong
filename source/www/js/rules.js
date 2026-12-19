@@ -48,8 +48,8 @@ const RULES = {
   // extraBeforePass: allow circles that need the pass before it is on sale (tests). inviteBase: the address in invite links.
   // passApi: the purchase check (source/functions, needs Firebase Blaze); passUrl: the website's pass page (browsers only,
   // never shown in the Android app: Play's payments policy).
-  circles: { on: FAMILY_201, launchFree: FAMILY_201, pass: false, extraBeforePass: false, inviteBase: 'https://omajong.nl/play/', termsUrl: 'https://omajong.nl/voorwaarden/',
-    passApi: 'https://europe-west1-oma-mahjong.cloudfunctions.net/passApi', passUrl: 'https://omajong.nl/familiepas/' },
+  circles: { on: FAMILY_201, launchFree: FAMILY_201, pass: false, extraBeforePass: false, inviteBase: 'https://omasmahjong.nl/play/', termsUrl: 'https://omasmahjong.nl/voorwaarden/',
+    passApi: 'https://europe-west1-oma-mahjong.cloudfunctions.net/passApi', passUrl: 'https://omasmahjong.nl/familiepas/' },
   // ads (features/ads, plan 2026-12-07): only in the Android app, only once founders/count reaches 500, only past level 100,
   // never in grandma mode or for a circle with a Familiepas. on: the switch for the whole game (also needs the APK with
   // AdsBridge.java and the real AdMob ids in source/android/gradle.properties). The numbers are in ads/ads.js (AdPlan.ADS).
@@ -64,7 +64,7 @@ const RULES = {
      has a build on Play. (window.__playTest: tests only) */
   playTest: Object.assign({ on: false, group: 'https://groups.google.com/g/omajong',
     optIn: 'https://play.google.com/apps/testing/nl.oma.mahjong', againDays: 3 }, typeof window !== 'undefined' && window.__playTest || {}),
-  ads: { on: false, unit: '', web: false, client: '', webTest: false, soloUrl: 'https://omajong.nl/reclamevrij/' },
+  ads: { on: false, unit: '', web: false, client: '', webTest: false, soloUrl: 'https://omasmahjong.nl/reclamevrij/' },
   hearts: {
     showDays: 7,                               // "hartje onderweg / gezien" next to a name
     popupMs: 6500, popupWithMsgMs: 11000,      // a heart during a level (ready-made messages: quickMsgs in lang.js)
@@ -76,14 +76,19 @@ const RULES = {
      only when a new APK is a must again; must: false switches the screen off for everyone with the next game update.
      (window.__app: tests only) */
   app: Object.assign({ must: true, minShell: 123 }, typeof window !== 'undefined' && window.__app || {}),
-  /* The move to omajong.nl (features/move/move.js, source/website/README.md "Moving the game"). One switch:
+  /* The move to the game's own address (features/move/move.js, source/website/README.md "Moving the game"). One switch:
      on = true in the release that moves. Then the Android app takes its updates from home, invite links point
      at the website, and the old web address shows "Oma's Mahjong verhuist" with a one-time handover code
      (handover/<CODE> = { pid, t, save }, valid codeMin minutes; the database rules accept it for an hour).
      home: where the game lives after the move; old: where it lived before (GitHub Pages, keeps working as a
-     signpost). (window.__move: tests only, e.g. { on: true, home: <the test server> }) */
-  move: Object.assign({ on: true, home: 'https://omajong.nl/play/', site: 'https://omajong.nl/',
-    old: 'https://dennis10276.github.io/oma-mahjong/play/', codeLen: 8, codeMin: 50 },
+     signpost). (window.__move: tests only, e.g. { on: true, home: <the test server> })
+     prev (owner, 19 Dec 2026: "Can we make omasmahjong.nl the public facing site?"): the second move, from omajong.nl
+     to omasmahjong.nl. omajong.nl keeps serving the same game at /play/ for good (old Android apps update from it, the
+     old pages forward to omasmahjong.nl). A browser there gets the same one-tap move as above; a home-screen app there
+     (iPhone or Android) simply plays on, without the moving screen: its storage cannot come along without the
+     re-install steps, and both addresses run the same game. */
+  move: Object.assign({ on: true, home: 'https://omasmahjong.nl/play/', site: 'https://omasmahjong.nl/',
+    prev: 'https://omajong.nl/play/', old: 'https://dennis10276.github.io/oma-mahjong/play/', codeLen: 8, codeMin: 50 },
     typeof window !== 'undefined' && window.__move || {}),
 };
 

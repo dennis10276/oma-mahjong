@@ -1,6 +1,6 @@
 /* The website's side of the family door (owner, 17 Dec 2026: "if i click family pass now and then play with your family
    it should be smarter then to just open in the game", "the apk and web app on the home page should be done").
-   The real website is built (website/build.js) and played as https://omajong.nl with the game at /play/.
+   The real website is built (website/build.js) and played as https://omasmahjong.nl with the game at /play/.
    - Family buttons open the game on making a family or typing a code; the payment page takes the pass code along.
    - On Android every game button opens the installed app and falls back to the game in the browser; never inside
      another app's built-in browser.
@@ -8,7 +8,7 @@
      app is downloaded from omajong.nl itself. */
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
-const SITE = 'https://omajong.nl/';
+const SITE = 'https://omasmahjong.nl/';   // the public address since 19 Dec 2026 (omajong.nl before)
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 const IN_APP = 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/440.0.0.0;]';
 const intent = (what, web) => `intent://${what}#Intent;scheme=omajong;package=nl.oma.mahjong;S.browser_fallback_url=${encodeURIComponent(web)};end`;
@@ -68,7 +68,14 @@ module.exports = [
         await an.goto(SITE + 'uitnodiging/?c=abcd2345&van=Oma');
         t.eq(await an.href('.invite a[data-game]'), intent('join?kring=abcd2345', SITE + 'play/?kring=abcd2345'), 'Android: an invite goes to the app with its code');
         t.ok((await an.href('a[data-android-app]')).startsWith('intent://join?kring=abcd2345#Intent;scheme=omajong;package=nl.oma.mahjong;S.browser_fallback_url=' + encodeURIComponent(SITE + 'Omajong.apk')),
-          'the invite page\'s Android button still installs the app when it is missing, from omajong.nl', await an.href('a[data-android-app]'));
+          'the invite page\'s Android button still installs the app when it is missing, from the website itself', await an.href('a[data-android-app]'));
+        // the tap also puts the invite on the clipboard for the app's first start; always in the omajong.nl form, because the
+        // apps up to 1.0.6 (APK code 129) only read that one (MainActivity.inviteFromText; omajong.nl forwards it here)
+        t.eq(await an.evaluate(() => {
+          const got = []; navigator.clipboard.writeText = x => { got.push(x); return Promise.resolve(); };
+          const a = document.querySelector('a[data-android-app]'); a.addEventListener('click', e => e.preventDefault()); a.click();
+          return got;
+        }), ['https://omajong.nl/uitnodiging/?c=abcd2345'], 'the clipboard gets the invite in the form every installed app reads');
         // a challenge link from a sunny level: the level with its sunflower and the time to beat (circles/challenge.js)
         await an.goto(SITE + 'uitnodiging/?c=KX7P2QRM&van=Daan&u=1&lv=25&s=161&z=1');
         t.eq(await an.evaluate(() => [document.querySelector('h1')?.innerText.trim(), document.querySelector('[data-chal]')?.innerText.replace(/\s+/g, ' ').trim()]),
@@ -94,7 +101,7 @@ module.exports = [
       const s = await site(lib);
       try {
         // a player who is in the game on this computer clicks the website's button
-        const init = arg => { window.__familyLaunch = true; window.__move = { on: true, home: arg.home }; if (location.hostname === 'omajong.nl') try { delete Navigator.prototype.serviceWorker; } catch (e) { } };
+        const init = arg => { window.__familyLaunch = true; window.__move = { on: true, home: arg.home }; if (location.hostname === 'omasmahjong.nl') try { delete Navigator.prototype.serviceWorker; } catch (e) { } };
         const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Content-Type': 'application/json' };
         const api = [[/cloudfunctions\.net\/passApi\/voucher/, r => r.fulfill({ status: 200, headers: cors, body: JSON.stringify({ found: true, used: false, life: 'big' }) })],
           [/cloudfunctions\.net\/passApi\/status\?ref=code/, r => r.fulfill({ status: 200, headers: cors, body: JSON.stringify({ state: 'paid', voucher: 'PASS2345', life: 'big' }) })],

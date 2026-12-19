@@ -60,6 +60,31 @@ clicked the language switch (stored in localStorage) stay put. `x-default` in hr
 - Domain: in Firebase, Hosting > Add custom domain `omajong.nl` (and `www` redirecting to it). It gives one TXT and
   the A records to enter at TransIP. Point omajong.com, omajong.eu and omahjong.nl at the same site as redirects.
 
+## Second move: omasmahjong.nl (owner, 19 Dec 2026: "Can we make omasmahjong.nl the public facing site?")
+
+omasmahjong.nl is the public address of the site and the web game; omajong.nl keeps working for good.
+
+- Two Firebase Hosting sites from the same build (`firebase.json`): `omasmahjong` (omasmahjong.nl) serves everything;
+  `omajong` (omajong.nl) forwards every website page to the same page on omasmahjong.nl (301, query kept, so old invite
+  links, the Play listing's privacy and delete links and payment return links still land) and keeps serving `/play/`,
+  `apk.json`, `Omajong.apk` and `/edit/`. Never use the console's "redirect the whole domain" option: it would also move
+  `/play/`, and a home-screen game at omajong.nl would start empty.
+- The Website workflow creates the `omasmahjong` site when it is missing, deploys it first, and lets omajong.nl forward
+  only once `https://omasmahjong.nl/` answers (until then omajong.nl gets the whole site as before). After every
+  deploy `tools/check_old_site.js` checks the old address (previews: fails the run; live: a warning).
+- The game: `RULES.move.home` = omasmahjong.nl/play/, `RULES.move.prev` = omajong.nl/play/. A browser at omajong.nl/play
+  gets the one-tap move with the whole save; a home-screen app there (iPhone or Android) plays on quietly. Android apps
+  update from omasmahjong.nl/play/ (older bundles keep finding omajong.nl/play/). `release.py` refuses a release while
+  `omasmahjong.nl/play/version.json` does not answer.
+- The invite page puts the invite on the clipboard in the omajong.nl form: apps up to APK code 129 only read that one.
+- Stays omajong.nl: the mail addresses (Zoho Free hosts one domain), the Mollie return address (`SITE` in
+  `functions/index.js`) until Mollie approved omasmahjong.nl as a website, the emoji font fall-back of old apps.
+- Owner's steps: Firebase console > Hosting > site `omasmahjong` > Add custom domain `omasmahjong.nl` (and
+  `www.omasmahjong.nl`, redirect to omasmahjong.nl), put the records it shows in TransIP DNS, wait for "Connected";
+  Authentication > Settings > Authorized domains > add `omasmahjong.nl`; Mollie > Profiles > add omasmahjong.nl as a
+  website; after the release Play Console website/privacy/delete links and the admin mark (`omasmahjong.nl/?ik=beheer`
+  once in his own browser).
+
 ## Moving the game (built 2026-12-14, switched on in January)
 
 Why: GitHub Pages may not host an online business, and the pass is for sale from day one.
