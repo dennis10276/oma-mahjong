@@ -417,3 +417,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
 - 2026-12-19 | Test app only: TEST_SEED v2 puts on the owner's real background Sterrennacht ('night', seen in his phone
   screenshot) instead of Zonnebloemveld, coins back to 1000 once (owner: "I don't have the same background then my normal
   account") | claude/project-thread-kk4hti | nothing new to see in the real game | no rules, no functions, no new APK
+- 2026-12-19 | Test app hotfix: the player is claimed in the test area too. The first test builds (15 Dec) played in the live
+  area and claimed the player there; the phone never claimed in test/, so making or joining a family was refused in the
+  test app (owner: "Can't make a family in the test app?"). A claim counts only in its own area; live phones unchanged.
+  Test in t_auth.js | claude/project-thread-ish1s8 | nothing to see, no stills | no rules, no functions, no new APK
