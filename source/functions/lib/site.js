@@ -73,7 +73,7 @@ function source(ref, utm) {
   if (s) return s;
   let h = String(ref || '').toLowerCase().trim().replace(/[^a-z0-9.-]/g, '').slice(0, 80);
   h = h.replace(/^(www|m|l|lm|mobile|web)\./, '');
-  if (!h || h === 'omajong.nl' || h.endsWith('.omajong.nl')) return 'direct';
+  if (!h || /(^|\.)(omasmahjong|omajong)\.nl$/.test(h)) return 'direct';   // (omasmahjong.nl since 19 Dec 2026; omajong.nl forwards there)
   for (const [re, name] of KNOWN) if (re.test(h)) return name;
   return h.replace(/\./g, '_').slice(0, 40);   // database keys may not hold dots
 }

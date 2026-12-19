@@ -1,6 +1,7 @@
 {
   "_comment": "Settings for the omajong.nl website. build.js fills these into the pages. Change gameUrl to /play/ when the game moves to omajong.nl (see README.md, 'Moving the game').",
-  "site": "https://omajong.nl",
+  "site": "https://omasmahjong.nl",
+  "_comment_site": "site: the public address since 19 Dec 2026 (owner: \"Can we make omasmahjong.nl the public facing site?\"). omajong.nl stays as the old address: firebase.json gives it its own Hosting site that forwards every page here and keeps serving /play/, apk.json and Omajong.apk for old apps (README.md, 'Second move'). Mail stays @omajong.nl.",
   "appName": "Oma's Mahjong",
   "playName": "Oma's Mahjong Puzzle",
   "shortDescEn": "Cozy & clever mahjong tile puzzles with keys, ice and hidden tiles",

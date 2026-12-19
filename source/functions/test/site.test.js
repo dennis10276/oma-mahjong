@@ -51,6 +51,8 @@ test('where a visit came from: known sites and apps by name, others by host, our
   assert.strictEqual(S.source('dennis10276.github.io'), 'github');
   assert.strictEqual(S.source('www.seniorweb.nl'), 'seniorweb_nl');
   assert.strictEqual(S.source('omajong.nl'), 'direct');
+  assert.strictEqual(S.source('omasmahjong.nl'), 'direct');      // the new address (19 Dec 2026) is our own site too
+  assert.strictEqual(S.source('www.omasmahjong.nl'), 'direct');
   assert.strictEqual(S.source(''), 'direct');
   assert.strictEqual(S.source('google.com', 'Nieuwsbrief'), 'nieuwsbrief');   // utm_source wins
   assert.ok(!/[.$#[\]/]/.test(S.source('a.b$c#d[e]f/g.example.org')));         // always a valid database key

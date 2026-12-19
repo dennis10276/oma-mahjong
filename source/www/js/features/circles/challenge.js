@@ -22,7 +22,7 @@ Object.assign(TEXT, {
   chalSheetNote: ['Dit plaatje gaat mee, met een link naar precies deze puzzel.', 'This picture goes along, with a link to exactly this puzzle.'],
   chalCardHead: [n => `${n} daagt je uit!`, n => `${n} challenges you!`],
   chalCardLine: [(lv, t) => `${lv} · gehaald in ${t}`, (lv, t) => `${lv} · done in ${t}`],
-  chalCardAsk: ['Lukt het jou sneller? Gratis: omajong.nl', 'Can you be quicker? Free: omajong.nl'],
+  chalCardAsk: ['Lukt het jou sneller? Gratis: omasmahjong.nl', 'Can you be quicker? Free: omasmahjong.nl'],
   chalMsg: [(lv, t) => `Ik haalde ${lv} van Oma's Mahjong in ${t}. Lukt het jou sneller? 😏 Speel gratis precies dezelfde puzzel:`, (lv, t) => `I did ${lv} of Oma's Mahjong in ${t}. Can you be quicker? 😏 Play exactly the same puzzle for free:`],
   chalMsgBack: [(n, lv, t) => `Jouw uitdaging gehaald in ${t}! Nu jij weer, ${n} 😏 ${lv}:`, (n, lv, t) => `Did your challenge in ${t}! Your turn again, ${n} 😏 ${lv}:`],
   chalFrom: [n => `${n} daagt je uit`, n => `${n} challenges you`],

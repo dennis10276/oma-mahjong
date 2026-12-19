@@ -1,13 +1,13 @@
 /* The website's visit counter (owner, 17 Dec 2026: "I want to see who did what on my site"; he chose counts plus
    anonymous visit trails, no cookie). The whole road: the real website is built (website/build.js) and visited as
-   https://omajong.nl with the game at /play/; what the pages send to the counter (Cloud Function siteHit) goes through
+   https://omasmahjong.nl with the game at /play/; what the pages send to the counter (Cloud Function siteHit) goes through
    the counter's own code (functions/lib/site.js record) into a fake database, and the admin's live dashboard
    (site/dash/live, panel "Website") draws it.
    SITE_SHOT=<file.png> saves a picture of the panel. */
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const SiteCount = require('../functions/lib/site.js');
-const SITE = 'https://omajong.nl/';
+const SITE = 'https://omasmahjong.nl/';   // the public address since 19 Dec 2026 (the counter counts omajong.nl too)
 const HIT = /^https:\/\/europe-west1-oma-mahjong\.cloudfunctions\.net\/siteHit/;
 const PASS = /^https:\/\/europe-west1-oma-mahjong\.cloudfunctions\.net\/passApi\//;
 const DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';   // (a headless browser's own name counts as a robot)

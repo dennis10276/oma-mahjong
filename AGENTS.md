@@ -485,6 +485,11 @@ The owner uses more than one AI agent on this project. Read this before changing
   `release.py` refuses to release with the switch on while `omajong.nl/play/version.json` does not answer.
 - The website carries the game at `/play/` (`release.py --web-only`); previews also carry `/play-old/` to try the move.
   Steps and console clicks: `source/website/README.md`, "Moving the game". Tests: `tests/t_move.js`.
+- Second move (owner, 2026-12-19: "Can we make omasmahjong.nl the public facing site?"): the public address is
+  omasmahjong.nl (`RULES.move.home`/`site`); omajong.nl (`RULES.move.prev`) is its own Hosting site that forwards every
+  page there and keeps serving `/play/`, `apk.json` and `Omajong.apk` for good. Players are not told ("without players
+  noticing and informing"): a browser there hops over by itself with its save, a home-screen app there plays on. Mail stays @omajong.nl. Details: `source/website/README.md`, "Second move".
+  Tests: `t_domain_move.js`, `t_move.js`, `t_site_family.js` (clipboard invite in the omajong.nl form for older apps).
 
 ## Reminders (2.02, Android app only; the owner chose the review's "Recommended" package, 2026-12-17)
 

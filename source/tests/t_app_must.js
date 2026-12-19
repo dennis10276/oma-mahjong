@@ -10,7 +10,7 @@ const preApp = () => { window.Android = { vibrate() { } }; };                   
 const oldApp = () => { window.Android = { vibrate() { }, installer() { return ''; } }; };      // 2.01-2.01.5: no shellCode
 const newApp = () => { window.Android = { vibrate() { }, installer() { return ''; }, shellCode() { return 123; } }; };
 const playApp = () => { window.Android = { vibrate() { }, installer() { return 'com.android.vending'; }, shellCode() { return 100; } }; };
-const apkJson = code => ['https://omajong.nl/apk.json*', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ code, name: '1.0' }) })];
+const apkJson = code => ['https://omasmahjong.nl/apk.json*', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ code, name: '1.0' }) })];
 const noUpdate = ['**/version.json*', r => r.fulfill({ status: 404, body: '' })];
 const shown = p => p.evaluate(() => !!document.getElementById('mustUpdate'));
 
@@ -39,9 +39,9 @@ module.exports = [
         await sleep(300);
         t.ok(await shown(p) && await p.evaluate(() => curScreen !== 'game' || !!document.getElementById('mustUpdate')), `${label}: it stays after Back`);
         const opened = [];
-        await p.ctx.route('https://omajong.nl/Omajong.apk', r => { opened.push(r.request().url()); r.fulfill({ status: 200, body: 'apk' }); });
+        await p.ctx.route('https://omasmahjong.nl/Omajong.apk', r => { opened.push(r.request().url()); r.fulfill({ status: 200, body: 'apk' }); });
         await p.evaluate(() => document.querySelector('#muGo').click()); await sleep(800);
-        t.ok(opened.includes('https://omajong.nl/Omajong.apk'), `${label}: the button fetches the APK from omajong.nl`, opened);
+        t.ok(opened.includes('https://omasmahjong.nl/Omajong.apk'), `${label}: the button fetches the APK from omasmahjong.nl`, opened);
         await p.ctx.close();
       }
       // small phones: everything on the screen, nothing scrolls
@@ -65,19 +65,19 @@ module.exports = [
       t.ok(await a.evaluate(() => mustUpdateApp()) && !(await shown(a)), 'the old APK is still on the website: play goes on');
       await a.ctx.close();
       // no answer (offline, the file is not there yet)
-      const b = await t.phone({ url: file, clock: false, init: oldApp, routes: [noUpdate, ['https://omajong.nl/apk.json*', r => r.fulfill({ status: 404, body: 'not found' })]], state: { level: 30 } });
+      const b = await t.phone({ url: file, clock: false, init: oldApp, routes: [noUpdate, ['https://omasmahjong.nl/apk.json*', r => r.fulfill({ status: 404, body: 'not found' })]], state: { level: 30 } });
       await sleep(3000);
       t.ok(!(await shown(b)), 'no apk.json: play goes on');
       await b.ctx.close();
-      const c = await t.phone({ url: file, clock: false, init: oldApp, routes: [noUpdate, ['https://omajong.nl/apk.json*', r => r.abort()]], state: { level: 30 } });
+      const c = await t.phone({ url: file, clock: false, init: oldApp, routes: [noUpdate, ['https://omasmahjong.nl/apk.json*', r => r.abort()]], state: { level: 30 } });
       await sleep(3000);
       t.ok(!(await shown(c)), 'no network: play goes on');
       await c.ctx.close();
       // in a level it waits until the level is left
-      const g = await t.phone({ url: file, clock: false, init: oldApp, routes: [noUpdate, ['https://omajong.nl/apk.json*', r => r.fulfill({ status: 404, body: '' })]], state: { level: 30 } });
+      const g = await t.phone({ url: file, clock: false, init: oldApp, routes: [noUpdate, ['https://omasmahjong.nl/apk.json*', r => r.fulfill({ status: 404, body: '' })]], state: { level: 30 } });
       await sleep(1500);
       await startLevel(g, 5);
-      await g.ctx.unroute('https://omajong.nl/apk.json*');
+      await g.ctx.unroute('https://omasmahjong.nl/apk.json*');
       await g.ctx.route(...apkJson(MIN));
       await g.evaluate(() => { mustAsked = 0; return checkMustUpdate(); });
       t.ok(await g.evaluate(() => curScreen === 'game') && !(await shown(g)), 'during a level: nothing comes over the board');

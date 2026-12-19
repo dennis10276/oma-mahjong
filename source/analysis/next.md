@@ -387,7 +387,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   ("Okay fine"; project files seintjes-play-time/5, 6, 7) | functions passedFamily, passedWorld, passedLater redeploy
   by themselves with the release; no rules, no new APK
 
-## Since 2.02.7
+## Since 2.02.7 (released as 2.02.8, shown as Versie 1.0.8, on 2026-12-19)
 - 2026-12-19 | The name is Oma's Mahjong again (the owner: "We are going for Oma's Mahjong in the app and website. Change
   everything now"): game texts, home heading, manifest, Android app name and the reminder's sender, the whole website
   (header fits down to 320 px, home gallery picture), purchase mails, Mollie payment lines, mail sender name, dash
@@ -440,3 +440,17 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   days away on the branch archive/threads before deleting it (owner: 36 branches "Seems like a lot", card "Automatic
   cleanup"). Test in t_branch_cleanup.js | claude/project-thread-1b15rb | nothing to see, no stills | no rules, no
   functions, no new APK
+- 2026-12-19 | The website and the web game move to omasmahjong.nl (owner: "Can we make omasmahjong.nl the public facing
+  site? it fits the new name better"; "I want this move to happen without players noticing and informing"). Two Hosting
+  sites from one build: `omasmahjong` serves everything; `omajong` keeps /play/, apk.json, Omajong.apk and /edit/ for
+  good and forwards every website page with a 301 (query kept, so ?c= invites and ?ref= links work). Browsers at
+  omajong.nl/play/ hop over silently with their save (handover code, ?stil=1, no screen, no welcome); home-screen apps
+  at the old address keep playing there quietly. Android apps update from omasmahjong.nl/play/. The site's invite
+  clipboard stays in the omajong.nl form (old APKs read only that); the APK reads both hosts from this release on.
+  Mail stays @omajong.nl; the Mollie return address (functions SITE) stays omajong.nl until Mollie approves the new
+  domain. The Website workflow deploys the new site first and forwards the old one only once https://omasmahjong.nl/
+  answers (tools/check_old_site.js checks it). Tests t_domain_move.js, t_move.js (+2) | claude/project-thread-rzzzh7 |
+  owner tapped "Yes, release when Connected" 19 Dec 22:19 CET (help page still in project files omasmahjong-domain/;
+  no move screen by his wish) | no rules, no functions change, Android part rides along with the normal APK update
+
+## Since 2.02.8

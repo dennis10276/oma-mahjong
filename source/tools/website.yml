@@ -1,4 +1,9 @@
-# The omajong.nl website (source/website). Copied to .github/workflows/website.yml by release.py.
+# The website (source/website): omasmahjong.nl since 19 Dec 2026, omajong.nl before. Copied to
+# .github/workflows/website.yml by release.py.
+#  - Two Firebase Hosting sites from the same build (source/website/firebase.json): "omasmahjong" (omasmahjong.nl,
+#    everything) and "omajong" (omajong.nl: keeps serving /play/, apk.json and Omajong.apk for older apps and
+#    home-screen games, and forwards every page to omasmahjong.nl). It forwards only once omasmahjong.nl itself answers;
+#    until then a live run puts the whole site on omajong.nl as before.
 #  - Every push that changes source/website: build it and check every page and link, then put the
 #    branch on a private preview address (Firebase Hosting preview channel, gone after 7 days).
 #    The address is printed at the end of the run's log and in the run summary.
@@ -7,7 +12,7 @@
 #  - The game at /play/ (source/website/README.md, "Moving the game"): every preview carries the game of the
 #    branch (python3 source/release.py --web-only), so the move can be tested before it happens. The live site
 #    carries it only once config.json has "gameOnSite": true; from then on every push to main (a release)
-#    puts the site live again, so omajong.nl/play/ is always the released game.
+#    puts the site live again, so /play/ is always the released game on both addresses.
 #  - No key or secret: GitHub proves to Google that this run comes from dennis10276/oma-mahjong
 #    (Workload Identity Federation, pool "github", provider "oma-mahjong-repo" in project oma-mahjong),
 #    and Google lets it act as github-website@oma-mahjong.iam.gserviceaccount.com for a few minutes.
@@ -19,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       live:
-        description: 'Put this branch live on omajong.nl? (yes/no)'
+        description: 'Put this branch live on omasmahjong.nl (and omajong.nl)? (yes/no)'
         default: 'no'
 permissions:
   contents: read
@@ -62,6 +67,13 @@ jobs:
         with:
           workload_identity_provider: ${{ env.WIF_PROVIDER }}
           service_account: ${{ env.SERVICE_ACCOUNT }}
+      - name: The new Hosting site exists (omasmahjong)
+        working-directory: source/website
+        run: |
+          # made once, empty until the first deploy; the custom domain omasmahjong.nl is connected by the owner in the console
+          if ! npx --yes firebase-tools@14 hosting:sites:get omasmahjong --project "$PROJECT" > /dev/null 2>&1; then
+            npx --yes firebase-tools@14 hosting:sites:create omasmahjong --project "$PROJECT" --non-interactive
+          fi
       - name: Preview address (private, 7 days)
         if: steps.mode.outputs.live != 'yes'
         working-directory: source/website
@@ -79,7 +91,22 @@ jobs:
           url=$(node -e "const r=require('./deploy.json').result||{};console.log(Object.values(r).map(s=>s.url).join(' '))")
           echo "Preview: $url"
           echo "### Preview address (7 days)  $url" >> "$GITHUB_STEP_SUMMARY"
-      - name: Live on omajong.nl
+          # the old address on its preview: pages forward to the same page on omasmahjong.nl (with ?c=...), the files
+          # older apps read stay right here
+          old=$(node -e "const r=require('./deploy.json').result||{};console.log((r.omajong||{}).url||'')")
+          node ../tools/check_old_site.js "$old" ${{ steps.mode.outputs.game == 'yes' && '--game' || '' }}
+      - name: Live on omasmahjong.nl and omajong.nl
         if: steps.mode.outputs.live == 'yes'
         working-directory: source/website
-        run: npx --yes firebase-tools@14 deploy --only hosting --project "$PROJECT" --non-interactive
+        run: |
+          npx --yes firebase-tools@14 deploy --only hosting:omasmahjong --project "$PROJECT" --non-interactive
+          # omajong.nl forwards its pages only once omasmahjong.nl answers (domain connected, certificate ready);
+          # until then it keeps the whole site, as before 19 Dec 2026
+          if curl -fsS --max-time 20 -o /dev/null https://omasmahjong.nl/; then
+            echo "omasmahjong.nl answers: omajong.nl forwards its pages there"
+          else
+            echo "::warning::omasmahjong.nl does not answer yet: omajong.nl keeps the whole site for now (run this again once the domain is connected)"
+            node -e "const f='firebase.json',j=require('./'+f);for(const h of j.hosting)if(h.site==='omajong')delete h.redirects;require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+          fi
+          npx --yes firebase-tools@14 deploy --only hosting:omajong --project "$PROJECT" --non-interactive
+          if curl -fsS --max-time 20 -o /dev/null https://omasmahjong.nl/; then node ../tools/check_old_site.js https://omajong.nl --game --live; fi
