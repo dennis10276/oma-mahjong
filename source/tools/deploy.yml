@@ -3,7 +3,8 @@
 #  - Every push to main (a release) that changes source/firebase/rules.json or source/functions:
 #      1. rules: compare the live database rules with source/firebase/rules.json and publish them when they differ,
 #         then read them back (tools/publish_rules.js). Same rules = nothing is sent.
-#      2. functions: only when source/functions changed in this push: tests, then firebase deploy --only functions.
+#      2. functions: only when source/functions changed in this push (notes in .md files do not count): tests, then
+#         firebase deploy --only functions.
 #    Always in this order (project rule: one rules publish per release, then the functions redeploy).
 #  - By hand: Actions > Deploy > Run workflow on main, what = rules / functions / both. check = yes changes nothing:
 #    it compares the rules and makes a functions dry run (works on any branch, to test the sign-in).
@@ -96,7 +97,7 @@ jobs:
           else
             before="${{ github.event.before }}"
             if [ -z "$before" ] || ! git cat-file -e "$before^{commit}" 2>/dev/null; then w=yes
-            elif ! git diff --quiet "$before" "${{ github.sha }}" -- source/functions; then w=yes; fi
+            elif ! git diff --quiet "$before" "${{ github.sha }}" -- source/functions ':!source/functions/**/*.md' ':!source/functions/*.md'; then w=yes; fi
           fi
           echo "functions=$w" >> "$GITHUB_OUTPUT"; echo "functions: $w, check only: $CHECK"
       - uses: actions/setup-node@v4

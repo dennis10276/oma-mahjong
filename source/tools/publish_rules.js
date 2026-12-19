@@ -53,7 +53,7 @@ function changedNodes(live, want) {
     .map(k => (k in l ? '' : '+') + (k in w ? '' : '-') + k);
 }
 
-// the exact places that differ (path: live -> file), for the log; at most \`max\`
+// the exact places that differ (path: live -> file), for the log; at most `max`
 function leafDiff(live, want, max = 40, at = 'rules') {
   const out = [];
   const walk = (a, b, p) => {
