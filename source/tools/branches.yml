@@ -1,0 +1,35 @@
+# Branches: keeps the branch list short (the owner, 2026-12-19, card "Automatic cleanup"). Copied to
+# .github/workflows/ by release.py. On every push to next or main it runs tools/branch_cleanup.sh:
+#  - a thread branch (claude/...) whose work is all in next or main and whose last commit is a day old is deleted;
+#  - a thread branch with its own work that sat untouched for 7 days is first put away on the branch archive/threads
+#    (its last commit stays findable there, with the branch name in the message), then goes.
+# main, next and every branch that is not a thread branch (Codex's wip/..., previews) are never touched.
+# By hand: Actions > Branches > Run workflow; tick "only show" to see what it would do without changing anything.
+name: Branches
+on:
+  push:
+    branches: [next, main]
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: Only show what would be deleted
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: branches
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    name: Clean up thread branches
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Delete finished thread branches, put idle ones away
+        env:
+          DRY: ${{ inputs.dry && '1' || '0' }}
+        run: bash source/tools/branch_cleanup.sh

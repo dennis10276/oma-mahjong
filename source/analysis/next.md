@@ -435,3 +435,8 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   rules); AGENTS.md and READMEs without history-only sections and with today's rules (first 250, Familie, automatic
   deploy) (owner: "go through all docs and code and delete what is obselete") | claude/project-thread-1b15rb | nothing
   to see, no stills | no rules, no functions, no new APK
+- 2026-12-19 | Thread branches clean themselves up, nothing changes for players: the workflow "Branches" deletes a
+  claude/ branch once its work is in next or main (a day after its last commit) and puts one that sat untouched for 7
+  days away on the branch archive/threads before deleting it (owner: 36 branches "Seems like a lot", card "Automatic
+  cleanup"). Test in t_branch_cleanup.js | claude/project-thread-1b15rb | nothing to see, no stills | no rules, no
+  functions, no new APK
