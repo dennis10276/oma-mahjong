@@ -149,7 +149,7 @@ async function snapRanking({ fam, sub, q, foot }) {
   const scr = $('#ranking'), bar = $('#circleBar'), block = scr && scr.querySelector('#rankList .rank-block');
   if (!scr || !block || curScreen !== 'ranking') return '';
   const top = (bar || block).getBoundingClientRect().top - 4, bottom = Math.min(block.getBoundingClientRect().bottom + 10, innerHeight);
-  const shot = await snapElement(scr, { top, bottom });
+  const shot = await snapElement(scr, { top, bottom, under: $('#bg') });   // (with the player's own background, as on screen)
   if (!shot) return '';
   const S2 = 2, W = shot.width, head = 64 * S2, footH = 52 * S2;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = head + shot.height + footH;
