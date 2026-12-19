@@ -173,7 +173,7 @@ async function shareInvite(cid, c) {
   };
   openModal(`<h2>${tx('circleInvite')}</h2><p class="note inv-who">${tx('invWho')}</p>
     <div class="pick-row">${INV_FOR.map(k => `<button data-who="${k}">${tx('invFor_' + k)}</button>`).join('')}</div>
-    <div class="inv-real" id="ivPic"><img alt=""></div>
+    <div class="inv-real" id="ivPic"><div class="inv-ph"><img alt="" src="icons/icon192.png"><b>${esc(c?.name || 'Omajong')}</b></div><img alt="" class="inv-shot"></div>
     <div class="bubble"><span id="ivText"></span><u id="ivLink"></u></div>
     <p class="inv-code">${tx('invCodeIs')} <b>${esc(code)}</b></p>
     <button class="big-btn play" id="ivSend"><span class="bb-text"><b>${tx('invSend')}</b></span></button>
@@ -198,7 +198,9 @@ async function shareInvite(cid, c) {
     if (mine !== drawn || !$('#ivPic')) return;
     png = pic;
     // (the preview keeps its size from the start, so the sheet does not grow when the picture comes; it shows the top)
-    if (pic) { $('#ivPic img').src = pic; $('#ivPic').classList.add('on'); } else $('#ivPic').remove();
+    // (no picture, e.g. a phone that cannot draw it: the logo and the family name stay; the box never goes, so the sheet never
+    // jumps to a smaller size: owner 19 Dec 2026, "a big screen quick then going to a smaller screen. Looks yellow and green")
+    if (pic) { $('#ivPic .inv-shot').src = pic; $('#ivPic').classList.add('on'); }
   };
   paint();
 }

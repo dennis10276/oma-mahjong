@@ -694,6 +694,7 @@ const TEXT = {
   circleStay: ['Blijven', 'Stay'],
   circleRemove: ['Uit de familie halen', 'Remove from the family'],
   circleMake: ['Familie maken', 'Make the family'],
+  circleMaking: ['Familie maken…', 'Making the family…'],
   circleNamePh: ['Naam, bijvoorbeeld De Jansens of De Bridgeclub', 'Name, for example The Smiths or The Bridge Club'],
   circleNewFree: [n => `Speler ${n}: deze familie krijgt een jaar gratis de Familiepas: 8 plekken en geen reclame.`, n => `Player ${n}: this family gets the Family Pass free for a year: 8 places and no ads.`],
   circleNewFirst: [lv => `Win level ${lv} zolang er plekken zijn, dan krijgt deze familie een jaar gratis de Familiepas.`, lv => `Win level ${lv} while places last and this family gets the Family Pass free for a year.`],

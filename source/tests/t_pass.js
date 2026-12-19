@@ -200,6 +200,44 @@ module.exports = [
     },
   },
   {
+    name: 'family pass: making a family is quick: the invite sheet comes at once, the slow pass server follows behind',
+    async run(t, { FakeDB, sleep, click }) {
+      // the owner, 19 Dec 2026 (1.0.5): "Making a family felt a bit slow when making the name before I got to the invite
+      // screen". The button waited for the pass server (seconds when it wakes up) and two rounds of reads.
+      const LIFE = NOW + 100 * 365 * DAY;
+      const db = dbWith(FakeDB, { kind: 'founder', pass: { until: LIFE, life: 'more', room: 8 } });
+      db.set('founders/of/test-ann', 3); db.set('founders/free/test-ann', 'cbridge'); db.set('lifeCredits/test-ann', { left: 2 });
+      const asked = [];
+      const routes = [...on(), [/cloudfunctions\.net\/passApi\/life/, async route => {
+        const req = route.request();
+        if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } });
+        const cid = JSON.parse(req.postData()).cid; asked.push(cid);
+        await new Promise(r => setTimeout(r, 4000));   // a cold server
+        db.set(`circles/${cid}/pass`, { until: LIFE, life: 'credit', room: 8 }); db.set('lifeCredits/test-ann/left', 1);
+        route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' }, body: JSON.stringify({ state: 'granted', cid, until: LIFE }) });
+      }]];
+      const ann = await t.phone({ db, routes, state: { level: 40, pid: 'test-ann', name: 'Ann', circleCur: 'cbridge' } });
+      await ann.evaluate(() => fetchCircleRanking()); await sleep(300);
+      await ann.evaluate(() => { DB_AUTH = 'tok-u1-1'; openCircles(); });
+      await click(ann, '#ciNew'); await sleep(200);
+      await ann.fill('#ciName', 'Game life');
+      const t0 = Date.now();
+      await click(ann, '#ciMake');
+      const said = await ann.evaluate(() => $('#ciMake') ? $('#ciMake').textContent.trim() : '(sheet already)');
+      t.ok(/Familie maken…|sheet already/.test(said), 'the button says at once that it is busy', said);
+      await ann.waitForSelector('#ivSend', { timeout: 2500 });
+      const took = Date.now() - t0;
+      t.ok(took < 2000, 'the invite sheet is there before the pass server answers', took);
+      const now = await ann.evaluate(() => ({ cid: S.circleCur, name: circleData.list[S.circleCur]?.name, n: circleData.list[S.circleCur]?.n,
+        me: !!circleData.list[S.circleCur]?.members?.['test-ann'], rows: JSON.parse(localStorage.getItem(LB_CACHE) || '[]').map(e => e.id) }));
+      t.ok(now.cid !== 'cbridge' && now.name === 'Game life' && now.n === 1 && now.me, 'the new family is on the phone at once', now);
+      t.eq(now.rows, ['test-ann'], 'its ranking (under the sheet, for the picture) is me alone');
+      await ann.waitForFunction(() => circleData.credits === 1 && circleData.list[S.circleCur]?.pass?.life === 'credit', null, { timeout: 8000 });
+      t.ok(asked[0] === now.cid, 'the pass still went on the new family', asked);
+      t.eq(ann.errors, [], 'no errors');
+    },
+  },
+  {
     name: 'family: a family started before level 10 becomes the free one when the seat comes',
     async run(t, { FakeDB, sleep }) {
       const db = dbWith(FakeDB, {});   // Ann (level 40 in scores) started cbridge as an extra family, and has no seat yet
