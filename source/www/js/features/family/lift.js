@@ -4,8 +4,10 @@
    then "way more subtle ... make it believable"). Nothing on screen tells about it: her family simply sees her number.
    - Only right after she wins (a level or the Daily that gives week points), never at any other moment.
    - Only in a family: scores/ (🌐 Iedereen for strangers) keeps her real points; cups, coins and records use them too.
-   - Small: at most `share` of what that win gave, never more than `cap` of her real week points in the whole week,
-     and only up to just above the best non-grandma of that family (a margin of 1 to `marginMax` points).
+   - Small when she is close: at most `share` of what that win gave; far behind (more than `bigGap` points, the owner:
+     "Make it extras of 50% if its necessary when the gap is big") up to `shareBig` of it. Never more than `cap` of her
+     real week points in the whole week, and only up to just above the best non-grandma of that family (a margin of 1
+     to `marginMax` points).
    - Two grandmas: neither counts as a target for the other; the margin grows with her own real points, so between
      them the one who played more stays on top.
    GpLift is plain logic (Node tests load this file: tests/t_lift.js); the rest is the game's side.
@@ -16,8 +18,10 @@
 // numbers the owner may want to change (a live update, no new app)
 const LIFT_RULES = Object.freeze({
   on: true,
-  share: 0.4,      // at most this part of one win's week points comes on top (25 -> 10, 15 -> 6, 5 -> 2, Daily 20 -> 8)
-  cap: 0.2,        // never more than this part of her real week points in the whole week
+  share: 0.4,      // close behind: at most this part of one win's week points comes on top (25 -> 10, 15 -> 6, 5 -> 2, Daily 20 -> 8)
+  bigGap: 40,      // more than this many points behind ...
+  shareBig: 1,     // ... at most this part of the win (25 -> 25: the win counts double)
+  cap: 0.5,        // never more than this part of her real week points in the whole week
   perPts: 40,      // the margin above the best other grows 1 point per this many of her real week points ...
   marginMax: 6,    // ... up to this
 });
@@ -35,7 +39,7 @@ const GpLift = (() => {
     const margin = 1 + Math.min(R.marginMax - 1, Math.floor(real / R.perPts));
     const gap = Math.max(...rest) + margin - (real + have);
     const room = Math.floor(real * R.cap) - have;
-    return Math.max(0, Math.min(gap, Math.round(step * R.share), room));
+    return Math.max(0, Math.min(gap, Math.round(step * (gap > R.bigGap ? R.shareBig : R.share)), room));
   }
 
   // what one family got on top: this week, today, last week
