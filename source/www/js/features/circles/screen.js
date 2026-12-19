@@ -101,10 +101,25 @@ function syncCircles() {
   })();
 }
 // the ranking's players: the people in the circle on screen (fetchOnline calls this when circles are on)
+/* Last seen of family members. A card's t is when the player joined (the rules keep it fixed) and a card's online is 0
+   once the app is put away, so the card cannot tell when someone was last here. Every app, old ones too, writes
+   scores/<pid>/t on each visit: that is the last seen (bug 19 Dec 2026: the whole family read "gisteren", the day
+   the family was made). One tiny read per member, at most once per 5 minutes each; a failed read keeps the last
+   answer, and without any answer the row shows no last seen rather than a wrong one. */
+const SEEN_FRESH = 5 * 60000, seenOf = {};
+async function circleLastSeen(ids) {
+  const now = Date.now();
+  await Promise.all(ids.filter(pid => !(now - (seenOf[pid]?.at || 0) < SEEN_FRESH)).map(async pid => {
+    try { seenOf[pid] = { t: Number(await dbGet(`scores/${pid}/t`, { strict: true })) || 0, at: now }; } catch (e) { }
+  }));
+  return pid => seenOf[pid]?.t || 0;
+}
 async function fetchCircleRanking() {
   if (!await syncCircles()) return false;
   const c = curCircle();
-  const list = c && circleState(c).id !== 'sleeping' ? Circles.entries(c).filter(e => !e.id.startsWith('test-') || S.pid.startsWith('test-')) : [];
+  const members = c && circleState(c).id !== 'sleeping' ? Circles.entries(c).filter(e => !e.id.startsWith('test-') || S.pid.startsWith('test-')) : [];
+  const seen = await circleLastSeen(members.filter(e => e.id !== S.pid).map(e => e.id));
+  const list = members.map(e => ({ ...e, t: seen(e.id) }));
   localStorage.setItem(LB_CACHE, JSON.stringify(list));
   raceRemember(list);   // the week history for the Stijger (family/race.js)
   S.lbOnlineAt = Date.now(); save();
