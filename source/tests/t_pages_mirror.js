@@ -33,9 +33,16 @@ module.exports = [
         w.put('play/bundle.json', '{"v":2}'); fs.rmSync(path.join(w.root, 'dash'), { recursive: true });
         w.run();
         t.eq([w.show('oma-mahjong/play/bundle.json'), w.files().includes('oma-mahjong/dash/index.html'), w.count()], ['{"v":2}', false, 1], 'a later run replaces everything: new file in, removed file out, still one commit');
+        // another job's folder (the test app's feed) lives beside it and survives a mirror run, and the other way round
+        const feed = path.join(w.dir, 'feed'); fs.mkdirSync(feed); fs.writeFileSync(path.join(feed, 'test.json'), '{"code":7}');
+        const put = path.join(__dirname, '..', 'tools', 'pages_put.sh');
+        execFileSync('bash', [put], { encoding: 'utf8', env: { ...ENV, PAGES_URL: path.join(w.dir, 'pages.git'), FOLDER: 'oma-mahjong-test', FROM: feed, NOTE: 'test feed' } });
+        t.eq([w.show('oma-mahjong-test/test.json'), w.show('oma-mahjong/play/bundle.json'), w.count()], ['{"code":7}', '{"v":2}', 1], 'a second folder is added beside the game, still one commit');
+        w.put('play/bundle.json', '{"v":3}'); w.run();
+        t.eq([w.show('oma-mahjong-test/test.json'), w.show('oma-mahjong/play/bundle.json')], ['{"code":7}', '{"v":3}'], 'and the next mirror run keeps it');
         fs.rmSync(path.join(w.root, 'play'), { recursive: true });
         let failed = false; try { w.run(); } catch (e) { failed = /not in/.test(String(e.stdout) + String(e.stderr)); }
-        t.ok(failed && w.show('oma-mahjong/play/bundle.json') === '{"v":2}', 'a repo without the published game mirrors nothing and keeps what was there');
+        t.ok(failed && w.show('oma-mahjong/play/bundle.json') === '{"v":3}', 'a repo without the published game mirrors nothing and keeps what was there');
       } finally { fs.rmSync(w.dir, { recursive: true, force: true }); }
     },
   },
