@@ -74,3 +74,62 @@ test('a trap that fits no mix gives nothing', () => {
   const withClock = { parts: [donor(271, 9, { clock: true })], sourceMinutes: {} };
   assert.equal(mixAround([withClock], [donor(20001, 5, { clock: true, fresh: true })], layout, first), null);
 });
+
+const { worthAnotherRound } = require('../tools/builder/bank/mix_night');
+const lost = (result, more = {}) => ({ result, fiveMinutes: true, fresh: '30513/0', freshBites: [12], ideaHolds: true, ...more });
+
+test('a board lost on easy pairs, the clock range or a free key gets another round when its trap is strong', () => {
+  for (const result of ['easyPairs', 'clock', 'harden:freeAtStart']) assert.equal(worthAnotherRound(lost(result)), true, result);
+  assert.equal(worthAnotherRound(lost('easyPairs', { ideaHolds: null })), true);   // a trap with no order to check
+});
+
+test('a finished board, a board with no deal or a weak trap gets no other round', () => {
+  assert.equal(worthAnotherRound(lost('built')), false);
+  assert.equal(worthAnotherRound({ result: 'noWinnableDeal' }), false);
+  assert.equal(worthAnotherRound(lost('easyPairs', { freshBites: [] })), false);
+  assert.equal(worthAnotherRound(lost('easyPairs', { ideaHolds: false })), false);
+  assert.equal(worthAnotherRound(lost('clock', { fiveMinutes: false })), false);
+});
+
+const { behind, stock } = require('../tools/builder/bank/mix_night');
+const trap = name => ({ ...donor(20000 + name.charCodeAt(0), 5, { fresh: true }), name });
+
+test('three times in four the trap with the fewest counting boards is picked', () => {
+  const traps = [trap('a'), trap('b'), trap('c')], have = { a: 5, c: 1 };
+  assert.equal(behind(traps, have, () => 0).name, 'b');
+  assert.equal(behind(traps, have, () => 0.74).name, 'b');
+});
+
+test('one time in four any trap is picked, so a trap that gives no boards cannot take the whole night', () => {
+  const draws = [0.9, 0];
+  assert.equal(behind([trap('a'), trap('b'), trap('c')], { a: 5, c: 1 }, () => draws.shift()).name, 'a');
+});
+
+test('with no boards yet every trap is as far behind as the others', () => {
+  const draws = [0, 0.99];
+  assert.equal(behind([trap('a'), trap('b'), trap('c')], {}, () => draws.shift()).name, 'c');
+});
+
+test('the stock counts the counting boards per trap over the night folders, and skips a folder that is not there', () => {
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const one = fs.mkdtempSync(path.join(os.tmpdir(), 'stock-')), two = fs.mkdtempSync(path.join(os.tmpdir(), 'stock-'));
+  const lines = rows => rows.map(row => JSON.stringify(row)).join('\n') + '\n';
+  fs.writeFileSync(path.join(one, 'attempts-1.jsonl'), lines([{ qualified: true, freshName: 'a' }, { qualified: false, freshName: 'a' }, { result: 'noPlace' }]));
+  fs.writeFileSync(path.join(one, 'attempts-2.jsonl'), lines([{ qualified: true, freshName: 'b' }]) + '{"qualified":true,"freshNa');   // a line still being written
+  fs.writeFileSync(path.join(two, 'attempts-7.jsonl'), lines([{ qualified: true, freshName: 'b' }]));
+  assert.deepEqual(stock([one, two, path.join(one, 'missing')]), { a: 1, b: 2 });
+});
+
+const { hostFits } = require('../tools/builder/bank/mix_night');
+const grid = (wide, high) => Array.from({ length: wide * high }, (_, i) => [(i % wide) * 2, Math.floor(i / wide) * 2, 0]);
+
+test('a layout whose tiles come out too small on the phone is no host', () => {
+  assert.equal(hostFits({ level: 1, tiles: grid(6, 8) }), true);
+  assert.equal(hostFits({ level: 2, tiles: grid(12, 8) }), false);
+});
+
+test('a built board whose same pictures still touch gets another round, not one on a layout that does not fit', () => {
+  assert.equal(worthAnotherRound(lost('built', { twinsApart: false, layoutOk: true })), true);
+  assert.equal(worthAnotherRound(lost('built', { twinsApart: true, layoutOk: true })), false);
+  assert.equal(worthAnotherRound(lost('built', { twinsApart: false, layoutOk: false })), false);
+});

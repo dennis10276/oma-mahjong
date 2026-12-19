@@ -5,6 +5,7 @@
 //   - a plain part tile on the host's clock or a host key: no way to the clock in 60% of deals, against 34%;
 //   - the wrong tile's twins under 3 or more tiles: 79% of winnable deals bite, against 49% under 1-2.
 // 19 Dec 2026: a part's clock only goes where it shows a corner; a clock under two or three roof tiles was always covered whole.
+// 19 Dec 2026: a part's key or clock does not go on a tile that is free at the start, unless frozen or the wrong tile.
 // A random exact place has the wrong tile free about one time in five, so three or four parts almost never
 // bit on one board. placeTogether keeps only places that follow the first two rules and ranks by the third.
 //   places(tiles, part, options)         -> exact places of one part, complete up to a cap (parts.js places() samples)
@@ -99,7 +100,10 @@ function ruleset(host, part, game) {
   const offSpecials = (tile, slot) => (slot !== hostClock || part.clock[tile]) && (!hostKeys.has(slot) || part.key[tile]);
   // a clock must show a corner (parts_build.js judge drops every deal where it does not): never put a part's clock under a full cover
   const clockShows = (tile, slot) => !part.clock[tile] || P.seen(host.tiles, slot) >= 1;
-  return { wrongFree, offSpecials, clockShows };
+  // a key or clock that can be taken at the start fails the builder (parts_build.js: harden:freeAtStart) or leaves the clock too near.
+  // Night of 19 Dec 2026: 105 placed attempts had one (the wrong tile left aside), 1 board counted; 30 stopped on the clock range.
+  const hidden = (tile, slot) => !(part.key[tile] || part.clock[tile]) || part.ice[tile] || part.choice.includes(tile) || !free.has(slot);
+  return { wrongFree, offSpecials, clockShows, hidden };
 }
 
 // A hand-written trap names its own melters. Every other tile that can melt one of its frozen tiles on this host makes the
@@ -110,7 +114,7 @@ const mostOtherMelters = (game, part, slots) => Math.max(0, ...slots.map((slot, 
 
 function candidates(host, part, geometry, random) {
   const { game, count } = geometry, rules = ruleset(host, part, game);
-  const allowed = (tile, slot) => rules.wrongFree(tile, slot) && rules.offSpecials(tile, slot) && rules.clockShows(tile, slot);
+  const allowed = (tile, slot) => rules.wrongFree(tile, slot) && rules.offSpecials(tile, slot) && rules.clockShows(tile, slot) && rules.hidden(tile, slot);
   // Several short searches from different corners: one capped search would only vary the last tiles it places.
   const unique = new Map();
   for (let restart = 0; restart < RESTARTS; restart++) {

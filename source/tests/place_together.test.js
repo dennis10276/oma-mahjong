@@ -124,3 +124,16 @@ test("a part's clock is only placed where the clock shows a corner", () => {
   const plain = part({ on: [[0, 1]], choice: [0], labels: [0, 1] });
   assert.deepEqual(placeTogether(board, [plain], { limit: 20 }).map(j => j.slots[0].join('>')).sort(), ['1>0', '3>2']);
 });
+
+test("a part's key or clock is not placed on a tile that is free at the start, unless it is frozen or is the wrong tile", () => {
+  // a row of two (both free) and a row of three (the middle one is not free)
+  const rows = [[0, 0, 0], [2, 0, 0], [0, 4, 0], [2, 4, 0], [4, 4, 0]];
+  const board = { tiles: rows, clock: { i: -1 }, obst: { keys: [], locks: [], ice: {} } };
+  const found = p => placeTogether(board, [p], { limit: 20 }).map(j => j.slots[0].join(',')).sort();
+  const pair = fields => part({ side: [[0, 1]], choice: [0], labels: [0, 1], ...fields });
+  assert.deepEqual(found(pair({})), ['0,1', '2,3']);
+  assert.deepEqual(found(pair({ key: [false, true] })), ['2,3']);
+  assert.deepEqual(found(pair({ clock: [false, true] })), ['2,3']);
+  assert.deepEqual(found({ ...pair({ key: [false, true] }), ice: [0, 1] }), ['0,1', '2,3']);   // a frozen key cannot be taken at the start
+  assert.deepEqual(found(pair({ key: [true, false] })), ['0,1', '2,3']);   // the wrong tile has to be free
+});
