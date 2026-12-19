@@ -311,3 +311,11 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   ({'.sv': 'timestamp'}); a refused family or join logs circle_fail with the HTTP status. Test t_server_time.js (every
   rule with a strict "<= now" against the game's writes) + emulator line | claude/project-thread-ish1s8 | no stills
   (nothing to see) | no rules, no functions, no new APK
+- 2026-12-19 | Family week: a grandma (👵/👴 mark, or grandma herself) gets extra family week points right after a win
+  that gives week points, so she often ends just above the best non-grandma (the owner, 19 Dec: option A, nothing on
+  screen tells about it). Close behind (40 pt or less): at most 40% of the win; far behind: up to 3x the win; at most
+  200% of her real week points a week; only up to 1-6 pt above the best other. Only her family cards carry it (wkPts,
+  prevWkPts, dPts); scores/ keeps her real points (🌐 Iedereen for strangers, cups, records); family members see the
+  family number in 🌐 Iedereen. Numbers in LIFT_RULES (family/lift.js). Test t_lift.js | claude/project-thread-np4gf7 |
+  stills OK'd by the owner on 2026-12-19 ("OK"; project files grandma-lift/gebouwd-stills.jpg) | no rules, no
+  functions, no new APK

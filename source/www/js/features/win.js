@@ -40,7 +40,7 @@ function win() {
   G.score += stars * RULES.score.perStar;
   endLevel('win', { st: stars });
   const rankBefore = myRank(undefined, 'all');
-  const wkBefore = myWeekPts();
+  const wkBefore = famWeekPts();   // (as my family sees them: family/lift.js)
   const today = todayKey(), daily = G.mode === 'daily', sun = !daily && !!G.o.sun;   // sun: the sunny route (grandma/grandma.js)
   const prevStars = daily ? S.daily[G.date] : sun ? sunStars(G.level) : mainLevelStars(G.level);
   const fresh = !G.film && !prevStars && (daily ? G.date === today : G.level === (sun ? sunLevel() : S.level));
@@ -75,8 +75,9 @@ function win() {
     // a Daily of an earlier day this week still counts for the week once (WeekEconomy.dailyCounts)
     weekReward = WeekEconomy.awardWin(S, { mode: G.mode, fresh: daily ? !prevStars : fresh, date: G.date });
     earnedCoins = receipt.total + weekReward.cupCoins;
+    if (weekReward.ptAdded) weekReward.ptAdded += liftWin(weekReward.ptAdded);   // (family/lift.js)
   }
-  const wkAfter = weekReward.weekPts;
+  const wkAfter = famWeekPts();
   let streakPaid = [];
   if (sun) {
     const z = sunState();

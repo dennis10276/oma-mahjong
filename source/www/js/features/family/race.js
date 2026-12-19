@@ -339,7 +339,7 @@ function raceRowLine(e, rank, risers = []) {
     out.push(`<span class="rris" title="${tx('raceRiserHow')}">${ico}<span class="rw"> ${w.join(' ')}</span></span>`);
   }
   if (e.me) {
-    const n = raceMyDay();
+    const n = rankWorld() || typeof famDayPts !== 'function' ? raceMyDay() : famDayPts();
     if (n > 0) out.push(`<span class="rday">${tx('raceToday', fmtN(n))}</span>`);
     if (raceVisit.from && rank < raceVisit.from) out.push(`<span class="rup">${tx('raceUp', raceVisit.from - rank)}</span>`);
   } else if (isFam(e)) {

@@ -135,14 +135,16 @@ function pushCircleCards(fields = null) {
   const score = fields || circleScore();
   // circle rules from before 2.02 refuse the whole write when it has "dPts" or "gp": then again without them
   // (and from before 2026-12-19 "stLv" and "zLv": first without those, then without all four)
-  return patchRoot(Circles.cardWrite(cids, S.pid, score)).then(ok => {
+  // each family gets its own week points (a grandma's lift, family/lift.js)
+  const write = sc => Object.assign({}, ...cids.map(cid => Circles.cardWrite([cid], S.pid, typeof liftCard === 'function' ? liftCard(sc, cid) : sc)));
+  return patchRoot(write(score)).then(ok => {
     if (ok || !('stLv' in score)) return ok;
     const { stLv, zLv, ...rest } = score;
-    return patchRoot(Circles.cardWrite(cids, S.pid, rest));
+    return patchRoot(write(rest));
   }).then(ok => {
     if (ok || !('dPts' in score || 'gp' in score)) return ok;
     const { dPts, gp, stLv, zLv, ...rest } = score;
-    return patchRoot(Circles.cardWrite(cids, S.pid, rest));
+    return patchRoot(write(rest));
   });
 }
 
