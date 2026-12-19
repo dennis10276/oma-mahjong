@@ -433,45 +433,38 @@ async function remindChatPic() {
   } catch (e) { return ''; }
 }
 // The picture in a ranking seintje: "someone passed you" (sent by the server, functions/lib/passed.js) and the family
-// week's Sunday one (owner, on the stills: the tiles there were "not in theme for whats meant"; then "Almost there. But
-// this is the right direction. You can do better"). The look's `chatWeek`: a race on the sunflower field. Sky, the hill
-// with sunflowers, a cream track with the start on the left and a chequered finish with the cup on the right. In the
-// middle (folded, the phone shows only the middle square): me (my own avatar, the pink rim and "jij") and the runner
-// dashing past me (an orange rim, speed lines, a dust puff). No names and no points: it is drawn ahead and fits any
-// pass. PNG, no prefix; '' when it cannot be drawn.
+// week's Sunday one. The owner on the stills (2026-12-19): the tiles were "not in theme for whats meant", then "Go back to
+// the same golden screen as the live weekranking". The look's `chatWeek` is drawn like the ranking's golden race tile
+// (style.css .week-tile.race-tile): the gold card, the track white up to me, the medal marks, me with the pink rim and
+// the "jij" tag under the track, and the one who just passed me raised on a long stalk with the orange rim (a runner: it
+// is drawn ahead and fits any pass, so no names and no points). Folded, the phone shows its middle square: me and the
+// runner. PNG, no prefix; '' when it cannot be drawn.
 const REMIND_WEEK = { w: 300, h: 104, scale: 3 };
 async function remindWeekPic() {
   try {
     const W = REMIND_WEEK.w, H = REMIND_WEEK.h, me = await remindAvatarPng();
     // both inside the middle square (H wide) the phone shows folded
-    const mx = W / 2 - 26, rx = W / 2 + 30, ty = 80;
+    const mx = W / 2 - 24, rx = W / 2 + 26, ty = 60, x0 = 22, x1 = W - 22;
     const emo = `font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif`;
     const at = (x, y, w, h, css, inner = '') => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;${css}">${inner}</div>`;
-    const ring = (x, y, size, rim, inner) => at(x - size / 2, y - size / 2, size, size, `border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff,0 0 0 ${rim},0 4px 0 3px rgba(60,90,20,.35);overflow:hidden;display:flex;align-items:center;justify-content:center`, inner);
-    const flower = (x, y, px) => at(x, y, px, px, `font-size:${px}px;line-height:1;${emo}`, '🌻');
+    const ring = (x, y, size, rim, inner) => at(x - size / 2, y - size, size, size, `border-radius:50%;background:#fff;box-shadow:${rim};overflow:hidden;display:flex;align-items:center;justify-content:center`, inner);
+    const mark = (x, ico) => at(x - 9, ty - 4, 18, 18, `font-size:16px;line-height:1;text-align:center;${emo};filter:drop-shadow(0 1px 0 rgba(255,255,255,.7))`, ico);
     const you = isEn() ? 'you' : 'jij';
-    const chequer = 'repeating-conic-gradient(#3b2a14 0 25%,#fff 0 50%) 0 0/8px 8px';
-    const c = await remindCanvas(W, H, REMIND_WEEK.scale, `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px;overflow:hidden;border-radius:18px;font-family:Nunito,Arial,sans-serif">` +
-      // the sunflower field: sky with the sun, the green hill, sunflowers along the back
-      at(0, 0, W, H, 'background:linear-gradient(#9fd8f5,#d9f0f7 55%,#fff6d8)') +
-      at(W - 70, -26, 64, 64, 'border-radius:50%;background:radial-gradient(#fff6b0,#ffd84d 60%,rgba(255,216,77,0) 72%)') +
-      at(-30, 56, W + 60, 90, 'border-radius:50% 50% 0 0/40px 40px 0 0;background:linear-gradient(#8fd16a,#5cb046)') +
-      [[6, 44, 20], [30, 50, 16], [52, 46, 18], [232, 50, 16], [250, 44, 20]].map(f => flower(...f)).join('') +
-      // the track: cream, white up to me, the start line left, the chequered finish with the cup right
-      at(14, ty - 6, W - 28, 12, 'border-radius:6px;background:#f3e3b5;box-shadow:inset 0 -2px 0 rgba(120,80,0,.18)') +
-      at(14, ty - 6, mx - 14, 12, 'border-radius:6px;background:#fff') +
-      at(18, ty - 10, 3, 20, 'background:#fff;border-radius:2px;opacity:.9') +
-      at(W - 34, ty - 12, 10, 24, `background:${chequer};border-radius:2px;box-shadow:0 0 0 1.5px #fff`) +
-      at(W - 30, ty - 40, 26, 26, `font-size:24px;line-height:1;${emo};filter:drop-shadow(0 2px 0 rgba(90,58,0,.3))`, '🏆') +
-      // the runner dashing past me: speed lines and a dust puff behind, a little higher (a leap)
-      [0, 7, 14].map((d, i) => at(rx - 44 + i * 5, 12 + d, 22 - i * 5, 3.5, 'border-radius:2px;background:#fff;box-shadow:0 1px 0 rgba(90,58,0,.15)')).join('') +
-      at(rx - 30, ty - 13, 22, 14, 'border-radius:50%;background:radial-gradient(rgba(255,255,255,.95),rgba(255,255,255,0) 70%)') +
-      at(rx - 1, 48, 2, ty - 48, 'background:rgba(90,58,0,.35)') +
-      ring(rx, 30, 38, '4px #ff8a1f', `<span style="font-size:27px;line-height:1;${emo};transform:scaleX(1)">🏃</span>`) +
-      // me: my own picture, the pink rim, "jij" under the track
-      at(mx - 1.5, 64, 3, ty - 64, 'background:#e85d9a') +
-      ring(mx, 48, 42, '5px #e85d9a', me ? `<img src="data:image/png;base64,${me}" style="width:100%;height:100%"/>` : `<span style="font-size:28px;${emo}">${S.avatar || '🙂'}</span>`) +
-      at(mx - 18, ty + 8, 36, 14, 'text-align:center;border-radius:8px;background:#e85d9a;color:#fff;font-size:11px;font-weight:900;line-height:14px', you) +
+    const c = await remindCanvas(W, H, REMIND_WEEK.scale, `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px;font-family:Nunito,Arial,sans-serif;color:#5a3a00">` +
+      // the gold card of the week tile
+      at(0, 0, W, H - 6, 'border-radius:22px;background:linear-gradient(160deg,#fff1a8,#ffd75e 45%,#f6b92b);box-shadow:0 6px 0 #d99a12') +
+      // the track: white up to me, the medals on it
+      at(x0, ty, x1 - x0, 12, 'border-radius:9px;background:rgba(90,58,0,.18)') +
+      at(x0, ty, mx - x0, 12, 'border-radius:9px;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.4)') +
+      mark(x0 + (x1 - x0) * 0.72, '🥉') + mark(x0 + (x1 - x0) * 0.86, '🥈') + mark(x1 - 4, '🥇') +
+      // the one who passed me: raised on a long stalk, the orange rim (the race tile's rival)
+      at(rx - 1, 34, 2, ty - 34 + 2, 'background:rgba(90,58,0,.45)') +
+      ring(rx, 38, 32, '0 0 0 2px #fff,0 0 0 4px #ff8a1f,0 4px 0 3px rgba(90,58,0,.42)', `<span style="font-size:21px;line-height:1;${emo}">🏃</span>`) +
+      // me: the pink rim, the "jij" tag under the track (the race tile's .ryou)
+      at(mx - 1.5, ty - 12, 3, 14, 'background:#e85d9a') +
+      ring(mx, ty - 10, 40, '0 0 0 2px #fff,0 0 0 5px #e85d9a,0 5px 0 4px rgba(120,30,70,.45)', me ? `<img src="data:image/png;base64,${me}" style="width:100%;height:100%"/>` : `<span style="font-size:26px;${emo}">${S.avatar || '🙂'}</span>`) +
+      at(mx - 4, ty + 17, 0, 0, 'border:4px solid transparent;border-top:0;border-bottom-color:#e85d9a') +
+      at(mx - 20, ty + 21, 40, 15, 'text-align:center;border-radius:8px;background:#e85d9a;color:#fff;font-size:11px;font-weight:900;line-height:15px;box-shadow:0 2px 0 #b83a72', you) +
       `</div>`);
     return remindPng(c);
   } catch (e) { return ''; }

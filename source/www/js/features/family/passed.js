@@ -39,8 +39,9 @@ function showPassed() {
   if (single) {
     const e = n.by[0], player = { ...e, ...(latest.get(e.id) || {}) }, f = typeof figOf === 'function' && figOf(player);
     const pic = f ? `<span class="ps-fig">${Figure.figureSVG({ ...f, face: 'smile' })}</span>` : avatarHTML(player, 'ra ps-av', presenceOf(player)?.online);
-    // (owner, 2026-12-19: "Show me what cool stuff Henk has and how he got it if i click on it"): a tap opens their card,
-    // which shows every piece they wear and how they got it (family/card.js, figure/wardrobe.js figWornHTML)
+    // (owner, 2026-12-19: "Show me what cool stuff Henk has and how he got it if i click on it", "use the avatar screen
+    // where you see the route and the stuff underneath"): a tap opens their figure as the wardrobe shows mine (figure/
+    // wardrobe.js openFigVisit): their routes, and every piece with how they got it
     top = `<button class="ps-hero${f ? '' : ' none'}" data-pscard="${esc(e.id)}" aria-label="${esc(tx('passedSee', e.name))}">${pic}<span class="ps-run">🏃</span><span class="ps-see">${tx('passedSee', esc(e.name))}</span></button>
     <h2>${tx('passedByOne', esc(e.name))}</h2>
     <p class="ps-sub passed-row"><span class="fr-sub">${sub(player)}${sub(player) ? ' · ' : ''}${tx('levelWord', player.level)}</span></p>`;
@@ -69,7 +70,7 @@ function showPassed() {
   };
   if (single) $('#psCheer').onclick = ev => cheer(n.by[0], ev.currentTarget);
   $('#modalBox').querySelectorAll('.heart-btn').forEach(btn => btn.onclick = () => cheer(n.by.find(e => e.id === btn.dataset.pid), btn));
-  $('#modalBox').querySelectorAll('[data-pscard]').forEach(b => b.onclick = () => { closeModal(); openRankCard(b.dataset.pscard); });
+  $('#modalBox').querySelectorAll('[data-pscard]').forEach(b => b.onclick = () => { closeModal(); if (!openFigVisit(b.dataset.pscard)) openRankCard(b.dataset.pscard); });
   $('#psOk').onclick = () => { closeModal(); startLevel(S.level); };
   $('#psMenu').onclick = closeModal;
 }
