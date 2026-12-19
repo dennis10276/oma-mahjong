@@ -75,6 +75,24 @@ window.handleBack = () => {
   return false;
 };
 
+/* The Android test app only (owner, 19 Dec 2026: "Show me the test app in my theme I use on the normal app and with 1000
+   coins"): once per TEST_SEED.v the test player gets at least `coins` coins and the owner's own look (owned and put on).
+   Raise v to give it again. Never in the real app or a browser. Test: t_test_app.js. */
+const TEST_SEED = { v: 1, coins: 1000, look: { tiles: 'sunflower', bg: 'sunfield' } };
+function testSeed(st = S) {
+  if (!IS_TEST_APP || (Number(st.testSeed) || 0) >= TEST_SEED.v) return false;
+  st.coins = Math.max(Math.floor(Number(st.coins) || 0), TEST_SEED.coins);
+  for (const [cat, id] of Object.entries(TEST_SEED.look)) {
+    st.owned = st.owned || {};
+    if (!Array.isArray(st.owned[cat])) st.owned[cat] = [];
+    if (!st.owned[cat].includes(id)) st.owned[cat].push(id);
+    if (cat === 'tiles') st.theme = id; else st[cat] = id;
+  }
+  st.testSeed = TEST_SEED.v;
+  save();
+  return true;
+}
+testSeed();
 Sound.setSfx(S.sfx); Sound.setMusic(S.music); Sound.applyAudio({ musicTrack: S.musicTrack });   // the equipped music and tile sounds
 applyLang();
 applyTheme();
