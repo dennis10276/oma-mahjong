@@ -28,7 +28,9 @@ const myCircleIds = () => Object.keys(circleData.list).sort((a, b) => {
 const curCircleId = () => circleData.list[S.circleCur] ? S.circleCur : myCircleIds()[0] || '';
 const curCircle = () => circleData.list[curCircleId()] || null;
 const isBlocked = pid => !!(S.blocked && S.blocked[pid]);
-const patchRoot = async w => { try { return (await dbSend('', w, 'PATCH')).ok; } catch (e) { return false; } };
+// patchFail: why the last write failed (the HTTP status, 0 = no answer), for the event when a family cannot be made
+let patchFail = 0;
+const patchRoot = async w => { try { const r = await dbSend('', w, 'PATCH'); patchFail = r.ok ? 0 : r.status; return r.ok; } catch (e) { patchFail = 0; return false; } };
 
 // my line in a circle: the same fields as scores/<pid>, without t (in a circle t is when I joined)
 function circleScore() {
@@ -254,7 +256,10 @@ function startCircle(voucher = '') {   // voucher: a pass code bought on the web
       await fetchCircleRanking();
       closeModal(); if (curScreen === 'ranking') renderRanking();
       shareInvite(cid, circleData.list[cid]);
-    } else { $('#ciMake').disabled = false; $('#ciErr').textContent = tx('circleFail'); $('#ciErr').hidden = false; }
+    } else {
+      logEvt('circle_fail', { kind, st: patchFail, from: fromCid || undefined, on: navigator.onLine ? 1 : 0 });   // (19 Dec 2026: refused without a trace)
+      $('#ciMake').disabled = false; $('#ciErr').textContent = tx('circleFail'); $('#ciErr').hidden = false;
+    }
   };
 }
 async function inviteCode(cid) {
@@ -318,7 +323,10 @@ async function offerInvite(code) {
     if (await patchRoot(Circles.joinWrite({ cid: inv.cid, c, pid: S.pid, score: circleScore(), code }))) {
       S.circleCur = inv.cid; save(); logEvt('circle_join', { cid: inv.cid, by: inv.by });
       await fetchCircleRanking(); closeModal(); show('ranking');
-    } else { $('#ivJoin').disabled = false; $('#ivErr').textContent = tx('circleFail'); $('#ivErr').hidden = false; }
+    } else {
+      logEvt('circle_fail', { join: 1, st: patchFail, on: navigator.onLine ? 1 : 0 });
+      $('#ivJoin').disabled = false; $('#ivErr').textContent = tx('circleFail'); $('#ivErr').hidden = false;
+    }
   };
 }
 // the Android app opened with omajong://join?kring=CODE (the website's invite page) while the game was already running
