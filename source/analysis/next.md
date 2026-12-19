@@ -375,3 +375,14 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   screen"). Tests t_family_switch.js, t_invite_sheet.js (file://) | claude/project-thread-ish1s8 | stills OK'd 19 Dec
   12:48 CET (project files family-switch/) | no rules, no functions, no new APK; needs the website publish
   (firebase.json lets the app read icon192.png, nunito fonts, style.css), which the release does by itself
+- 2026-12-19 | Passed seintjes hotfix + which ranking (the owner: "I got a message that blind passed me but he didn't. He
+  was already ahead of me", "Passed you in weekly ranking or all time ranking for family x. You can have more familys",
+  "No calendar logo in the popup for weekly ranking only for daypuzzle"): 🌐 Iedereen no longer judges the passer's own
+  family (judged on scores/ real points, while the game shows family members with their family card's points, which
+  carry a grandma's lift; passedFamily judges them); the seintje's title names the family (or 🌐 Iedereen), the text
+  the ranking ("deze week" / "in 🏆 All-time"), a night's list per name when they differ; the in-game passed pop-up says
+  "Jij staat nu 3e in 🏆 All-time van <familie>"; the win screen's week lines and the week climb pop-up without 📅 (the
+  ranking page's own "📅 Deze week" tab unchanged). Tests functions/test/passed.test.js, t_passed.js,
+  t_real_rankings.js (red on the old code) | claude/project-thread-1fw7tt | stills OK'd by the owner on 2026-12-19
+  ("Okay fine"; project files seintjes-play-time/5, 6, 7) | functions passedFamily, passedWorld, passedLater redeploy
+  by themselves with the release; no rules, no new APK
