@@ -319,3 +319,18 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   family number in 🌐 Iedereen. Numbers in LIFT_RULES (family/lift.js). Test t_lift.js | claude/project-thread-np4gf7 |
   stills OK'd by the owner on 2026-12-19 ("OK"; project files grandma-lift/gebouwd-stills.jpg) | no rules, no
   functions, no new APK
+- 2026-12-19 | Families and invites (the owner: "We need players to want to create their own families and mostly invite
+  more people"): (1) 🎯 Daag iemand uit on the win screen, once a day, after a win without helpers on any level (steep
+  or 🌻 sunny): the challenge carries the sender's board exactly as dealt (challenges/<code>, b + z), the receiver plays
+  that board free without helpers and without touching their own progress, a win is reported (a loss never), then "Speel
+  mee in <familie>"; the sender hears every result on the next start ("Je uitdaging is gespeeld!", also later and when
+  someone gets faster) and can try again; (2) free places row "Wie mist er nog?" in the family list and on the win
+  screen; (3) the +2 places bonus told (owner panel line, invitees asked after a week to pass it on), full family offers
+  an own family; (4) invite sheet with Vrienden first and a picture of the real ranking screen (names on it, privacy page
+  says so); (5) the inviter hears who joined + earned piece Welkomstbloemen; (6) shared family week goal (Samen
+  weekdoel, chest +15 coins); (7) omajong.nl invite page names the family and the challenge (🌻 Level 25, time to
+  beat); family panel buttons reworked; site counter hidden until it has the real number; privacy page lines; dashboard
+  counters. The win screen shows the family line first, the challenge on a later win that day. Tests t_family_grow.js,
+  t_challenge.js, popups, site, emulator lines | claude/project-thread-cpb71b | stills OK'd by the owner on 2026-12-19
+  ("update privacy page and ok", sunny challenge stills "ok"; project files family-invites/built/) | rules change
+  (challenges/) goes out with the release's automatic rules publish; no functions; no new APK
