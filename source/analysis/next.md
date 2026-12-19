@@ -254,7 +254,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   functions, no new APK; the website publish carries a CORS header for /play/fonts/emoji-*.ttf (older APKs fetch the
   fonts from omajong.nl)
 
-## Since 2.02.3
+## Since 2.02.3 (released as 2.02.4, shown as Versie 1.0.4, on 2026-12-19)
 
 - 2026-12-18 | Figure: the microphone is a coin piece (120 coins; whoever earned it at level 250 keeps it), a boombox
   is earned at ⛰️ level 140 instead; the dashboard switch "Ontwikkelaar" also makes every coin item of the shop free
@@ -287,3 +287,6 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   owner: "a lot of players in the ranking last online yesterday but I know it's been longer"); the phone now reads
   scores/<pid>/t per member; regression test in t_family_ranking.js | claude/project-thread-mwa39q | nothing new to
   see (a wrong word goes, the real last visit shows) | no rules, no functions, no new APK
+
+## Since 2.02.4
+
