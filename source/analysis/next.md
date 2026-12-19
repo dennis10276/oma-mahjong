@@ -410,3 +410,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   tools/test_bundle.py takes the highest of save.js and the versions this file names. Regression test in t_test_app.js
   (red on the old script) | claude/project-thread-kk4hti | nothing to see in the game (tool only) | no rules, no
   functions, no new APK
+- 2026-12-19 | Test app only: its player gets 1000 coins and the owner's look (Zonnebloem tiles on Zonnebloemveld) once
+  (owner: "Show me the test app in my theme I use on the normal app and with 1000 coins"; main.js TEST_SEED, raise v to
+  give it again). Never in the real app. Test in t_test_app.js | claude/project-thread-kk4hti | nothing new to see in
+  the real game | no rules, no functions, no new APK
