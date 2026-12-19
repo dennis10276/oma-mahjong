@@ -143,7 +143,7 @@ public class MainActivity extends Activity {
         web.loadUrl(GAME + (code != null ? "?kring=" + code : ""));   // a few seconds in: nothing is lost by reopening
     }
 
-    // Our own invite link on the clipboard (omajong.nl/uitnodiging/?c=CODE or /en/invite/?c=CODE): its code,
+    // Our own invite link on the clipboard (omasmahjong.nl or omajong.nl /uitnodiging/?c=CODE or /en/invite/?c=CODE): its code,
     // and the clipboard is cleared so it is used once. Anything else on the clipboard is left alone.
     private String clipboardInvite() {
         try {
@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
     static String inviteFromText(String t) {
         if (t == null || t.length() > 500) return null;
         java.util.regex.Matcher m = java.util.regex.Pattern
-            .compile("omajong\\.nl/(?:uitnodiging|en/invite)/?\\?c=([A-Za-z0-9]{8})(?![A-Za-z0-9])").matcher(t);
+            .compile("(?:omasmahjong|omajong)\\.nl/(?:uitnodiging|en/invite)/?\\?c=([A-Za-z0-9]{8})(?![A-Za-z0-9])").matcher(t);
         return m.find() ? m.group(1).toUpperCase(java.util.Locale.ROOT) : null;
     }
 
@@ -186,7 +186,7 @@ public class MainActivity extends Activity {
     // Only these three words get through.
     // a link on the website itself that Android hands to the app (the .WebLinks alias in the manifest, off for now)
     static boolean siteLink(Uri u) {
-        return u != null && "https".equals(u.getScheme()) && "omajong.nl".equals(u.getHost());
+        return u != null && "https".equals(u.getScheme()) && ("omasmahjong.nl".equals(u.getHost()) || "omajong.nl".equals(u.getHost()));
     }
 
     static String familyDoor(Intent i) {

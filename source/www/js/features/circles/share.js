@@ -26,7 +26,7 @@ Object.assign(TEXT, {
   invHead: [(n, k) => `${n} nodigt je uit · ${k} ${pl(k, 'speler', 'spelers')}`, (n, k) => `${n} invites you · ${k} ${pl(k, 'player', 'players')}`],
   invFootQ: ['Wie is de beste?', 'Who is the best?'],
   invFootQ_kids: ['Kun jij ons bijhouden?', 'Can you keep up?'],
-  invFoot: [c => `Gratis · code ${c} · omajong.nl`, c => `Free · code ${c} · omajong.nl`],
+  invFoot: [c => `Gratis · code ${c} · omasmahjong.nl`, c => `Free · code ${c} · omasmahjong.nl`],
   invSend: ['📨 Versturen', '📨 Send'],
   invCopy: ['Link kopiëren', 'Copy the link'],
   invCodeIs: ['Code', 'Code'],

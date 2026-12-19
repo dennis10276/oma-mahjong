@@ -364,7 +364,7 @@ let famWait = 0, famWaitUntil = 0;
 function maybeOfferInvite() {
   clearTimeout(famWait);
   if (!circlesOn() || (!S.inviteCode && !famDoor)) return;
-  if (!modalFree() || Move.freshDue()) {   // (a new player on omajong.nl is first asked whether they played before, move/move.js)
+  if (!modalFree() || Move.freshDue()) {   // (a new player on omasmahjong.nl is first asked whether they played before, move/move.js)
     famWaitUntil ||= Date.now() + 5 * 60000;
     if (Date.now() < famWaitUntil) famWait = setTimeout(maybeOfferInvite, 700);
     return;

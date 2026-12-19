@@ -318,7 +318,7 @@ const Live = (() => {
       : (W.guessVisits ? `${W.guessVisits} vermoedelijk (tijd+apparaat)` : 'wacht op site-koppeling');
     const chip = (id, text) => `<button type="button" class="chip-btn${visitFilter === id ? ' on' : ''}" data-vf="${id}">${text}</button>`;
     const footnote = W.hasIp
-      ? 'Bezoeken tonen het IP-adres en bekende spelers (via site-koppeling, IP of jouw lokale IP-labels). 🏠 Jij = jouw eigen bezoeken (deze browser eenmalig via omajong.nl/?ik=beheer, of je eigen spelers-ID): die tellen niet mee in de totalen. G = speler heeft Google gekoppeld. Bezoeken blijven 30 dagen, de dagtotalen blijven.'
+      ? 'Bezoeken tonen het IP-adres en bekende spelers (via site-koppeling, IP of jouw lokale IP-labels). 🏠 Jij = jouw eigen bezoeken (deze browser eenmalig via omasmahjong.nl/?ik=beheer, of je eigen spelers-ID): die tellen niet mee in de totalen. G = speler heeft Google gekoppeld. Bezoeken blijven 30 dagen, de dagtotalen blijven.'
       : 'IP-adressen en directe spelerskoppeling verschijnen hier vanzelf zodra de site-teller (<code>siteHit</code>) en omajong.nl zijn bijgewerkt. Tot die tijd toont <code>~ Naam?</code> vermoedelijke matches op basis van apparaat en tijdstip. Bezoeken blijven 30 dagen, de dagtotalen blijven.';
     // the owner, 17 Dec 2026: "website card can go down and be smaller. Wie deed wat is the interesting part": one line
     // of numbers, then who did what; the tables fold away under "Meer cijfers"

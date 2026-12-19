@@ -17,7 +17,7 @@
 
 const adWebOk = () => !(typeof window.Android === 'object' && window.Android)
   && !!(RULES.ads && RULES.ads.web) && /^ca-pub-\d{10,20}$/.test(String(RULES.ads.client || ''))
-  && (/(^|\.)omajong\.nl$/.test(location.hostname) || !!RULES.ads.webTest);
+  && (/(^|\.)(omajong|omasmahjong)\.nl$/.test(location.hostname) || !!RULES.ads.webTest);
 
 const adWeb = (() => {
   let state = '', ready = false;   // state: '' not loaded, 'loading', 'ok', 'failed' (blocked or offline)

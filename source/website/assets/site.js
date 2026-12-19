@@ -102,7 +102,9 @@
           encodeURIComponent(new URL(app.getAttribute('href'), location.href).toString()) + ';end';
         // if the app still has to be installed, the 2.01 app reads this link from the clipboard once at its first start
         app.addEventListener('click', function () {
-          var link = location.origin + location.pathname + '?c=' + encodeURIComponent(code);
+          // always the omajong.nl form: the Android apps up to 1.0.6 (APK code 129) only read omajong.nl invite links
+          // (MainActivity.inviteFromText), and omajong.nl forwards that link here anyway
+          var link = 'https://omajong.nl' + location.pathname + '?c=' + encodeURIComponent(code);
           try { navigator.clipboard.writeText(link).catch(function () {}); } catch (e) {}
         });
       }
@@ -124,7 +126,7 @@
   var api = document.documentElement.getAttribute('data-hit');
   window.omajongHit = function () { };
   // only the real site counts (not a preview channel or a copy opened from disk)
-  if (!api || !navigator.sendBeacon || (navigator.webdriver && !window.__hitTest) || !/(^|\.)omajong\.nl$/.test(location.hostname)) return;
+  if (!api || !navigator.sendBeacon || (navigator.webdriver && !window.__hitTest) || !/(^|\.)(omasmahjong|omajong)\.nl$/.test(location.hostname)) return;
   var html = document.documentElement.classList;
   var dev = html.contains('is-ios') ? 'ios' : html.contains('is-android') ? 'android' : 'desktop';
   var lang = document.documentElement.lang === 'en' ? 'en' : 'nl';

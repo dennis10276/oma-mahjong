@@ -70,7 +70,7 @@
                 <data android:scheme="omajong" android:host="play" />
             </intent-filter>
         </activity>
-        <!-- Links on omajong.nl that open the app (invites, /open): SWITCHED OFF. Android.webLinks(true) switches it on
+        <!-- Links on omasmahjong.nl (and the old omajong.nl) that open the app (invites, /open): SWITCHED OFF. Android.webLinks(true) switches it on
              (Extras.webLinks), and Android only sends links here once omajong.nl publishes /.well-known/assetlinks.json
              with this app's certificates. Until then every link opens in the browser, as it always did. -->
         <activity-alias
@@ -84,6 +84,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="omajong.nl" />
+                <data android:host="omasmahjong.nl" />
                 <data android:pathPrefix="/uitnodiging" />
                 <data android:pathPrefix="/en/invite" />
                 <data android:path="/open" />
