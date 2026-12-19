@@ -40,6 +40,7 @@ const POPUPS = {
   'six prizes': () => showTrophies(TROPHIES.slice(0, 6), () => {}),
   'perfect plaque': () => showPerfectPlaque({ name: 'Elisabeth-Marie', level: 113 }),
   'passed by one': () => { S.passedNews = { by: onlineEntries('all').slice(0, 1), rank: 4 }; showPassed(); },
+  'passed by one with a figure': () => { S.passedNews = { by: onlineEntries('all').slice(0, 1).map(e => ({ ...e, fig: '1491234524', title: 'ttl_cookie' })), rank: 4 }; showPassed(); },
   'passed by six': () => { S.passedNews = { by: onlineEntries('all').slice(0, 6), rank: 9 }; showPassed(); },
   // with the one-tap "Zeg het me meteen" (Android app, seintjes not on yet; remind/remind.js remindEasyOn)
   'passed by six, seintjes button': () => { window.Android = { remindSupported: () => true, remindAllowed: () => false }; S.passedNews = { by: onlineEntries('all').slice(0, 6), rank: 9 }; showPassed(); delete window.Android; },

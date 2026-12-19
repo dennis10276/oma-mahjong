@@ -31,14 +31,25 @@ function showPassed() {
   Sound.pass();
   const latest = new Map(onlineEntries('all').map(e => [e.id, e]));
   const single = n.by.length === 1;
-  const rows = n.by.map(e => {
-    const player = latest.get(e.id) || e, presence = presenceOf(player), title = titleOf(player);
-    return `<div class="fam-row passed-row">${avatarHTML(e, 'ra', presence?.online)}<span class="fr-name">${esc(e.name)}
-      <small class="fr-sub">${esc(title)}${presenceSubHTML(presence, !!title)}<br>${tx('levelWord', player.level)}</small></span>
-      ${single ? '' : heartBtn(e)}</div>`;
-  }).join('');
-  openModal(`<div class="nt-ico">🏃</div><h2>${single ? tx('passedByOne', esc(n.by[0].name)) : tx('passedTitleMany')}</h2>
-    <div class="fam-box">${rows}</div>
+  const sub = player => { const presence = presenceOf(player), title = titleOf(player); return `${esc(title)}${presenceSubHTML(presence, !!title)}`; };
+  // (owner, 2026-12-19, on the stills: "the pink looks weird we should use the avatar here"): who passed you as their
+  // own picture, no pink list. One: their whole figure large on the sunflower patch (as on their card), else their
+  // picture large, the runner on its corner. More: their pictures side by side, each with name and heart.
+  let top;
+  if (single) {
+    const e = n.by[0], player = { ...e, ...(latest.get(e.id) || {}) }, f = typeof figOf === 'function' && figOf(player);
+    const pic = f ? `<span class="ps-fig">${Figure.figureSVG({ ...f, face: 'smile' })}</span>` : avatarHTML(player, 'ra ps-av', presenceOf(player)?.online);
+    top = `<div class="ps-hero${f ? '' : ' none'}">${pic}<span class="ps-run">🏃</span></div>
+    <h2>${tx('passedByOne', esc(e.name))}</h2>
+    <p class="ps-sub passed-row"><span class="fr-sub">${sub(player)}${sub(player) ? ' · ' : ''}${tx('levelWord', player.level)}</span></p>`;
+  } else {
+    top = `<div class="nt-ico">🏃</div><h2>${tx('passedTitleMany')}</h2>
+    <div class="ps-many">${n.by.map(e => {
+      const player = latest.get(e.id) || e;
+      return `<div class="ps-one passed-row">${avatarHTML(e, 'ra', presenceOf(player)?.online)}<b class="fr-name">${esc(e.name)}</b><small class="fr-sub">${sub(player) || tx('levelWord', player.level)}</small>${heartBtn(e)}</div>`;
+    }).join('')}</div>`;
+  }
+  openModal(`${top}
     <p class="note">${tx('passedPlace', n.rank)}</p>
     <div class="btn-row"><button class="big-btn play" id="psOk"><span class="bb-text"><b>${fx('passedPlay', S.level)}</b></span></button>
     ${single ? `<button class="big-btn gold" id="psCheer"><span class="bb-text"><b>${fx('passedCheer')}</b></span></button>` : ''}</div>

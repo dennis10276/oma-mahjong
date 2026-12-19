@@ -146,11 +146,6 @@ const Remind = (() => {
     r.plays = [...plays, [day, tapped ? null : d.getHours() * 60 + d.getMinutes()]].slice(-R.play.days);
     return r;
   }
-  // "19:30" / "7:30 pm"
-  const timeText = (min, en) => {
-    const h = Math.floor(min / 60), m = pad2(min % 60);
-    return en ? `${(h + 11) % 12 + 1}:${m} ${h < 12 ? 'am' : 'pm'}` : `${h}:${m}`;
-  };
   // how often the question came already (a save from before 2.02's three asks only knows "asked")
   const askCount = r => !r ? 0 : Number.isInteger(r.asks) ? r.asks : r.asked ? 1 : 0;
   const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
@@ -208,7 +203,7 @@ const Remind = (() => {
     return items.slice(0, R.max).map((x, i) => ({ id: i + 1, ...x }));
   }
 
-  const api = { REMIND_RULES, plan, usualMin, usualHour, noteOpen, notePlay, timeText, askDue, askCount, weekId, dayKey };
+  const api = { REMIND_RULES, plan, usualMin, usualHour, noteOpen, notePlay, askDue, askCount, weekId, dayKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   return api;
 })();
@@ -235,10 +230,9 @@ if (typeof window !== 'undefined' && typeof TEXT !== 'undefined') {
     set_remWeek: ['🏆 Familieweek', '🏆 Family week'],
     set_remPass: ['🏃 Iemand haalt je in', '🏃 Someone passes you'],
     remEasy: ['🔔 Zeg het me meteen', '🔔 Tell me right away'],
-    remEasyLine: ['Hoor het meteen als iemand je inhaalt.', 'Hear it right away when someone passes you.'],
-    remEasyGo: ['Seintjes aan', 'Reminders on'],
-    remHour: [t => `⏰ Rond ${t}`, t => `⏰ Around ${t}`],
-    remHourWhy: ['als je meestal speelt', 'when you usually play'],
+    remEasyName: ['Seintjes', 'Reminders'],
+    remEasyLine: ['Hoor wie je inhaalt', 'Hear who passes you'],
+    remEasyGo: ['Aan', 'On'],
     remBlocked: ['Seintjes staan uit in de instellingen van je telefoon.', 'Reminders are switched off in your phone\'s settings.'],
     remOpenSettings: ['Aanzetten', 'Switch on'],
     remAuto: ['Is het spel dicht, dan komt het seintje alleen als „Automatisch starten” aan staat.', 'With the game closed, a reminder only comes when "Autostart" is on.'],
@@ -392,7 +386,7 @@ async function remindTilesPic() {
 // The look's own `chat` picture (remindChatPic: the plain orange button with its two lines) is what a reminder
 // without a picture of its own shows, such as one sent later by the server.
 // A tap anywhere on a reminder opens the daily puzzle with its calendar.
-const REMIND_BTN = { w: 196, h: 60, scale: 4, bh: 54, r: 18, lip: 5, v: 'b4' };
+const REMIND_BTN = { w: 196, h: 60, scale: 4, bh: 54, r: 18, lip: 5, v: 'b5' };
 const remindPng = c => { try { return c ? c.toDataURL('image/png').split(',')[1] || '' : ''; } catch (e) { return ''; } };
 async function remindChatPic() {
   try {
@@ -412,6 +406,37 @@ async function remindChatPic() {
     const font = (wt, px) => `${wt} ${px}px Nunito, 'Segoe UI', Roboto, Arial, sans-serif`;
     x.font = font(900, 23); x.fillText(tx('daily'), 16, 19.5, W - 30);
     x.font = font(800, 13.5); x.fillText(tx('dailyWaiting'), 16, 39.5, W - 30);
+    return remindPng(c);
+  } catch (e) { return ''; }
+}
+// The picture in a ranking seintje: "someone passed you" (sent by the server, functions/lib/passed.js) and the family
+// week's Sunday one (owner, on the stills: the tiles there were "not in theme for whats meant"). The look's `chatWeek`:
+// the week ranking's yellow race tile, me (my own avatar, the pink rim and "jij") on the track with a runner just past
+// me (an orange rim), the cup at the end. Folded, the phone shows its middle square: me and the runner. No names and no
+// points: it is drawn ahead and fits any pass. PNG, no prefix; '' when it cannot be drawn.
+const REMIND_WEEK = { w: 300, h: 104, scale: 3 };
+async function remindWeekPic() {
+  try {
+    const W = REMIND_WEEK.w, H = REMIND_WEEK.h, me = await remindAvatarPng();
+    // both inside the middle square (H wide) the phone shows folded
+    const mx = W / 2 - 20, rx = W / 2 + 26;
+    const emo = `font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif`;
+    const ring = (x, size, rim, inner) => `<div style="position:absolute;left:${x - size / 2}px;top:${62 - size}px;width:${size}px;height:${size}px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff,0 0 0 ${rim},0 4px 0 3px rgba(90,58,0,.4);overflow:hidden;display:flex;align-items:center;justify-content:center">${inner}</div>`;
+    const tx_ = isEn() ? 'you' : 'jij';
+    const c = await remindCanvas(W, H, REMIND_WEEK.scale, `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px;font-family:Nunito,Arial,sans-serif">` +
+      `<div style="position:absolute;inset:0 0 6px 0;border-radius:18px;background:linear-gradient(160deg,#fff1a8,#ffd75e 45%,#f6b92b);box-shadow:0 5px 0 #d99a12"></div>` +
+      // the track: white up to me, the cup at its end
+      `<div style="position:absolute;left:18px;right:18px;top:68px;height:11px;border-radius:6px;background:rgba(90,58,0,.18)"></div>` +
+      `<div style="position:absolute;left:18px;width:${mx - 18}px;top:68px;height:11px;border-radius:6px;background:#fff"></div>` +
+      `<div style="position:absolute;left:${W - 40}px;top:56px;font-size:22px;line-height:1;${emo}">🏆</div>` +
+      // the stalks from the pictures to the track
+      `<div style="position:absolute;left:${mx - 1.5}px;top:58px;width:3px;height:12px;background:#e85d9a"></div>` +
+      `<div style="position:absolute;left:${rx - 1}px;top:44px;width:2px;height:26px;background:rgba(90,58,0,.45)"></div>` +
+      ring(mx, 46, '5px #e85d9a', me ? `<img src="data:image/png;base64,${me}" style="width:100%;height:100%"/>` : `<span style="font-size:28px;${emo}">${S.avatar || '🙂'}</span>`) +
+      `<div style="position:absolute;left:${rx - 19}px;top:2px;width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff,0 0 0 4px #ff8a1f,0 4px 0 3px rgba(90,58,0,.4);display:flex;align-items:center;justify-content:center;font-size:25px;${emo}">🏃</div>` +
+      `<div style="position:absolute;left:${rx - 44}px;top:12px;font-size:16px;line-height:1;opacity:.9;${emo}">💨</div>` +
+      `<div style="position:absolute;left:${mx - 18}px;top:84px;width:36px;text-align:center;border-radius:8px;background:#e85d9a;color:#fff;font-size:11px;font-weight:900;line-height:14px">${tx_}</div>` +
+      `</div>`);
     return remindPng(c);
   } catch (e) { return ''; }
 }
@@ -497,6 +522,7 @@ async function remindLookSync() {
     if (me) { const png = await remindAvatarPng(); if (png) look.large = png; else drawn = false; }
     if (tiles && !look.pic) { const pic = await remindTilesPic(); if (pic) look.pic = pic; else drawn = false; }
     if (tiles && !look.chat) { const pic = await remindChatPic(); if (pic) look.chat = pic; else drawn = false; }
+    if (tiles && !look.chatWeek) { const pic = await remindWeekPic(); if (pic) look.chatWeek = pic; else drawn = false; }
     const want = JSON.stringify(look);
     // (no picture this time: the look goes without it, and is tried again at the next start)
     if (A.remindLook(want === '{}' ? '' : want) !== false && drawn) localStorage.setItem('omamj.rlook', mark);
@@ -690,7 +716,6 @@ function openRemindSettings(back = closeModal) {
   const any = r.on && (r.daily || r.week);
   openModal(`<h2>${tx('remHead')}</h2>
     <div class="rem-set">${row('remDaily', r.on && r.daily)}${fam ? row('remWeek', r.on && r.week) : ''}${pushCan() ? row('remPass', passOn()) : ''}
-    ${any ? `<div class="set-row rem-hour"><span>${tx('remHour', Remind.timeText(Remind.usualMin(r), isEn()))}<small>${tx('remHourWhy')}</small></span></div>` : ''}
     ${any && !remindAllowed() ? `<div class="rem-blocked"><span>${tx('remBlocked')}</span><button class="btn2 small" id="remSys">${tx('remOpenSettings')}</button></div>` : ''}</div>
     ${any && remindAllowed() && remindAutoNeed() ? `<div class="rem-blocked rem-auto"><span>${tx('remAuto')}</span><button class="btn2 small" id="remAuto">${tx('remOpenSettings')}</button></div>` : ''}
     <p class="rem-note">${tx('remSetNote')}</p>
@@ -795,5 +820,7 @@ function remindEasyOn(done = () => { }) {
   else remindAskAndroid(after);
 }
 // the ranking's quiet line (family/ranking.js rankPageHTML)
-const remindEasyLineHTML = () => remindEasyDue() ? `<div class="world-ask rem-easy"><b>🔔 ${tx('remEasyLine')}</b><div class="wa-btns"><button class="go" data-remon="1">${tx('remEasyGo')}</button></div></div>` : '';
+// (owner, on the stills: "design better so it fits in": one row like the players' rows, the bell in the picture's place,
+// a small green "Aan" where the points stand; the whole row is the button)
+const remindEasyLineHTML = () => remindEasyDue() ? `<div class="rrow tight rem-easy" data-remon="1" role="button"><span class="rk"></span><span class="rav"><span class="ra rem-bell-av">🔔</span></span><span class="rn"><span class="nm1"><span class="nmt">${tx('remEasyName')}</span></span><small>${tx('remEasyLine')}</small></span><span class="rp"><span class="rem-on">${tx('remEasyGo')}</span></span><span class="hb"></span></div>` : '';
 

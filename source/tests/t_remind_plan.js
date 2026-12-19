@@ -97,8 +97,6 @@ module.exports = [
       const p = Remind.plan(base({ remind: r }), at(31, 12));
       t.ok(p.every(x => hour(x.at) === 18 && new Date(x.at).getMinutes() === 45), 'planned at 18:45', p.map(x => new Date(x.at).toTimeString().slice(0, 5)));
       t.eq(day(p[0].at), '10-31', 'today still, more than two hours ahead');
-      t.eq([Remind.timeText(hm(19, 30), false), Remind.timeText(hm(19, 30), true), Remind.timeText(hm(9), true), Remind.timeText(hm(12, 15), true)],
-        ['19:30', '7:30 pm', '9:00 am', '12:15 pm'], 'the time in words');
     },
   },
   {

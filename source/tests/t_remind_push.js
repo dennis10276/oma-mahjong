@@ -93,11 +93,15 @@ module.exports = [
   },
   {
     name: 'push: "X ging je voorbij" and the ranking turn seintjes on in one tap when they cannot come yet',
-    async run(t, { sleep }) {
-      const p = await t.phone({ state: st(), lb: LB, init: fakeAndroid, initArg: { allowed: false } });
+    async run(t, { sleep, FakeDB }) {
+      const db = () => new FakeDB({ scores: { pfamhenk01: { ...LB[0], t: Date.parse('2026-10-07T10:00:00') } } });
+      const p = await t.phone({ state: st(), db: db(), init: fakeAndroid, initArg: { allowed: false } });
       await sleep(400);
       await p.evaluate(() => { S.passedNews = { by: onlineEntries('all').slice(0, 1), rank: 2 }; showPassed(); }); await sleep(400);
+      t.eq(await p.evaluate(() => document.querySelector('#modal:not(.hidden) h2').innerText), 'Henk haalde je in', 'Henk passed');
       t.eq(await p.evaluate(() => document.querySelector('#psRemind') && document.querySelector('#psRemind').innerText.trim()), '🔔 Zeg het me meteen', 'the passed pop-up has the button');
+      // (owner on the stills: "the pink looks weird we should use the avatar here")
+      t.eq(await p.evaluate(() => [!!document.querySelector('#modal:not(.hidden) .ps-hero .ps-av'), !!document.querySelector('#modal:not(.hidden) .fam-box')]), [true, false], 'who passed: their own picture large, no pink list');
       await p.evaluate(() => document.querySelector('#psRemind').click()); await sleep(800);
       const c = await calls(p);
       t.ok(c.includes('ask') && c.includes('set') && c.includes('pushOn'), 'Android\'s question, the daily plan and push', c);
@@ -107,14 +111,20 @@ module.exports = [
       // now everything is on: no button, no ranking line
       await p.evaluate(() => { closeModal(); S.passedNews = { by: onlineEntries('all').slice(0, 1), rank: 2 }; showPassed(); }); await sleep(400);
       t.ok(!(await p.evaluate(() => !!document.querySelector('#psRemind'))), 'next time: no button');
+      // several passers: one tile each, the name readable under the picture (the row grid once squeezed it to 36px)
+      await p.evaluate(() => { closeModal(); S.passedNews = { by: [1, 2, 3].map(i => ({ ...onlineEntries('all')[0], name: 'Mama' + i, pid: 'pz' + i })), rank: 4 }; showPassed(); }); await sleep(400);
+      const names = await p.evaluate(() => [...document.querySelectorAll('#modal:not(.hidden) .ps-one .fr-name')].map(b => [b.scrollWidth <= b.clientWidth + 1, b.getBoundingClientRect().width > 50]));
+      t.eq(names, [[true, true], [true, true], [true, true]], 'three passers, each name in full', names);
       await p.evaluate(() => { closeModal(); show('ranking'); }); await sleep(600);
       t.ok(!(await p.evaluate(() => !!document.querySelector('.rem-easy'))), 'the ranking has no line');
       t.eq(p.errors, [], 'no errors');
       await p.ctx.close();
       // a player who has them off: the ranking's quiet line, one tap
-      const q = await t.phone({ state: st(), lb: LB, init: fakeAndroid, initArg: { allowed: false } });
+      const q = await t.phone({ state: st(), db: db(), init: fakeAndroid, initArg: { allowed: false } });
       await q.evaluate(() => show('ranking')); await sleep(600);
-      t.eq(await q.evaluate(() => document.querySelector('.rem-easy') && document.querySelector('.rem-easy').innerText.trim()), '🔔 Hoor het meteen als iemand je inhaalt.\nSeintjes aan', 'the ranking line');
+      t.eq(await q.evaluate(() => document.querySelector('.rem-easy') && document.querySelector('.rem-easy').innerText.replace(/\s+/g, ' ').trim()), '🔔 Seintjes Hoor wie je inhaalt Aan', 'the ranking row');
+      // (owner: "design better so it fits in": as tall as a player's row)
+      t.eq(await q.evaluate(() => [document.querySelector('.rem-easy').offsetHeight, document.querySelector('.rrow.tight:not(.rem-easy)').offsetHeight]), [60, 60], 'as tall as a player\'s row');
       await q.evaluate(() => document.querySelector('[data-remon]').click()); await sleep(800);
       t.ok((await calls(q)).includes('pushOn'), 'one tap: on');
       t.ok(!(await q.evaluate(() => !!document.querySelector('.rem-easy'))), 'the line is gone');

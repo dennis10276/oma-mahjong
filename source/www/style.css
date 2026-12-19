@@ -345,6 +345,22 @@ h3.sec { color: #fff; font-size: 22px; margin: 6px 4px 10px; text-shadow: 0 2px 
 .passed-dialog .passed-row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; }
 .passed-dialog .passed-row .fr-name { font-size: 20px; }
 .passed-dialog .passed-row .fr-sub { font-size: 15px; }
+.passed-dialog .ps-hero { position: relative; display: grid; place-items: center; height: clamp(130px, 25vh, 220px); margin: -6px -4px 6px; border-radius: 50% 50% 22px 22px / 34% 34% 22px 22px;
+  background: radial-gradient(ellipse 70% 30% at 50% 92%, #7cc35a 0 60%, transparent 62%), radial-gradient(circle at 50% 40%, #fff4c4, #ffe7a0 55%, #ffd76a); }
+.passed-dialog .ps-hero.none { height: clamp(110px, 19vh, 170px); }
+.passed-dialog .ps-fig { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; overflow: hidden; }
+.passed-dialog .ps-fig svg { height: 94%; width: auto; max-width: 100%; display: block; }
+.passed-dialog .ps-av { width: 96px; height: 96px; font-size: 66px; margin-bottom: 8px; }
+.passed-dialog .ps-run { position: absolute; right: 16%; bottom: 10%; font-size: 36px; line-height: 1; filter: drop-shadow(0 2px 0 rgba(90,58,0,.25)); }
+.passed-dialog h2 { margin-top: 2px; }
+.passed-dialog .ps-sub { margin: -6px 0 6px; text-align: center; }
+.passed-dialog .ps-sub .fr-sub { font-size: 16px; font-weight: 800; color: var(--muted); }
+.passed-dialog .ps-many { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 6px; margin: 8px 0 12px; }
+.passed-dialog .ps-one { width: 31%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2px; }
+.passed-dialog .ps-one .ra { width: 52px; height: 52px; font-size: 34px; }
+.passed-dialog .ps-one .fr-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 900; }
+.passed-dialog .ps-one .fr-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted); }
+.passed-dialog .ps-one .heart-btn { margin-top: 2px; }
 .postcard-section { text-align: left; border-top: 2px solid var(--cream2); margin-top: 6px; padding-top: 7px; }
 .postcard-section h3 { margin: 0 0 8px; font-size: 20px; }
 .postcard-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
@@ -1480,6 +1496,11 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 #ranking .rrow.tight.ghost { background: #f4eef1; box-shadow: 0 2px 0 #ddd0d6; opacity: .8; }
 #ranking .rrow.tight.ghost .ra { filter: grayscale(1); opacity: .7; }
 #ranking .rrow.tight.ghost .nmt { font-style: italic; color: #8a6d7b; }
+/* the one-tap seintjes row at the bottom of the list (remind/remind.js remindEasyLineHTML): a row like the others */
+#ranking .rrow.tight.rem-easy { cursor: pointer; background: #fffaf0; box-shadow: inset 0 0 0 2px #f5c66b, 0 2px 0 #e3a93c; }
+#ranking .rrow.tight.rem-easy .rem-bell-av { display: grid; place-items: center; border-radius: 50%; background: #fff1c9; font-size: 20px; }
+#ranking .rrow.tight.rem-easy .rn small { color: #8a6d7b; }
+#ranking .rrow.tight.rem-easy .rem-on { display: inline-block; padding: 5px 14px; border-radius: 12px; background: linear-gradient(#45c97e, #27a35f); box-shadow: 0 3px 0 #1d7f49; color: #fff; font-size: 16px; font-weight: 900; }
 .week-tile .track .prmark { position: absolute; bottom: 9px; transform: translateX(-50%); font-size: 17px; line-height: 1; z-index: 1; }
 .week-tile .track .prmark.beaten { opacity: .45; }
 /* the closed levels: what is open meanwhile */
@@ -1550,7 +1571,6 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .modal-box #remNo { margin-top: 10px; font-size: 22px; padding: 12px; }
 .rem-set { margin: 0 0 4px; }
 
-.rem-hour { font-size: 20px; flex-wrap: wrap; row-gap: 8px; }
 .rem-hbtn { display: flex; gap: 6px; flex: none; }
 .rem-test { flex-wrap: wrap; row-gap: 6px; }   /* (test app only: three looks to try) */
 .rem-test .rem-hbtn { flex: 1 0 100%; justify-content: flex-end; flex-wrap: wrap; }
@@ -1559,8 +1579,6 @@ button.wb-gift.open { background: #fff7e2; box-shadow: 0 2px 0 #ecd9a6; }
 .rem-blocked { display: flex; align-items: center; gap: 10px; padding: 10px 4px; font-size: 18px; color: #a33; text-align: left; }
 .rem-blocked span { flex: 1; }
 .modal-box .link-btn.rem-link { margin-top: 8px; padding: 6px 16px; color: var(--ink); font-weight: 800; }
-.rem-hour > span:first-child { white-space: nowrap; }
-.rem-hour small { display: block; white-space: normal; font-size: 15px; font-weight: 700; color: var(--muted); }
 /* ===== 2.02 F ===== */
 /* the week tile as a race (family/race.js): the goal with Speel, one honest line, the track with the family */
 /* Owner, 2026-12-18: as tall as the All-time tile (.week-tile, 184 px), so more rows fit under it and a swipe between
