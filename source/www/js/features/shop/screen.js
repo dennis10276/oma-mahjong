@@ -1,4 +1,4 @@
-/* Omajong — the Winkel (shop) screen: header, four tabs that swipe, one page per tab. */
+/* Oma's Mahjong — the Winkel (shop) screen: header, four tabs that swipe, one page per tab. */
 'use strict';
 
 // Avatars first (the owner 2026-12-19: "Put avatars at the start and make the menu smarter and slicker")

@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, family/*, circles/circles, settings
-/* Omajong — circles on screen: the circle buttons on the ranking, starting and joining a circle, invite links,
+/* Oma's Mahjong — circles on screen: the circle buttons on the ranking, starting and joining a circle, invite links,
    the counter to the first 250, a player's card (heart, block, report, remove) and "delete my data".
    Off until RULES.circles.on (the database rules and the sign-in from the database lock must be live first);
    until then the ranking reads scores/ as before. The logic and every database write are in circles/circles.js. */

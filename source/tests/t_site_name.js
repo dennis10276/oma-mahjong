@@ -7,7 +7,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), { execFile
 
 // Word for word what Play Console says (listing.md, 18 Dec 2026). A change here is a change in Play Console too.
 const PLAY = {
-  name: "Omajong: Oma's Mahjong Puzzle",
+  name: "Oma's Mahjong Puzzle",
   en: 'Cozy & clever mahjong tile puzzles with keys, ice and hidden tiles',
   nl: 'Rustige & slimme Mahjong puzzels met sleutels, ijs en verborgen stenen',
 };
@@ -46,7 +46,7 @@ module.exports = [
             t.eq(seen.ld && [seen.ld.name, seen.ld.description, seen.ld.inLanguage], [PLAY.name, PLAY[lang], lang], `${lang}: search engines read the same name`);
           }
           await p.goto(srv.url + 'en/help/');
-          t.eq(await p.title(), 'Help · Omajong', 'other pages keep their own title');
+          t.eq(await p.title(), 'Help · Oma\'s Mahjong', 'other pages keep their own title');
           t.eq(await p.evaluate(() => document.querySelectorAll('script[type="application/ld+json"]').length), 0, 'and no app data');
           t.ok(!/application\/ld\+json/.test(fs.readFileSync(path.join(dir, '404.html'), 'utf8')), 'the 404 page is not the app\'s page');
         } finally { await ctx.close(); srv.close(); }

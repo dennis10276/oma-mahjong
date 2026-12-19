@@ -1,5 +1,5 @@
 // uses: core/*, lang, shop/*, figure/figure, figure/wardrobe, welcome/welcome (otherPopup)
-/* Omajong — earning a piece for the figure is a moment (owner, 2026-12-18: "avatars and the dress-up figure ... now").
+/* Oma's Mahjong — earning a piece for the figure is a moment (owner, 2026-12-18: "avatars and the dress-up figure ... now").
    Before, the win that earned a piece said nothing: the piece only showed up for whoever opened Winkel > Avatars and the
    right tab. Now:
    - after a win (the rewards after the win screen) or on the home screen: "Nieuw voor je poppetje!" with my own figure

@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, rewards/streak
-/* Omajong — rewards/gift: the daily gift: the first visit of the day starts with a present.
+/* Oma's Mahjong — rewards/gift: the daily gift: the first visit of the day starts with a present.
    2.02: the amount follows the daily-puzzle streak (giftCoinsNow, rewards/streak.js); the welcome card
    (features/welcome) shows it inside the card, then this pop-up stays away. */
 'use strict';

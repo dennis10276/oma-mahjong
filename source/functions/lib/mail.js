@@ -13,8 +13,8 @@ const LIFE = {
   en: { big: 'For life. Room for 24, and nobody in the family sees ads.', more: 'For life. Nobody in the family sees ads, and you can start 2 more families in the game that get the same (Family, New family).' },
   nl: { big: 'Voor altijd. Plek voor 24, en niemand in de familie krijgt reclame.', more: 'Voor altijd. Niemand in de familie krijgt reclame, en je kunt in het spel 2 families erbij maken die hetzelfde krijgen (Familie, Nieuwe familie).' },
 };
-// Omajong uses the small business scheme (KOR, the owner 16 Dec 2026): no VAT is charged, so the mail must not say
-// "incl. VAT". Same switch as the website's config kor; set KOR false the day Omajong leaves the scheme.
+// Oma's Mahjong uses the small business scheme (KOR, the owner 16 Dec 2026): no VAT is charged, so the mail must not say
+// "incl. VAT". Same switch as the website's config kor; set KOR false the day Oma's Mahjong leaves the scheme.
 const KOR = true;
 const VAT = KOR ? { en: 'no VAT charged, small business scheme', nl: 'geen btw berekend, kleineondernemersregeling' }
   : { en: 'incl. VAT', nl: 'incl. btw' };
@@ -34,7 +34,7 @@ function text({ lang, kind, life, code, ref, circleName, playerName, until, paym
   const en = lang === 'en';
   let body = code ? m.body.replace(/^(Family|Familie): .*$/m, CODE_LINE[en ? 'en' : 'nl'](code)) : m.body;
   const url = kind === 'solo' ? '' : doneUrl(lang, ref);
-  if (url) body = body.replace(/\n\nOmajong$/, `\n\n${GAME_LINE[en ? 'en' : 'nl'](url)}\n\nOmajong`);
+  if (url) body = body.replace(/\n\nOma's Mahjong$/, `\n\n${GAME_LINE[en ? 'en' : 'nl'](url)}\n\nOma's Mahjong`);
   return { subject: m.subject, body };
 }
 function textBody({ lang, kind, life, circleName, playerName, until, paymentId, priceText, support }) {
@@ -43,8 +43,8 @@ function textBody({ lang, kind, life, circleName, playerName, until, paymentId, 
   if (life) {
     const en = lang === 'en';
     return en ? {
-      subject: 'Your Omajong Family Pass+, for life',
-      body: `Thank you for buying the Omajong Family Pass. You bought it before player 250, so it is yours for life.
+      subject: 'Your Oma\'s Mahjong Family Pass+, for life',
+      body: `Thank you for buying the Oma's Mahjong Family Pass. You bought it before player 250, so it is yours for life.
 
 Family: ${circleName}
 ${LIFE.en[life] || LIFE.en.big}
@@ -54,10 +54,10 @@ Payment: ${paymentId}
 You agreed that the pass starts right away, and that you therefore lose the 14-day right of withdrawal.
 If something does not work as promised, reply to this e-mail or write to ${support}.
 
-Omajong`,
+Oma's Mahjong`,
     } : {
-      subject: 'Je Omajong Familiepas+, voor altijd',
-      body: `Bedankt voor het kopen van de Omajong Familiepas. Je kocht hem voor speler 250, dus hij is voor altijd.
+      subject: 'Je Oma\'s Mahjong Familiepas+, voor altijd',
+      body: `Bedankt voor het kopen van de Oma's Mahjong Familiepas. Je kocht hem voor speler 250, dus hij is voor altijd.
 
 Familie: ${circleName}
 ${LIFE.nl[life] || LIFE.nl.big}
@@ -67,13 +67,13 @@ Betaling: ${paymentId}
 Je gaf toestemming om de pas meteen te laten beginnen, en je weet dat je daarmee het herroepingsrecht van 14 dagen verliest.
 Werkt er iets niet zoals beloofd? Beantwoord deze e-mail of schrijf naar ${support}.
 
-Omajong`,
+Oma's Mahjong`,
     };
   }
   if (lang === 'en') {
     return {
-      subject: 'Your Omajong Family Pass',
-      body: `Thank you for buying the Omajong Family Pass.
+      subject: 'Your Oma\'s Mahjong Family Pass',
+      body: `Thank you for buying the Oma's Mahjong Family Pass.
 
 Family: ${circleName}
 Valid until: ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' })}
@@ -83,12 +83,12 @@ Payment: ${paymentId}
 You agreed that the pass starts right away, and that you therefore lose the 14-day right of withdrawal.
 If something does not work as promised, reply to this e-mail or write to ${support}.
 
-Omajong`,
+Oma's Mahjong`,
     };
   }
   return {
-    subject: 'Je Omajong Familiepas',
-    body: `Bedankt voor het kopen van de Omajong Familiepas.
+    subject: 'Je Oma\'s Mahjong Familiepas',
+    body: `Bedankt voor het kopen van de Oma's Mahjong Familiepas.
 
 Familie: ${circleName}
 Geldig tot: ${d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' })}
@@ -98,7 +98,7 @@ Betaling: ${paymentId}
 Je gaf toestemming om de pas meteen te laten beginnen, en je weet dat je daarmee het herroepingsrecht van 14 dagen verliest.
 Werkt er iets niet zoals beloofd? Beantwoord deze e-mail of schrijf naar ${support}.
 
-Omajong`,
+Oma's Mahjong`,
   };
 }
 
@@ -106,8 +106,8 @@ Omajong`,
 function soloText({ lang, playerName, d, paymentId, priceText, support }) {
   if (lang === 'en') {
     return {
-      subject: 'Omajong without ads',
-      body: `Thank you for buying a year of Omajong without ads.
+      subject: 'Oma\'s Mahjong without ads',
+      body: `Thank you for buying a year of Oma's Mahjong without ads.
 
 Player: ${playerName}
 Valid until: ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' })}
@@ -117,12 +117,12 @@ Payment: ${paymentId}
 You agreed that it starts right away, and that you therefore lose the 14-day right of withdrawal.
 If something does not work as promised, reply to this e-mail or write to ${support}.
 
-Omajong`,
+Oma's Mahjong`,
     };
   }
   return {
-    subject: 'Omajong zonder reclame',
-    body: `Bedankt voor het kopen van een jaar Omajong zonder reclame.
+    subject: 'Oma\'s Mahjong zonder reclame',
+    body: `Bedankt voor het kopen van een jaar Oma's Mahjong zonder reclame.
 
 Speler: ${playerName}
 Geldig tot: ${d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' })}
@@ -132,7 +132,7 @@ Betaling: ${paymentId}
 Je gaf toestemming om meteen te beginnen, en je weet dat je daarmee het herroepingsrecht van 14 dagen verliest.
 Werkt er iets niet zoals beloofd? Beantwoord deze e-mail of schrijf naar ${support}.
 
-Omajong`,
+Oma's Mahjong`,
   };
 }
 
@@ -168,8 +168,8 @@ function html({ lang, life, code, ref, circleName, until, paymentId, priceText, 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff8e8;"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fffdf6;border-radius:20px;overflow:hidden;border:2px solid #eadcb6;">
   <tr><td align="center" style="background:#14795d;padding:26px 20px 22px;">
-    <img src="${site}/img/icon.png" width="64" height="64" alt="Omajong" style="display:block;border:0;border-radius:16px;">
-    <div style="${font}color:#ffffff;font-size:22px;font-weight:900;margin-top:10px;letter-spacing:.3px;">Omajong</div>
+    <img src="${site}/img/icon.png" width="64" height="64" alt="Oma's Mahjong" style="display:block;border:0;border-radius:16px;">
+    <div style="${font}color:#ffffff;font-size:22px;font-weight:900;margin-top:10px;letter-spacing:.3px;">Oma's Mahjong</div>
   </td></tr>
   <tr><td style="padding:28px 28px 8px;">
     <div style="${font}color:#3b2a14;font-size:26px;font-weight:900;">${esc(T.title)}</div>
@@ -184,7 +184,7 @@ function html({ lang, life, code, ref, circleName, until, paymentId, priceText, 
     <p style="${font}color:#3b2a14;font-size:15px;line-height:1.5;margin:16px 0 22px;">${esc(T.help)} <a href="mailto:${esc(support)}" style="color:#0f6b50;">${esc(support)}</a>.</p>
   </td></tr>
   <tr><td align="center" style="background:#f6eed8;padding:14px 20px;${font}color:#6b5432;font-size:13px;">
-    Omajong &middot; <a href="${site}${T.tp}" style="color:#6b5432;">${esc(T.terms)}</a> &middot; <a href="${site}${T.pp}" style="color:#6b5432;">${esc(T.privacy)}</a>
+    Oma's Mahjong &middot; <a href="${site}${T.tp}" style="color:#6b5432;">${esc(T.terms)}</a> &middot; <a href="${site}${T.pp}" style="color:#6b5432;">${esc(T.privacy)}</a>
   </td></tr>
 </table></td></tr></table></body></html>`;
 }

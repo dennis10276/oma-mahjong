@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, board, family/*
-/* Omajong — hearts between family members, with an optional short message.
+/* Oma's Mahjong — hearts between family members, with an optional short message.
    hearts/<to>/<from> = { name, t }: t < 0 means "seen" (the receiver turns it negative).
    Messages and standalone paid postcards go to plays/msg-<to> (see MSG in rules.js).
    Timings are in RULES.hearts. */

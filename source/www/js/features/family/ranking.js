@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, family/*, win
-/* Omajong — family/ranking: the ranking list and its screen, rows, the family at a glance, the climb animation. */
+/* Oma's Mahjong — family/ranking: the ranking list and its screen, rows, the family at a glance, the climb animation. */
 'use strict';
 
 // ---------- ranking (real family players) ----------

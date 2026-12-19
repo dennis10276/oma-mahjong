@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, family/*, circles/circles, circles/screen, figure/*, welcome/welcome (otherPopup)
-/* Omajong — families that grow (owner, 19 Dec 2026: "We need players to want to create their own families and mostly
+/* Oma's Mahjong — families that grow (owner, 19 Dec 2026: "We need players to want to create their own families and mostly
    invite more people", then "update privacy page and ok" on the proposal of that day):
    - Lege plekken: the family ranking ends with the free places and an invite button ("Wie mist er nog?"); the win
      screen's family box shows the same row while a normal family has room (not a big Familiepas+ family, never grandma mode).

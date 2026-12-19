@@ -1,4 +1,4 @@
-/* Omajong Cloud Functions: the Familiepas and solo ad-free pass purchase check (plans: source/analysis/familiepas.md, ads.md).
+/* Oma's Mahjong Cloud Functions: the Familiepas and solo ad-free pass purchase check (plans: source/analysis/familiepas.md, ads.md).
 
    passApi      HTTPS: https://europe-west1-oma-mahjong.cloudfunctions.net/passApi/... (called by the game and the
                 website directly, so the website can deploy whether or not the functions are live)
@@ -58,7 +58,7 @@ const API_URL = defineString('API_URL', { default: 'https://europe-west1-oma-mah
 const SMTP_HOST = defineString('SMTP_HOST', { default: 'smtp-relay.brevo.com' });   // Brevo's free relay (chosen 15 Dec 2026)
 const SMTP_PORT = defineString('SMTP_PORT', { default: '587' });
 const SMTP_USER = defineString('SMTP_USER', { default: 'c8a49d001@smtp-brevo.com' }); // the Brevo SMTP login (not secret; the key is SMTP_PASSWORD)
-const SMTP_FROM = defineString('SMTP_FROM', { default: 'Omajong <support@omajong.nl>' });
+const SMTP_FROM = defineString('SMTP_FROM', { default: "Oma's Mahjong <support@omajong.nl>" });
 const SUPPORT = 'support@omajong.nl';
 const PRICE_TEXT = { nl: '€ 19,99', en: '€19.99' };
 const SOLO_PRICE_TEXT = { nl: '€ 4,99', en: '€4.99' };

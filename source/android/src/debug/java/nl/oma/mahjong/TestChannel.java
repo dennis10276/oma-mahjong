@@ -29,7 +29,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * The test app ("Omajong test", nl.oma.mahjong.test) updates itself.
+ * The test app ("Oma's Mahjong test", nl.oma.mahjong.test) updates itself.
  *
  * The workflow "Test app" (source/tools/test-app.yml) builds it from the branch next and puts it on the GitHub
  * release "test-next" (until 17 Dec 2026: "test-app", from every branch) with a small test.json:
@@ -171,7 +171,7 @@ final class TestChannel {
         if (apk.isEmpty()) { busy = false; return; }
         // Android 8+: this app must be allowed to install apps (asked once). Back in the app, the question comes again.
         if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(a, "Zet 'Toestaan' aan voor Omajong test en ga dan terug.", Toast.LENGTH_LONG).show();
+            Toast.makeText(a, "Zet 'Toestaan' aan voor Oma's Mahjong test en ga dan terug.", Toast.LENGTH_LONG).show();
             try {
                 a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName())));
             } catch (Exception e) { }

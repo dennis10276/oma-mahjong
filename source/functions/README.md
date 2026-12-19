@@ -1,4 +1,4 @@
-# Omajong Cloud Functions (the Familiepas purchase check)
+# Oma's Mahjong Cloud Functions (the Familiepas purchase check)
 
 Design, accounts and switch-on order: `source/analysis/familiepas.md`.
 

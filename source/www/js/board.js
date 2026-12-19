@@ -1,4 +1,4 @@
-/* Omajong — one level: the pile, the 4 tray slots, tapping, matching, hint and shuffle.
+/* Oma's Mahjong — one level: the pile, the 4 tray slots, tapping, matching, hint and shuffle.
    Special tiles and ice/locks in specials.js. */
 'use strict';
 

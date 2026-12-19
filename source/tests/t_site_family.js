@@ -135,7 +135,7 @@ module.exports = [
         t.eq(await cards(ip), ['iPhone & iPad'], 'iPhone: its own steps only');
         t.eq(await ip.href('.x-hero .x-ios'), '#install', 'the iPhone button at the top leads to the steps');
         t.eq(await ip.shown('.x-hero .x-android'), [false], 'no Android button on an iPhone');
-        t.eq(await ip.href('#install a[data-game]'), SITE + 'play/', 'Open Omajong opens the game (it shows the home-screen steps itself)');
+        t.eq(await ip.href('#install a[data-game]'), SITE + 'play/', 'Open Oma\'s Mahjong opens the game (it shows the home-screen steps itself)');
 
         const an = await visitor(t, lib, s, { ua: ANDROID, size: [412, 915] });
         await an.goto(SITE);

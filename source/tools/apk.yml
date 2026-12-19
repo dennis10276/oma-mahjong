@@ -1,7 +1,7 @@
 # The APK on the download page, built with Gradle and signed by GitHub after every release (release.py
 # raises the version in source/android/src/main/AndroidManifest.xml). The key lives in the repository
 # secrets OMA_KEYSTORE (the .jks file, base64) and OMA_KEYSTORE_PASSWORD. The build is refused unless it
-# carries the certificate every Omajong APK has carried, or installed apps could not update.
+# carries the certificate every Oma's Mahjong APK has carried, or installed apps could not update.
 # Copied to .github/workflows/apk.yml by release.py.
 name: APK
 on:

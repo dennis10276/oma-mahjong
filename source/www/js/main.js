@@ -1,5 +1,5 @@
 // uses: tiles, core/*, layouts, lang, board, specials, intro, settings, rewards/*, family/*, win
-/* Omajong — wiring: buttons, touch, app lifecycle and start-up. */
+/* Oma's Mahjong — wiring: buttons, touch, app lifecycle and start-up. */
 'use strict';
 
 // ---------- wiring ----------

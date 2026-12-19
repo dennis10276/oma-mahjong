@@ -1,4 +1,4 @@
-/* Omajong — the rules: every number you might want to tune, in one place.
+/* Oma's Mahjong — the rules: every number you might want to tune, in one place.
    Also loaded by the family dashboard (site/dash), so it must not touch the page or the saved game.
    The pile itself (shapes, deals, the 4-slot tray, when ice and locks start) lives in layouts.js. */
 'use strict';
@@ -78,7 +78,7 @@ const RULES = {
   app: Object.assign({ must: true, minShell: 123 }, typeof window !== 'undefined' && window.__app || {}),
   /* The move to omajong.nl (features/move/move.js, source/website/README.md "Moving the game"). One switch:
      on = true in the release that moves. Then the Android app takes its updates from home, invite links point
-     at the website, and the old web address shows "Omajong verhuist" with a one-time handover code
+     at the website, and the old web address shows "Oma's Mahjong verhuist" with a one-time handover code
      (handover/<CODE> = { pid, t, save }, valid codeMin minutes; the database rules accept it for an hour).
      home: where the game lives after the move; old: where it lived before (GitHub Pages, keeps working as a
      signpost). (window.__move: tests only, e.g. { on: true, home: <the test server> }) */
@@ -163,7 +163,7 @@ const partOn = (id, pid, name, cfg = {}, tag = false) => id === 'dev' ? cfg.dev 
 // the help one player gets: the same for everyone
 const helpFor = () => HELP.normal;
 // ---------- the database (Firebase Realtime Database) ----------
-/* The Android test app ("Omajong test", android/src/debug/.../TestChannel.java marks its WebView) plays in its own
+/* The Android test app ("Oma's Mahjong test", android/src/debug/.../TestChannel.java marks its WebView) plays in its own
    corner of the database, test/ (rules: firebase/rules_test.js): its own players, its own first-500 counter and no family
    ranking, so it plays exactly like a brand-new player, with circles on. Its player id also starts with test-. */
 const IS_TEST_APP = typeof navigator !== 'undefined' && /OmaTestApp/.test(navigator.userAgent || '');
@@ -187,7 +187,7 @@ const GOOGLE_CLIENT_ID = typeof window !== 'undefined' && typeof window.__gClien
 const ACCOUNT = { need: 'optional', web: true, offerFrom: 3 };
 /* "Someone passed you" seintjes (owner, 2026-12-19: "we want them to be send when someone passes them in any way"): the
    Android app (1.0 and later, PushService) registers for push messages with these public settings of the Firebase project's
-   Android app "Omajong Android" (google-services.json; not secrets) and the game stores the address in push/<pid>; the
+   Android app "Oma's Mahjong Android" (google-services.json; not secrets) and the game stores the address in push/<pid>; the
    server (functions/lib/passed.js) sends. on: false = no phone registers (the game as before). remind/remind.js. */
 const PUSH = { on: true, app: '1:397009585733:android:1031e1da13928f2423852c', key: 'AIzaSyDLUySxPAmdO0mFl33PIiDjXTKEYwIaT7k', project: 'oma-mahjong', sender: '397009585733' };   // offerFrom: the Android app offers Google once, from this level
 /* DB_AUTH: the current sign-in token, kept fresh by js/core/auth.js (game) or the dashboard's sign-in.

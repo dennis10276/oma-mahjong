@@ -1,11 +1,11 @@
 // uses: rules (RULES.move, RESTORE, dbGet, dbSend, esc), lang, core/* (S, save, Auth, openModal, toast, IS_IOS), board (clearCur), telemetry, family/presence (pushScore), restore/restore (confirm screen texts)
-/* Omajong — move/move: the game moves from its old web address to omajong.nl (RULES.move).
+/* Oma's Mahjong — move/move: the game moves from its old web address to omajong.nl (RULES.move).
 
    Android app: nothing to do here. It runs from its own files and only takes its updates from RULES.move.home
    (core/update.js), so its progress simply stays.
 
    Browser and iPhone: progress lives in the browser's storage of ONE address, so it cannot follow by itself.
-     Old address (RULES.move.on, the page is not under RULES.move.home): every start shows "Omajong verhuist".
+     Old address (RULES.move.on, the page is not under RULES.move.home): every start shows "Oma's Mahjong verhuist".
        The phone makes a one-time handover code: handover/<CODE> = { pid, t, save } (only the owner of pid may
        write it, the rules accept it for an hour). In a browser one tap goes to <home>?overzetten=<CODE>.
        A home-screen app on an iPhone cannot take its storage along (a new home-screen app starts empty, it

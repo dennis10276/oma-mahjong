@@ -1,5 +1,5 @@
 // uses: hard, rules, lang, core/*, board, specials, family/presence
-/* Omajong — play log for the family dashboard (dash/). */
+/* Oma's Mahjong — play log for the family dashboard (dash/). */
 'use strict';
 
 // ---------- play log for the family dashboard ----------

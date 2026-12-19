@@ -1,5 +1,5 @@
 // uses: core/*, rules, lang, shop/catalog, shop/shop, family/week
-/* Omajong — rewards/streak: days in a row of the daily puzzle (2.02: a day may be caught up within two days),
+/* Oma's Mahjong — rewards/streak: days in a row of the daily puzzle (2.02: a day may be caught up within two days),
    its milestones and the daily gift by streak day. StreakCalc is plain logic (Node tests load this file). */
 'use strict';
 

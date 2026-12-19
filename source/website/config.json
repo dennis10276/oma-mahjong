@@ -1,7 +1,7 @@
 {
   "_comment": "Settings for the omajong.nl website. build.js fills these into the pages. Change gameUrl to /play/ when the game moves to omajong.nl (see README.md, 'Moving the game').",
   "site": "https://omajong.nl",
-  "appName": "Omajong: Oma's Mahjong Puzzle",
+  "appName": "Oma's Mahjong Puzzle",
   "shortDescEn": "Cozy & clever mahjong tile puzzles with keys, ice and hidden tiles",
   "shortDescNl": "Rustige & slimme Mahjong puzzels met sleutels, ijs en verborgen stenen",
   "_comment_name": "appName, shortDescEn/Nl: the Google Play listing's app name and short descriptions, word for word (owner, 18 Dec 2026: 'The site should show the game name as in play store'). The home page shows them above the headline, as its title and in the search/share text. Change them here and in Play Console together.",
@@ -15,7 +15,7 @@
   "postalAddress": "",
   "vatId": "",
   "kor": true,
-  "_comment_kor": "kor: true while Omajong uses the small business scheme (KOR): prices say no VAT is charged instead of including VAT.",
+  "_comment_kor": "kor: true while the business uses the small business scheme (KOR): prices say no VAT is charged instead of including VAT.",
   "publicationDateNl": "19 december 2026",
   "publicationDateEn": "19 December 2026",
   "supportEmail": "support@omajong.nl",

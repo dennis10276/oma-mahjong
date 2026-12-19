@@ -26,10 +26,10 @@ async function create(key, { ref, cid, pid, life, voucher, circleName, playerNam
   const back = `${site}${pid ? (en ? '/en/ad-free/done/' : '/reclamevrij/klaar/') : (en ? '/en/family-pass/done/' : '/familiepas/klaar/')}?ref=${encodeURIComponent(ref)}`;
   const p = await call(key, 'POST', '/payments', {
     amount: pid ? SOLO_PRICE : PRICE,
-    description: pid ? (en ? 'Omajong without ads, 1 year: ' : 'Omajong zonder reclame, 1 jaar: ') + String(playerName || '').slice(0, 24)
-      : voucher ? (life ? (en ? 'Omajong Family Pass for life' : 'Omajong Familiepas voor altijd') : (en ? 'Omajong Family Pass, 1 year' : 'Omajong Familiepas, 1 jaar'))
-      : life ? (en ? 'Omajong Family Pass for life: ' : 'Omajong Familiepas voor altijd: ') + String(circleName || '').slice(0, 24)
-      : (en ? 'Omajong Family Pass, 1 year: ' : 'Omajong Familiepas, 1 jaar: ') + String(circleName || '').slice(0, 24),
+    description: pid ? (en ? 'Oma\'s Mahjong without ads, 1 year: ' : 'Oma\'s Mahjong zonder reclame, 1 jaar: ') + String(playerName || '').slice(0, 24)
+      : voucher ? (life ? (en ? 'Oma\'s Mahjong Family Pass for life' : 'Oma\'s Mahjong Familiepas voor altijd') : (en ? 'Oma\'s Mahjong Family Pass, 1 year' : 'Oma\'s Mahjong Familiepas, 1 jaar'))
+      : life ? (en ? 'Oma\'s Mahjong Family Pass for life: ' : 'Oma\'s Mahjong Familiepas voor altijd: ') + String(circleName || '').slice(0, 24)
+      : (en ? 'Oma\'s Mahjong Family Pass, 1 year: ' : 'Oma\'s Mahjong Familiepas, 1 jaar: ') + String(circleName || '').slice(0, 24),
     redirectUrl: back,
     cancelUrl: back,
     webhookUrl: webhook,
