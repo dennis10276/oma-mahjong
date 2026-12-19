@@ -59,7 +59,9 @@ const GpLift = (() => {
 if (typeof module !== 'undefined' && module.exports) module.exports = { GpLift, LIFT_RULES };
 else {
   // ---- the game's side ----
-  const isGp = e => e && (e.gp === 'oma' || e.gp === 'opa');
+  // the mark, or grandma herself (GRANDMA.pids in rules.js: she is never asked the 70+ question, so she has no mark)
+  const isGp = e => e && (e.gp === 'oma' || e.gp === 'opa' || GRANDMA.pids.includes(e.id));
+  const meGp = () => !!gpOf(S) || GRANDMA.pids.includes(S.pid);
   // the families I have a card in
   const liftCids = () => typeof circlesOn === 'function' && circlesOn()
     ? myCircleIds().filter(cid => circleData.list[cid] && circleData.list[cid].members && circleData.list[cid].members[S.pid]) : [];
@@ -70,7 +72,7 @@ else {
   /* Right after a win gave `step` week points (features/win.js): the extra in each of my families; returns the extra
      in the family on screen. */
   globalThis.liftWin = step => {
-    if (!LIFT_RULES.on || !step || !gpOf(S)) return 0;
+    if (!LIFT_RULES.on || !step || !meGp()) return 0;
     const today = todayKey(), cur = curCircleId();
     let mine = 0;
     for (const cid of liftCids()) {

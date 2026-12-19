@@ -87,6 +87,13 @@ module.exports = [
       t.eq(db.get('scores/test-oma1/prevWkPts'), 165, 'last week in scores/: real');
       await p.ctx.close();
 
+      // grandma herself (GRANDMA.pids) has no mark (never asked the 70+ question) and still gets it
+      const db3 = make('pmuy4wmdp17hbws', card('OmaHanny', 140));
+      const g = await t.phone({ db: db3, init, state: { pid: 'pmuy4wmdp17hbws', name: 'OmaHanny', level: 30, circleCur: 'c1', wk } });
+      await winOne(g);
+      t.eq(db3.get('circles/c1/members/pmuy4wmdp17hbws/wkPts'), 175, 'grandma without a mark: her family card 175 too');
+      await g.ctx.close();
+
       // the same win without the mark: nothing on top anywhere (regression: only grandmas)
       const db2 = make('test-kid1', card('Tim', 140));
       const q = await t.phone({ db: db2, init, state: { pid: 'test-kid1', name: 'Tim', level: 30, oma70: false, circleCur: 'c1', wk } });
