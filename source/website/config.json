@@ -1,10 +1,11 @@
 {
   "_comment": "Settings for the omajong.nl website. build.js fills these into the pages. Change gameUrl to /play/ when the game moves to omajong.nl (see README.md, 'Moving the game').",
   "site": "https://omajong.nl",
-  "appName": "Oma's Mahjong Puzzle",
+  "appName": "Oma's Mahjong",
+  "playName": "Oma's Mahjong Puzzle",
   "shortDescEn": "Cozy & clever mahjong tile puzzles with keys, ice and hidden tiles",
   "shortDescNl": "Rustige & slimme Mahjong puzzels met sleutels, ijs en verborgen stenen",
-  "_comment_name": "appName, shortDescEn/Nl: the Google Play listing's app name and short descriptions, word for word (owner, 18 Dec 2026: 'The site should show the game name as in play store'). The home page shows them above the headline, as its title and in the search/share text. Change them here and in Play Console together.",
+  "_comment_name": "appName: the name the site shows (home title, name above the headline, share and search name). Never with Puzzle (owner, 19 Dec 2026: \"Dont mention Puzzle in titles on the site\"). playName: the Google Play app name, for the record only, the site does not show it. shortDescEn/Nl: the Play short descriptions word for word, shown under the name. Change them here and in Play Console together.",
   "gameUrl": "https://dennis10276.github.io/oma-mahjong/play/",
   "gameOnSite": true,
   "_comment_game": "Publish the website and game first, with the player migration switch in RULES.move.on still off. Confirm the live /play/version.json and then release the migration switch separately.",

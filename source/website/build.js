@@ -119,7 +119,7 @@ const metaText = (s, file) => String(s).replace(/\{\{cfg:(\w+)\}\}/g, (_, n) => 
 });
 // The home page tells search engines which app this is, by its Play Store name and short description (schema.org).
 const appData = (lang) => `<script type="application/ld+json">${JSON.stringify({
-  '@context': 'https://schema.org', '@type': 'MobileApplication', name: CFG.appName, alternateName: 'Oma\'s Mahjong',
+  '@context': 'https://schema.org', '@type': 'MobileApplication', name: CFG.appName,
   description: lang === 'nl' ? CFG.shortDescNl : CFG.shortDescEn, inLanguage: lang, applicationCategory: 'GameApplication',
   operatingSystem: 'Android, iOS, Web', url: CFG.site + '/' + PAGES.home[lang],
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
