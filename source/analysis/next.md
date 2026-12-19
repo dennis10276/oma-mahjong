@@ -357,3 +357,7 @@ The rules: AGENTS.md, "Branches". One line per feature merged into `next`, newes
   19 Dec 11:57 CET (family-quick/overzicht.jpg) | no rules, no functions, no new APK
 
 ## Since 2.02.6
+- Clock number keeps one spot for the whole level (owner, 2026-12-19, level 220: the number sat on a covered clock's lower
+  edge, over the tile below, and jumped above the tile once free, so the clock looked a layer lower): `Layouts.clockSpot`,
+  top right / top left / inside the lower part (18 levels). Test t_clock_spot.js | claude/project-thread-7b7z1q | stills
+  OK'd 19 Dec 12:14 CET ("Good fix for 220"; project files clock-220/) | no rules, no functions, no new APK
