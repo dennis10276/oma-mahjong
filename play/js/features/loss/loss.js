@@ -25,6 +25,7 @@ const LOSS_RULES = Object.freeze({
   nameEvery: 4,        // about one praise in this many carries the player's name
   nameAfter: 3,        // ... never in the first levels
   winSteps: 5,         // the win sound rises one step per first-try win in a row, up to this many
+  pctFrom: 10,         // under this share cleared the pop-up leaves the number out (the owner 2026-12-19: "0% weg." reads harsh)
 });
 
 Object.assign(TEXT, {
@@ -115,6 +116,7 @@ function lossTitle(l) {
 // "67% weg. Je beste poging: 74%." or "74% weg. Verder dan ooit."
 function lossLine(l = G.loss) {
   if (!l) return '';
+  if (l.pct < LOSS_RULES.pctFrom) return l.prev >= LOSS_RULES.pctFrom ? `<p class="loss-pct">${tx('lossBest', l.prev)}</p>` : '';
   return `<p class="loss-pct">${l.record ? tx('lossNewBest', l.pct) : tx('lossPct', l.pct) + (l.prev > 0 ? ' ' + tx('lossBest', l.prev) : '')}</p>`;
 }
 function lossPopup(grit) {

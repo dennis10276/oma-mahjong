@@ -203,13 +203,16 @@
     return members(c).map(m => ({
       id: m.pid, name: String(m.name || '?').slice(0, 24), avatar: String(m.avatar || '🙂').slice(0, 8),
       frame: String(m.frame || 'none').slice(0, 16), points: Number(m.points) || 0, level: Number(m.level) || 1,
-      wk: m.wk || '', wkPts: Number(m.wkPts) || 0, wkV: Number(m.wkV) || 0, online: Number(m.online) || 0, t: Number(m.t) || 0,
+      // t: the last visit, NOT the card's t (that is when they joined, kept fixed by the rules): the phone fills it in from
+      // scores/<pid>/t (circles/screen.js circleLastSeen). The join time read as "gisteren" for a whole family (19 Dec 2026).
+      wk: m.wk || '', wkPts: Number(m.wkPts) || 0, wkV: Number(m.wkV) || 0, online: Number(m.online) || 0, t: 0,
       stars: Number(m.stars) || 0, daily: m.daily || '', prevWk: m.prevWk || '', prevWkPts: Number(m.prevWkPts) || 0,
       ...(m.title ? { title: String(m.title).slice(0, 16) } : {}), ...(m.perfect === true ? { perfect: true } : {}),
       ...(m.sun === true ? { sun: true } : {}),
       ...(typeof m.fig === 'string' && m.fig ? { fig: m.fig.slice(0, 24) } : {}),
       ...(typeof m.dPts === 'string' && m.dPts ? { dPts: m.dPts.slice(0, 16) } : {}),
       ...(m.gp === 'oma' || m.gp === 'opa' ? { gp: m.gp } : {}),
+      ...(Number(m.stLv) >= 1 && Number(m.zLv) >= 1 ? { stLv: Math.floor(Number(m.stLv)), zLv: Math.floor(Number(m.zLv)) } : {}),
     }));
   }
 

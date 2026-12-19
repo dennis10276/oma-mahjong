@@ -471,7 +471,8 @@ function renderRanking() {
 // a level logged without a clock (an old app bug in 1.10): its time is unknown, not 0 seconds
 const noTime = e => e.k === 'end' && !e.dur && !e.tp;
 // grandma gets extra help in the game (CARE / HELP in the app's rules.js)
-const cfgFor = pid => playerCfg(events(cfgKey(cfgPid(pid))));
+// (a player who follows grandma's settings: her parts, but the solo switches (Ontwikkelaar) of their own record, rules.js withOwnSolo)
+const cfgFor = pid => cfgPid(pid) === pid ? playerCfg(events(cfgKey(pid))) : withOwnSolo(playerCfg(events(cfgKey(cfgPid(pid)))), playerCfg(events(cfgKey(pid))));
 const isCare = pid => isCarePlayer(pid, nameOf(pid), cfgFor(pid));
 const partFor = (id, pid) => partOn(id, pid, nameOf(pid), cfgFor(pid));
 /* "Stuck": the last tries on her current level all failed (2 or more), recently. */
@@ -891,14 +892,13 @@ function renderCfg() {
   if (!sel) { el.hidden = true; return; }
   if (el.contains(document.activeElement) && el.dataset.busy) return;
   const name = nameOf(sel), c = cfgFor(sel), follows = GRANDMA.like.includes(sel), sup = isCarePlayer(sel, name, c);
-  const dis = follows ? ' disabled' : '';
-  const sw = (k, on) => `<button class="sw${on ? ' on' : ''}" data-k="${k}" aria-pressed="${on}"${dis}>${on ? 'Aan' : 'Uit'}</button>`;
+  const sw = (k, on, solo) => `<button class="sw${on ? ' on' : ''}" data-k="${k}" aria-pressed="${on}"${follows && !solo ? ' disabled' : ''}>${on ? 'Aan' : 'Uit'}</button>`;   // (a solo switch is the player's own, also for one who follows grandma)
   const parts = PARTS;
   const groups = Object.entries(PART_GROUPS).map(([g, title]) => {
     const rows = parts.filter(p => p.group === g).map(p => {
       const on = partOn(p.id, sel, name, c), own = p.id in c;
       const why = p.solo ? '' : own ? (on !== sup ? ' · <i>los ingesteld</i>' : '') : sup ? ' · <i>standaard aan</i>' : '';
-      return `<div class="cfg"><span><b>${p.label}</b><small>${p.note}${why}</small></span>${sw(p.id, on)}</div>`;
+      return `<div class="cfg"><span><b>${p.label}</b><small>${p.note}${why}</small></span>${sw(p.id, on, p.solo)}</div>`;
     }).join('');
     return rows ? `<h3 class="cfg-group">${title}</h3><div class="cfgs">${rows}</div>` : '';
   }).join('');
@@ -923,13 +923,14 @@ function renderCfg() {
   if (xb) xb.onclick = () => removePlayer(sel, xb);
   el.querySelectorAll('.sw').forEach(b => b.onclick = async () => {
     const v = !b.classList.contains('on'), k = b.dataset.k;
+    const key = cfgKey(SOLO_PARTS.includes(k) ? sel : cfgPid(sel));   // (a solo switch: in the player's own record)
     const body = { k: 'cfg', t: Date.now(), [k]: v };
     b.disabled = true; el.dataset.busy = '1';
     try {
-      const r = await dbSend(`plays/${cfgKey(cfgPid(sel))}`, body, 'POST'); if (!r.ok) throw 0;
+      const r = await dbSend(`plays/${key}`, body, 'POST'); if (!r.ok) throw 0;
     } catch (e) { b.disabled = false; el.querySelector('.cfg-note').textContent = 'Opslaan lukte niet. Controleer de internetverbinding en probeer het opnieuw.'; }
     delete el.dataset.busy;
-    refetch(cfgKey(cfgPid(sel)));
+    refetch(key);
   });
 }
 // a restore code: the player types it on a new phone (Instellingen > Nieuwe telefoon?) and gets this player's progress (js/features/restore)
@@ -1180,7 +1181,7 @@ function busyPlayers() {
 async function tick() {
   await loadScores(); render();
   if (!liveOK) return catchUp();
-  const ids = busyPlayers(); if (!FIREBASE_KEY || DashAuth.admin()) ids.push('cfg-global'); if (sel) ids.push(msgKey(sel), cfgKey(cfgPid(sel)));
+  const ids = busyPlayers(); if (!FIREBASE_KEY || DashAuth.admin()) ids.push('cfg-global'); if (sel) ids.push(msgKey(sel), ...new Set([cfgKey(cfgPid(sel)), cfgKey(sel)]));
   return refetch(...ids);
 }
 function refetch(...ids) { return cache.sync(ids).catch(() => { }); }   // (a failure: the next round tries again)
