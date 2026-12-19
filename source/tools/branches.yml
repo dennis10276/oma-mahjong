@@ -23,7 +23,7 @@ concurrency:
 jobs:
   cleanup:
     name: Clean up thread branches
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4

@@ -39,7 +39,7 @@ env:
   CHECK: ${{ github.event.inputs.check == 'yes' && 'yes' || 'no' }}
 jobs:
   rules:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-24.04"') }}
     if: github.ref == 'refs/heads/main' || github.event.inputs.check == 'yes'
     steps:
       - uses: actions/checkout@v4
@@ -80,7 +80,7 @@ jobs:
           { echo "### Database rules"; cat out.txt; } >> "$GITHUB_STEP_SUMMARY"
 
   functions:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-24.04"') }}
     needs: rules
     if: always() && (needs.rules.result == 'success' || needs.rules.result == 'skipped') && (github.ref == 'refs/heads/main' || github.event.inputs.check == 'yes')
     steps:

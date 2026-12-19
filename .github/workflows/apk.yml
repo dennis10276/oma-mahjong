@@ -21,7 +21,7 @@ env:
   CERT: 91771ed348fb7795c6a2afa1eb43d8d7bdc3d583e39e85f060519efe58907476
 jobs:
   apk:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-24.04"') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
