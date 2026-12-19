@@ -49,12 +49,20 @@ jobs:
       - name: Build the test app (build number = this workflow's run number + 100000, so it only goes up)
         working-directory: source/android
         env:
-          OMA_TEST_FEED: ${{ github.server_url }}/${{ github.repository }}/releases/download/test-next/
+          RELEASE_FEED: ${{ github.server_url }}/${{ github.repository }}/releases/download/test-next/
+          PAGES_FEED: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}-test/
+          PAGES_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
         run: |
           export OMA_TEST_CODE=$((100000 + ${{ github.run_number }}))
+          # where the test app looks for its updates: the owner's public pages repo once its key exists (this repo can
+          # then be private, where a release is no longer readable by a phone), else this repo's pre-release as before.
+          # The feed is baked into the app, so a build with the pages feed counts as a new shell: the phone installs it
+          # once and follows the new address from then on.
+          feed_mark=""
+          if [ -n "$PAGES_KEY" ]; then export OMA_TEST_FEED="$PAGES_FEED"; feed_mark="$PAGES_FEED"; else export OMA_TEST_FEED="$RELEASE_FEED"; fi
           # the Android shell (everything under source/android): a build with the same shell reaches the phone in the
           # background as game files only; a new shell is offered as a whole app to install
-          export OMA_TEST_SHELL="s$(git ls-files -s . | sha1sum | cut -c1-16)"
+          export OMA_TEST_SHELL="s$({ git ls-files -s .; printf '%s' "$feed_mark"; } | sha1sum | cut -c1-16)"
           { echo "OMA_TEST_CODE=$OMA_TEST_CODE"; echo "OMA_TEST_SHELL=$OMA_TEST_SHELL"; } >> "$GITHUB_ENV"
           # this build's own version (<app version>.<build number>) in the game, and its bundle.json + version.json
           python3 ../tools/test_bundle.py "$OMA_TEST_CODE" "$OMA_TEST_SHELL" "$RUNNER_TEMP/files"
@@ -67,6 +75,8 @@ jobs:
       - name: Put it on the pre-release "test-app"
         env:
           GH_TOKEN: ${{ github.token }}
+          PAGES_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
+          PAGES_URL: git@github.com:${{ github.repository_owner }}/${{ github.repository_owner }}.github.io.git
           BRANCH: ${{ github.ref_name }}
           SUBJECT: ${{ github.event.head_commit.message }}
         run: |
@@ -93,5 +103,11 @@ jobs:
           if gh release view test-app -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload test-app -R "$GITHUB_REPOSITORY" "$RUNNER_TEMP/$apk" --clobber
             gh release upload test-app -R "$GITHUB_REPOSITORY" "$RUNNER_TEMP/test.json" --clobber
+          fi
+          # the same files on the public pages repo, folder <repo>-test: the feed of test apps built since the key exists
+          if [ -n "$PAGES_KEY" ]; then
+            mkdir -p "$RUNNER_TEMP/feed"
+            cp "$RUNNER_TEMP/$apk" "$RUNNER_TEMP/files/bundle.json" "$RUNNER_TEMP/test.json" "$RUNNER_TEMP/files/version.json" "$RUNNER_TEMP/feed/"
+            FROM="$RUNNER_TEMP/feed" FOLDER="${GITHUB_REPOSITORY#*/}-test" NOTE="Test app build $OMA_TEST_CODE" bash source/tools/pages_put.sh
           fi
           echo "### Test app build $OMA_TEST_CODE from $BRANCH is out: game changes reach the test app by themselves, a new Android shell is offered to install" >> "$GITHUB_STEP_SUMMARY"
